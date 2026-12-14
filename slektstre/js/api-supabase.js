@@ -1,36 +1,69 @@
-// Datalag mot Supabase (innlogging, database og bildelagring)
-import { PERSONFELT } from './felt.js';
+// Datalag mot Supabase (innlogging, database og bildelagring).
+// Samme grensesnitt som DemoApi. Reglene håndheves i databasen (supabase/oppsett.sql).
+import { PERSONFELT, RELASJONSFELT, ENDRBARE_RELASJONSFELT } from './felt.js';
 
 const BOTTE = 'bilder';
 const URL_GYLDIG_SEK = 6 * 60 * 60;
+const IKKE_LOV = 'Du har ikke lov til å gjøre dette.';
 
 function feilVed(res) {
   if (res.error) throw new Error(oversett(res.error.message));
   return res.data;
 }
 
+/** Gjør tekniske feilmeldinger fra Supabase om til noe folk forstår */
 function oversett(tekst) {
   const t = String(tekst || '');
   if (/signups not allowed|user not found/i.test(t)) return 'Fant ingen bruker med den e-posten. Du trenger en invitasjonslenke for å bli med.';
   if (/token has expired|invalid/i.test(t) && /otp|token/i.test(t)) return 'Koden er feil eller har gått ut. Prøv å sende en ny.';
   if (/rate limit|security purposes/i.test(t)) return 'For mange forsøk. Vent litt og prøv igjen.';
+  if (/(fodt|dod|start_dato|slutt_dato)_check/.test(t)) return 'Ugyldig dato. Skriv for eksempel 1952, 14.03.1952 eller ca. 1850.';
+  if (/kjonn_check/.test(t)) return 'Ugyldig kjønn.';
+  if (/relasjoner_ikke_seg_selv/.test(t)) return 'En person kan ikke kobles til seg selv.';
+  if (/relasjoner_gyldig_variant/.test(t)) return 'Ugyldig type kobling.';
+  if (/relasjoner_(forelder|partner)_unik/.test(t)) return 'Den koblingen finnes allerede.';
+  if (/row-level security|permission denied/i.test(t)) return IKKE_LOV;
+  if (/failed to fetch|networkerror/i.test(t)) return 'Får ikke kontakt med serveren. Sjekk nettet og prøv igjen.';
   return t;
 }
 
+const ingenRader = (svar) => svar.error && /0 rows/i.test(`${svar.error.message} ${svar.error.details || ''}`);
+
+// ---------- Rader ↔ appens objekter ----------
+
 function fraRad(r) {
-  return {
-    id: r.id, navn: r.navn, kjonn: r.kjonn, fodt: r.fodt, dod: r.dod, fodested: r.fodested,
-    bosted: r.bosted, yrke: r.yrke, hobbyer: r.hobbyer, historie: r.historie,
-    bildeSti: r.bilde_sti, bilde: null,
-    far: r.far_id, mor: r.mor_id, partner: r.partner_id,
-    brukerId: r.bruker_id, opprettetAv: r.opprettet_av
-  };
+  const p = { id: r.id, bilde: null, brukerId: r.bruker_id, opprettetAv: r.opprettet_av };
+  for (const [felt, kolonne] of Object.entries(PERSONFELT)) p[felt] = r[kolonne] ?? null;
+  p.erDod = !!r.er_dod;
+  p.slettet = r.slettet || null;
+  p.slettetAv = r.slettet_av || null;
+  p.slattInnI = r.slatt_inn_i || null;
+  return p;
 }
 
 function tilRad(p) {
   const rad = {};
   for (const [felt, kolonne] of Object.entries(PERSONFELT)) {
-    if (felt in p) rad[kolonne] = p[felt] === '' ? null : p[felt];
+    if (!(felt in p)) continue;
+    const v = p[felt];
+    rad[kolonne] = typeof v === 'string' ? (v.trim() || null) : (v ?? null);
+  }
+  if ('er_dod' in rad) rad.er_dod = !!rad.er_dod;
+  return rad;
+}
+
+function relFraRad(r) {
+  const k = { id: r.id, opprettetAv: r.opprettet_av };
+  for (const [felt, kolonne] of Object.entries(RELASJONSFELT)) k[felt] = r[kolonne] ?? null;
+  return k;
+}
+
+function relTilRad(k, felter) {
+  const rad = {};
+  for (const felt of felter) {
+    if (!(felt in k)) continue;
+    const v = k[felt];
+    rad[RELASJONSFELT[felt]] = typeof v === 'string' ? (v.trim() || null) : (v ?? null);
   }
   return rad;
 }
@@ -40,6 +73,8 @@ export class SupabaseApi {
     this.sb = klient;
     this.erDemo = false;
   }
+
+  // ---------- Innlogging ----------
 
   async hentBruker() {
     const { data } = await this.sb.auth.getSession();
@@ -74,10 +109,13 @@ export class SupabaseApi {
     if (!bruker) return { medlem: false };
     const medlem = feilVed(await this.sb.from('medlemmer').select('rolle').eq('bruker_id', bruker.id).maybeSingle());
     if (!medlem) return { medlem: false, brukerId: bruker.id };
-    const person = feilVed(await this.sb.from('personer').select('id').eq('bruker_id', bruker.id).maybeSingle());
+    const person = feilVed(await this.sb.from('personer').select('id').eq('bruker_id', bruker.id).is('slettet', null).maybeSingle());
     return { medlem: true, rolle: medlem.rolle, brukerId: bruker.id, personId: person ? person.id : null };
   }
 
+  // ---------- Personer ----------
+
+  /** Alle personer. Admin får også de som ligger i papirkurven (med `slettet` satt). */
   async hentPersoner() {
     const rader = feilVed(await this.sb.from('personer').select('*').order('opprettet'));
     const personer = rader.map(fraRad);
@@ -95,16 +133,77 @@ export class SupabaseApi {
     const svar = p.id
       ? await this.sb.from('personer').update(rad).eq('id', p.id).select().single()
       : await this.sb.from('personer').insert(rad).select().single();
-    if (svar.error && /0 rows/i.test(`${svar.error.message} ${svar.error.details || ''}`)) {
-      throw new Error('Du har ikke lov til å endre denne personen.');
-    }
+    if (ingenRader(svar)) throw new Error('Du har ikke lov til å endre denne personen.');
     return fraRad(feilVed(svar));
   }
 
+  /** Legger personen i papirkurven. Koblingene blir liggende, så det kan angres. */
   async slettPerson(id) {
-    const slettet = feilVed(await this.sb.from('personer').delete().eq('id', id).select('id'));
-    if (!slettet.length) throw new Error('Du har ikke lov til å slette denne personen.');
+    feilVed(await this.sb.rpc('slett_person', { p_id: id }));
   }
+
+  async gjenopprettPerson(id) {
+    feilVed(await this.sb.rpc('gjenopprett_person', { p_id: id }));
+  }
+
+  /** Bare admin, og bare for personer i papirkurven. Bildene slettes også fra lagringen. */
+  async slettForGodt(id) {
+    const person = feilVed(await this.sb.from('personer').select('bilde_sti').eq('id', id).maybeSingle());
+    const bilder = feilVed(await this.sb.from('person_bilder').select('sti').eq('person_id', id));
+    const slettet = feilVed(await this.sb.from('personer').delete().eq('id', id).not('slettet', 'is', null).select('id'));
+    if (!slettet.length) throw new Error('Bare admin kan slette for godt, og bare personer som ligger i papirkurven.');
+    const stier = [person && person.bilde_sti, ...bilder.map((b) => b.sti)].filter(Boolean);
+    if (stier.length) await this.sb.storage.from(BOTTE).remove(stier);
+  }
+
+  /** Slår sammen to personer som er samme person. `fjernId` flyttes inn i `beholdId`. */
+  async slaaSammen(beholdId, fjernId) {
+    feilVed(await this.sb.rpc('slaa_sammen', { p_behold: beholdId, p_fjern: fjernId }));
+  }
+
+  // ---------- Koblinger ----------
+
+  async hentRelasjoner() {
+    const rader = feilVed(await this.sb.from('relasjoner').select('*').order('opprettet'));
+    return rader.map(relFraRad);
+  }
+
+  /** Ny kobling ({ type, fra, til, … }) eller endring av en som finnes ({ id, … }) */
+  async lagreRelasjon(k) {
+    let svar;
+    if (k.id) {
+      svar = await this.sb.from('relasjoner').update(relTilRad(k, ENDRBARE_RELASJONSFELT)).eq('id', k.id).select().single();
+      if (ingenRader(svar)) throw new Error('Du har ikke lov til å endre denne koblingen.');
+    } else {
+      svar = await this.sb.from('relasjoner').insert(relTilRad(k, ['type', 'fra', 'til', ...ENDRBARE_RELASJONSFELT])).select().single();
+      if (svar.error && /row-level security/i.test(svar.error.message)) {
+        throw new Error('Du har ikke lov til å lage denne koblingen. Du kan koble sammen personer du selv kan redigere.');
+      }
+    }
+    return relFraRad(feilVed(svar));
+  }
+
+  async slettRelasjon(id) {
+    const slettet = feilVed(await this.sb.from('relasjoner').delete().eq('id', id).select('id'));
+    if (!slettet.length) throw new Error('Du har ikke lov til å fjerne denne koblingen.');
+  }
+
+  // ---------- Endringslogg (bare admin) ----------
+
+  async hentEndringer(grense = 60) {
+    const rader = feilVed(await this.sb.from('endringer').select('*').order('id', { ascending: false }).limit(grense));
+    return rader.map((e) => {
+      const tilApp = e.tabell === 'relasjoner' ? relFraRad : fraRad;
+      return {
+        id: e.id, tid: e.tid, brukerId: e.bruker_id, tabell: e.tabell, radId: e.rad_id,
+        personIder: e.person_ider || [], handling: e.handling,
+        gammel: e.gammel ? tilApp(e.gammel) : null,
+        ny: e.ny ? tilApp(e.ny) : null
+      };
+    });
+  }
+
+  // ---------- Bilder ----------
 
   async lastOpp(personId, blob) {
     const sti = `${personId}/${crypto.randomUUID()}.jpg`;
@@ -136,6 +235,8 @@ export class SupabaseApi {
     feilVed(await this.sb.from('person_bilder').delete().eq('id', bilde.id));
     await this.sb.storage.from(BOTTE).remove([bilde.sti]);
   }
+
+  // ---------- Invitasjoner og medlemmer ----------
 
   async lesInvitasjon(kode) {
     const rader = feilVed(await this.sb.rpc('les_invitasjon', { p_kode: kode }));

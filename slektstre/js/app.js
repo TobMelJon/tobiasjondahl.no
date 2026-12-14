@@ -1,6 +1,8 @@
 // Hovedfilen: innlogging, ruting mellom sider og tegning av treet.
 import { lagApi } from './api.js';
 import { byggSlekt, relasjon, FARGER, TYPENAVN } from './relasjoner.js';
+import { fyllUt, alleNavn } from './person.js';
+import * as regler from './regler.js';
 import { Tre } from './tre.js';
 import { $, h, initialer, feilmelding, melding } from './hjelp.js';
 import { visInnlogging, visIngenTilgang } from './innlogging.js';
@@ -17,6 +19,7 @@ const app = {
   bruker: null,
   meg: null,
   personer: [],
+  slettede: [],
   slekt: null,
   tre: null,
   treRot: null,
@@ -38,16 +41,24 @@ const app = {
     return this.meg && this.meg.rolle === 'admin';
   },
 
-  /** Samme regler som i databasen (kan_redigere) */
+  /** Samme regler som i databasen (se regler.js og supabase/oppsett.sql) */
   kanRedigere(p) {
-    if (!p || !this.meg) return false;
-    return this.erAdmin() || p.brukerId === this.meg.brukerId ||
-      (!p.brukerId && p.opprettetAv === this.meg.brukerId);
+    return regler.kanRedigere(this.meg, p);
   },
 
   kanSlette(p) {
-    if (!p || !this.meg || p.brukerId === this.meg.brukerId) return false;
-    return this.erAdmin() || (!p.brukerId && p.opprettetAv === this.meg.brukerId);
+    return regler.kanSlette(this.meg, p);
+  },
+
+  /** Kan jeg lage/endre en kobling? `ny` er en person som ikke er lagret ennå (jeg lager den). */
+  kanEndreRelasjon(type, fra, til, ny = null) {
+    const hent = (id) => (ny && id === ny.id ? ny : this.slekt.byId.get(id));
+    return regler.kanEndreRelasjon(this.meg, this.slekt, type, fra, til, hent);
+  },
+
+  /** En tenkt ny person som jeg lager (til tilgangssjekker før den er lagret) */
+  nyPersonUtkast() {
+    return { id: '__ny__', brukerId: null, opprettetAv: this.meg && this.meg.brukerId };
   },
 
   /** Hvordan personen er i slekt med den som er logget inn (eller treets utgangspunkt) */
@@ -73,8 +84,12 @@ const app = {
   },
 
   async lastPersoner() {
-    this.personer = await this.api.hentPersoner();
-    this.slekt = byggSlekt(this.personer);
+    const [alle, relasjoner] = await Promise.all([this.api.hentPersoner(), this.api.hentRelasjoner()]);
+    alle.forEach(fyllUt);
+    this.personer = alle.filter((p) => !p.slettet);
+    this.slettede = alle.filter((p) => p.slettet);
+    this.relasjoner = relasjoner;
+    this.slekt = byggSlekt(this.personer, relasjoner);
     this.versjon++;
     oppdaterSokeliste();
   },
@@ -191,14 +206,14 @@ function ruter() {
   const side = $('#side');
   if (deler[0] === 'person' && deler[1]) {
     apneSide();
-    if (deler[2] === 'rediger') visRedigering(app, side, { id: deler[1] });
+    if (deler[2] === 'rediger') visRedigering(app, side, { id: deler[1], del: params.get('del') });
     else visProfil(app, side, deler[1]);
   } else if (deler[0] === 'ny') {
     apneSide();
-    visRedigering(app, side, { ny: { rel: params.get('rel'), til: params.get('til') } });
+    visRedigering(app, side, { ny: { rel: params.get('rel'), til: params.get('til'), kjonn: params.get('kjonn') } });
   } else if (deler[0] === 'admin') {
     apneSide();
-    visAdmin(app, side);
+    visAdmin(app, side, { slaa: params.get('slaa') });
   } else {
     lukkSide();
   }
@@ -332,11 +347,17 @@ function oppdaterForklaring() {
   }
   const brukerMerke = h('li', { class: 'har-bruker' }, 'Har egen bruker');
   liste.appendChild(brukerMerke);
+  // Linjetyper som finnes i treet akkurat nå
+  const klasser = new Set((app.tre.linjer || []).flatMap((l) => [...l.sti.classList]));
+  if (klasser.has('ikke-bio')) liste.appendChild(h('li', { class: 'strek strek-ikke-bio' }, 'Adoptiv, ste eller foster'));
+  if (klasser.has('usikker')) liste.appendChild(h('li', { class: 'strek strek-usikker' }, 'Usikker'));
+  if (klasser.has('tidligere')) liste.appendChild(h('li', { class: 'strek strek-tidligere' }, 'Tidligere partner'));
 }
 
 function oppdaterSokeliste() {
   const liste = $('#navneliste');
-  liste.replaceChildren(...app.personer.map((p) => h('option', { value: p.navn })));
+  const navn = [...new Set(app.personer.filter((p) => !p.ukjent).map((p) => p.navn))];
+  liste.replaceChildren(...navn.map((n) => h('option', { value: n })));
 }
 
 function oppdaterMeny() {
@@ -377,7 +398,8 @@ function koblGrensesnitt() {
     const q = sok.value.trim().toLowerCase();
     if (!q || !app.slekt) return;
     const treff = app.personer.find((p) => p.navn.toLowerCase() === q) ||
-      app.personer.find((p) => p.navn.toLowerCase().includes(q));
+      app.personer.find((p) => alleNavn(p).includes(q)) ||
+      app.personer.find((p) => q.split(/\s+/).every((del) => alleNavn(p).includes(del)));
     if (!treff) {
       sok.classList.add('ingen-treff');
       setTimeout(() => sok.classList.remove('ingen-treff'), 900);

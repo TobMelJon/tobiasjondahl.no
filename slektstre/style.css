@@ -301,7 +301,7 @@ fieldset.relasjoner legend { padding: 0 6px; font-size: 0.85rem; font-weight: 60
     stroke-linejoin: round;
     transition: stroke 0.2s, stroke-width 0.2s, opacity 0.2s;
 }
-.partner-linje { stroke-dasharray: 2 6; stroke-width: 3; }
+.partner-linje { stroke-width: 3; }
 .linje.lys { stroke: var(--gull); stroke-width: 4; }
 .har-markering .linje:not(.lys) { opacity: 0.45; }
 
@@ -913,4 +913,135 @@ button.galleri-bilde:hover img { transform: scale(1.04); }
 
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+
+/* ---------- Ukjente personer, linjetyper og koblinger ---------- */
+.kort.ukjent-person {
+    border: 2px dashed rgba(74, 50, 33, 0.28);
+    background: linear-gradient(var(--farge) 0 5px, #f6f1e6 5px) border-box;
+    box-shadow: none;
+}
+.kort.ukjent-person .kort-bilde { background: transparent; border-style: dashed; color: var(--dempet); font-size: 30px; }
+.kort.ukjent-person .kort-navn { color: var(--dempet); font-style: italic; }
+
+.linje.ikke-bio { stroke-dasharray: 9 6; }
+.linje.usikker { stroke-dasharray: 1 7; stroke-width: 3; }
+.partner-linje.tidligere { stroke-dasharray: 10 7; opacity: 0.55; }
+.forklaring .strek::before {
+    width: 20px; height: 0; border-radius: 0; background: none;
+    border-top: 2.5px dashed var(--linje);
+}
+.forklaring .strek-usikker::before { border-top-style: dotted; border-top-width: 3px; }
+.forklaring .strek-tidligere::before { opacity: 0.6; }
+
+.brikke.ukjent-person { border-style: dashed; }
+.brikke-detalj { display: block; font-size: 0.72rem; color: var(--dempet); margin-top: 1px; }
+.profil-navn-ekstra { margin: -2px 0 6px; font-style: italic; color: var(--dempet); }
+.kilder p { margin: 0 0 6px; font-size: 0.9rem; }
+
+.sjekk-boks {
+    margin: 0 0 22px;
+    padding: 14px 18px;
+    border: 1px solid rgba(200, 150, 28, 0.45);
+    border-radius: 14px;
+    background: #fff8e4;
+}
+.sjekk-boks h2 { margin: 0 0 6px; font-size: 1rem; }
+.sjekk-boks ul, .sjekk-liste { margin: 0; padding-left: 20px; }
+.sjekk-liste li { margin: 4px 0; }
+
+fieldset.gruppe {
+    display: grid;
+    gap: 14px;
+    margin: 0;
+    padding: 16px 18px 18px;
+    border: 1px solid var(--strek);
+    border-radius: 14px;
+    min-width: 0;
+}
+fieldset.gruppe legend { padding: 0 6px; font-size: 0.85rem; font-weight: 600; color: var(--dempet); }
+fieldset.gruppe .hint { margin: 0; }
+.skjema input.ugyldig { border-color: var(--rod); }
+.dato-tolkning:empty { display: none; }
+.dato-tolkning.feil { color: var(--rod); }
+
+.duplikat-boks {
+    padding: 14px 16px;
+    border: 1px solid rgba(200, 150, 28, 0.45);
+    border-radius: 14px;
+    background: #fff8e4;
+}
+.duplikat-boks p { margin: 0 0 10px; }
+.duplikat-boks ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.duplikat-boks li { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+.familie-rediger h3 { margin: 6px 0 0; font-size: 0.95rem; }
+.kobling-liste { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.kobling-rad {
+    display: grid;
+    grid-template-columns: minmax(150px, 210px) 1fr auto;
+    align-items: start;
+    gap: 12px;
+    padding: 10px;
+    border: 1px solid var(--strek);
+    border-radius: 12px;
+    background: #fff;
+}
+.kobling-rad.fjernet { opacity: 0.5; }
+.kobling-rad.fjernet .brikke-navn { text-decoration: line-through; }
+.kobling-hvem .brikke { padding-right: 6px; }
+.kobling-kontroller { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.skjema .kobling-kontroller select, .skjema .kobling-kontroller input[type="text"] { width: auto; min-width: 0; padding: 7px 10px; border-radius: 10px; font-size: 0.9rem; }
+.skjema .kobling-kontroller input[type="text"] { flex: 1 1 120px; }
+.dato-par { display: flex; gap: 8px; flex: 1 1 220px; }
+.dato-par .felt { flex: 1; }
+.dato-par .felt > label { margin-bottom: 2px; font-size: 0.75rem; }
+.skjema .dato-par input[type="text"] { width: 100%; }
+.liten-avkryssing { display: inline-flex; align-items: center; gap: 6px; margin: 0 !important; font-size: 0.85rem !important; font-weight: 500 !important; }
+.legg-til-finnes { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.skjema .legg-til-finnes select { width: auto; flex: 1 1 200px; padding: 8px 10px; }
+
+.melding { display: flex; align-items: center; gap: 14px; }
+.melding-knapp {
+    padding: 6px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    border-radius: 999px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+.melding-knapp:hover { background: rgba(255, 255, 255, 0.15); }
+
+.sammenslaaing { display: grid; gap: 10px; margin: 14px 0; }
+.sammenslaa-valg {
+    display: flex; gap: 10px; align-items: flex-start;
+    padding: 12px 14px;
+    border: 1px solid var(--strek);
+    border-radius: 12px;
+    background: #fff;
+    cursor: pointer;
+    font-weight: 400 !important;
+}
+.sammenslaa-valg.valgt { border-color: var(--gull); box-shadow: 0 0 0 2px rgba(200, 150, 28, 0.2); }
+.sammenslaa-valg .hint { display: block; }
+.admin select { padding: 9px 11px; border: 1px solid rgba(43, 42, 38, 0.2); border-radius: 10px; background: #fff; font: inherit; width: 100%; }
+.logg { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 0.9rem; }
+.logg li { display: grid; grid-template-columns: 110px 1fr; gap: 10px; }
+.logg-tid { color: var(--dempet); font-variant-numeric: tabular-nums; }
+
+@media (max-width: 640px) {
+    .kobling-rad { grid-template-columns: 1fr; }
+    .logg li { grid-template-columns: 1fr; gap: 0; }
+}
+
+.admin-sok {
+  width: 100%;
+  margin: 4px 0 10px;
+  padding: 9px 12px;
+  border: 1px solid rgba(43, 42, 38, 0.2);
+  border-radius: 10px;
+  background: #fff;
+  font: inherit;
 }

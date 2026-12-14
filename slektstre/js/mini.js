@@ -1,6 +1,7 @@
 // Kort info om en person, som dukker opp ved kortet når midtpunktet er festet.
 import { $, h, initialer } from './hjelp.js';
 import { FARGER } from './relasjoner.js';
+import { livTekst, erDod } from './person.js';
 
 export function visMini(app, id) {
   const p = app.slekt.byId.get(id);
@@ -9,18 +10,15 @@ export function visMini(app, id) {
   const r = app.relasjonTilMeg(id);
   const erMeg = id === app.meg.personId;
 
-  const fodt = [
-    p.fodt ? `Født ${p.fodt}${p.fodested ? ` i ${p.fodested}` : ''}` : (p.fodested ? `Fra ${p.fodested}` : ''),
-    p.dod ? `død ${p.dod}` : ''
-  ].filter(Boolean).join(', ');
-  const fakta = [['Bosted', p.bosted], ['Yrke', p.yrke]].filter(([, v]) => v);
+  const fodt = livTekst(p);
+  const fakta = [[erDod(p) ? 'Bodde' : 'Bosted', p.bosted], ['Yrke', p.yrke]].filter(([, v]) => v);
   const historie = String(p.historie || '').trim().split(/\n\s*\n/)[0];
   const utdrag = historie.length > 180 ? historie.slice(0, 170).replace(/\s+\S*$/, '') + ' …' : historie;
 
   boks.replaceChildren(...[
     h('button', { type: 'button', class: 'mini-lukk', 'aria-label': 'Lukk', onclick: () => lukkMini(app, true) }, '×'),
     h('div', { class: 'mini-topp' },
-      h('span', { class: 'mini-bilde' }, p.bilde ? h('img', { src: p.bilde, alt: '' }) : initialer(p.navn)),
+      h('span', { class: 'mini-bilde' }, p.bilde ? h('img', { src: p.bilde, alt: '' }) : (p.ukjent ? '?' : initialer(p.navn))),
       h('div', {},
         h('p', { class: 'mini-rel' }, erMeg ? 'Meg' : r.tekst),
         h('h2', { id: 'miniTittel' }, p.navn),

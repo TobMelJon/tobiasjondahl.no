@@ -1,6 +1,8 @@
 // Slektstreet: karakterkort koblet med ryddige vinkellinjer, med flytting og zoom.
-import { h, initialer, aarKort } from './hjelp.js';
-import { relasjon, FARGER } from './relasjoner.js';
+import { h, initialer } from './hjelp.js';
+import { relasjon, stegOpp, FARGER } from './relasjoner.js';
+import { aarKort, erDod } from './person.js';
+import { sorteringsverdi } from './dato.js';
 
 export const KORT_B = 164;
 export const KORT_H = 204;
@@ -145,23 +147,41 @@ export function beregnOppsett(slekt, rotId, synlig) {
   const alder = (a, b) => sammenlignAlder(slekt, a, b);
   const synligeForeldre = (id) => slekt.foreldre(id).filter(vis);
   const synligeBarn = (id) => slekt.barn(id).filter(vis);
+  // Partnere og andre som har barn med personen, den man var sammen med først, først
   const partnereAv = (id) => {
     const ut = new Set(slekt.partnere(id).filter(vis));
     for (const b of synligeBarn(id)) for (const f of synligeForeldre(b)) if (f !== id) ut.add(f);
-    return [...ut];
-  };
-  const kort = (id, gen) => {
-    brukt.add(id);
-    return new Bit().sett(id, 0, gen);
+    return [...ut].sort((a, b) => slekt.partnerStart(id, a) - slekt.partnerStart(id, b));
   };
 
-  // En person med partner og alle synlige etterkommere
+  // En person med partner(e) og alle synlige etterkommere.
+  // Med flere partnere står den første til venstre og de neste til høyre,
+  // og barna står under foreldreparet sitt.
   function ned(id, partnerVenstre, gen) {
     brukt.add(id);
     const partnere = partnereAv(id).filter((q) => !brukt.has(q));
     partnere.forEach((q) => brukt.add(q));
-    const enhet = partnerVenstre ? [...partnere, id] : [id, ...partnere];
-    const barn = [...new Set(enhet.flatMap(synligeBarn))].filter((b) => !brukt.has(b)).sort(alder);
+    let enhet;
+    if (partnere.length >= 2) enhet = [partnere[0], id, ...partnere.slice(1)];
+    else enhet = partnerVenstre ? [...partnere, id] : [id, ...partnere];
+    // Partnerens andre partnere (med barn som vises) står ytterst på samme side
+    const ytre = (q) => partnereAv(q).filter((x) => !brukt.has(x) && !enhet.includes(x));
+    if (enhet[0] !== id) {
+      const v = ytre(enhet[0]);
+      v.forEach((x) => brukt.add(x));
+      enhet = [...v.reverse(), ...enhet];
+    }
+    if (enhet[enhet.length - 1] !== id) {
+      const hy = ytre(enhet[enhet.length - 1]);
+      hy.forEach((x) => brukt.add(x));
+      enhet = [...enhet, ...hy];
+    }
+    const plass = (b) => {
+      const ix = synligeForeldre(b).map((f) => enhet.indexOf(f)).filter((i) => i >= 0);
+      return ix.length ? snitt(ix) : enhet.indexOf(id);
+    };
+    const barn = [...new Set(enhet.flatMap(synligeBarn))].filter((b) => !brukt.has(b))
+      .sort((a, b) => plass(a) - plass(b) || alder(a, b));
     const bit = new Bit();
     let midt = 0;
     const barneBiter = [];
@@ -173,36 +193,74 @@ export function beregnOppsett(slekt, rotId, synlig) {
       const xs = barneBiter.map(([b]) => bit.x(b));
       midt = (Math.min(...xs) + Math.max(...xs)) / 2;
     }
-    enhet.forEach((q, i) => bit.sett(q, midt + (i - (enhet.length - 1) / 2) * SLOT, gen));
+    const i0 = enhet.indexOf(id);
+    const forskyv = (enhet.length - 1) / 2;
+    // Hold personen selv over midten av barna når hen har partnere på begge sider
+    const sentrum = partnere.length >= 2 ? i0 : forskyv;
+    enhet.forEach((q, i) => bit.sett(q, midt + (i - sentrum) * SLOT, gen));
     return bit;
+  }
+
+  // Søskenflokken til `id`: venstre forelders barn med andre ytterst til venstre,
+  // felles barn i midten og høyre forelders barn med andre ytterst til høyre.
+  function soskenRekke(id, modus) {
+    const foreldre = synligeForeldre(id).filter((f) => !brukt.has(f));
+    let L = null;
+    let R = null;
+    if (foreldre.length === 2) [L, R] = foreldre;
+    else if (foreldre.length === 1) {
+      if (slekt.forelderSide(id, foreldre[0]) === 'h') R = foreldre[0];
+      else L = foreldre[0];
+    }
+    const flokk = [...new Set([...foreldre.flatMap(synligeBarn), id])].filter((s) => s === id || !brukt.has(s));
+    const har = (s, f) => !!f && synligeForeldre(s).includes(f);
+    const gruppe = (s) => (har(s, L) && har(s, R) ? 'b' : har(s, L) ? 'l' : har(s, R) ? 'r' : 'b');
+    const del = (g) => flokk.filter((s) => gruppe(s) === g).sort(alder);
+    const [gl, gb, gr] = [del('l'), del('b'), del('r')];
+    const alle = [...gl, ...gb, ...gr];
+    let rekke;
+    if (modus === 'v') rekke = [...alle.filter((s) => s !== id), id];
+    else if (modus === 'h') rekke = [id, ...alle.filter((s) => s !== id)];
+    else rekke = alle;
+    return { foreldre, L, R, rekke, gl, gb, gr };
   }
 
   // Legger søsken og foreldre (med deres slekt igjen) rundt `id`, som allerede står i `indre`.
   // modus: 'midt' (søsken i aldersrekkefølge), 'v' (søsken til venstre) eller 'h' (til høyre).
   function opp(id, indre, modus, gen) {
-    const p = slekt.byId.get(id);
-    const foreldre = [p.far, p.mor].filter((f) => f && vis(f) && !brukt.has(f));
+    const { foreldre, L, R, rekke, gl, gb, gr } = soskenRekke(id, modus);
     foreldre.forEach((f) => brukt.add(f));
-    const flokk = [...new Set([...foreldre.flatMap(synligeBarn), id])].filter((s) => s === id || !brukt.has(s));
-    const sosken = flokk.filter((s) => s !== id).sort(alder);
-    let rekke;
-    if (modus === 'v') rekke = [...sosken, id];
-    else if (modus === 'h') rekke = [id, ...sosken];
-    else rekke = flokk.sort(alder);
+    // Andre som har barn med en av foreldrene (fars tidligere samboer o.l.)
+    const andre = (P, liste) => [...new Set(liste.flatMap((s) => synligeForeldre(s))
+      .filter((q) => q !== P && q !== L && q !== R && !brukt.has(q)))];
+    const exL = L ? andre(L, gl) : [];
+    exL.forEach((q) => brukt.add(q));
+    const exR = R ? andre(R, gr) : [];
+    exR.forEach((q) => brukt.add(q));
+
     const i0 = rekke.indexOf(id);
     const biter = rekke.map((s, i) => (s === id ? indre : ned(s, i < i0, gen)));
     const gruppe = pakk(biter, gen);
     if (!foreldre.length) return gruppe;
 
-    const xs = rekke.map((s) => gruppe.x(s));
+    const kjerne = gb.length && L && R ? gb : rekke;
+    const xs = kjerne.map((s) => gruppe.x(s));
     const midt = (Math.min(...xs) + Math.max(...xs)) / 2;
+    const forelderBit = (P, ex, side) => {
+      const bit = new Bit();
+      const enhet = side === 'v' ? [...ex, P] : [P, ...ex];
+      enhet.forEach((q, i) => {
+        brukt.add(q);
+        bit.sett(q, i * SLOT, gen + 1);
+      });
+      return bit;
+    };
 
-    if (foreldre.length === 2) {
-      const [pf, pm] = foreldre;
-      const venstre = opp(pf, kort(pf, gen + 1), 'v', gen + 1);
-      const hoyre = opp(pm, kort(pm, gen + 1), 'h', gen + 1);
+    if (L && R) {
+      const venstre = opp(L, forelderBit(L, exL, 'v'), 'v', gen + 1);
+      const hoyre = opp(R, forelderBit(R, exR, 'h'), 'h', gen + 1);
       hoyre.flytt(avstand(venstre, hoyre, gen + 1));
-      const m = (venstre.x(pf) + hoyre.x(pm)) / 2;
+      const m = (venstre.x(L) + hoyre.x(R)) / 2;
       venstre.flytt(midt - m);
       hoyre.flytt(midt - m);
       // Gi plass til søskenflokken ved å spre foreldrene likt til hver side
@@ -212,21 +270,20 @@ export function beregnOppsett(slekt, rotId, synlig) {
       return gruppe.slaSammen(venstre).slaSammen(hoyre);
     }
 
-    const [f] = foreldre;
-    const side = modus === 'midt' ? (f === p.far ? 'v' : 'h') : modus;
-    const over = opp(f, kort(f, gen + 1), side, gen + 1);
+    const f = L || R;
+    const side = modus === 'midt' ? (L ? 'v' : 'h') : modus;
+    const over = opp(f, forelderBit(f, L ? exL : exR, L ? 'v' : 'h'), side, gen + 1);
     over.flytt(midt - over.x(f));
     if (side === 'v') over.flytt(-Math.max(0, avstand(over, gruppe)));
     else over.flytt(Math.max(0, avstand(gruppe, over)));
     return gruppe.slaSammen(over);
   }
 
-  // Er rot-personen eldst i søskenflokken, står partneren til venstre (utenfor søskenlinjen)
-  const rot = slekt.byId.get(rotId);
-  const flokk = [...new Set([rot.far, rot.mor].filter((f) => f && vis(f)).flatMap(synligeBarn))].sort(alder);
-  const alt = opp(rotId, ned(rotId, flokk.length > 1 && flokk[0] === rotId, 0), 'midt', 0);
+  // Står rot-personen ytterst til venstre i søskenflokken, står partneren til venstre (utenfor søskenlinjen)
+  const { rekke } = soskenRekke(rotId, 'midt');
+  const alt = opp(rotId, ned(rotId, rekke.length > 1 && rekke[0] === rotId, 0), 'midt', 0);
 
-  // Reserve: synlige personer som ikke fant plass (f.eks. halvsøskens andre forelder)
+  // Reserve: synlige personer som ikke fant plass
   for (let runde = 0; runde < 4; runde++) {
     let endret = false;
     for (const id of synlig) {
@@ -249,10 +306,7 @@ export function beregnOppsett(slekt, rotId, synlig) {
 }
 
 function sammenlignAlder(slekt, a, b) {
-  const aar = (id) => {
-    const m = String(slekt.byId.get(id).fodt || '').match(/\d{4}/);
-    return m ? Number(m[0]) : 9999;
-  };
+  const aar = (id) => sorteringsverdi(slekt.byId.get(id).fodt) ?? 9999;
   return aar(a) - aar(b);
 }
 
@@ -379,7 +433,7 @@ export class Tre {
     // Generasjonsnavn med svak linje. Navnene regnes fra meg, ikke fra den i midten.
     const tilMidten = this.rel.get(rotId);
     const forskyvning = tilMidten && tilMidten.vei
-      ? tilMidten.vei.reduce((s, st) => s + (st.steg === 'f' || st.steg === 'm' ? 1 : st.steg === 'd' ? -1 : 0), 0)
+      ? tilMidten.vei.reduce((s, st) => s + (stegOpp(st.steg) ? 1 : st.steg === 'd' ? -1 : 0), 0)
       : 0;
     const gener = [...new Set(alle.map((n) => n.gen))];
     for (const gen of gener) {
@@ -429,13 +483,13 @@ export class Tre {
     const aar = aarKort(p);
     const kort = h('button', {
       type: 'button',
-      class: `kort${erMidt ? ' er-rot' : ''}${id === this.valgt ? ' valgt' : ''}`,
+      class: `kort${erMidt ? ' er-rot' : ''}${id === this.valgt ? ' valgt' : ''}${p.ukjent ? ' ukjent-person' : ''}${erDod(p) ? ' dod' : ''}`,
       dataset: { id },
       title: this.kortHint(id),
       'aria-label': `${p.navn}, ${tekst}. ${this.kortHint(id)}`
     },
     h('span', { class: 'kort-bilde' },
-      p.bilde ? h('img', { src: p.bilde, alt: '', loading: 'lazy', draggable: 'false' }) : initialer(p.navn)),
+      p.bilde ? h('img', { src: p.bilde, alt: '', loading: 'lazy', draggable: 'false' }) : (p.ukjent ? '?' : initialer(p.navn))),
     h('span', { class: 'kort-relasjon' }, erFra ? this.fraTekst : r.tekst.replace(/\s*\(.*\)$/, '')),
     h('span', { class: 'kort-navn' }, p.navn),
     aar ? h('span', { class: 'kort-aar' }, aar) : null,
@@ -450,7 +504,7 @@ export class Tre {
   }
 
   kortHint(id) {
-    const fornavn = this.slekt.byId.get(id).navn.split(' ')[0];
+    const fornavn = this.slekt.byId.get(id).kortnavn;
     if (id === this.rotId) return `Les mer om ${fornavn}`;
     return this.festet ? `Kort info om ${fornavn}` : `Sett ${fornavn} i midten`;
   }
@@ -489,7 +543,7 @@ export class Tre {
       }, '+');
       this.verden.appendChild(knapp);
     };
-    const navn = (ider) => ider.map((id) => slekt.byId.get(id).navn.split(' ')[0]).join(' og ');
+    const navn = (ider) => ider.map((id) => slekt.byId.get(id).kortnavn).join(' og ');
 
     for (const [id, n] of pos) {
       const foreldre = slekt.foreldre(id);
@@ -502,21 +556,11 @@ export class Tre {
       lagKnapp(n.x, topp - 34, 'opp', [id], `Vis foreldrene til ${navn([id])}`);
     }
 
-    // Skjulte barn grupperes etter hvilke synlige foreldre de har
-    const grupper = new Map();
-    for (const id of pos.keys()) {
-      for (const b of slekt.barn(id)) {
-        if (pos.has(b)) continue;
-        const p = slekt.byId.get(b);
-        const foreldre = [p.far, p.mor].filter((f) => f && pos.has(f));
-        grupper.set(foreldre.join('|'), foreldre);
-      }
-    }
-    for (const foreldre of grupper.values()) {
+    for (const foreldre of this.skjulteBarnGrupper().values()) {
       const fp = foreldre.map((f) => pos.get(f));
       const bunn = Math.max(...fp.map((f) => f.y)) + KORT_H / 2;
       const xm = snitt(fp.map((f) => f.x));
-      const y1 = bunn + 24;
+      const y1 = bunn + this.feltY1(foreldre.join('|'));
       const harSynligeBarn = this.linjer.some((l) => l.type === 'forelder' && l.gruppe.nokkel === foreldre.join('|'));
       if (!harSynligeBarn) {
         for (const f of fp) {
@@ -564,17 +608,61 @@ export class Tre {
     if (x !== this.vis.x || y !== this.vis.y || k !== this.vis.k) this.animerTil({ x, y, k }, 500);
   }
 
+  /** Skjulte barn grupperes etter hvilke synlige foreldre de har */
+  skjulteBarnGrupper() {
+    const { slekt, pos } = this;
+    const grupper = new Map();
+    for (const id of pos.keys()) {
+      for (const b of slekt.barn(id)) {
+        if (pos.has(b)) continue;
+        const foreldre = slekt.foreldre(b).filter((f) => pos.has(f));
+        if (foreldre.length) grupper.set(foreldre.join('|'), foreldre);
+      }
+    }
+    return grupper;
+  }
+
+  /**
+   * Når en person har barn med flere, deler de samme forelder. Da får hver foreldregruppe
+   * sitt eget «felt» (høyde på de vannrette strekene), så strekene ikke flyter sammen.
+   */
+  fordelFelt(grupper) {
+    const rader = new Map();
+    for (const g of grupper) {
+      const xs = [...g.foreldre, ...(g.barn || [])].map((id) => this.pos.get(id).x);
+      const bunn = Math.round(Math.max(...g.foreldre.map((f) => this.pos.get(f).y)));
+      if (!rader.has(bunn)) rader.set(bunn, []);
+      rader.get(bunn).push({ nokkel: g.nokkel, fra: Math.min(...xs), til: Math.max(...xs) });
+    }
+    this.felt = new Map();
+    for (const rad of rader.values()) {
+      rad.sort((a, b) => a.fra - b.fra || a.til - b.til);
+      const slutt = [];
+      for (const g of rad) {
+        let i = slutt.findIndex((s) => s < g.fra - 1);
+        if (i < 0) { i = slutt.length; slutt.push(g.til); } else slutt[i] = g.til;
+        this.felt.set(g.nokkel, Math.min(i, 2));
+      }
+    }
+  }
+
+  feltY1(nokkel) { return 20 + (this.felt.get(nokkel) || 0) * 11; }
+  feltY2(nokkel) { return 24 + (this.felt.get(nokkel) || 0) * 7; }
+
   tegnLinjer() {
     const { slekt, pos } = this;
     const grupper = new Map();
     for (const [id, n] of pos) {
-      const p = slekt.byId.get(id);
-      const foreldre = [p.far, p.mor].filter((f) => f && pos.has(f) && Math.abs(pos.get(f).y - (n.y - GEN_H)) < 1);
+      const foreldre = slekt.foreldre(id).filter((f) => pos.has(f) && Math.abs(pos.get(f).y - (n.y - GEN_H)) < 1);
       if (!foreldre.length) continue;
       const nokkel = foreldre.join('|');
       if (!grupper.has(nokkel)) grupper.set(nokkel, { nokkel, foreldre, barn: [] });
       grupper.get(nokkel).barn.push(id);
     }
+    const skjulte = [...this.skjulteBarnGrupper()]
+      .filter(([nokkel]) => !grupper.has(nokkel))
+      .map(([nokkel, foreldre]) => ({ nokkel, foreldre }));
+    this.fordelFelt([...grupper.values(), ...skjulte]);
 
     this.linjer = [];
     const lagSti = (d, klasse, data) => {
@@ -589,15 +677,23 @@ export class Tre {
       const fp = g.foreldre.map((f) => pos.get(f));
       const bunn = Math.max(...fp.map((f) => f.y)) + KORT_H / 2;
       const xm = snitt(fp.map((f) => f.x));
-      const y1 = bunn + 24;
+      const y1 = bunn + this.feltY1(g.nokkel);
       const barnTopp = Math.min(...g.barn.map((b) => pos.get(b).y)) - KORT_H / 2;
-      const y2 = barnTopp - 30;
+      const y2 = barnTopp - this.feltY2(g.nokkel);
+      // Stiplet for adoptiv-, ste- og fosterforeldre, prikket for koblinger vi ikke er sikre på
+      const stil = (kanter) => {
+        const k = kanter.filter(Boolean);
+        if (!k.length) return '';
+        return (k.every((x) => x.variant !== 'biologisk') ? ' ikke-bio' : '') + (k.every((x) => x.sikkerhet === 'usikker') ? ' usikker' : '');
+      };
       for (const f of fp) {
-        lagSti(vinkelsti([[f.x, bunn], [f.x, y1], [xm, y1]]), 'linje', { type: 'forelder', forelder: f.id, gruppe: g });
+        const klasse = 'linje' + stil(g.barn.map((b) => slekt.kant(f.id, b)));
+        lagSti(vinkelsti([[f.x, bunn], [f.x, y1], [xm, y1]]), klasse, { type: 'forelder', forelder: f.id, gruppe: g });
       }
       for (const b of g.barn) {
         const n = pos.get(b);
-        lagSti(vinkelsti([[xm, y1], [xm, y2], [n.x, y2], [n.x, n.y - KORT_H / 2]]), 'linje', { type: 'barn', barn: b, gruppe: g });
+        const klasse = 'linje' + stil(g.foreldre.map((f) => slekt.kant(f, b)));
+        lagSti(vinkelsti([[xm, y1], [xm, y2], [n.x, y2], [n.x, n.y - KORT_H / 2]]), klasse, { type: 'barn', barn: b, gruppe: g });
       }
     }
 
@@ -609,7 +705,9 @@ export class Tre {
         if (Math.abs(m.y - n.y) > 1 || Math.abs(m.x - n.x) > SLOT + 1) continue;
         const [a, b] = n.x < m.x ? [n, m] : [m, n];
         const y = n.y - KORT_H * 0.12;
-        lagSti(`M${a.x + KORT_B / 2},${y} L${b.x - KORT_B / 2},${y}`, 'linje partner-linje', { type: 'partner', a: id, b: q });
+        const kant = slekt.partnerKant(id, q);
+        const klasse = `linje partner-linje${kant && kant.avsluttet ? ' tidligere' : ''}${kant && kant.sikkerhet === 'usikker' ? ' usikker' : ''}`;
+        lagSti(`M${a.x + KORT_B / 2},${y} L${b.x - KORT_B / 2},${y}`, klasse, { type: 'partner', a: id, b: q });
       }
     }
   }

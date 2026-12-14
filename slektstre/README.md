@@ -18,7 +18,71 @@ får en invitasjonslenke, logger inn med e-posten sin og tar over sin egen karak
 - **Slektskap regnes ut automatisk** sett fra den som er logget inn: søsteren din ser deg som «Bror»,
   barnet ditt ser deg som «Far», og så videre (farfar, oldemor, farbror, kusine, svigerinne …).
 - **Tilgang:** bare innloggede medlemmer ser treet. Hver person kan redigere sin egen karakter og
-  legge til egne barn og partner. Admin (deg) kan endre alt og sende invitasjoner.
+  personer de selv har lagt til (for eksempel egne barn og partner), og koble sammen disse.
+  Admin (deg) kan endre alt og sende invitasjoner.
+
+## Ekte familier er rotete, og det er lov
+
+- **Flere partnere og barn med flere.** En person kan ha så mange partnere de vil: gift, samboere,
+  kjærester eller ukjent form, med år fra og til og om det endte (skilt, separert, slått opp).
+  Barna grupperes etter hvem de har med hvem («Barn med Fars eks»), og treet tegner hvert foreldrepar
+  med sine egne streker, så halvsøsken ikke blandes sammen.
+- **Halvsøsken, steforeldre, adopsjon og fosterforeldre.** En foreldrekobling kan være biologisk,
+  adoptiv, ste eller foster. Adoptivforeldre vises i treet, og de biologiske står på profilen.
+  Slektskapet blir riktig: «Halvsøster», «Stemor», «Mor (adoptiv)», «Fars tidligere samboer»,
+  «Tidligere svigerfar».
+- **Ukjente personer.** La navnet stå tomt når dere ikke vet hvem det er. Da vises et «?»-kort som kan
+  fylles inn senere. Legger du til et søsken til noen uten kjente foreldre, lages en ukjent felles
+  forelder som binder dem sammen.
+- **Uskarpe datoer.** Jo lenger bak i tid, jo mindre vet man. Datoer kan være så nøyaktige dere vet:
+
+  | Du skriver | Vises som | Lagres som |
+  | --- | --- | --- |
+  | `14.03.1952` | 14. mars 1952 | `1952-03-14` |
+  | `mars 1952` | mars 1952 | `1952-03` |
+  | `1952` | 1952 | `1952` |
+  | `ca. 1850` | ca. 1850 | `1850~` |
+  | `1850?` | 1850 (usikkert) | `1850?` |
+  | `1880-årene` | 1880-årene | `188X` |
+  | `1800-tallet` | 1800-tallet | `18XX` |
+  | `før 1900` / `etter 1850` | før 1900 / etter 1850 | `<1900` / `>1850` |
+  | `mellom 1850 og 1860` (eller `1850-60`) | mellom 1850 og 1860 | `1850..1860` |
+
+  Feltet viser hvordan det blir tolket mens du skriver. Alder regnes ut når det går («77–78 år»,
+  «ca. 70 år»), og noen født for over 110 år siden regnes som død selv uten dødsdato.
+- **Usikre koblinger og kilder.** Hver kobling kan merkes «usikker» og få en kilde («Muntlig fra
+  mormor», «Folketellingen 1910»). Usikre koblinger tegnes prikket, og slektskapet får «(antatt)».
+  Personer har eget felt for kilder.
+- **Flere navn.** Fornavn, mellomnavn og etternavn hver for seg, pluss «født som» (pikenavn) og andre
+  navn eller stavemåter. Søket finner alle.
+- **Ting som ikke går opp.** Profilen og admin viser «Verdt å sjekke»: død før født, mor under 12 eller
+  over 55 ved fødselen, barn født etter at mor døde, personer uten koblinger, og lignende.
+- **Duplikater.** Når du legger til noen, sjekkes det om personen kanskje finnes fra før (navn som
+  ligner og fødselsår som passer). Da kan du koble til den som finnes i stedet. Admin kan slå sammen
+  to personer som er den samme: koblinger, bilder og bruker flyttes over, og tomme felt fylles ut.
+- **Sperrer mot umulige ting.** Ingen kan bli sin egen forfar, ingen kan ha mer enn to biologiske
+  foreldre, og to personer kan ikke både være partnere og forelder og barn. Reglene sjekkes både i
+  nettleseren og i databasen.
+- **Angre.** Sletting legger personen i papirkurven, og meldingen har en *Angre*-knapp. Admin kan
+  gjenopprette eller slette for godt, og ser en logg over hvem som endret hva («Søster endret Farfar:
+  født 1938 → ca. 1937»).
+
+### Streker i treet
+
+| Strek | Betyr |
+| --- | --- |
+| Heltrukken | Biologisk forelder, eller partnere som er sammen |
+| Stiplet | Adoptiv-, ste- eller fosterforelder |
+| Prikket | Kobling vi ikke er sikre på |
+| Stiplet og blek mellom partnere | Tidligere partner |
+
+### Slik henger dataene sammen
+
+Treet er en graf. Personene er nodene, og koblingene mellom dem ligger i en egen tabell
+(`relasjoner`): én rad per foreldrekobling (fra forelder til barn) og én per partnerskap.
+Derfor er det ingen grense for hvor mange partnere eller foreldre noen kan ha, og en kobling kan ha
+egne opplysninger (type, år, kilde, usikker). Alt annet (søsken, besteforeldre, svigerfamilie) regnes
+ut fra koblingene.
 
 ## Prøv det uten oppsett (demo-modus)
 
@@ -31,6 +95,10 @@ python3 -m http.server 8000
 Kjør kommandoen fra rotmappen til repoet, og åpne <http://localhost:8000/slektstre/>.
 Skriv hvilken som helst e-post og hvilke som helst seks siffer som kode.
 
+Demo-familien har med vilje noen rotete tilfeller: far har en tidligere samboer og en datter med
+henne, faster er gift med en kvinne og har adoptert, oldeforeldrene har bare omtrentlige år, en av
+koblingene er usikker, og én forfar er ukjent. *Nullstill demo-data* nederst under Admin starter på nytt.
+
 Siden bruker JavaScript-moduler, så den må åpnes via en server (som over, eller IntelliJ sin
 innebygde server). Den virker ikke ved å dobbeltklikke på `index.html`.
 
@@ -41,6 +109,10 @@ bildelagring. Du trenger ingen egen server.
 
 1. **Lag et prosjekt** på supabase.com. Velg en region i Europa, for eksempel Stockholm.
 2. **Lag databasen:** åpne *SQL Editor*, lim inn hele `supabase/oppsett.sql` og trykk *Run*.
+   Filen kan kjøres på nytt når den oppdateres. Har du kjørt en eldre versjon, flyttes dataene over
+   av seg selv: navn deles i fornavn og etternavn, far, mor og partner blir koblinger, og datoer gjøres
+   om til det nye formatet. Datoer som ikke kunne tolkes sikkert, får et «?», og det som sto der før,
+   legges i *Kilder*.
 3. **E-postinnlogging:** under *Authentication → Sign In / Providers* skal *Email* være på, og
    *Allow new users to sign up* må være på. Nye brukere ser ingenting før de har brukt en invitasjon.
 4. **E-postmaler:** under *Authentication → Emails → Templates*, legg inn koden i både
@@ -85,8 +157,12 @@ bildelagring. Du trenger ingen egen server.
 | `config.js` | Supabase-nøkler (tom = demo-modus) |
 | `js/app.js` | Oppstart, innlogging og navigering mellom sidene |
 | `js/tre.js` | Plassering og tegning av treet, flytt og zoom |
-| `js/relasjoner.js` | Slektskap og norske navn på det (farmor, svoger, kusine …) |
-| `js/profil.js`, `js/rediger.js`, `js/admin.js`, `js/innlogging.js` | De ulike sidene |
-| `js/api-supabase.js`, `js/api-demo.js` | Lagring i Supabase eller i nettleseren |
-| `supabase/oppsett.sql` | Tabeller og tilgangsregler i databasen |
+| `js/relasjoner.js` | Grafen (foreldre, barn, partnere) og norske navn på slektskap (farmor, halvsøster, stemor …) |
+| `js/regler.js` | Hvem som kan endre hva, lovlige koblinger, ting som ikke går opp, duplikater |
+| `js/dato.js` | Uskarpe datoer: tolking, visning og alder |
+| `js/person.js` | Navn, levetid og sortering av personer |
+| `js/profil.js`, `js/mini.js`, `js/rediger.js`, `js/admin.js`, `js/innlogging.js` | De ulike sidene |
+| `js/api-supabase.js`, `js/api-demo.js`, `js/felt.js` | Lagring i Supabase eller i nettleseren |
+| `js/demo-data.js` | Familien i demo-modus |
+| `supabase/oppsett.sql` | Tabeller, koblingsregler, tilgang, logg, papirkurv og sammenslåing i databasen |
 | `vendor/supabase.js` | Supabase sitt JavaScript-bibliotek (versjon 2.120.0) |

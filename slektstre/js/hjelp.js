@@ -30,24 +30,6 @@ export function initialer(navn) {
   return (forste + siste).toUpperCase();
 }
 
-const fireSiffer = (v) => {
-  const m = String(v || '').match(/\d{4}/);
-  return m ? m[0] : v;
-};
-
-export function aarstall(p) {
-  const m = String((p && p.fodt) || '').match(/\d{4}/);
-  return m ? Number(m[0]) : null;
-}
-
-/** "1940–2015", "f. 1998" eller "" */
-export function aarKort(p) {
-  if (p.fodt && p.dod) return `${fireSiffer(p.fodt)}–${fireSiffer(p.dod)}`;
-  if (p.fodt) return `f. ${fireSiffer(p.fodt)}`;
-  if (p.dod) return `d. ${fireSiffer(p.dod)}`;
-  return '';
-}
-
 /** Deler tekst i avsnitt på tomme linjer */
 export function avsnitt(tekst) {
   return String(tekst || '')
@@ -78,15 +60,26 @@ export async function skalerBilde(fil, maks = 1400, kvalitet = 0.85) {
   }
 }
 
-/** Kort melding nederst på skjermen */
-export function melding(tekst, type = 'info') {
-  const boks = h('div', { class: `melding melding-${type}`, role: type === 'feil' ? 'alert' : 'status' }, tekst);
-  document.body.appendChild(boks);
-  requestAnimationFrame(() => boks.classList.add('vis'));
-  setTimeout(() => {
+/** Kort melding nederst på skjermen, eventuelt med en knapp (f.eks. «Angre») */
+export function melding(tekst, type = 'info', { knapp = null, varighet = null } = {}) {
+  const boks = h('div', { class: `melding melding-${type}`, role: type === 'feil' ? 'alert' : 'status' }, h('span', {}, tekst));
+  const fjern = () => {
     boks.classList.remove('vis');
     setTimeout(() => boks.remove(), 400);
-  }, type === 'feil' ? 6000 : 3500);
+  };
+  if (knapp) {
+    boks.appendChild(h('button', {
+      type: 'button',
+      class: 'melding-knapp',
+      onclick: () => {
+        fjern();
+        knapp.onclick();
+      }
+    }, knapp.tekst));
+  }
+  document.body.appendChild(boks);
+  requestAnimationFrame(() => boks.classList.add('vis'));
+  setTimeout(fjern, varighet || (knapp ? 9000 : type === 'feil' ? 6000 : 3500));
 }
 
 export function feilmelding(e) {
@@ -95,4 +88,3 @@ export function feilmelding(e) {
   melding(tekst, 'feil');
 }
 
-export const sorterEtterAlder = (a, b) => (aarstall(a) ?? 9999) - (aarstall(b) ?? 9999);
