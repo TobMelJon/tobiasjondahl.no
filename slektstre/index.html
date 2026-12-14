@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Slektstre – Tobias Mellum Jondahl</title>
+    <meta name="description" content="Et illustrert og interaktivt slektstre over familien til Tobias Mellum Jondahl.">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header class="topp">
+        <div class="tittel">
+            <a class="hjem" href="../index.html">← Hjem</a>
+            <h1>Slekta mi</h1>
+            <p class="hint">Trykk på en person for å lese mer. Dra for å flytte, scroll eller knip for å zoome.</p>
+        </div>
+        <div class="verktoy">
+            <label class="sok">
+                <span class="skjult">Søk etter person</span>
+                <input id="sok" type="search" placeholder="Søk etter navn …" list="navneliste" autocomplete="off">
+            </label>
+            <datalist id="navneliste"></datalist>
+            <div class="zoom" role="group" aria-label="Zoom">
+                <button id="zoomInn" type="button" aria-label="Zoom inn">+</button>
+                <button id="zoomUt" type="button" aria-label="Zoom ut">−</button>
+                <button id="tilpass" type="button">Vis hele</button>
+            </div>
+        </div>
+    </header>
+
+    <svg id="tre" role="group" aria-label="Interaktivt slektstre">
+        <g id="verden"></g>
+    </svg>
+
+    <ul class="forklaring" id="forklaring" aria-label="Fargeforklaring"></ul>
+
+    <aside id="panel" class="panel" aria-labelledby="panelNavn" aria-hidden="true" inert>
+        <button class="lukk" id="lukk" type="button" aria-label="Lukk">×</button>
+        <div class="panel-bilde" id="panelBilde"></div>
+        <p class="relasjon" id="panelRelasjon"></p>
+        <h2 id="panelNavn"></h2>
+        <p class="aar" id="panelAar"></p>
+        <p class="sted" id="panelSted"></p>
+        <div class="historie" id="panelHistorie"></div>
+        <div class="familie" id="panelFamilie"></div>
+    </aside>
+
+    <p class="feil" id="feil" hidden></p>
+
+    <script src="data.js"></script>
+    <script src="slektstre.js"></script>
+</body>
+</html>
