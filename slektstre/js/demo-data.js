@@ -36,5 +36,6 @@ export const DEMO_PERSONER = [
   p('morfarsfar', 'Morfars far', 'm'),
   p('morfarsmor', 'Morfars mor', 'k'),
   p('mormorsfar', 'Mormors far', 'm'),
-  p('mormorsmor', 'Mormors mor', 'k')
+  p('mormorsmor', 'Mormors mor', 'k'),
+  p('mormorssoster', 'Mormors søster', 'k', 'mormorsfar', 'mormorsmor')
 ];

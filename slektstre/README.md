@@ -3,11 +3,17 @@
 Et privat slektstre der hver person er en karakter med egen profilside. Familiemedlemmer
 får en invitasjonslenke, logger inn med e-posten sin og tar over sin egen karakter.
 
-- **Treet:** karakterkort koblet med linjer. Forfedre over, søsken, partnere og etterkommere under.
-  Trykk på en person for å sette dem i midten: da ser du foreldrene deres over, søsknene ved siden av
-  (for eksempel tantene og onklene dine når du trykker på far) og barna under. Trykk på personen i
-  midten (*Les mer*) for å åpne profilen. Nettleserens tilbake-knapp går til forrige midtpunkt.
-  Hold musen over et kort for å se veien mellom dere. Dra for å flytte, scroll eller knip for å zoome.
+- **Treet:** karakterkort koblet med linjer. Treet viser nærmeste familie rundt personen i midten:
+  foreldre og besteforeldre over, søsken og partner ved siden av, og barn under.
+  - Trykk på en person for å sette dem i midten. Trykker du på far, ser du for eksempel tantene og
+    onklene dine ved siden av ham. Nettleserens tilbake-knapp går til forrige midtpunkt.
+  - **«+» over et kort** henter inn foreldrene til den personen, for eksempel mormors mor og far.
+    **«+» under** et par henter inn resten av barna deres, for eksempel mormors søsken.
+    *Vis bare nærmeste* (øverst) fjerner det du har hentet inn.
+  - **Nålen** i verktøylinja fester midtpunktet. Da åpner et trykk på en person et lite infokort
+    med lenke til hele profilen, og midtpunktet blir stående.
+  - Trykk på personen i midten (*Les mer*) for å åpne profilen. Hold musen over et kort for å se
+    veien mellom dere. Dra for å flytte, scroll eller knip for å zoome.
 - **Profilside:** bilde, fakta (født, bosted, yrke, hobbyer), historie, bildegalleri og familie.
 - **Slektskap regnes ut automatisk** sett fra den som er logget inn: søsteren din ser deg som «Bror»,
   barnet ditt ser deg som «Far», og så videre (farfar, oldemor, farbror, kusine, svigerinne …).

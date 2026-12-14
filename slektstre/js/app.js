@@ -7,8 +7,10 @@ import { visInnlogging, visIngenTilgang } from './innlogging.js';
 import { visProfil } from './profil.js';
 import { visRedigering } from './rediger.js';
 import { visAdmin } from './admin.js';
+import { visMini, lukkMini, miniApen } from './mini.js';
 
 const INVITASJON = 'slekt.invitasjon';
+const FESTET = 'slekt.festet';
 
 const app = {
   api: null,
@@ -21,6 +23,16 @@ const app = {
   tegnetRot: null,
   tegnetVersjon: -1,
   versjon: 0,
+  // Det som er hentet inn med pluss-knappene, husket per midtpunkt
+  utvidelser: new Map(),
+  utvidVersjon: 0,
+  tegnetUtvid: -1,
+  festet: localStorage.getItem(FESTET) === '1',
+
+  utvidelseFor(id) {
+    if (!this.utvidelser.has(id)) this.utvidelser.set(id, { opp: new Set(), ned: new Set() });
+    return this.utvidelser.get(id);
+  },
 
   erAdmin() {
     return this.meg && this.meg.rolle === 'admin';
@@ -174,6 +186,7 @@ function ruter() {
   else if (!app.treRot || !app.slekt.byId.has(app.treRot)) app.treRot = standardRot;
 
   tegnTre();
+  lukkMini(app);
 
   const side = $('#side');
   if (deler[0] === 'person' && deler[1]) {
@@ -213,43 +226,98 @@ function synligOmrade() {
   return { venstre: 0, topp, bredde: window.innerWidth, hoyde: window.innerHeight - topp };
 }
 
-function tegnTre() {
+function tegnTre({ anker = null } = {}) {
   if (!app.tre) {
     app.tre = new Tre($('#flate'), {
-      // Trykk på en person: sett dem i midten. Trykk på den i midten: åpne profilen.
-      onVelg: (id) => {
-        if (id === app.treRot) app.ga(`#/person/${id}`);
-        else app.settIMidten(id);
-      },
+      onVelg: velgKort,
+      onUtvid: utvid,
+      onFlytt: () => lukkMini(app),
       synligOmrade
     });
+    app.tre.settFestet(app.festet);
   }
-  if (app.tegnetRot === app.treRot && app.tegnetVersjon === app.versjon) return;
+  if (app.tegnetRot === app.treRot && app.tegnetVersjon === app.versjon && app.tegnetUtvid === app.utvidVersjon) return;
+  lukkMini(app);
   const forste = app.tegnetRot === null;
   const nyRot = app.tegnetRot !== app.treRot;
   const megId = app.slekt.byId.has(app.meg.personId) ? app.meg.personId : null;
-  const erMeg = app.treRot === megId;
   app.tre.tegn(app.slekt, app.treRot, {
     fraId: megId || app.treRot,
     fraTekst: megId ? 'Meg' : 'I midten',
-    animer: !forste
+    animer: !forste,
+    utvid: app.utvidelseFor(app.treRot),
+    anker
   });
   if (forste) app.tre.startvisning();
   else if (nyRot) app.tre.fokuser(app.treRot);
+  else if (anker) app.tre.visNye();
   app.tegnetRot = app.treRot;
   app.tegnetVersjon = app.versjon;
+  app.tegnetUtvid = app.utvidVersjon;
+  oppdaterUndertittel();
+  oppdaterForklaring();
+}
 
-  const rot = app.slekt.byId.get(app.treRot);
+/**
+ * Trykk på en person: sett dem i midten (eller vis kort info når midtpunktet er festet).
+ * Trykk på den i midten: åpne profilen. Trykk på tom flate: lukk kort info.
+ */
+function velgKort(id) {
+  if (!id) lukkMini(app);
+  else if (id === app.treRot) app.ga(`#/person/${id}`);
+  else if (app.festet) visMini(app, id);
+  else app.settIMidten(id);
+}
+
+/** Pluss-knappene: hent inn foreldrene (opp) eller resten av barna (ned) */
+function utvid(type, ider) {
+  const u = app.utvidelseFor(app.treRot);
+  ider.forEach((id) => u[type].add(id));
+  app.utvidVersjon++;
+  tegnTre({ anker: ider[0] });
+}
+
+function nullstillUtvidelser() {
+  app.utvidelser.delete(app.treRot);
+  app.utvidVersjon++;
+  tegnTre({ anker: app.treRot });
+  app.tre.fokuser(app.treRot);
+}
+
+function settFestet(festet) {
+  app.festet = festet;
+  localStorage.setItem(FESTET, festet ? '1' : '0');
+  const knapp = $('#fest');
+  knapp.setAttribute('aria-pressed', String(festet));
+  knapp.title = festet ? 'Løsne midtpunktet' : 'Fest midtpunktet';
+  lukkMini(app);
+  if (app.tre) app.tre.settFestet(festet);
+  if (app.slekt) oppdaterUndertittel();
+}
+
+function oppdaterUndertittel() {
   const undertittel = $('#undertittel');
   undertittel.replaceChildren();
-  if (rot && !erMeg) {
+  const leggTil = (...deler) => {
+    if (undertittel.childNodes.length) undertittel.append(' · ');
+    undertittel.append(...deler);
+  };
+  const megId = app.slekt.byId.has(app.meg.personId) ? app.meg.personId : null;
+  const rot = app.slekt.byId.get(app.treRot);
+  if (rot && app.treRot !== megId) {
     const r = megId ? relasjon(app.slekt, megId, app.treRot).tekst.replace(/\s*\(.*\)$/, '') : '';
     const navn = r && r.toLowerCase() !== rot.navn.toLowerCase() ? `${rot.navn} (${r.toLowerCase()})` : rot.navn;
-    undertittel.append(`I midten: ${navn} · `, h('a', { href: '#/' }, megId ? 'tilbake til meg' : 'tilbake til start'));
+    leggTil(`${app.festet ? 'Festet' : 'I midten'}: ${navn}`);
+    leggTil(h('a', { href: '#/' }, megId ? 'tilbake til meg' : 'tilbake til start'));
+  } else if (app.festet) {
+    leggTil('Festet · trykk på noen for kort info');
   } else {
-    undertittel.append(`${app.personer.length} personer · trykk på noen for å sette dem i midten`);
+    leggTil(`${app.personer.length} personer · trykk på noen for å sette dem i midten`);
   }
-  oppdaterForklaring();
+  const u = app.utvidelser.get(app.treRot);
+  if (u && (u.opp.size || u.ned.size)) {
+    leggTil(h('a', { href: '#', onclick: (e) => { e.preventDefault(); nullstillUtvidelser(); } }, 'vis bare nærmeste'));
+  }
 }
 
 function oppdaterForklaring() {
@@ -287,6 +355,8 @@ function koblGrensesnitt() {
   $('#zoomInn').addEventListener('click', () => app.tre && app.tre.zoom(1.3));
   $('#zoomUt').addEventListener('click', () => app.tre && app.tre.zoom(1 / 1.3));
   $('#tilpass').addEventListener('click', () => app.tre && app.tre.tilpass());
+  $('#fest').addEventListener('click', () => settFestet(!app.festet));
+  settFestetKnapp();
   $('#loggUt').addEventListener('click', async () => {
     $('#meny').open = false;
     await app.api.loggUt();
@@ -322,6 +392,10 @@ function koblGrensesnitt() {
 
   document.addEventListener('keydown', (e) => {
     if (e.target.closest('input, textarea, select')) return;
+    if (e.key === 'Escape' && miniApen()) {
+      lukkMini(app, true);
+      return;
+    }
     if (e.key === 'Escape' && !$('#side').hidden && !document.querySelector('.lysbilde')) app.ga(app.treRute());
     if (!$('#side').hidden || !app.tre) return;
     if (e.key === '+' || e.key === '=') app.tre.zoom(1.3);
@@ -338,6 +412,12 @@ function koblGrensesnitt() {
   window.addEventListener('resize', () => {
     if (app.tre && !app.tre.harFlyttet && app.tre.sisteVisning) app.tre.sisteVisning();
   });
+}
+
+function settFestetKnapp() {
+  const knapp = $('#fest');
+  knapp.setAttribute('aria-pressed', String(app.festet));
+  knapp.title = app.festet ? 'Løsne midtpunktet' : 'Fest midtpunktet';
 }
 
 start();

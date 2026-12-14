@@ -6,6 +6,7 @@ export const KORT_B = 164;
 export const KORT_H = 204;
 const SLOT = 192;
 const GEN_H = 292;
+const FAMILIE_LUFT = 40;
 const MIN_K = 0.12;
 const MAKS_K = 2.5;
 const NS = 'http://www.w3.org/2000/svg';
@@ -17,84 +18,233 @@ function plasserKort(kort, n) {
   kort.style.top = `${n.y - KORT_H / 2}px`;
 }
 
-// ---------------- Plassering ----------------
+// ---------------- Hvem vises ----------------
 
 /**
- * Forfedre plasseres oppover (som et anetre). Rot-personen, søsken, partnere
- * og alle etterkommere av foreldrene plasseres nedover, sentrert under foreldrene.
+ * Hvem som vises rundt `rotId`: foreldre, besteforeldre, søsken, partner og barn,
+ * pluss det som er hentet inn med pluss-knappene (`utvid.opp` og `utvid.ned`).
+ * `linje` er rot-personen og forfedrene hennes (de eneste som kan få «+» over seg).
  */
-export function beregnOppsett(slekt, rotId) {
-  const pos = new Map();
-  const rot = slekt.byId.get(rotId);
-  if (!rot) return pos;
+export function synligeIder(slekt, rotId, utvid = {}) {
+  const opp = utvid.opp || new Set();
+  const ned = utvid.ned || new Set();
+  const synlig = new Set();
+  const linje = new Set();
+  if (!slekt.byId.has(rotId)) return { synlig, linje };
+  const leggTilLinje = (id) => { synlig.add(id); linje.add(id); };
 
-  // 1) Anetre oppover
-  let slot = 0;
-  function forfedre(id, gen) {
-    if (pos.has(id)) return null;
-    const p = slekt.byId.get(id);
-    const node = { id, gen, y: -gen * GEN_H };
-    pos.set(id, node);
-    const xs = [];
-    for (const f of [p.far, p.mor]) {
-      if (!f || !slekt.byId.has(f)) continue;
-      const x = forfedre(f, gen + 1);
-      if (x !== null) xs.push(x);
-    }
-    node.x = xs.length ? snitt(xs) : (slot++) * SLOT;
-    return node.x;
+  leggTilLinje(rotId);
+  for (const f of slekt.foreldre(rotId)) {
+    leggTilLinje(f);
+    for (const ff of slekt.foreldre(f)) leggTilLinje(ff);
   }
-  const foreldre = slekt.foreldre(rotId);
-  const fx = foreldre.map((f) => forfedre(f, 1)).filter((x) => x !== null);
-  const senter = fx.length ? snitt(fx) : 0;
+  for (const s of slekt.sosken(rotId)) synlig.add(s);
+  for (const b of slekt.barn(rotId)) synlig.add(b);
 
-  // 2) Familieblokker nedover
-  const brukt = new Set(pos.keys());
-  // Den eldste i en søskenflokk får partneren på venstre side, slik at
-  // søskenlinjen over dem ikke går over partneren.
-  function byggBlokk(id, partnerVenstre = false) {
+  // Utvidelser kan bygge på hverandre (+ over mormor, så + under oldemor)
+  for (let endret = true; endret;) {
+    endret = false;
+    for (const id of opp) {
+      if (!linje.has(id)) continue;
+      for (const f of slekt.foreldre(id)) if (!linje.has(f)) { leggTilLinje(f); endret = true; }
+    }
+    for (const id of ned) {
+      if (!synlig.has(id)) continue;
+      for (const b of slekt.barn(id)) if (!synlig.has(b)) { synlig.add(b); endret = true; }
+    }
+  }
+
+  // Partnere står ved siden av sine, og barn får med seg begge foreldrene
+  for (const id of [...synlig]) {
+    if (linje.has(id) && id !== rotId) continue;
+    for (const q of slekt.partnere(id)) synlig.add(q);
+    const foreldre = slekt.foreldre(id);
+    if (!linje.has(id) && foreldre.some((f) => synlig.has(f))) foreldre.forEach((f) => synlig.add(f));
+  }
+  return { synlig, linje };
+}
+
+// ---------------- Plassering ----------------
+
+/** En bit av treet: personer med x-plass og generasjon, og ytterkantene per rad */
+class Bit {
+  constructor() {
+    this.noder = new Map();
+    this.kontur = new Map();
+  }
+
+  sett(id, x, gen) {
+    this.noder.set(id, { id, x, gen });
+    const k = this.kontur.get(gen);
+    if (!k) this.kontur.set(gen, [x, x]);
+    else {
+      k[0] = Math.min(k[0], x);
+      k[1] = Math.max(k[1], x);
+    }
+    return this;
+  }
+
+  flytt(dx) {
+    if (!dx || !Number.isFinite(dx)) return this;
+    for (const n of this.noder.values()) n.x += dx;
+    for (const k of this.kontur.values()) {
+      k[0] += dx;
+      k[1] += dx;
+    }
+    return this;
+  }
+
+  slaSammen(annen) {
+    for (const n of annen.noder.values()) this.sett(n.id, n.x, n.gen);
+    return this;
+  }
+
+  x(id) {
+    return this.noder.get(id).x;
+  }
+}
+
+/** Hvor langt `hoyre` må flyttes for å ligge til høyre for `venstre` uten å kollidere */
+function avstand(venstre, hoyre, tettRad = null) {
+  let dx = -Infinity;
+  for (const [gen, [, maks]] of venstre.kontur) {
+    const k = hoyre.kontur.get(gen);
+    if (k) dx = Math.max(dx, maks + (gen === tettRad ? SLOT : SLOT + FAMILIE_LUFT) - k[0]);
+  }
+  return dx;
+}
+
+/** Legger bitene tett inntil hverandre fra venstre mot høyre */
+function pakk(biter, tettRad) {
+  const sum = new Bit();
+  for (const b of biter) {
+    if (sum.noder.size) {
+      let dx = avstand(sum, b, tettRad);
+      if (dx === -Infinity) {
+        const maks = Math.max(...[...sum.kontur.values()].map((k) => k[1]));
+        const min = Math.min(...[...b.kontur.values()].map((k) => k[0]));
+        dx = maks + SLOT + FAMILIE_LUFT - min;
+      }
+      b.flytt(dx);
+    }
+    sum.slaSammen(b);
+  }
+  return sum;
+}
+
+/**
+ * Plasserer de synlige personene. Personen i midten står med søsknene sine,
+ * foreldrene over og etterkommerne under. Farssiden legges til venstre og
+ * morssiden til høyre, med søsknene til hver forfar på yttersiden.
+ */
+export function beregnOppsett(slekt, rotId, synlig) {
+  const pos = new Map();
+  if (!slekt.byId.has(rotId) || !synlig.has(rotId)) return pos;
+  const vis = (id) => synlig.has(id);
+  const brukt = new Set();
+  const alder = (a, b) => sammenlignAlder(slekt, a, b);
+  const synligeForeldre = (id) => slekt.foreldre(id).filter(vis);
+  const synligeBarn = (id) => slekt.barn(id).filter(vis);
+  const partnereAv = (id) => {
+    const ut = new Set(slekt.partnere(id).filter(vis));
+    for (const b of synligeBarn(id)) for (const f of synligeForeldre(b)) if (f !== id) ut.add(f);
+    return [...ut];
+  };
+  const kort = (id, gen) => {
     brukt.add(id);
-    const partnere = slekt.partnere(id).filter((q) => !brukt.has(q));
+    return new Bit().sett(id, 0, gen);
+  };
+
+  // En person med partner og alle synlige etterkommere
+  function ned(id, partnerVenstre, gen) {
+    brukt.add(id);
+    const partnere = partnereAv(id).filter((q) => !brukt.has(q));
     partnere.forEach((q) => brukt.add(q));
     const enhet = partnerVenstre ? [...partnere, id] : [id, ...partnere];
-    const barnIder = [...new Set(enhet.flatMap((e) => slekt.barn(e)))]
-      .filter((b) => !brukt.has(b))
-      .sort((a, b) => sammenlignAlder(slekt, a, b));
-    const barn = [];
-    barnIder.forEach((b, i) => {
-      if (!brukt.has(b)) barn.push(byggBlokk(b, i === 0 && barnIder.length > 1));
+    const barn = [...new Set(enhet.flatMap(synligeBarn))].filter((b) => !brukt.has(b)).sort(alder);
+    const bit = new Bit();
+    let midt = 0;
+    const barneBiter = [];
+    barn.forEach((b, i) => {
+      if (!brukt.has(b)) barneBiter.push([b, ned(b, i === 0 && barn.length > 1, gen - 1)]);
     });
-    const barnBredde = barn.reduce((s, b) => s + b.bredde, 0);
-    return { enhet, barn, barnBredde, bredde: Math.max(enhet.length, barnBredde) };
-  }
-
-  const toppIder = foreldre.length
-    ? [...new Set(foreldre.flatMap((f) => slekt.barn(f)))].sort((a, b) => sammenlignAlder(slekt, a, b))
-    : [rotId];
-  if (!toppIder.includes(rotId)) toppIder.push(rotId);
-  const blokker = [];
-  const ledigeTopp = toppIder.filter((id) => !brukt.has(id));
-  ledigeTopp.forEach((id, i) => {
-    if (!brukt.has(id)) blokker.push(byggBlokk(id, i === 0 && ledigeTopp.length > 1));
-  });
-
-  function plasser(blokk, venstre, gen) {
-    let x0 = venstre + (blokk.bredde - blokk.barnBredde) * SLOT / 2;
-    for (const b of blokk.barn) {
-      plasser(b, x0, gen + 1);
-      x0 += b.bredde * SLOT;
+    if (barneBiter.length) {
+      bit.slaSammen(pakk(barneBiter.map(([, b]) => b), gen - 1));
+      const xs = barneBiter.map(([b]) => bit.x(b));
+      midt = (Math.min(...xs) + Math.max(...xs)) / 2;
     }
-    const midt = venstre + blokk.bredde * SLOT / 2;
-    blokk.enhet.forEach((id, n) => {
-      pos.set(id, { id, gen: -gen, x: midt + (n - (blokk.enhet.length - 1) / 2) * SLOT, y: gen * GEN_H });
-    });
+    enhet.forEach((q, i) => bit.sett(q, midt + (i - (enhet.length - 1) / 2) * SLOT, gen));
+    return bit;
   }
-  const total = blokker.reduce((s, b) => s + b.bredde, 0);
-  let venstre = senter - total * SLOT / 2;
-  for (const b of blokker) {
-    plasser(b, venstre, 0);
-    venstre += b.bredde * SLOT;
+
+  // Legger søsken og foreldre (med deres slekt igjen) rundt `id`, som allerede står i `indre`.
+  // modus: 'midt' (søsken i aldersrekkefølge), 'v' (søsken til venstre) eller 'h' (til høyre).
+  function opp(id, indre, modus, gen) {
+    const p = slekt.byId.get(id);
+    const foreldre = [p.far, p.mor].filter((f) => f && vis(f) && !brukt.has(f));
+    foreldre.forEach((f) => brukt.add(f));
+    const flokk = [...new Set([...foreldre.flatMap(synligeBarn), id])].filter((s) => s === id || !brukt.has(s));
+    const sosken = flokk.filter((s) => s !== id).sort(alder);
+    let rekke;
+    if (modus === 'v') rekke = [...sosken, id];
+    else if (modus === 'h') rekke = [id, ...sosken];
+    else rekke = flokk.sort(alder);
+    const i0 = rekke.indexOf(id);
+    const biter = rekke.map((s, i) => (s === id ? indre : ned(s, i < i0, gen)));
+    const gruppe = pakk(biter, gen);
+    if (!foreldre.length) return gruppe;
+
+    const xs = rekke.map((s) => gruppe.x(s));
+    const midt = (Math.min(...xs) + Math.max(...xs)) / 2;
+
+    if (foreldre.length === 2) {
+      const [pf, pm] = foreldre;
+      const venstre = opp(pf, kort(pf, gen + 1), 'v', gen + 1);
+      const hoyre = opp(pm, kort(pm, gen + 1), 'h', gen + 1);
+      hoyre.flytt(avstand(venstre, hoyre, gen + 1));
+      const m = (venstre.x(pf) + hoyre.x(pm)) / 2;
+      venstre.flytt(midt - m);
+      hoyre.flytt(midt - m);
+      // Gi plass til søskenflokken ved å spre foreldrene likt til hver side
+      const spre = Math.max(0, avstand(venstre, gruppe), avstand(gruppe, hoyre));
+      venstre.flytt(-spre);
+      hoyre.flytt(spre);
+      return gruppe.slaSammen(venstre).slaSammen(hoyre);
+    }
+
+    const [f] = foreldre;
+    const side = modus === 'midt' ? (f === p.far ? 'v' : 'h') : modus;
+    const over = opp(f, kort(f, gen + 1), side, gen + 1);
+    over.flytt(midt - over.x(f));
+    if (side === 'v') over.flytt(-Math.max(0, avstand(over, gruppe)));
+    else over.flytt(Math.max(0, avstand(gruppe, over)));
+    return gruppe.slaSammen(over);
   }
+
+  // Er rot-personen eldst i søskenflokken, står partneren til venstre (utenfor søskenlinjen)
+  const rot = slekt.byId.get(rotId);
+  const flokk = [...new Set([rot.far, rot.mor].filter((f) => f && vis(f)).flatMap(synligeBarn))].sort(alder);
+  const alt = opp(rotId, ned(rotId, flokk.length > 1 && flokk[0] === rotId, 0), 'midt', 0);
+
+  // Reserve: synlige personer som ikke fant plass (f.eks. halvsøskens andre forelder)
+  for (let runde = 0; runde < 4; runde++) {
+    let endret = false;
+    for (const id of synlig) {
+      if (alt.noder.has(id)) continue;
+      let gen = null;
+      for (const f of slekt.foreldre(id)) if (alt.noder.has(f)) gen = alt.noder.get(f).gen - 1;
+      for (const b of slekt.barn(id)) if (gen === null && alt.noder.has(b)) gen = alt.noder.get(b).gen + 1;
+      for (const q of slekt.partnere(id)) if (gen === null && alt.noder.has(q)) gen = alt.noder.get(q).gen;
+      if (gen === null) continue;
+      const k = alt.kontur.get(gen);
+      alt.sett(id, k ? k[1] + SLOT + FAMILIE_LUFT : 0, gen);
+      endret = true;
+    }
+    if (!endret) break;
+  }
+
+  const x0 = alt.x(rotId);
+  for (const n of alt.noder.values()) pos.set(n.id, { id: n.id, gen: n.gen, x: n.x - x0, y: -n.gen * GEN_H });
   return pos;
 }
 
@@ -139,10 +289,13 @@ function vinkelsti(punkter, radius = 14) {
 // ---------------- Visning ----------------
 
 export class Tre {
-  constructor(flate, { onVelg, synligOmrade }) {
+  constructor(flate, { onVelg, onUtvid, onFlytt, synligOmrade }) {
     this.flate = flate;
     this.onVelg = onVelg;
+    this.onUtvid = onUtvid;
+    this.onFlytt = onFlytt;
     this.synligOmrade = synligOmrade;
+    this.valgt = null;
     this.verden = h('div', { class: 'verden' });
     this.svg = document.createElementNS(NS, 'svg');
     this.svg.setAttribute('class', 'linjer');
@@ -158,9 +311,10 @@ export class Tre {
   /**
    * Tegner treet med `rotId` i midten. Slektskapet på kortene regnes fra `fraId`
    * (den som er logget inn), så tanter og onkler heter det samme uansett hvem som er i midten.
-   * Med `animer` glir kortene fra gammel til ny plass.
+   * Med `animer` glir kortene fra gammel til ny plass, og `anker` blir stående i ro.
+   * `utvid` er det som er hentet inn med pluss-knappene ({ opp, ned }).
    */
-  tegn(slekt, rotId, { fraId = null, fraTekst = 'Meg', animer = false } = {}) {
+  tegn(slekt, rotId, { fraId = null, fraTekst = 'Meg', animer = false, utvid = {}, anker = null } = {}) {
     const gammelPos = this.pos || new Map();
     const gamleKort = this.kort || new Map();
     const forrigeRot = this.rotId;
@@ -168,15 +322,17 @@ export class Tre {
     this.rotId = rotId;
     this.fraId = fraId && slekt.byId.has(fraId) ? fraId : rotId;
     this.fraTekst = fraTekst;
-    const pos = beregnOppsett(slekt, rotId);
+    const { synlig, linje } = synligeIder(slekt, rotId, utvid);
+    this.linje = linje;
+    const pos = beregnOppsett(slekt, rotId, synlig);
 
     // Hold et felles kort i ro, slik at resten glir rundt det i stedet for å hoppe
-    const anker = [rotId, forrigeRot].find((id) => id && gammelPos.has(id) && pos.has(id));
+    const fast = [anker, rotId, forrigeRot].find((id) => id && gammelPos.has(id) && pos.has(id));
     let dx = 0;
     let dy = 0;
-    if (anker) {
-      dx = gammelPos.get(anker).x - pos.get(anker).x;
-      dy = gammelPos.get(anker).y - pos.get(anker).y;
+    if (fast) {
+      dx = gammelPos.get(fast).x - pos.get(fast).x;
+      dy = gammelPos.get(fast).y - pos.get(fast).y;
     } else if (gammelPos.size && pos.has(rotId)) {
       const o = this.synligOmrade();
       const { x, y, k } = this.vis;
@@ -188,12 +344,14 @@ export class Tre {
       n.y += dy;
     }
     this.pos = pos;
+    this.nye = gammelPos.size ? [...pos.keys()].filter((id) => !gammelPos.has(id)) : [];
+    if (this.valgt && !pos.has(this.valgt)) this.valgt = null;
 
     this.rel = new Map();
     for (const id of pos.keys()) this.rel.set(id, relasjon(slekt, this.fraId, id));
 
     const glir = animer && !this.redusert && gammelPos.size > 0;
-    for (const e of [...this.verden.querySelectorAll('.gen-navn')]) e.remove();
+    for (const e of [...this.verden.querySelectorAll('.gen-navn, .pluss')]) e.remove();
     this.svg.replaceChildren();
     for (const [id, el] of gamleKort) {
       if (glir && !pos.has(id)) {
@@ -240,6 +398,7 @@ export class Tre {
     }
 
     this.tegnLinjer();
+    this.tegnPluss();
 
     const flytt = [];
     for (const [id, n] of pos) {
@@ -270,10 +429,10 @@ export class Tre {
     const aar = aarKort(p);
     const kort = h('button', {
       type: 'button',
-      class: `kort${erMidt ? ' er-rot' : ''}`,
+      class: `kort${erMidt ? ' er-rot' : ''}${id === this.valgt ? ' valgt' : ''}`,
       dataset: { id },
-      title: erMidt ? `Les mer om ${p.navn}` : `Sett ${p.navn.split(' ')[0]} i midten`,
-      'aria-label': `${p.navn}, ${tekst}. ${erMidt ? 'Åpne profilen' : 'Sett i midten av treet'}`
+      title: this.kortHint(id),
+      'aria-label': `${p.navn}, ${tekst}. ${this.kortHint(id)}`
     },
     h('span', { class: 'kort-bilde' },
       p.bilde ? h('img', { src: p.bilde, alt: '', loading: 'lazy', draggable: 'false' }) : initialer(p.navn)),
@@ -288,6 +447,121 @@ export class Tre {
     kort.addEventListener('focus', () => this.marker(id));
     kort.addEventListener('blur', () => this.marker(null));
     return kort;
+  }
+
+  kortHint(id) {
+    const fornavn = this.slekt.byId.get(id).navn.split(' ')[0];
+    if (id === this.rotId) return `Les mer om ${fornavn}`;
+    return this.festet ? `Kort info om ${fornavn}` : `Sett ${fornavn} i midten`;
+  }
+
+  /** Når midtpunktet er festet, åpner et trykk kort info i stedet for å bytte midtpunkt */
+  settFestet(festet) {
+    this.festet = festet;
+    this.flate.classList.toggle('festet', festet);
+    if (!this.kort) return;
+    for (const [id, kort] of this.kort) {
+      const hint = this.kortHint(id);
+      kort.title = hint;
+      kort.setAttribute('aria-label', kort.getAttribute('aria-label').replace(/\. [^.]*$/, `. ${hint}`));
+    }
+  }
+
+  /** Markerer en valgt person (den som har kort info åpen) */
+  velg(id) {
+    if (this.valgt && this.kort.has(this.valgt)) this.kort.get(this.valgt).classList.remove('valgt');
+    this.valgt = id && this.kort.has(id) ? id : null;
+    if (this.valgt) this.kort.get(this.valgt).classList.add('valgt');
+    this.marker(null);
+  }
+
+  /** Pluss-knapper: «+» over forfedre med skjulte foreldre, «+» under foreldre med skjulte barn */
+  tegnPluss() {
+    const { slekt, pos } = this;
+    const lagKnapp = (x, y, type, ider, tekst) => {
+      const knapp = h('button', {
+        type: 'button',
+        class: `pluss pluss-${type}`,
+        style: { left: `${x}px`, top: `${y}px` },
+        dataset: { utvid: type, ider: ider.join(',') },
+        title: tekst,
+        'aria-label': tekst
+      }, '+');
+      this.verden.appendChild(knapp);
+    };
+    const navn = (ider) => ider.map((id) => slekt.byId.get(id).navn.split(' ')[0]).join(' og ');
+
+    for (const [id, n] of pos) {
+      const foreldre = slekt.foreldre(id);
+      if (!this.linje.has(id) || !foreldre.length || foreldre.some((f) => pos.has(f))) continue;
+      const topp = n.y - KORT_H / 2;
+      const sti = document.createElementNS(NS, 'path');
+      sti.setAttribute('d', `M${n.x},${topp} L${n.x},${topp - 22}`);
+      sti.setAttribute('class', 'linje stubb');
+      this.svg.appendChild(sti);
+      lagKnapp(n.x, topp - 34, 'opp', [id], `Vis foreldrene til ${navn([id])}`);
+    }
+
+    // Skjulte barn grupperes etter hvilke synlige foreldre de har
+    const grupper = new Map();
+    for (const id of pos.keys()) {
+      for (const b of slekt.barn(id)) {
+        if (pos.has(b)) continue;
+        const p = slekt.byId.get(b);
+        const foreldre = [p.far, p.mor].filter((f) => f && pos.has(f));
+        grupper.set(foreldre.join('|'), foreldre);
+      }
+    }
+    for (const foreldre of grupper.values()) {
+      const fp = foreldre.map((f) => pos.get(f));
+      const bunn = Math.max(...fp.map((f) => f.y)) + KORT_H / 2;
+      const xm = snitt(fp.map((f) => f.x));
+      const y1 = bunn + 24;
+      const harSynligeBarn = this.linjer.some((l) => l.type === 'forelder' && l.gruppe.nokkel === foreldre.join('|'));
+      if (!harSynligeBarn) {
+        for (const f of fp) {
+          const sti = document.createElementNS(NS, 'path');
+          sti.setAttribute('d', vinkelsti([[f.x, bunn], [f.x, y1], [xm, y1]]));
+          sti.setAttribute('class', 'linje stubb');
+          this.svg.appendChild(sti);
+        }
+      }
+      lagKnapp(xm, y1, 'ned', foreldre, `Vis flere barn til ${navn(foreldre)}`);
+    }
+  }
+
+  /** Flytter visningen så nye kort kommer med, uten å flytte mer enn nødvendig */
+  visNye(ider = this.nye) {
+    const noder = (ider || []).map((id) => this.pos.get(id)).filter(Boolean);
+    if (!noder.length) return;
+    const o = this.synligOmrade();
+    const marg = 30;
+    const boks = {
+      minX: Math.min(...noder.map((n) => n.x)) - KORT_B / 2 - marg,
+      maxX: Math.max(...noder.map((n) => n.x)) + KORT_B / 2 + marg,
+      minY: Math.min(...noder.map((n) => n.y)) - KORT_H / 2 - marg - 40,
+      maxY: Math.max(...noder.map((n) => n.y)) + KORT_H / 2 + marg
+    };
+    let { x, y, k } = this.vis;
+    const passer = Math.min(o.bredde / (boks.maxX - boks.minX), o.hoyde / (boks.maxY - boks.minY));
+    if (passer < k) {
+      // Zoom ut rundt midten av skjermen til de nye får plass
+      const k2 = Math.max(MIN_K, passer);
+      const cx = o.venstre + o.bredde / 2;
+      const cy = o.topp + o.hoyde / 2;
+      x = cx - (cx - x) * (k2 / k);
+      y = cy - (cy - y) * (k2 / k);
+      k = k2;
+    }
+    const sx0 = boks.minX * k + x;
+    const sx1 = boks.maxX * k + x;
+    const sy0 = boks.minY * k + y;
+    const sy1 = boks.maxY * k + y;
+    if (sx0 < o.venstre) x += o.venstre - sx0;
+    else if (sx1 > o.venstre + o.bredde) x -= sx1 - (o.venstre + o.bredde);
+    if (sy0 < o.topp) y += o.topp - sy0;
+    else if (sy1 > o.topp + o.hoyde) y -= sy1 - (o.topp + o.hoyde);
+    if (x !== this.vis.x || y !== this.vis.y || k !== this.vis.k) this.animerTil({ x, y, k }, 500);
   }
 
   tegnLinjer() {
@@ -340,9 +614,10 @@ export class Tre {
     }
   }
 
-  /** Lyser opp veien fra meg (eller den i midten) til `id` */
+  /** Lyser opp veien fra meg (eller den i midten) til `id`, ellers til den valgte */
   marker(id) {
     if (!this.linjer) return;
+    if (!id) id = this.valgt;
     const rel = id ? this.rel.get(id) : null;
     const sett = new Set(rel && rel.vei ? [this.fraId, ...rel.vei.map((s) => s.id)] : []);
     const lyse = [];
@@ -398,7 +673,13 @@ export class Tre {
     this.oppdater();
   }
 
+  /** Brukeren flytter eller zoomer: lukk det som henger fast på et kort */
+  flyttes() {
+    if (this.onFlytt) this.onFlytt();
+  }
+
   zoom(faktor) {
+    this.flyttes();
     const o = this.synligOmrade();
     const k2 = Math.min(MAKS_K, Math.max(MIN_K, this.vis.k * faktor));
     const px = o.venstre + o.bredde / 2;
@@ -412,7 +693,7 @@ export class Tre {
     this.sisteVisning = () => this.tilpass(false);
     this.harFlyttet = false;
     const g = this.grenser;
-    const boks = { x: g.minX - 180, y: g.minY - 40, b: g.maxX - g.minX + 240, h: g.maxY - g.minY + 80 };
+    const boks = { x: g.minX - 180, y: g.minY - 64, b: g.maxX - g.minX + 240, h: g.maxY - g.minY + 104 };
     const o = this.synligOmrade();
     const k = Math.min(1, Math.max(MIN_K, Math.min(o.bredde / boks.b, o.hoyde / boks.h)));
     const mal = {
@@ -440,17 +721,18 @@ export class Tre {
   }
 
   /**
-   * Zoomer inn på personen i midten, med foreldre over, søsken og partner
-   * ved siden av og barn under.
+   * Zoomer inn på personen i midten, med foreldre og besteforeldre over,
+   * søsken og partner ved siden av og barn under.
    */
   fokuser(id = this.rotId, animer = true) {
     const n = this.pos && this.pos.get(id);
     if (!n) return;
     const s = this.slekt;
-    const naere = [id, ...s.foreldre(id), ...s.barn(id), ...s.sosken(id), ...s.partnere(id)]
+    const besteforeldre = s.foreldre(id).flatMap((f) => s.foreldre(f));
+    const naere = [id, ...s.foreldre(id), ...besteforeldre, ...s.barn(id), ...s.sosken(id), ...s.partnere(id)]
       .map((q) => this.pos.get(q)).filter(Boolean);
     const halvBredde = Math.max(...naere.map((m) => Math.abs(m.x - n.x))) + KORT_B / 2 + 40;
-    const minY = Math.min(...naere.map((m) => m.y)) - KORT_H / 2 - 50;
+    const minY = Math.min(...naere.map((m) => m.y)) - KORT_H / 2 - 64;
     const maxY = Math.max(...naere.map((m) => m.y)) + KORT_H / 2 + 40;
     const o = this.synligOmrade();
     const minK = o.bredde < 600 ? 0.5 : 0.35;
@@ -499,6 +781,7 @@ export class Tre {
           this.flyttet = true;
           this.harFlyttet = true;
           flate.classList.add('drar');
+          this.flyttes();
         }
         if (this.flyttet) {
           this.vis.x += e.clientX - forrige.x;
@@ -506,6 +789,7 @@ export class Tre {
           this.oppdater();
         }
       } else if (pekere.size === 2 && knip) {
+        if (!this.flyttet) this.flyttes();
         this.flyttet = true;
         this.harFlyttet = true;
         const naa = knipData();
@@ -531,6 +815,7 @@ export class Tre {
       e.preventDefault();
       cancelAnimationFrame(this.animId);
       this.harFlyttet = true;
+      this.flyttes();
       const r = flate.getBoundingClientRect();
       const delta = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
       this.zoomRundt(e.clientX - r.left, e.clientY - r.top, Math.exp(-delta * (e.ctrlKey ? 0.01 : 0.0015)));
@@ -538,8 +823,13 @@ export class Tre {
 
     flate.addEventListener('click', (e) => {
       if (this.flyttet) return;
+      const pluss = e.target.closest('.pluss');
+      if (pluss) {
+        this.onUtvid(pluss.dataset.utvid, pluss.dataset.ider.split(','));
+        return;
+      }
       const kort = e.target.closest('.kort');
-      if (kort) this.onVelg(kort.dataset.id);
+      this.onVelg(kort ? kort.dataset.id : null);
     });
   }
 }

@@ -2,7 +2,7 @@
 import { PERSONFELT } from './felt.js';
 import { DEMO_PERSONER } from './demo-data.js';
 
-const NOKKEL = 'slekt.demo.v3';
+const NOKKEL = 'slekt.demo.v4';
 const OKT = 'slekt.demo.okt';
 const ADMIN = 'demo-admin';
 

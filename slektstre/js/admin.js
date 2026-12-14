@@ -118,5 +118,5 @@ export async function visAdmin(app, side) {
       }
     }, 'Nullstill demo-data')) : null;
 
-  innhold.replaceChildren(lukkKnapp(app), h('h1', {}, 'Admin'), inviter, invListe, medListe, demo);
+  innhold.replaceChildren(...[lukkKnapp(app), h('h1', {}, 'Admin'), inviter, invListe, medListe, demo].filter(Boolean));
 }
