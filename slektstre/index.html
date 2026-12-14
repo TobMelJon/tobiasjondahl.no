@@ -2,17 +2,20 @@
 <html lang="no">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Slektstre – Tobias Mellum Jondahl</title>
-    <meta name="description" content="Et illustrert og interaktivt slektstre over familien til Tobias Mellum Jondahl.">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Slekta vår</title>
+    <meta name="description" content="Et interaktivt slektstre for familien.">
+    <meta name="robots" content="noindex">
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <header class="topp">
+    <header class="topp" id="topp" hidden>
         <div class="tittel">
-            <a class="hjem" href="../index.html">← Hjem</a>
-            <h1>Slekta mi</h1>
-            <p class="hint">Trykk på en person for å lese mer. Dra for å flytte, scroll eller knip for å zoome.</p>
+            <a class="hjem" href="../index.html" aria-label="Til forsiden">←</a>
+            <div>
+                <h1>Slekta vår</h1>
+                <p class="undertittel" id="undertittel"></p>
+            </div>
         </div>
         <div class="verktoy">
             <label class="sok">
@@ -23,31 +26,32 @@
             <div class="zoom" role="group" aria-label="Zoom">
                 <button id="zoomInn" type="button" aria-label="Zoom inn">+</button>
                 <button id="zoomUt" type="button" aria-label="Zoom ut">−</button>
-                <button id="tilpass" type="button">Vis hele</button>
+                <button id="tilpass" type="button" aria-label="Vis hele treet">⤢</button>
             </div>
+            <details class="meny" id="meny">
+                <summary aria-label="Meny"><span id="menyBilde" class="meny-bilde"></span></summary>
+                <div class="meny-innhold">
+                    <p class="meny-epost" id="menyEpost"></p>
+                    <a href="#/" data-lukk>Treet sett fra meg</a>
+                    <a href="#/" id="menyMeg" data-lukk>Min karakter</a>
+                    <a href="#/admin" id="menyAdmin" data-lukk hidden>Admin og invitasjoner</a>
+                    <button type="button" id="loggUt">Logg ut</button>
+                </div>
+            </details>
         </div>
     </header>
 
-    <svg id="tre" role="group" aria-label="Interaktivt slektstre">
-        <g id="verden"></g>
-    </svg>
+    <main class="flate" id="flate" aria-label="Slektstre. Dra for å flytte, scroll for å zoome."></main>
 
-    <ul class="forklaring" id="forklaring" aria-label="Fargeforklaring"></ul>
+    <ul class="forklaring" id="forklaring" aria-label="Fargeforklaring" hidden></ul>
+    <p class="demo-merke" id="demoMerke" hidden>Demo-modus: endringer lagres bare i denne nettleseren.</p>
 
-    <aside id="panel" class="panel" aria-labelledby="panelNavn" aria-hidden="true" inert>
-        <button class="lukk" id="lukk" type="button" aria-label="Lukk">×</button>
-        <div class="panel-bilde" id="panelBilde"></div>
-        <p class="relasjon" id="panelRelasjon"></p>
-        <h2 id="panelNavn"></h2>
-        <p class="aar" id="panelAar"></p>
-        <p class="sted" id="panelSted"></p>
-        <div class="historie" id="panelHistorie"></div>
-        <div class="familie" id="panelFamilie"></div>
-    </aside>
+    <section class="side" id="side" hidden aria-modal="true" role="dialog"></section>
+    <section class="innlogging" id="innlogging" hidden></section>
 
-    <p class="feil" id="feil" hidden></p>
+    <div class="laster" id="laster"><span></span>Laster slektstreet …</div>
 
-    <script src="data.js"></script>
-    <script src="slektstre.js"></script>
+    <script type="module" src="js/app.js"></script>
+    <noscript>Slektstreet trenger JavaScript.</noscript>
 </body>
 </html>
