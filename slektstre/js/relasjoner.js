@@ -112,6 +112,8 @@ function navngi(slekt, fra, til, vei) {
     return p && p.kjonn === 'm' ? mann : p && p.kjonn === 'k' ? kvinne : noytral;
   };
   const side = vei[0].steg === 'f' ? 'far' : vei[0].steg === 'm' ? 'mor' : null;
+  // Farbror/faster og morbror/moster
+  const forelderSosken = (id) => kjonnOrd(id, side + 'bror', side === 'far' ? 'faster' : 'moster', side + 's søsken');
 
   switch (sig) {
     case 'ud': {
@@ -121,11 +123,16 @@ function navngi(slekt, fra, til, vei) {
       return { tekst: stor(helsosken ? ord : 'halv' + ord), type: 'sosken' };
     }
     case 'uud':
-      return { tekst: stor(side + g('bror', 'søster', 'søsken')), type: side };
+      return { tekst: stor(forelderSosken(til)), type: side };
     case 'udd':
       return { tekst: stor(kjonnOrd(vei[1].id, 'bror', 'søster', 'søsken') + g('sønn', 'datter', 'barn')), type: 'sosken' };
     case 'uudd':
       return { tekst: g('Fetter', 'Kusine', 'Søskenbarn'), type: side };
+    case 'uudp':
+      return {
+        tekst: `${g('Onkel', 'Tante', 'Tante/onkel')} (${forelderSosken(vei[2].id)} sin partner)`,
+        type: 'inngiftet'
+      };
     case 'uuud':
       return { tekst: g('Grandonkel', 'Grandtante', 'Grandonkel/-tante'), type: side };
     case 'uddd':

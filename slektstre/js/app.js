@@ -54,6 +54,12 @@ const app = {
     return this.treRot && this.treRot !== this.meg.personId ? `#/tre/${this.treRot}` : '#/';
   },
 
+  /** Setter personen i midten av treet (og lukker en åpen side) */
+  settIMidten(id) {
+    if (id === this.treRot && this.tre) this.tre.fokuser(id);
+    this.ga(id === this.meg.personId ? '#/' : `#/tre/${id}`);
+  },
+
   async lastPersoner() {
     this.personer = await this.api.hentPersoner();
     this.slekt = byggSlekt(this.personer);
@@ -210,18 +216,26 @@ function synligOmrade() {
 function tegnTre() {
   if (!app.tre) {
     app.tre = new Tre($('#flate'), {
-      onVelg: (id) => app.ga(`#/person/${id}`),
+      // Trykk på en person: sett dem i midten. Trykk på den i midten: åpne profilen.
+      onVelg: (id) => {
+        if (id === app.treRot) app.ga(`#/person/${id}`);
+        else app.settIMidten(id);
+      },
       synligOmrade
     });
   }
   if (app.tegnetRot === app.treRot && app.tegnetVersjon === app.versjon) return;
+  const forste = app.tegnetRot === null;
   const nyRot = app.tegnetRot !== app.treRot;
-  const erMeg = app.treRot === app.meg.personId;
-  app.tre.tegn(app.slekt, app.treRot, { rotTekst: erMeg ? 'Meg' : 'Utgangspunkt' });
-  if (nyRot) {
-    if (app.tegnetRot === null) app.tre.startvisning();
-    else app.tre.tilpass();
-  }
+  const megId = app.slekt.byId.has(app.meg.personId) ? app.meg.personId : null;
+  const erMeg = app.treRot === megId;
+  app.tre.tegn(app.slekt, app.treRot, {
+    fraId: megId || app.treRot,
+    fraTekst: megId ? 'Meg' : 'I midten',
+    animer: !forste
+  });
+  if (forste) app.tre.startvisning();
+  else if (nyRot) app.tre.fokuser(app.treRot);
   app.tegnetRot = app.treRot;
   app.tegnetVersjon = app.versjon;
 
@@ -229,9 +243,11 @@ function tegnTre() {
   const undertittel = $('#undertittel');
   undertittel.replaceChildren();
   if (rot && !erMeg) {
-    undertittel.append(`Sett fra ${rot.navn} · `, h('a', { href: '#/' }, 'tilbake til meg'));
+    const r = megId ? relasjon(app.slekt, megId, app.treRot).tekst.replace(/\s*\(.*\)$/, '') : '';
+    const navn = r && r.toLowerCase() !== rot.navn.toLowerCase() ? `${rot.navn} (${r.toLowerCase()})` : rot.navn;
+    undertittel.append(`I midten: ${navn} · `, h('a', { href: '#/' }, megId ? 'tilbake til meg' : 'tilbake til start'));
   } else {
-    undertittel.append(`${app.personer.length} personer i treet`);
+    undertittel.append(`${app.personer.length} personer · trykk på noen for å sette dem i midten`);
   }
   oppdaterForklaring();
 }
@@ -299,8 +315,7 @@ function koblGrensesnitt() {
     }
     sok.value = '';
     sok.blur();
-    app.tre.sentrer(treff.id);
-    app.ga(`#/person/${treff.id}`);
+    app.settIMidten(treff.id);
   };
   sok.addEventListener('change', finn);
   sok.addEventListener('keydown', (e) => { if (e.key === 'Enter') finn(); });
@@ -321,7 +336,7 @@ function koblGrensesnitt() {
 
   window.addEventListener('hashchange', ruter);
   window.addEventListener('resize', () => {
-    if (app.tre && !app.tre.harFlyttet) app.tre.startvisning();
+    if (app.tre && !app.tre.harFlyttet && app.tre.sisteVisning) app.tre.sisteVisning();
   });
 }
 

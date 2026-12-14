@@ -271,6 +271,9 @@ fieldset.relasjoner legend { padding: 0 6px; font-size: 0.85rem; font-weight: 60
     width: 1px; height: 1px;
     overflow: visible;
 }
+.linjer, .gen-navn { transition: opacity 0.35s ease; }
+.verden.flytter .linjer, .verden.flytter .gen-navn { opacity: 0; transition: none; }
+
 .linje {
     fill: none;
     stroke: var(--linje);
@@ -303,28 +306,47 @@ fieldset.relasjoner legend { padding: 0 6px; font-size: 0.85rem; font-weight: 60
     padding: 18px 10px 12px;
     border: 1px solid rgba(74, 50, 33, 0.1);
     border-radius: 18px;
-    background: var(--kort);
+    background: linear-gradient(var(--farge) 0 5px, var(--kort) 5px) border-box;
     box-shadow: var(--skygge);
     font: inherit;
     color: inherit;
     text-align: center;
     cursor: pointer;
-    overflow: hidden;
     transition: transform 0.18s ease, box-shadow 0.18s ease, opacity 0.2s;
-}
-.kort::before {
-    content: "";
-    position: absolute;
-    inset: 0 0 auto 0;
-    height: 5px;
-    background: var(--farge);
 }
 .kort:hover { transform: translateY(-4px); box-shadow: 0 2px 4px rgba(43, 42, 38, 0.06), 0 14px 30px rgba(43, 42, 38, 0.14); }
 .kort:focus-visible { outline: 3px solid var(--farge); outline-offset: 3px; }
 .kort.er-rot {
-    background: linear-gradient(#fffaf0, var(--kort) 60%);
-    box-shadow: 0 0 0 3px rgba(200, 150, 28, 0.35), var(--skygge);
+    background: linear-gradient(var(--farge) 0 5px, #fff6e0 5px, var(--kort) 60%) border-box;
+    box-shadow: 0 0 0 3px rgba(200, 150, 28, 0.45), 0 10px 28px rgba(43, 42, 38, 0.16);
 }
+/* Personen i midten: knapp for å lese mer */
+.kort-mer {
+    position: absolute;
+    left: 50%;
+    bottom: -15px;
+    transform: translateX(-50%);
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: var(--blekk);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    box-shadow: 0 4px 12px rgba(43, 42, 38, 0.25);
+}
+.kort-mer::after { content: " →"; }
+.kort.er-rot:hover .kort-mer { background: #000; }
+
+/* Når midtpunktet byttes, glir kortene til ny plass */
+.verden.flytter .kort {
+    transition: left 0.55s cubic-bezier(0.25, 0.8, 0.25, 1), top 0.55s cubic-bezier(0.25, 0.8, 0.25, 1),
+        transform 0.18s ease, box-shadow 0.18s ease, opacity 0.2s;
+}
+.kort.ny { animation: kortInn 0.45s 0.25s cubic-bezier(0.25, 0.8, 0.25, 1) backwards; }
+.kort.borte { opacity: 0; transform: scale(0.85); pointer-events: none; transition: opacity 0.3s, transform 0.3s; }
+@keyframes kortInn { from { opacity: 0; transform: scale(0.85); } }
 .har-markering .kort:not(.i-vei) { opacity: 0.55; }
 
 .kort-bilde {

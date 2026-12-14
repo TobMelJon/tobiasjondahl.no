@@ -50,7 +50,7 @@ export function visProfil(app, side, id) {
   // ----- Handlinger -----
   const handlinger = h('div', { class: 'handlinger' },
     app.kanRedigere(p) ? h('a', { class: 'knapp primar', href: `#/person/${id}/rediger` }, erMeg ? 'Rediger min profil' : 'Rediger') : null,
-    id !== app.treRot ? h('a', { class: 'knapp', href: `#/tre/${id}` }, `Vis treet sett fra ${p.navn.split(' ')[0]}`) : null,
+    id !== app.treRot ? h('a', { class: 'knapp', href: `#/tre/${id}` }, `Sett ${p.navn.split(' ')[0]} i midten av treet`) : null,
     app.erAdmin() && !p.brukerId ? h('button', { type: 'button', class: 'knapp', onclick: () => inviter() }, 'Inviter til å ta over') : null);
   const invitasjonBoks = h('div', { class: 'invitasjon-boks', hidden: true });
 

@@ -12,6 +12,11 @@ const NS = 'http://www.w3.org/2000/svg';
 
 const snitt = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
 
+function plasserKort(kort, n) {
+  kort.style.left = `${n.x - KORT_B / 2}px`;
+  kort.style.top = `${n.y - KORT_H / 2}px`;
+}
+
 // ---------------- Plassering ----------------
 
 /**
@@ -150,19 +155,62 @@ export class Tre {
     this.koblePekere();
   }
 
-  tegn(slekt, rotId, { rotTekst = 'Meg' } = {}) {
+  /**
+   * Tegner treet med `rotId` i midten. Slektskapet på kortene regnes fra `fraId`
+   * (den som er logget inn), så tanter og onkler heter det samme uansett hvem som er i midten.
+   * Med `animer` glir kortene fra gammel til ny plass.
+   */
+  tegn(slekt, rotId, { fraId = null, fraTekst = 'Meg', animer = false } = {}) {
+    const gammelPos = this.pos || new Map();
+    const gamleKort = this.kort || new Map();
+    const forrigeRot = this.rotId;
     this.slekt = slekt;
     this.rotId = rotId;
-    this.pos = beregnOppsett(slekt, rotId);
-    this.rel = new Map();
-    for (const id of this.pos.keys()) this.rel.set(id, relasjon(slekt, rotId, id));
+    this.fraId = fraId && slekt.byId.has(fraId) ? fraId : rotId;
+    this.fraTekst = fraTekst;
+    const pos = beregnOppsett(slekt, rotId);
 
-    for (const e of [...this.verden.children]) if (e !== this.svg) e.remove();
+    // Hold et felles kort i ro, slik at resten glir rundt det i stedet for å hoppe
+    const anker = [rotId, forrigeRot].find((id) => id && gammelPos.has(id) && pos.has(id));
+    let dx = 0;
+    let dy = 0;
+    if (anker) {
+      dx = gammelPos.get(anker).x - pos.get(anker).x;
+      dy = gammelPos.get(anker).y - pos.get(anker).y;
+    } else if (gammelPos.size && pos.has(rotId)) {
+      const o = this.synligOmrade();
+      const { x, y, k } = this.vis;
+      dx = (o.venstre + o.bredde / 2 - x) / k - pos.get(rotId).x;
+      dy = (o.topp + o.hoyde / 2 - y) / k - pos.get(rotId).y;
+    }
+    for (const n of pos.values()) {
+      n.x += dx;
+      n.y += dy;
+    }
+    this.pos = pos;
+
+    this.rel = new Map();
+    for (const id of pos.keys()) this.rel.set(id, relasjon(slekt, this.fraId, id));
+
+    const glir = animer && !this.redusert && gammelPos.size > 0;
+    for (const e of [...this.verden.querySelectorAll('.gen-navn')]) e.remove();
     this.svg.replaceChildren();
+    for (const [id, el] of gamleKort) {
+      if (glir && !pos.has(id)) {
+        el.classList.add('borte');
+        el.tabIndex = -1;
+        setTimeout(() => el.remove(), 400);
+      } else {
+        el.remove();
+      }
+    }
     this.kort = new Map();
 
-    if (!this.pos.size) return;
-    const alle = [...this.pos.values()];
+    if (!pos.size) {
+      this.grenser = null;
+      return;
+    }
+    const alle = [...pos.values()];
     this.grenser = {
       minX: Math.min(...alle.map((n) => n.x)) - KORT_B / 2,
       maxX: Math.max(...alle.map((n) => n.x)) + KORT_B / 2,
@@ -170,7 +218,11 @@ export class Tre {
       maxY: Math.max(...alle.map((n) => n.y)) + KORT_H / 2
     };
 
-    // Generasjonsnavn med svak linje
+    // Generasjonsnavn med svak linje. Navnene regnes fra meg, ikke fra den i midten.
+    const tilMidten = this.rel.get(rotId);
+    const forskyvning = tilMidten && tilMidten.vei
+      ? tilMidten.vei.reduce((s, st) => s + (st.steg === 'f' || st.steg === 'm' ? 1 : st.steg === 'd' ? -1 : 0), 0)
+      : 0;
     const gener = [...new Set(alle.map((n) => n.gen))];
     for (const gen of gener) {
       const y = alle.find((n) => n.gen === gen).y;
@@ -184,37 +236,58 @@ export class Tre {
       this.verden.appendChild(h('div', {
         class: 'gen-navn',
         style: { left: `${this.grenser.minX - 170}px`, top: `${y - KORT_H / 2 - 16}px` }
-      }, generasjonsnavn(gen)));
+      }, generasjonsnavn(gen + forskyvning)));
     }
 
     this.tegnLinjer();
 
-    for (const [id, n] of this.pos) {
-      const p = slekt.byId.get(id);
-      const r = this.rel.get(id);
-      const kortTekst = id === rotId ? rotTekst : r.tekst.replace(/\s*\(.*\)$/, '');
-      const aar = aarKort(p);
-      const kort = h('button', {
-        type: 'button',
-        class: `kort${id === rotId ? ' er-rot' : ''}`,
-        style: { left: `${n.x - KORT_B / 2}px`, top: `${n.y - KORT_H / 2}px` },
-        dataset: { id },
-        'aria-label': `${p.navn}, ${id === rotId ? rotTekst : r.tekst}`
-      },
-      h('span', { class: 'kort-bilde' },
-        p.bilde ? h('img', { src: p.bilde, alt: '', loading: 'lazy', draggable: 'false' }) : initialer(p.navn)),
-      h('span', { class: 'kort-relasjon' }, kortTekst),
-      h('span', { class: 'kort-navn' }, p.navn),
-      aar ? h('span', { class: 'kort-aar' }, aar) : null,
-      p.brukerId ? h('span', { class: 'kort-bruker', title: 'Har egen bruker' }) : null);
-      kort.style.setProperty('--farge', FARGER[id === rotId ? 'rot' : r.type] || FARGER.ukjent);
-      kort.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') this.marker(id); });
-      kort.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') this.marker(null); });
-      kort.addEventListener('focus', () => this.marker(id));
-      kort.addEventListener('blur', () => this.marker(null));
+    const flytt = [];
+    for (const [id, n] of pos) {
+      const kort = this.lagKort(id);
+      const fra = glir && gamleKort.has(id) ? gammelPos.get(id) : null;
+      if (fra) flytt.push([kort, n]);
+      else if (glir) kort.classList.add('ny');
+      plasserKort(kort, fra || n);
       this.kort.set(id, kort);
       this.verden.appendChild(kort);
     }
+
+    this.verden.classList.toggle('flytter', glir);
+    if (glir) {
+      void this.verden.offsetWidth; // start overgangen fra gammel plass
+      for (const [kort, n] of flytt) plasserKort(kort, n);
+      clearTimeout(this.flytteTid);
+      this.flytteTid = setTimeout(() => this.verden.classList.remove('flytter'), 560);
+    }
+  }
+
+  lagKort(id) {
+    const p = this.slekt.byId.get(id);
+    const r = this.rel.get(id);
+    const erMidt = id === this.rotId;
+    const erFra = id === this.fraId;
+    const tekst = erFra ? this.fraTekst : r.tekst;
+    const aar = aarKort(p);
+    const kort = h('button', {
+      type: 'button',
+      class: `kort${erMidt ? ' er-rot' : ''}`,
+      dataset: { id },
+      title: erMidt ? `Les mer om ${p.navn}` : `Sett ${p.navn.split(' ')[0]} i midten`,
+      'aria-label': `${p.navn}, ${tekst}. ${erMidt ? 'Åpne profilen' : 'Sett i midten av treet'}`
+    },
+    h('span', { class: 'kort-bilde' },
+      p.bilde ? h('img', { src: p.bilde, alt: '', loading: 'lazy', draggable: 'false' }) : initialer(p.navn)),
+    h('span', { class: 'kort-relasjon' }, erFra ? this.fraTekst : r.tekst.replace(/\s*\(.*\)$/, '')),
+    h('span', { class: 'kort-navn' }, p.navn),
+    aar ? h('span', { class: 'kort-aar' }, aar) : null,
+    p.brukerId ? h('span', { class: 'kort-bruker', title: 'Har egen bruker' }) : null,
+    erMidt ? h('span', { class: 'kort-mer', 'aria-hidden': 'true' }, 'Les mer') : null);
+    kort.style.setProperty('--farge', FARGER[erFra ? 'rot' : r.type] || FARGER.ukjent);
+    kort.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') this.marker(id); });
+    kort.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') this.marker(null); });
+    kort.addEventListener('focus', () => this.marker(id));
+    kort.addEventListener('blur', () => this.marker(null));
+    return kort;
   }
 
   tegnLinjer() {
@@ -267,11 +340,11 @@ export class Tre {
     }
   }
 
-  /** Lyser opp veien fra rot-personen til `id` */
+  /** Lyser opp veien fra meg (eller den i midten) til `id` */
   marker(id) {
     if (!this.linjer) return;
     const rel = id ? this.rel.get(id) : null;
-    const sett = new Set(rel && rel.vei ? [this.rotId, ...rel.vei.map((s) => s.id)] : []);
+    const sett = new Set(rel && rel.vei ? [this.fraId, ...rel.vei.map((s) => s.id)] : []);
     const lyse = [];
     for (const l of this.linjer) {
       let lys = false;
@@ -336,6 +409,8 @@ export class Tre {
 
   tilpass(animer = true) {
     if (!this.grenser) return;
+    this.sisteVisning = () => this.tilpass(false);
+    this.harFlyttet = false;
     const g = this.grenser;
     const boks = { x: g.minX - 180, y: g.minY - 40, b: g.maxX - g.minX + 240, h: g.maxY - g.minY + 80 };
     const o = this.synligOmrade();
@@ -355,6 +430,7 @@ export class Tre {
   /** Første visning: hele treet, eller rundt rot-personen hvis treet blir for lite (mobil) */
   startvisning() {
     this.tilpass(false);
+    this.sisteVisning = () => this.startvisning();
     const n = this.pos && this.pos.get(this.rotId);
     if (!n || this.vis.k >= 0.5) return;
     const o = this.synligOmrade();
@@ -363,14 +439,28 @@ export class Tre {
     this.oppdater();
   }
 
-  sentrer(id, animer = true) {
+  /**
+   * Zoomer inn på personen i midten, med foreldre over, søsken og partner
+   * ved siden av og barn under.
+   */
+  fokuser(id = this.rotId, animer = true) {
     const n = this.pos && this.pos.get(id);
     if (!n) return;
+    const s = this.slekt;
+    const naere = [id, ...s.foreldre(id), ...s.barn(id), ...s.sosken(id), ...s.partnere(id)]
+      .map((q) => this.pos.get(q)).filter(Boolean);
+    const halvBredde = Math.max(...naere.map((m) => Math.abs(m.x - n.x))) + KORT_B / 2 + 40;
+    const minY = Math.min(...naere.map((m) => m.y)) - KORT_H / 2 - 50;
+    const maxY = Math.max(...naere.map((m) => m.y)) + KORT_H / 2 + 40;
     const o = this.synligOmrade();
-    const k = Math.min(1, Math.max(this.vis.k, 0.75));
-    const mal = { k, x: o.venstre + o.bredde / 2 - n.x * k, y: o.topp + o.hoyde / 2 - n.y * k };
-    if (animer) this.animerTil(mal);
+    const minK = o.bredde < 600 ? 0.5 : 0.35;
+    const k = Math.min(1, Math.max(minK, Math.min(o.bredde / (2 * halvBredde), o.hoyde / (maxY - minY))));
+    const mal = { k, x: o.venstre + o.bredde / 2 - n.x * k, y: o.topp + o.hoyde / 2 - ((minY + maxY) / 2) * k };
+    this.sisteVisning = () => this.fokuser(id, false);
+    this.harFlyttet = false;
+    if (animer) this.animerTil(mal, 650);
     else {
+      cancelAnimationFrame(this.animId);
       Object.assign(this.vis, mal);
       this.oppdater();
     }

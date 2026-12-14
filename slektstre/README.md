@@ -4,6 +4,9 @@ Et privat slektstre der hver person er en karakter med egen profilside. Familiem
 får en invitasjonslenke, logger inn med e-posten sin og tar over sin egen karakter.
 
 - **Treet:** karakterkort koblet med linjer. Forfedre over, søsken, partnere og etterkommere under.
+  Trykk på en person for å sette dem i midten: da ser du foreldrene deres over, søsknene ved siden av
+  (for eksempel tantene og onklene dine når du trykker på far) og barna under. Trykk på personen i
+  midten (*Les mer*) for å åpne profilen. Nettleserens tilbake-knapp går til forrige midtpunkt.
   Hold musen over et kort for å se veien mellom dere. Dra for å flytte, scroll eller knip for å zoome.
 - **Profilside:** bilde, fakta (født, bosted, yrke, hobbyer), historie, bildegalleri og familie.
 - **Slektskap regnes ut automatisk** sett fra den som er logget inn: søsteren din ser deg som «Bror»,
