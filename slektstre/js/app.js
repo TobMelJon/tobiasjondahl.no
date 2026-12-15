@@ -69,6 +69,7 @@ const app = {
   },
 
   ga(rute) {
+    if (!slippUlagret()) return;
     if (location.hash === rute) ruter();
     else location.hash = rute;
   },
@@ -79,6 +80,7 @@ const app = {
 
   /** Setter personen i midten av treet (og lukker en åpen side) */
   settIMidten(id) {
+    if (!slippUlagret()) return;
     if (id === this.treRot && this.tre) this.tre.fokuser(id);
     this.ga(id === this.meg.personId ? '#/' : `#/tre/${id}`);
   },
@@ -91,6 +93,7 @@ const app = {
     this.relasjoner = relasjoner;
     this.slekt = byggSlekt(this.personer, relasjoner);
     this.versjon++;
+    this.sistLastet = Date.now();
     oppdaterSokeliste();
   },
 
@@ -212,9 +215,55 @@ function visKunInnlogging(vis) {
   if (vis) lukkSide();
 }
 
+// ---------- Ulagrede endringer ----------
+
+// Skjemaet setter app.ulagret til en funksjon som sier om noe er endret og ikke lagret
+const ULAGRET_SPORSMAL = 'Du har endringer som ikke er lagret. Vil du forkaste dem?';
+let gjeldendeHash = location.hash;
+
+/** Spør før ulagrede endringer forkastes. Gir true hvis det er greit å gå videre. */
+function slippUlagret() {
+  if (!app.ulagret || !app.ulagret()) return true;
+  if (!confirm(ULAGRET_SPORSMAL)) return false;
+  app.ulagret = null;
+  return true;
+}
+
+// Tilbake-knappen og adressefeltet: angrer brukeren, legges adressen tilbake slik den var
+function vedHashEndring() {
+  if (location.hash !== gjeldendeHash && !slippUlagret()) {
+    history.replaceState(null, '', location.pathname + location.search + gjeldendeHash);
+    return;
+  }
+  ruter();
+}
+
+// ---------- Bildeadresser ----------
+
+// Bildene hentes med adresser som varer i 6 timer. Står siden åpen lenge, hentes ferske
+// adresser stille i bakgrunnen, men aldri mens noe er åpent oppå treet.
+const FORNY_ETTER_MS = 5 * 60 * 60 * 1000;
+let fornyer = null;
+
+function fornyHvisGammelt() {
+  if (fornyer || document.hidden || !app.sistLastet || !app.meg || !app.meg.medlem) return;
+  if (Date.now() - app.sistLastet < FORNY_ETTER_MS) return;
+  if (!$('#side').hidden || miniApen()) return; // prøver igjen når siden lukkes
+  fornyer = app.lastPersoner()
+    .then(() => {
+      if (!$('#side').hidden || miniApen()) return; // noe ble åpnet i mellomtiden; treet tegnes når det lukkes
+      tegnTre();
+      oppdaterMeny();
+    })
+    .catch(() => {})
+    .finally(() => { fornyer = null; });
+}
+
 // ---------- Ruting ----------
 
 function ruter() {
+  gjeldendeHash = location.hash;
+  app.ulagret = null;
   if (!app.meg || !app.meg.medlem || !app.slekt) return;
   const hash = location.hash.replace(/^#\/?/, '');
   const [sti, sporring] = hash.split('?');
@@ -242,6 +291,7 @@ function ruter() {
     visAdmin(app, side, { slaa: params.get('slaa') });
   } else {
     lukkSide();
+    fornyHvisGammelt();
   }
 }
 
@@ -353,7 +403,8 @@ function oppdaterUndertittel() {
   } else if (app.festet) {
     leggTil('Festet · trykk på noen for kort info');
   } else {
-    leggTil(`${app.personer.length} personer · trykk på noen for å sette dem i midten`);
+    const antall = app.personer.length;
+    leggTil(`${antall} ${antall === 1 ? 'person' : 'personer'} · trykk på noen for å sette dem i midten`);
   }
   const u = app.utvidelser.get(app.treRot);
   if (u && (u.opp.size || u.ned.size)) {
@@ -406,6 +457,7 @@ function koblGrensesnitt() {
   settFestetKnapp();
   $('#loggUt').addEventListener('click', async () => {
     $('#meny').open = false;
+    if (!slippUlagret()) return;
     await app.api.loggUt();
     history.replaceState(null, '', location.pathname);
     app.meg = null;
@@ -456,7 +508,24 @@ function koblGrensesnitt() {
     if (e.target === e.currentTarget) app.ga(app.treRute());
   });
 
-  window.addEventListener('hashchange', ruter);
+  // Lenker (lukkeknappen, «Avbryt», personer i menyen og på siden): spør før skjemaet forlates
+  document.addEventListener('click', (e) => {
+    const lenke = e.target.closest && e.target.closest('a[href^="#"]');
+    if (lenke && lenke.getAttribute('href') !== location.hash && !slippUlagret()) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  }, true);
+  window.addEventListener('hashchange', vedHashEndring);
+  // Lukke fanen eller laste siden på nytt
+  window.addEventListener('beforeunload', (e) => {
+    if (app.ulagret && app.ulagret()) {
+      e.preventDefault();
+      e.returnValue = '';
+    }
+  });
+  document.addEventListener('visibilitychange', fornyHvisGammelt);
+  setInterval(fornyHvisGammelt, 5 * 60 * 1000);
   window.addEventListener('resize', () => {
     if (app.tre && !app.tre.harFlyttet && app.tre.sisteVisning) app.tre.sisteVisning();
   });

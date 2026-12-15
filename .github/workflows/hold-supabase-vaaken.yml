@@ -1,0 +1,44 @@
+name: Hold Supabase våken
+
+# Supabase setter gratisprosjekter på pause etter en uke uten bruk, og da virker ikke
+# slektstreet før noen trykker «Restore» i Supabase. Denne jobben gjør et lite kall som
+# bare leser (en invitasjonskode som ikke finnes) to ganger i uka, så det aldri går en uke.
+#
+# Kjør den for hånd under Actions → «Hold Supabase våken» → «Run workflow».
+
+on:
+  schedule:
+    - cron: '17 6 * * 1,4' # mandag og torsdag kl. 06:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: slektstre/config.js
+          sparse-checkout-cone-mode: false
+
+      - name: Gjør et lite kall mot databasen
+        run: |
+          # Adressen og den offentlige nøkkelen hentes fra config.js, så de bare står ett sted
+          URL=$(sed -n "s/^export const SUPABASE_URL = '\(.*\)';.*$/\1/p" slektstre/config.js)
+          KEY=$(sed -n "s/^export const SUPABASE_ANON_KEY = '\(.*\)';.*$/\1/p" slektstre/config.js)
+          if [ -z "$URL" ] || [ -z "$KEY" ]; then
+            echo "slektstre/config.js er tom (demo-modus), så det er ingenting å holde våkent."
+            exit 0
+          fi
+          STATUS=$(curl -sS -o svar.txt -w '%{http_code}' --max-time 30 --retry 3 --retry-all-errors \
+            -X POST "$URL/rest/v1/rpc/les_invitasjon" \
+            -H "apikey: $KEY" -H 'Content-Type: application/json' \
+            -d '{"p_kode":"hold-vaaken"}')
+          echo "Svar fra Supabase: $STATUS $(cat svar.txt)"
+          if [ "$STATUS" != 200 ]; then
+            echo "::error::Supabase svarte $STATUS. Er prosjektet satt på pause? Sjekk supabase.com/dashboard."
+            exit 1
+          fi
