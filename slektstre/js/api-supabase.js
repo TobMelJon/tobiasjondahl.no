@@ -198,8 +198,10 @@ export class SupabaseApi {
 
   // ---------- Endringslogg (bare admin) ----------
 
-  async hentEndringer(grense = 60) {
-    const rader = feilVed(await this.sb.from('endringer').select('*').order('id', { ascending: false }).limit(grense));
+  async hentEndringer(grense = 60, personId = null) {
+    let sporring = this.sb.from('endringer').select('*').order('id', { ascending: false }).limit(grense);
+    if (personId) sporring = sporring.contains('person_ider', [personId]);
+    const rader = feilVed(await sporring);
     return rader.map((e) => {
       const tilApp = e.tabell === 'relasjoner' ? relFraRad : fraRad;
       return {

@@ -77,6 +77,43 @@ export function synligeIder(slekt, rotId, utvid = {}) {
   return { synlig, linje };
 }
 
+/**
+ * Hele slekta: alle i blodslekt med `rotId`, det vil si forfedrene og alle etterkommerne deres.
+ * Inngiftede (partnere, svigerfamilie, steforeldre) er ikke med. Adopterte regnes med.
+ */
+export function blodslekt(slekt, rotId) {
+  const synlig = new Set();
+  const linje = new Set();
+  if (!slekt.byId.has(rotId)) return { synlig, linje };
+  const ekte = (f, b) => {
+    const k = slekt.kant(f, b);
+    return !k || k.variant === 'biologisk' || k.variant === 'adoptiv';
+  };
+  const ko = [rotId];
+  linje.add(rotId);
+  while (ko.length) {
+    const x = ko.pop();
+    for (const f of slekt.foreldre(x)) {
+      if (ekte(f, x) && !linje.has(f)) {
+        linje.add(f);
+        ko.push(f);
+      }
+    }
+  }
+  const ned = [...linje];
+  linje.forEach((id) => synlig.add(id));
+  while (ned.length) {
+    const x = ned.pop();
+    for (const b of slekt.barn(x)) {
+      if (ekte(x, b) && !synlig.has(b)) {
+        synlig.add(b);
+        ned.push(b);
+      }
+    }
+  }
+  return { synlig, linje };
+}
+
 // ---------------- Plassering ----------------
 
 /** En bit av treet: personer med x-plass og generasjon, og ytterkantene per rad */
@@ -146,12 +183,12 @@ function pakk(biter, tettRad) {
 }
 
 /**
- * Plasserer de synlige personene. Personen i midten står med søsknene sine,
- * foreldrene over og etterkommerne under. Farssiden legges til venstre og
- * morssiden til høyre, med søsknene til hver forfar på yttersiden.
+ * Plasserer de synlige personene. Personen i midten står med søsknene sine i
+ * fødselsrekkefølge (eldst til venstre), foreldrene over og etterkommerne under.
+ * Farssiden legges til venstre og morssiden til høyre, med søsknene til hver forfar på yttersiden.
  * I et par står mannen alltid til venstre og kvinnen til høyre, uansett hvem som er i midten.
- * `forrige` er plassene fra forrige tegning: søsken som var med der, beholder rekkefølgen sin,
- * så ingen bytter plass bare fordi noen andre settes i midten.
+ * `forrige` er plassene fra forrige tegning: søsken med lik eller ukjent alder beholder
+ * rekkefølgen de hadde, så ingen bytter plass bare fordi noen andre settes i midten.
  */
 export function beregnOppsett(slekt, rotId, synlig, forrige = null) {
   const pos = new Map();
@@ -168,14 +205,9 @@ export function beregnOppsett(slekt, rotId, synlig, forrige = null) {
     if (kb === 'm' || ka === 'k') return 1;
     return 0;
   };
-  // Behold rekkefølgen fra forrige tegning for dem som var med; nye står etter alder
-  const somForrige = (liste) => {
-    const kjente = forrige ? liste.filter((s) => forrige.has(s)) : [];
-    if (kjente.length < 2) return liste;
-    const sortert = [...kjente].sort((a, b) => forrige.get(a).x - forrige.get(b).x);
-    let i = 0;
-    return liste.map((s) => (forrige.has(s) ? sortert[i++] : s));
-  };
+  // Eldst først. Er alderen lik eller ukjent, står de som sist (når begge var med i forrige tegning).
+  const somSist = (a, b) => (forrige && forrige.has(a) && forrige.has(b) ? forrige.get(a).x - forrige.get(b).x : 0);
+  const etterAlder = (a, b) => alder(a, b) || somSist(a, b);
   const synligeForeldre = (id) => slekt.foreldre(id).filter(vis);
   const synligeBarn = (id) => slekt.barn(id).filter(vis);
   // Partnere og andre som har barn med personen, den man var sammen med først, først
@@ -219,7 +251,7 @@ export function beregnOppsett(slekt, rotId, synlig, forrige = null) {
       return ix.length ? snitt(ix) : enhet.indexOf(id);
     };
     const barn = [...new Set(enhet.flatMap(synligeBarn))].filter((b) => !brukt.has(b))
-      .sort((a, b) => plass(a) - plass(b) || alder(a, b));
+      .sort((a, b) => plass(a) - plass(b) || etterAlder(a, b));
     const bit = new Bit();
     let midt = 0;
     const barneBiter = [];
@@ -253,7 +285,7 @@ export function beregnOppsett(slekt, rotId, synlig, forrige = null) {
     const flokk = [...new Set([...foreldre.flatMap(synligeBarn), id])].filter((s) => s === id || !brukt.has(s));
     const har = (s, f) => !!f && synligeForeldre(s).includes(f);
     const gruppe = (s) => (har(s, L) && har(s, R) ? 'b' : har(s, L) ? 'l' : har(s, R) ? 'r' : 'b');
-    const del = (g) => somForrige(flokk.filter((s) => gruppe(s) === g).sort(alder));
+    const del = (g) => flokk.filter((s) => gruppe(s) === g).sort(etterAlder);
     const [gl, gb, gr] = [del('l'), del('b'), del('r')];
     const alle = [...gl, ...gb, ...gr];
     let rekke;
@@ -317,21 +349,12 @@ export function beregnOppsett(slekt, rotId, synlig, forrige = null) {
     return gruppe.slaSammen(over);
   }
 
-  // Personen i midten: med partner står søsknene på yttersiden (en mann har søsknene sine
-  // til venstre, en kvinne til høyre), slik de også står når foreldrene deres er i treet.
-  // Var søsknene med i forrige tegning, beholder de plassene sine i stedet.
+  // Personen i midten står der hen hører hjemme i søskenflokken (eldst til venstre),
+  // og partneren ved siden av: mannen til venstre, kvinnen til høyre.
   const { rekke } = soskenRekke(rotId, 'midt');
   const rotPartnere = partnereAv(rotId);
-  const huskes = forrige && forrige.has(rotId) && rekke.some((s) => s !== rotId && forrige.has(s));
-  let rotModus = 'midt';
-  if (!huskes && rotPartnere.length) {
-    const k = kjonn(rotId);
-    const side = k === 'm' ? -1 : k === 'k' ? 1 : (rotPartnere.length === 1 ? sideAv(rotId, rotPartnere[0]) : 0);
-    if (side < 0) rotModus = 'v';
-    else if (side > 0) rotModus = 'h';
-  }
-  const partnerVenstre = rotModus === 'h' || (rotModus === 'midt' && rekke.length > 1 && rekke[0] === rotId);
-  const alt = opp(rotId, ned(rotId, partnerVenstre, 0), rotModus, 0);
+  const partnerVenstre = rekke.length > 1 && rekke[0] === rotId;
+  const alt = opp(rotId, ned(rotId, partnerVenstre, 0), 'midt', 0);
 
   // Partnerens foreldre (barnas andre besteforeldre) over partneren, på partnerens side
   for (const q of rotPartnere) {
@@ -432,7 +455,7 @@ export class Tre {
    * Med `animer` glir kortene fra gammel til ny plass, og `anker` blir stående i ro.
    * `utvid` er det som er hentet inn med pluss-knappene ({ opp, ned }).
    */
-  tegn(slekt, rotId, { fraId = null, fraTekst = 'Meg', animer = false, utvid = {}, anker = null } = {}) {
+  tegn(slekt, rotId, { fraId = null, fraTekst = 'Meg', animer = false, utvid = {}, hele = false, anker = null } = {}) {
     const gammelPos = this.pos || new Map();
     const gamleKort = this.kort || new Map();
     const forrigeRot = this.rotId;
@@ -440,7 +463,8 @@ export class Tre {
     this.rotId = rotId;
     this.fraId = fraId && slekt.byId.has(fraId) ? fraId : rotId;
     this.fraTekst = fraTekst;
-    const { synlig, linje } = synligeIder(slekt, rotId, utvid);
+    this.hele = hele;
+    const { synlig, linje } = hele ? blodslekt(slekt, rotId) : synligeIder(slekt, rotId, utvid);
     this.linje = linje;
     const pos = beregnOppsett(slekt, rotId, synlig, gammelPos.size ? gammelPos : null);
 
@@ -517,7 +541,7 @@ export class Tre {
     }
 
     this.tegnLinjer();
-    this.tegnPluss();
+    if (!hele) this.tegnPluss();
 
     const flytt = [];
     for (const [id, n] of pos) {
@@ -624,7 +648,7 @@ export class Tre {
   kortHint(id) {
     const fornavn = this.slekt.byId.get(id).kortnavn;
     if (id === this.rotId) return `Les mer om ${fornavn}`;
-    return this.festet ? `Kort info om ${fornavn}` : `Sett ${fornavn} i midten`;
+    return this.festet || this.hele ? `Kort info om ${fornavn}` : `Sett ${fornavn} i midten`;
   }
 
   /** Når midtpunktet er festet, åpner et trykk kort info i stedet for å bytte midtpunkt */
@@ -731,6 +755,7 @@ export class Tre {
   skjulteBarnGrupper() {
     const { slekt, pos } = this;
     const grupper = new Map();
+    if (this.hele) return grupper;
     for (const id of pos.keys()) {
       for (const b of slekt.barn(id)) {
         if (pos.has(b)) continue;

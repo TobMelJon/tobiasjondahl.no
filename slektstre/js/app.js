@@ -8,6 +8,8 @@ import { $, h, initialer, feilmelding, melding } from './hjelp.js';
 import { visInnlogging, visIngenTilgang } from './innlogging.js';
 import { visProfil } from './profil.js';
 import { visRedigering } from './rediger.js';
+import { visRedigerSide } from './redigerside.js';
+import { visHistorikk } from './historikk.js';
 import { visAdmin } from './admin.js';
 import { visMini, lukkMini, miniApen } from './mini.js';
 
@@ -31,6 +33,9 @@ const app = {
   utvidVersjon: 0,
   tegnetUtvid: -1,
   festet: localStorage.getItem(FESTET) === '1',
+  // Hele slekta: alle i blodslekt med den i midten, uten inngiftede
+  hele: false,
+  tegnetHele: false,
 
   utvidelseFor(id) {
     if (!this.utvidelser.has(id)) this.utvidelser.set(id, { opp: new Set(), ned: new Set() });
@@ -194,6 +199,7 @@ async function gjorOppfrisk() {
     await app.lastPersoner();
     visKunInnlogging(false);
     oppdaterMeny();
+    maalTopp();
     if (nyKarakter) {
       const p = app.slekt.byId.get(nyKarakter);
       melding(`Velkommen! Du er nå koblet til karakteren ${p ? p.navn : ''}. Fyll gjerne ut profilen din.`, 'ok');
@@ -279,10 +285,14 @@ function ruter() {
   lukkMini(app);
 
   const side = $('#side');
-  side.classList.toggle('side-wiki', deler[0] === 'person' && !!deler[1] && deler[2] !== 'rediger');
-  if (deler[0] === 'person' && deler[1]) {
+  // Personsidene er egne sider under toppfeltet, ikke et lag over treet
+  const personside = deler[0] === 'person' && !!deler[1];
+  side.classList.toggle('side-wiki', personside);
+  document.body.classList.toggle('personside', personside);
+  if (personside) {
     apneSide();
-    if (deler[2] === 'rediger') visRedigering(app, side, { id: deler[1], del: params.get('del') });
+    if (deler[2] === 'rediger') visRedigerSide(app, side, deler[1], params.get('del'));
+    else if (deler[2] === 'historikk') visHistorikk(app, side, deler[1]);
     else visProfil(app, side, deler[1]);
   } else if (deler[0] === 'ny') {
     apneSide();
@@ -305,10 +315,16 @@ function apneSide() {
 
 function lukkSide() {
   const side = $('#side');
+  document.body.classList.remove('personside');
   if (side.hidden) return;
   side.hidden = true;
   side.replaceChildren();
   document.body.classList.remove('side-apen');
+}
+
+/** Høyden på toppfeltet, så personsidene kan legge seg rett under det */
+function maalTopp() {
+  document.documentElement.style.setProperty('--topp-hoyde', `${$('#topp').offsetHeight || 0}px`);
 }
 
 // ---------- Treet ----------
@@ -379,38 +395,54 @@ function tegnTre({ anker = null } = {}) {
     });
     app.tre.settFestet(app.festet);
   }
-  if (app.tegnetRot === app.treRot && app.tegnetVersjon === app.versjon && app.tegnetUtvid === app.utvidVersjon) return;
+  if (app.tegnetRot === app.treRot && app.tegnetVersjon === app.versjon && app.tegnetUtvid === app.utvidVersjon &&
+      app.tegnetHele === app.hele) return;
   lukkMini(app);
   const forste = app.tegnetRot === null;
   const nyRot = app.tegnetRot !== app.treRot;
+  const nyModus = app.tegnetHele !== app.hele;
   const megId = app.slekt.byId.has(app.meg.personId) ? app.meg.personId : null;
   app.tre.tegn(app.slekt, app.treRot, {
     fraId: megId || app.treRot,
     fraTekst: megId ? 'Meg' : 'I midten',
     animer: !forste,
     utvid: app.utvidelseFor(app.treRot),
+    hele: app.hele,
     anker
   });
   oppdaterSti();
   if (forste) app.tre.startvisning();
-  else if (nyRot) app.tre.fokuser(app.treRot);
+  else if (app.hele && (nyModus || nyRot)) app.tre.tilpass();
+  else if (nyRot || nyModus) app.tre.fokuser(app.treRot);
   else if (anker) app.tre.visNye();
   app.tegnetRot = app.treRot;
   app.tegnetVersjon = app.versjon;
   app.tegnetUtvid = app.utvidVersjon;
+  app.tegnetHele = app.hele;
   oppdaterUndertittel();
   oppdaterForklaring();
 }
 
 /**
- * Trykk på en person: sett dem i midten (eller vis kort info når midtpunktet er festet).
- * Trykk på den i midten: åpne profilen. Trykk på tom flate: lukk kort info.
+ * Trykk på en person: sett dem i midten. Trykk på den i midten, eller på hvem som helst når
+ * midtpunktet er festet eller hele slekta vises: kort info, med knapp til personsiden.
+ * Trykk på tom flate: lukk kort info.
  */
 function velgKort(id) {
   if (!id) lukkMini(app);
-  else if (id === app.treRot) app.ga(`#/person/${id}`);
-  else if (app.festet) visMini(app, id);
+  else if (id === app.treRot || app.festet || app.hele) visMini(app, id);
   else app.settIMidten(id);
+}
+
+/** Hele slekta av og på */
+function settHele(hele) {
+  if (!slippUlagret()) return;
+  app.hele = hele;
+  $('#hele').setAttribute('aria-pressed', String(hele));
+  $('#flate').classList.toggle('hele-slekta', hele);
+  lukkMini(app);
+  if (!$('#side').hidden) app.ga(app.treRute());
+  else tegnTre();
 }
 
 /** Pluss-knappene: hent inn foreldrene (opp) eller resten av barna (ned) */
@@ -446,6 +478,13 @@ function oppdaterUndertittel() {
   };
   const megId = app.slekt.byId.has(app.meg.personId) ? app.meg.personId : null;
   const rot = app.slekt.byId.get(app.treRot);
+  if (app.hele && rot) {
+    const antall = app.tre && app.tre.pos ? app.tre.pos.size : 0;
+    leggTil(`Hele slekta til ${app.treRot === megId ? 'deg' : rot.navn}: ${antall} i blodslekt`);
+    leggTil('inngiftede er skjult');
+    leggTil('trykk på noen for kort info');
+    return;
+  }
   if (rot && app.treRot !== megId) {
     const r = megId ? relasjon(app.slekt, megId, app.treRot).tekst.replace(/\s*\(.*\)$/, '') : '';
     const navn = r && r.toLowerCase() !== rot.navn.toLowerCase() ? `${rot.navn} (${r.toLowerCase()})` : rot.navn;
@@ -458,7 +497,7 @@ function oppdaterUndertittel() {
     leggTil(`${antall} ${antall === 1 ? 'person' : 'personer'} · trykk på noen for å sette dem i midten, eller fest den i midten med nålen`);
   }
   const u = app.utvidelser.get(app.treRot);
-  if (u && (u.opp.size || u.ned.size)) {
+  if (u && (u.opp.size || u.ned.size) && !app.hele) {
     leggTil(h('a', { href: '#', onclick: (e) => { e.preventDefault(); nullstillUtvidelser(); } }, 'vis bare nærmeste'));
   }
 }
@@ -506,6 +545,7 @@ function koblGrensesnitt() {
   $('#tilpass').addEventListener('click', () => app.tre && app.tre.tilpass());
   $('#fest').addEventListener('click', () => settFestet(!app.festet));
   settFestetKnapp();
+  $('#hele').addEventListener('click', () => settHele(!app.hele));
   $('#loggUt').addEventListener('click', async () => {
     $('#meny').open = false;
     if (!slippUlagret()) return;
@@ -536,18 +576,22 @@ function koblGrensesnitt() {
     }
     sok.value = '';
     sok.blur();
-    app.settIMidten(treff.id);
+    // Fra en personside går søket til personsiden, ellers settes personen i midten av treet
+    if (document.body.classList.contains('personside')) app.ga(`#/person/${treff.id}`);
+    else app.settIMidten(treff.id);
   };
   sok.addEventListener('change', finn);
   sok.addEventListener('keydown', (e) => { if (e.key === 'Enter') finn(); });
 
   document.addEventListener('keydown', (e) => {
-    if (e.target.closest('input, textarea, select')) return;
+    if (e.target.closest('input, textarea, select, [contenteditable="true"]')) return;
     if (e.key === 'Escape' && miniApen()) {
       lukkMini(app, true);
       return;
     }
-    if (e.key === 'Escape' && !$('#side').hidden && !document.querySelector('.lysbilde')) app.ga(app.treRute());
+    // Esc lukker skjemaer og admin oppå treet; personsidene er egne sider og har «Tilbake til treet»
+    if (e.key === 'Escape' && !$('#side').hidden && !$('#side').classList.contains('side-wiki') &&
+        !document.querySelector('.lysbilde')) app.ga(app.treRute());
     if (!$('#side').hidden || !app.tre) return;
     if (e.key === '+' || e.key === '=') app.tre.zoom(1.3);
     else if (e.key === '-') app.tre.zoom(1 / 1.3);
@@ -563,6 +607,8 @@ function koblGrensesnitt() {
   // Lenker (lukkeknappen, «Avbryt», personer i menyen og på siden): spør før skjemaet forlates
   document.addEventListener('click', (e) => {
     const lenke = e.target.closest && e.target.closest('a[href^="#"]');
+    // Lenker inne i teksten som redigeres, er ikke til å trykke på
+    if (lenke && lenke.closest('[contenteditable="true"]')) return;
     if (lenke && lenke.getAttribute('href') !== location.hash && !slippUlagret()) {
       e.preventDefault();
       e.stopPropagation();
@@ -578,7 +624,11 @@ function koblGrensesnitt() {
   });
   document.addEventListener('visibilitychange', fornyHvisGammelt);
   setInterval(fornyHvisGammelt, 5 * 60 * 1000);
+  maalTopp();
+  // Toppfeltet blir høyere når undertittelen brytes over flere linjer
+  if (window.ResizeObserver) new ResizeObserver(maalTopp).observe($('#topp'));
   window.addEventListener('resize', () => {
+    maalTopp();
     plasserSti();
     if (app.tre && !app.tre.harFlyttet && app.tre.sisteVisning) app.tre.sisteVisning();
   });

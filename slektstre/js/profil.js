@@ -1,9 +1,11 @@
-// Personsiden: hver person har sin egen side, bygd opp som en artikkel i et oppslagsverk.
-import { h, initialer, avsnitt, feilmelding, melding } from './hjelp.js';
+// Personsiden: hver person har sin egen side, bygd opp som en artikkel i et oppslagsverk,
+// med fanene Les, Rediger og (for admin) Historikk.
+import { h, initialer, feilmelding, melding } from './hjelp.js';
 import { FARGER, PARTNERFORMER, AVSLUTNING, FORELDERTYPER } from './relasjoner.js';
 import { erDod, aarKort } from './person.js';
 import { visDato, visDatoISetning, alderTekst } from './dato.js';
 import { finnAvvik } from './regler.js';
+import { delArtikkel, blokkNode, inlineNoder, tolkBlokker } from './wiki.js';
 
 export function invitasjonsLenke(kode) {
   return `${location.origin}${location.pathname}?invitasjon=${encodeURIComponent(kode)}`;
@@ -68,7 +70,7 @@ function personLenke(app, id) {
  * Innledningen øverst, slik et oppslagsverk begynner en artikkel:
  * «Jan Erik Jondahl (født 1962 i Arna) er far til Tobias. Han er gift med Tove. De har fem barn.»
  */
-function ingress(app, p, r, erMeg) {
+export function ingress(app, p, r, erMeg) {
   const s = app.slekt;
   const dod = erDod(p);
   const pron = p.kjonn === 'm' ? 'Han' : p.kjonn === 'k' ? 'Hun' : 'Hen';
@@ -117,7 +119,7 @@ function ingress(app, p, r, erMeg) {
 }
 
 /** Faktaboksen til høyre: bilde, liv, navn, foreldre, partnere, barn og søsken */
-function infoboks(app, p, r, erMeg) {
+export function infoboks(app, p, r, erMeg) {
   const s = app.slekt;
   const lever = !erDod(p);
   const alder = alderTekst(p.fodt, p.dod, lever);
@@ -167,57 +169,113 @@ function infoboks(app, p, r, erMeg) {
     rader.length ? h('table', {}, h('tbody', {}, rader)) : null);
 }
 
-export function visProfil(app, side, id) {
-  const p = app.slekt.byId.get(id);
-  if (!p) {
-    const slettet = app.slettede.find((x) => x.id === id);
-    side.replaceChildren(h('article', { class: 'side-innhold' }, lukkKnapp(app),
-      h('h1', {}, slettet ? `${slettet.navn} er slettet` : 'Fant ikke personen'),
-      slettet && app.erAdmin() ? h('p', {}, 'Personen ligger i papirkurven. ', h('a', { href: '#/admin' }, 'Gjenopprett fra admin-siden'), '.') : null,
-      h('p', {}, h('a', { href: app.treRute() }, 'Tilbake til treet'))));
-    return;
-  }
+/** Finnes personen i treet? Lenker til noen som er slettet, vises røde. */
+export const finnesFor = (app) => (id) => app.slekt.byId.has(id);
 
+/** Tekst i markdown som avsnitt, lister og overskrifter */
+export function mdNoder(app, md) {
+  return tolkBlokker(md).map((b) => blokkNode(b, finnesFor(app)));
+}
+
+/** Side for en person som ikke finnes (lenger) */
+export function ikkeFunnet(app, side, id) {
+  const slettet = app.slettede.find((x) => x.id === id);
+  side.replaceChildren(h('article', { class: 'side-innhold profil wiki' },
+    h('div', { class: 'wiki-stripe' }, h('a', { class: 'wiki-tilbake', href: app.treRute() }, '← Tilbake til treet')),
+    h('header', { class: 'wiki-topp' }, h('h1', {}, slettet ? `${slettet.navn} er slettet` : 'Fant ikke personen')),
+    slettet && app.erAdmin() ? h('p', {}, 'Personen ligger i papirkurven. ', h('a', { href: '#/admin' }, 'Gjenopprett fra admin-siden'), '.') : null,
+    h('p', {}, h('a', { href: app.treRute() }, 'Tilbake til treet'))));
+}
+
+/**
+ * Rammen rundt personsiden: stripen med «Tilbake til treet», tittelen, fanene
+ * (Les, Rediger, Historikk) og handlingene. `modus` er fanen som er valgt.
+ */
+export function sideSkall(app, p, modus) {
+  const id = p.id;
   const r = app.relasjonTilMeg(id);
   const erMeg = id === app.meg.personId;
   const farge = FARGER[erMeg ? 'rot' : r.type] || FARGER.ukjent;
-  const s = app.slekt;
 
-  // ----- Handlinger (som fanene øverst i et oppslagsverk) -----
-  const handlinger = h('div', { class: 'wiki-handlinger' },
-    app.kanRedigere(p) ? h('a', { class: 'knapp liten primar', href: `#/person/${id}/rediger` }, erMeg ? 'Rediger min side' : (p.ukjent ? 'Fyll inn' : 'Rediger')) : null,
-    h('a', { class: 'knapp liten', href: `#/tre/${id}` }, id === app.treRot ? 'Vis i treet' : `Sett ${p.kortnavn} i midten av treet`),
-    app.erAdmin() && !p.brukerId && !p.ukjent && !erDod(p) ? h('button', { type: 'button', class: 'knapp liten', onclick: () => inviter() }, 'Inviter til å ta over') : null,
-    app.erAdmin() ? h('a', { class: 'knapp liten', href: `#/admin?slaa=${id}` }, 'Slå sammen med …') : null);
+  const fane = (navn, tekst, href) => h('a', {
+    class: `wiki-fane${modus === navn ? ' valgt' : ''}`, href, 'aria-current': modus === navn ? 'page' : null
+  }, tekst);
+  const faner = h('nav', { class: 'wiki-faner', 'aria-label': 'Visning' },
+    fane('les', 'Les', `#/person/${id}`),
+    app.kanRedigere(p) ? fane('rediger', erMeg ? 'Rediger min side' : (p.ukjent ? 'Fyll inn' : 'Rediger'), `#/person/${id}/rediger`) : null,
+    app.erAdmin() ? fane('historikk', 'Historikk', `#/person/${id}/historikk`) : null);
+
   const invitasjonBoks = h('div', { class: 'invitasjon-boks', hidden: true });
-
-  async function inviter() {
+  const inviter = async () => {
     try {
       const inv = await app.api.lagInvitasjon(id);
       visInvitasjon(invitasjonBoks, p.navn, inv.kode);
     } catch (e) {
       feilmelding(e);
     }
-  }
+  };
+  const handlinger = h('div', { class: 'wiki-handlinger' },
+    h('a', { class: 'knapp liten', href: `#/tre/${id}` }, id === app.treRot ? 'Vis i treet' : `Sett ${p.kortnavn} i midten av treet`),
+    modus === 'les' && app.erAdmin() && !p.brukerId && !p.ukjent && !erDod(p)
+      ? h('button', { type: 'button', class: 'knapp liten', onclick: inviter }, 'Inviter til å ta over') : null,
+    modus === 'les' && app.erAdmin() ? h('a', { class: 'knapp liten', href: `#/admin?slaa=${id}` }, 'Slå sammen med …') : null);
+
+  const navn = p.ukjent ? 'Ukjent person' : p.navn;
+  const navnEkstra = [p.fodenavn ? `født ${p.fodenavn}` : '', p.andreNavn ? `også kjent som ${p.andreNavn}` : ''].filter(Boolean).join(', ');
+  const kropp = h('div', { class: 'wiki-kropp' });
+  const artikkel = h('article', { class: `side-innhold profil wiki modus-${modus}` },
+    h('div', { class: 'wiki-stripe' },
+      h('a', { class: 'wiki-tilbake', href: app.treRute() }, '← Tilbake til treet')),
+    h('header', { class: 'wiki-topp' },
+      h('p', { class: 'wiki-kilde' }, 'Fra Slekta vår', erMeg ? ' · din egen side' : (r.tekst && r.type !== 'ukjent' ? ` · ${r.tekst.toLowerCase()}` : '')),
+      h('h1', {}, navn),
+      navnEkstra ? h('p', { class: 'profil-navn-ekstra' }, navnEkstra) : null,
+      h('div', { class: 'wiki-fanerad' }, faner, handlinger)),
+    invitasjonBoks,
+    kropp);
+  artikkel.style.setProperty('--farge', farge);
+  return { artikkel, kropp, r, erMeg };
+}
+
+/** Lenken «rediger» ved en overskrift, slik som i et oppslagsverk */
+function redigerLenke(app, p, del) {
+  if (!app.kanRedigere(p)) return null;
+  return h('span', { class: 'rediger-lenke' },
+    h('a', { href: `#/person/${p.id}/rediger?del=${encodeURIComponent(del)}`, 'aria-label': `Rediger ${del === 'innledning' ? 'innledningen' : 'denne delen'}` }, 'rediger'));
+}
+
+export function visProfil(app, side, id) {
+  const p = app.slekt.byId.get(id);
+  if (!p) return ikkeFunnet(app, side, id);
+  const { artikkel, kropp, r, erMeg } = sideSkall(app, p, 'les');
+  const s = app.slekt;
+  const kan = app.kanRedigere(p);
 
   // ----- Ting å sjekke (som vedlikeholdsmerkene i et oppslagsverk) -----
-  const avvik = app.kanRedigere(p) || app.erAdmin() ? finnAvvik(s, id) : [];
+  const avvik = kan || app.erAdmin() ? finnAvvik(s, id) : [];
   const sjekkBoks = avvik.length ? h('section', { class: 'sjekk-boks' },
     h('h2', {}, 'Verdt å sjekke'),
     h('ul', {}, avvik.map((a) => h('li', {}, a.tekst)))) : null;
 
-  // ----- Seksjoner -----
+  // ----- Teksten: innledning og egne seksjoner -----
+  const finnes = finnesFor(app);
+  const { innledning, seksjoner: tekstSeksjoner } = delArtikkel(p.historie);
+  const innledningNoder = innledning.map((b) => blokkNode(b, finnes));
+  if (!innledningNoder.length && !tekstSeksjoner.length && kan) {
+    innledningNoder.push(h('p', { class: 'dempet tom-tekst' }, 'Ingen tekst ennå. ',
+      h('a', { href: `#/person/${id}/rediger?del=tekst` }, `Skriv om ${p.kortnavn}`),
+      ': hvem hen er eller var, minner og anekdoter. Du kan lage egne deler med overskrifter, som Oppvekst, Arbeid eller Minner.'));
+  }
+
   const seksjoner = [];
   const seksjon = (anker, tittel, ...innhold) => {
-    const el = h('section', { class: `wiki-seksjon ${anker}`, id: `seksjon-${anker}` }, h('h2', {}, tittel), ...innhold);
-    seksjoner.push({ anker, tittel, el });
+    const el = h('section', { class: `wiki-seksjon ${anker}`, id: `seksjon-${anker}` },
+      h('h2', {}, h('span', { class: 'overskrift-tekst' }, tittel), redigerLenke(app, p, anker)), ...innhold);
+    seksjoner.push({ anker, tittel: typeof tittel === 'string' ? tittel : el.querySelector('h2 .overskrift-tekst').textContent, el });
     return el;
   };
-
-  if (p.historie) seksjon('historie', 'Liv og historie', h('div', { class: 'historie' }, avsnitt(p.historie)));
-  else if (app.kanRedigere(p)) {
-    seksjon('historie', 'Liv og historie', h('p', { class: 'dempet' }, 'Ingen historie ennå. ',
-      h('a', { href: `#/person/${id}/rediger` }, 'Skriv noen ord'), ' om hvem ', p.kortnavn, ' er eller var, minner og anekdoter.'));
+  for (const t of tekstSeksjoner) {
+    seksjon(`tekst-${t.anker}`, inlineNoder(t.tittel, finnes), t.blokker.map((b) => blokkNode(b, finnes)));
   }
 
   // Familie, med barn gruppert etter hvem den andre forelderen er
@@ -252,12 +310,12 @@ export function visProfil(app, side, id) {
 
   // Legg til: bare det jeg har lov til
   const ny = app.nyPersonUtkast();
-  const kan = (type, fra, til) => app.kanEndreRelasjon(type, fra, til, ny);
+  const kanKoble = (type, fra, til) => app.kanEndreRelasjon(type, fra, til, ny);
   const leggTil = [];
-  if (kan('forelder', id, ny.id)) leggTil.push(['barn', 'Barn']);
-  if (kan('partner', id, ny.id)) leggTil.push(['partner', 'Partner']);
+  if (kanKoble('forelder', id, ny.id)) leggTil.push(['barn', 'Barn']);
+  if (kanKoble('partner', id, ny.id)) leggTil.push(['partner', 'Partner']);
   const hovedforeldre = s.foreldre(id);
-  if (hovedforeldre.length < 2 && kan('forelder', ny.id, id)) {
+  if (hovedforeldre.length < 2 && kanKoble('forelder', ny.id, id)) {
     const harFar = hovedforeldre.some((f) => s.byId.get(f).kjonn === 'm');
     const harMor = hovedforeldre.some((f) => s.byId.get(f).kjonn === 'k');
     if (!harFar) leggTil.push(['forelder&kjonn=m', 'Far']);
@@ -265,8 +323,8 @@ export function visProfil(app, side, id) {
     if (harFar || harMor) leggTil.push(['forelder', 'Forelder']);
   }
   const kanSosken = hovedforeldre.length
-    ? hovedforeldre.some((f) => kan('forelder', f, ny.id))
-    : kan('forelder', ny.id, id);
+    ? hovedforeldre.some((f) => kanKoble('forelder', f, ny.id))
+    : kanKoble('forelder', ny.id, id);
   if (kanSosken) leggTil.push(['sosken', 'Søsken']);
 
   seksjon('familie', 'Familie',
@@ -275,8 +333,8 @@ export function visProfil(app, side, id) {
       h('h3', {}, 'Legg til i familien'),
       h('div', { class: 'legg-til-knapper' }, leggTil.map(([rel, tekst]) =>
         h('a', { class: 'knapp liten', href: `#/ny?rel=${rel}&til=${id}` }, `+ ${tekst}`))),
-      app.kanRedigere(p) ? h('p', { class: 'hint' }, 'Finnes personen allerede i treet? ',
-        h('a', { href: `#/person/${id}/rediger?del=familie` }, 'Koble til en som finnes'), '.') : null) : null);
+      kan ? h('p', { class: 'hint' }, 'Finnes personen allerede i treet? ',
+        h('a', { href: `#/person/${id}/rediger?del=familie` }, 'Koble til en som finnes'), ' (også søsken).') : null) : null);
 
   // Bilder: seksjonen og lenken i innholdslista dukker opp når bildene er hentet
   const rutenett = h('div', { class: 'galleri-rutenett' });
@@ -286,7 +344,7 @@ export function visProfil(app, side, id) {
 
   const hobbyer = String(p.hobbyer || '').split(/[,;\n]/).map((x) => x.trim()).filter(Boolean);
   if (hobbyer.length) seksjon('interesser', 'Hobbyer og interesser', h('ul', { class: 'merkelapper' }, hobbyer.map((x) => h('li', {}, x))));
-  if (p.kilder) seksjon('kilder', 'Kilder', h('div', { class: 'kilder' }, avsnitt(p.kilder)));
+  if (p.kilder) seksjon('kilder', 'Kilder', h('div', { class: 'kilder' }, mdNoder(app, p.kilder)));
 
   // ----- Innholdsliste -----
   const innholdLenker = new Map();
@@ -311,26 +369,14 @@ export function visProfil(app, side, id) {
     }, h('img', { src: b.url, alt: b.tekst || `Bilde av ${p.navn}`, loading: 'lazy' }))));
   }).catch(feilmelding);
 
-  // ----- Siden -----
-  const navn = p.ukjent ? 'Ukjent person' : p.navn;
-  const navnEkstra = [p.fodenavn ? `født ${p.fodenavn}` : '', p.andreNavn ? `også kjent som ${p.andreNavn}` : ''].filter(Boolean).join(', ');
-  const artikkel = h('article', { class: 'side-innhold profil wiki' },
-    h('div', { class: 'wiki-stripe' },
-      h('a', { class: 'wiki-tilbake', href: app.treRute() }, '← Tilbake til treet'),
-      lukkKnapp(app)),
-    h('header', { class: 'wiki-topp' },
-      h('p', { class: 'wiki-kilde' }, 'Fra Slekta vår', erMeg ? ' · din egen side' : (r.tekst && r.type !== 'ukjent' ? ` · ${r.tekst.toLowerCase()}` : '')),
-      h('h1', {}, navn),
-      navnEkstra ? h('p', { class: 'profil-navn-ekstra' }, navnEkstra) : null,
-      handlinger),
-    invitasjonBoks,
+  kropp.append(...[
     sjekkBoks,
-    h('div', { class: 'wiki-kropp' },
-      infoboks(app, p, r, erMeg),
-      ingress(app, p, r, erMeg),
-      seksjoner.length > 1 ? innhold : null,
-      ...seksjoner.map((x) => x.el)));
-  artikkel.style.setProperty('--farge', farge);
+    infoboks(app, p, r, erMeg),
+    ingress(app, p, r, erMeg),
+    innledningNoder.length ? h('div', { class: 'wiki-tekst innledning' }, innledningNoder) : null,
+    seksjoner.filter((x) => !x.el.hidden).length > 1 || tekstSeksjoner.length ? innhold : null,
+    ...seksjoner.map((x) => x.el)
+  ].filter(Boolean));
   side.replaceChildren(artikkel);
 }
 
