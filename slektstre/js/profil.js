@@ -1,8 +1,8 @@
-// Profilsiden til en karakter: bilde, fakta, historie, bilder og familie.
+// Personsiden: hver person har sin egen side, bygd opp som en artikkel i et oppslagsverk.
 import { h, initialer, avsnitt, feilmelding, melding } from './hjelp.js';
-import { FARGER, PARTNERFORMER, AVSLUTNING } from './relasjoner.js';
-import { livTekst, erDod } from './person.js';
-import { visDato } from './dato.js';
+import { FARGER, PARTNERFORMER, AVSLUTNING, FORELDERTYPER } from './relasjoner.js';
+import { erDod, aarKort } from './person.js';
+import { visDato, visDatoISetning, alderTekst } from './dato.js';
 import { finnAvvik } from './regler.js';
 
 export function invitasjonsLenke(kode) {
@@ -46,6 +46,127 @@ function kantDetalj(k) {
   return [k.sikkerhet === 'usikker' ? 'Usikker kobling' : '', k.kilde ? `Kilde: ${k.kilde}` : ''].filter(Boolean).join(' · ');
 }
 
+const TALLORD = ['null', 'ett', 'to', 'tre', 'fire', 'fem', 'seks', 'sju', 'åtte', 'ni', 'ti', 'elleve', 'tolv'];
+const PARFORM = { gift: 'gift med', samboer: 'samboer med', kjaerester: 'kjæreste med', partner: 'sammen med' };
+
+/** «A», «A og B», «A, B og C» med lenker */
+function oppramsing(deler) {
+  const ut = [];
+  deler.forEach((d, i) => {
+    if (i > 0) ut.push(i === deler.length - 1 ? ' og ' : ', ');
+    ut.push(d);
+  });
+  return ut;
+}
+
+function personLenke(app, id) {
+  const q = app.slekt.byId.get(id);
+  return h('a', { class: 'wiki-lenke', href: `#/person/${id}` }, q.navn);
+}
+
+/**
+ * Innledningen øverst, slik et oppslagsverk begynner en artikkel:
+ * «Jan Erik Jondahl (født 1962 i Arna) er far til Tobias. Han er gift med Tove. De har fem barn.»
+ */
+function ingress(app, p, r, erMeg) {
+  const s = app.slekt;
+  const dod = erDod(p);
+  const pron = p.kjonn === 'm' ? 'Han' : p.kjonn === 'k' ? 'Hun' : 'Hen';
+  if (p.ukjent) {
+    return h('p', { class: 'ingress' }, 'Vi vet ikke hvem dette er ennå. Fyll inn navnet når dere finner ut av det.');
+  }
+  const parentes = [];
+  if (p.fodt) parentes.push(`født ${visDatoISetning(p.fodt)}${p.fodested ? ` i ${p.fodested}` : ''}`);
+  else if (p.fodested) parentes.push(`født i ${p.fodested}`);
+  if (p.dod) parentes.push(`død ${visDatoISetning(p.dod)}${p.dodssted ? ` i ${p.dodssted}` : ''}`);
+  else if (p.dodssted) parentes.push(`død i ${p.dodssted}`);
+  else if (p.erDod) parentes.push('død');
+
+  const forste = [h('b', {}, p.navn)];
+  if (parentes.length) forste.push(` (${parentes.join(', ')})`);
+  const fraId = app.meg.personId && s.byId.has(app.meg.personId) ? app.meg.personId : app.treRot;
+  const rel = (r.tekst || '').replace(/\s*\(.*\)$/, '').toLowerCase();
+  if (erMeg) forste.push('. Dette er din egen side.');
+  else if (rel && r.type !== 'ukjent' && fraId && fraId !== p.id) {
+    forste.push(` ${dod ? 'var' : 'er'} ${rel} til `, personLenke(app, fraId), '.');
+  } else forste.push('.');
+
+  const setninger = [forste];
+  // Partnere: «Han er gift med A.» / «Hun var samboer med B (slått opp 2010).»
+  const ledd = s.partnere(p.id).map((q) => {
+    const k = s.partnerKant(p.id, q) || {};
+    const verb = dod || k.avsluttet ? 'var' : 'er';
+    const slutt = k.avsluttet
+      ? ` (${AVSLUTNING[k.avsluttet].toLowerCase()}${k.slutt ? ` ${visDato(k.slutt, { kort: true })}` : ''})` : '';
+    return [`${verb} ${PARFORM[k.variant] || 'sammen med'} `, personLenke(app, q), slutt];
+  });
+  if (ledd.length) {
+    const deler = [];
+    ledd.forEach((l, i) => {
+      if (i > 0) deler.push(i === ledd.length - 1 ? ', og ' : ', ');
+      deler.push(...l);
+    });
+    setninger.push([` ${pron} `, ...deler, '.']);
+  }
+  const barn = s.barn(p.id);
+  if (barn.length) {
+    const antall = TALLORD[barn.length] || String(barn.length);
+    setninger.push([` ${pron} ${dod ? 'hadde' : 'har'} ${antall} barn: `, ...oppramsing(barn.map((b) => personLenke(app, b))), '.']);
+  }
+  return h('p', { class: 'ingress' }, ...setninger.flat());
+}
+
+/** Faktaboksen til høyre: bilde, liv, navn, foreldre, partnere, barn og søsken */
+function infoboks(app, p, r, erMeg) {
+  const s = app.slekt;
+  const lever = !erDod(p);
+  const alder = alderTekst(p.fodt, p.dod, lever);
+  const rader = [];
+  const rad = (tittel, ...innhold) => {
+    const verdi = innhold.flat().filter((x) => x !== null && x !== undefined && x !== '');
+    if (verdi.length) rader.push(h('tr', {}, h('th', { scope: 'row' }, tittel), h('td', {}, ...verdi)));
+  };
+  const linjer = (ider, detalj = () => '') => ider.map((id) => {
+    const d = detalj(id);
+    return h('div', { class: 'infoboks-person' }, personLenke(app, id), d ? h('span', { class: 'infoboks-detalj' }, ` (${d})`) : null);
+  });
+
+  if (p.fodt || p.fodested) {
+    rad('Født', p.fodt ? visDato(p.fodt) : null, p.fodt && lever && alder ? ` (${alder})` : null,
+      p.fodested ? h('div', {}, p.fodested) : null);
+  }
+  if (p.dod || p.dodssted || p.erDod) {
+    rad('Død', p.dod ? visDato(p.dod) : (p.dodssted ? null : 'Ja, ukjent når'), p.dod && alder ? ` (${alder})` : null,
+      p.dodssted ? h('div', {}, p.dodssted) : null);
+  }
+  rad('Født som', p.fodenavn);
+  rad('Også kjent som', p.andreNavn);
+  rad(lever ? 'Bosted' : 'Bodde', p.bosted);
+  rad('Yrke', p.yrke);
+  const foreldre = s.foreldreKanter(p.id).map((k) => k.fra);
+  rad(foreldre.length === 1 ? 'Forelder' : 'Foreldre', linjer(foreldre, (f) => {
+    const k = s.kant(f, p.id);
+    return [k && k.variant !== 'biologisk' ? FORELDERTYPER[k.variant].toLowerCase() : '', k && k.sikkerhet === 'usikker' ? 'usikker' : '']
+      .filter(Boolean).join(', ');
+  }));
+  const partnere = s.partnere(p.id);
+  rad(partnere.length === 1 ? 'Partner' : 'Partnere', linjer(partnere, (q) => partnerDetalj(s.partnerKant(p.id, q))));
+  rad('Barn', linjer(s.barn(p.id)));
+  const sosken = s.sosken(p.id);
+  rad('Søsken', sosken.length > 8 ? `${sosken.length} søsken` : linjer(sosken));
+  if (!erMeg && r.tekst && r.type !== 'ukjent') rad('Slektskap', r.tekst);
+  if (!p.ukjent) rad('Bruker', p.brukerId ? h('span', { class: 'wiki-bruker aktiv' }, 'Har egen bruker') : h('span', { class: 'wiki-bruker' }, 'Ingen bruker ennå'));
+
+  const navn = p.ukjent ? 'Ukjent person' : p.navn;
+  const aar = aarKort(p);
+  return h('aside', { class: 'infoboks', 'aria-label': `Fakta om ${navn}` },
+    h('div', { class: 'infoboks-tittel' }, navn),
+    h('figure', { class: 'infoboks-bilde' },
+      h('div', { class: 'profil-bilde' }, p.bilde ? h('img', { src: p.bilde, alt: `Bilde av ${p.navn}` }) : (p.ukjent ? '?' : initialer(p.navn))),
+      h('figcaption', {}, aar ? `${navn} (${aar})` : navn)),
+    rader.length ? h('table', {}, h('tbody', {}, rader)) : null);
+}
+
 export function visProfil(app, side, id) {
   const p = app.slekt.byId.get(id);
   if (!p) {
@@ -62,29 +183,12 @@ export function visProfil(app, side, id) {
   const farge = FARGER[erMeg ? 'rot' : r.type] || FARGER.ukjent;
   const s = app.slekt;
 
-  // ----- Topp -----
-  const navnLinje = [
-    p.fodenavn ? `født ${p.fodenavn}` : '',
-    p.andreNavn ? `også kjent som ${p.andreNavn}` : ''
-  ].filter(Boolean).join(', ');
-  const liv = livTekst(p);
-
-  const topp = h('header', { class: 'profil-topp' },
-    h('div', { class: 'profil-bilde' }, p.bilde ? h('img', { src: p.bilde, alt: `Bilde av ${p.navn}` }) : (p.ukjent ? '?' : initialer(p.navn))),
-    h('p', { class: 'profil-relasjon' }, erMeg ? 'Meg' : r.tekst),
-    h('h1', {}, p.ukjent ? 'Ukjent person' : p.navn),
-    navnLinje ? h('p', { class: 'profil-navn-ekstra' }, navnLinje) : null,
-    liv ? h('p', { class: 'profil-fodt' }, liv) : null,
-    p.ukjent
-      ? h('p', { class: 'profil-status' }, 'Vi vet ikke hvem dette er ennå. Fyll inn navnet når dere finner ut av det.')
-      : h('p', { class: `profil-status${p.brukerId ? ' aktiv' : ''}` }, p.brukerId ? 'Har egen bruker' : 'Ingen bruker ennå'));
-
-  // ----- Handlinger -----
-  const handlinger = h('div', { class: 'handlinger' },
-    app.kanRedigere(p) ? h('a', { class: 'knapp primar', href: `#/person/${id}/rediger` }, erMeg ? 'Rediger min profil' : (p.ukjent ? 'Fyll inn' : 'Rediger')) : null,
-    id !== app.treRot ? h('a', { class: 'knapp', href: `#/tre/${id}` }, `Sett ${p.kortnavn} i midten av treet`) : null,
-    app.erAdmin() && !p.brukerId && !p.ukjent && !erDod(p) ? h('button', { type: 'button', class: 'knapp', onclick: () => inviter() }, 'Inviter til å ta over') : null,
-    app.erAdmin() ? h('a', { class: 'knapp', href: `#/admin?slaa=${id}` }, 'Slå sammen med …') : null);
+  // ----- Handlinger (som fanene øverst i et oppslagsverk) -----
+  const handlinger = h('div', { class: 'wiki-handlinger' },
+    app.kanRedigere(p) ? h('a', { class: 'knapp liten primar', href: `#/person/${id}/rediger` }, erMeg ? 'Rediger min side' : (p.ukjent ? 'Fyll inn' : 'Rediger')) : null,
+    h('a', { class: 'knapp liten', href: `#/tre/${id}` }, id === app.treRot ? 'Vis i treet' : `Sett ${p.kortnavn} i midten av treet`),
+    app.erAdmin() && !p.brukerId && !p.ukjent && !erDod(p) ? h('button', { type: 'button', class: 'knapp liten', onclick: () => inviter() }, 'Inviter til å ta over') : null,
+    app.erAdmin() ? h('a', { class: 'knapp liten', href: `#/admin?slaa=${id}` }, 'Slå sammen med …') : null);
   const invitasjonBoks = h('div', { class: 'invitasjon-boks', hidden: true });
 
   async function inviter() {
@@ -96,57 +200,32 @@ export function visProfil(app, side, id) {
     }
   }
 
-  // ----- Ting å sjekke -----
+  // ----- Ting å sjekke (som vedlikeholdsmerkene i et oppslagsverk) -----
   const avvik = app.kanRedigere(p) || app.erAdmin() ? finnAvvik(s, id) : [];
   const sjekkBoks = avvik.length ? h('section', { class: 'sjekk-boks' },
     h('h2', {}, 'Verdt å sjekke'),
     h('ul', {}, avvik.map((a) => h('li', {}, a.tekst)))) : null;
 
-  // ----- Fakta -----
-  const dod = erDod(p);
-  const fakta = [
-    ['Født', p.fodt ? visDato(p.fodt) : ''],
-    ['Fødested', p.fodested],
-    ['Død', p.dod ? visDato(p.dod) : (p.erDod ? 'Ja, ukjent når' : '')],
-    ['Dødssted', p.dodssted],
-    [dod ? 'Bodde' : 'Bosted', p.bosted],
-    ['Yrke', p.yrke]
-  ].filter(([, v]) => v);
-  const hobbyer = String(p.hobbyer || '').split(/[,;\n]/).map((x) => x.trim()).filter(Boolean);
+  // ----- Seksjoner -----
+  const seksjoner = [];
+  const seksjon = (anker, tittel, ...innhold) => {
+    const el = h('section', { class: `wiki-seksjon ${anker}`, id: `seksjon-${anker}` }, h('h2', {}, tittel), ...innhold);
+    seksjoner.push({ anker, tittel, el });
+    return el;
+  };
 
-  const faktaBoks = fakta.length || hobbyer.length || p.kilder
-    ? h('section', { class: 'fakta' },
-      h('h2', {}, 'Fakta'),
-      fakta.length ? h('dl', {}, fakta.map(([k, v]) => [h('dt', {}, k), h('dd', {}, v)])) : null,
-      hobbyer.length ? h('div', { class: 'hobbyer' }, h('h3', {}, 'Hobbyer og interesser'),
-        h('ul', { class: 'merkelapper' }, hobbyer.map((x) => h('li', {}, x)))) : null,
-      p.kilder ? h('div', { class: 'kilder' }, h('h3', {}, 'Kilder'), avsnitt(p.kilder)) : null)
-    : null;
+  if (p.historie) seksjon('historie', 'Liv og historie', h('div', { class: 'historie' }, avsnitt(p.historie)));
+  else if (app.kanRedigere(p)) {
+    seksjon('historie', 'Liv og historie', h('p', { class: 'dempet' }, 'Ingen historie ennå. ',
+      h('a', { href: `#/person/${id}/rediger` }, 'Skriv noen ord'), ' om hvem ', p.kortnavn, ' er eller var, minner og anekdoter.'));
+  }
 
-  const historie = p.historie
-    ? h('section', { class: 'historie' }, h('h2', {}, 'Historie'), avsnitt(p.historie))
-    : (app.kanRedigere(p) ? h('section', { class: 'historie tom' }, h('h2', {}, 'Historie'),
-      h('p', {}, 'Ingen historie ennå. ', h('a', { href: `#/person/${id}/rediger` }, 'Skriv noen ord'), '.')) : null);
-
-  // ----- Bilder -----
-  const galleri = h('section', { class: 'galleri', hidden: true }, h('h2', {}, 'Bilder'), h('div', { class: 'galleri-rutenett' }));
-  app.api.hentBilder(id).then((bilder) => {
-    if (!bilder.length) return;
-    galleri.hidden = false;
-    galleri.lastChild.replaceChildren(...bilder.map((b) => h('button', {
-      type: 'button', class: 'galleri-bilde', onclick: () => visLysbilde(b)
-    }, h('img', { src: b.url, alt: b.tekst || `Bilde av ${p.navn}`, loading: 'lazy' }))));
-  }).catch(feilmelding);
-
-  // ----- Familie -----
+  // Familie, med barn gruppert etter hvem den andre forelderen er
   const brikker = (liste) => h('div', { class: 'brikker' }, liste.map(([x, detalj]) => personBrikke(app, x, detalj)));
   const gruppe = (tittel, liste) => (liste.length ? h('div', { class: 'familie-gruppe' }, h('h3', {}, tittel), brikker(liste)) : null);
-
   const foreldre = s.foreldreKanter(id).map((k) => [k.fra, kantDetalj(k)]);
   const partnere = s.partnere(id).map((q) => [q, partnerDetalj(s.partnerKant(id, q))]);
   const sosken = s.sosken(id).map((x) => [x, '']);
-
-  // Barn, gruppert etter hvem den andre forelderen er
   const rekkefolge = s.barn(id);
   const barneGrupper = new Map();
   const kanter = [...s.barneKanter(id)].sort((a, b) => (rekkefolge.indexOf(a.til) + 1 || 999) - (rekkefolge.indexOf(b.til) + 1 || 999));
@@ -164,7 +243,6 @@ export function visProfil(app, side, id) {
     if (!andre.length) return 'Barn (den andre forelderen er ikke lagt inn)';
     return `Barn med ${andre.map((f) => s.byId.get(f).navn).join(' og ')}`;
   };
-
   const familieGrupper = [
     gruppe(foreldre.length === 1 ? 'Forelder' : 'Foreldre', foreldre),
     gruppe(partnere.length === 1 ? 'Partner' : 'Partnere', partnere),
@@ -191,8 +269,7 @@ export function visProfil(app, side, id) {
     : kan('forelder', ny.id, id);
   if (kanSosken) leggTil.push(['sosken', 'Søsken']);
 
-  const familie = h('section', { class: 'familie' },
-    h('h2', {}, 'Familie'),
+  seksjon('familie', 'Familie',
     familieGrupper.length ? familieGrupper : h('p', { class: 'dempet' }, 'Ingen familie lagt inn ennå.'),
     leggTil.length ? h('div', { class: 'legg-til' },
       h('h3', {}, 'Legg til i familien'),
@@ -201,13 +278,60 @@ export function visProfil(app, side, id) {
       app.kanRedigere(p) ? h('p', { class: 'hint' }, 'Finnes personen allerede i treet? ',
         h('a', { href: `#/person/${id}/rediger?del=familie` }, 'Koble til en som finnes'), '.') : null) : null);
 
-  const innhold = h('article', { class: 'side-innhold profil' },
-    lukkKnapp(app), topp, handlinger, invitasjonBoks, sjekkBoks,
-    h('div', { class: 'profil-kolonner' },
-      h('div', {}, historie, galleri),
-      h('div', {}, faktaBoks, familie)));
-  innhold.style.setProperty('--farge', farge);
-  side.replaceChildren(innhold);
+  // Bilder: seksjonen og lenken i innholdslista dukker opp når bildene er hentet
+  const rutenett = h('div', { class: 'galleri-rutenett' });
+  const galleri = seksjon('bilder', 'Bilder', rutenett);
+  galleri.classList.add('galleri');
+  galleri.hidden = true;
+
+  const hobbyer = String(p.hobbyer || '').split(/[,;\n]/).map((x) => x.trim()).filter(Boolean);
+  if (hobbyer.length) seksjon('interesser', 'Hobbyer og interesser', h('ul', { class: 'merkelapper' }, hobbyer.map((x) => h('li', {}, x))));
+  if (p.kilder) seksjon('kilder', 'Kilder', h('div', { class: 'kilder' }, avsnitt(p.kilder)));
+
+  // ----- Innholdsliste -----
+  const innholdLenker = new Map();
+  const innhold = h('nav', { class: 'wiki-innhold', 'aria-label': 'Innhold' },
+    h('p', { class: 'wiki-innhold-tittel' }, 'Innhold'),
+    h('ol', {}, seksjoner.map(({ anker, tittel, el }) => {
+      const li = h('li', {}, h('button', {
+        type: 'button', class: 'lenke-knapp',
+        onclick: () => el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      }, tittel));
+      if (el.hidden) li.hidden = true;
+      innholdLenker.set(anker, li);
+      return li;
+    })));
+
+  app.api.hentBilder(id).then((bilder) => {
+    if (!bilder.length) return;
+    galleri.hidden = false;
+    innholdLenker.get('bilder').hidden = false;
+    rutenett.replaceChildren(...bilder.map((b) => h('button', {
+      type: 'button', class: 'galleri-bilde', onclick: () => visLysbilde(b)
+    }, h('img', { src: b.url, alt: b.tekst || `Bilde av ${p.navn}`, loading: 'lazy' }))));
+  }).catch(feilmelding);
+
+  // ----- Siden -----
+  const navn = p.ukjent ? 'Ukjent person' : p.navn;
+  const navnEkstra = [p.fodenavn ? `født ${p.fodenavn}` : '', p.andreNavn ? `også kjent som ${p.andreNavn}` : ''].filter(Boolean).join(', ');
+  const artikkel = h('article', { class: 'side-innhold profil wiki' },
+    h('div', { class: 'wiki-stripe' },
+      h('a', { class: 'wiki-tilbake', href: app.treRute() }, '← Tilbake til treet'),
+      lukkKnapp(app)),
+    h('header', { class: 'wiki-topp' },
+      h('p', { class: 'wiki-kilde' }, 'Fra Slekta vår', erMeg ? ' · din egen side' : (r.tekst && r.type !== 'ukjent' ? ` · ${r.tekst.toLowerCase()}` : '')),
+      h('h1', {}, navn),
+      navnEkstra ? h('p', { class: 'profil-navn-ekstra' }, navnEkstra) : null,
+      handlinger),
+    invitasjonBoks,
+    sjekkBoks,
+    h('div', { class: 'wiki-kropp' },
+      infoboks(app, p, r, erMeg),
+      ingress(app, p, r, erMeg),
+      seksjoner.length > 1 ? innhold : null,
+      ...seksjoner.map((x) => x.el)));
+  artikkel.style.setProperty('--farge', farge);
+  side.replaceChildren(artikkel);
 }
 
 export function visInvitasjon(boks, navn, kode) {
