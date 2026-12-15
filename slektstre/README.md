@@ -107,7 +107,17 @@ innebygde server). Den virker ikke ved å dobbeltklikke på `index.html`.
 [Supabase](https://supabase.com) er gratis for så lite bruk, og gir innlogging, database og
 bildelagring. Du trenger ingen egen server.
 
-1. **Lag et prosjekt** på supabase.com. Velg en region i Europa, for eksempel Stockholm.
+1. **Lag et prosjekt** på supabase.com. Gratisplanen holder.
+   - *Project name:* for eksempel `slektstre`.
+   - *Database password:* lag et sterkt passord og ta vare på det i passordbehandleren din. Nettsiden
+     bruker det ikke, men du trenger det hvis du en gang vil koble til databasen direkte.
+   - *Region:* trykk *Need a specific region?* og velg Stockholm. Det er nærmest Norge. *Europe* går
+     også bra.
+   - *GitHub:* hopp over *Connect GitHub*. Den er for prosjekter som legger databaseendringer i en egen
+     mappestruktur, og her kjøres oppsettet i *SQL Editor* i stedet.
+   - *Data access:* *Enable Data API* må være på, for det er slik nettsiden snakker med databasen.
+     *Enable RLS on new tables automatically* kan gjerne være på som ekstra sikring. *Grant API access
+     to new tables automatically* kan være av: `oppsett.sql` gir selv tabellene den tilgangen de trenger.
 2. **Lag databasen:** åpne *SQL Editor*, lim inn hele `supabase/oppsett.sql` og trykk *Run*.
    Filen kan kjøres på nytt når den oppdateres. Har du kjørt en eldre versjon, flyttes dataene over
    av seg selv: navn deles i fornavn og etternavn, far, mor og partner blir koblinger, og datoer gjøres

@@ -444,6 +444,12 @@ alter table public.endringer     enable row level security;
 revoke all on public.medlemmer, public.personer, public.relasjoner, public.person_bilder,
   public.invitasjoner, public.endringer from anon;
 
+-- Nye Supabase-prosjekter gir ikke lenger tabeller tilgang automatisk, så det gjøres her.
+-- Hvem som faktisk ser og endrer hva, styres av reglene (policies) lenger ned.
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on public.medlemmer, public.person_bilder, public.invitasjoner
+  to authenticated;
+
 -- Brukere kan ikke selv sette bruker_id, opprettet_av eller slettet:
 -- det skjer via invitasjoner og funksjonene lenger ned
 revoke all on public.personer from authenticated;
