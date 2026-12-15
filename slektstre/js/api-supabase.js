@@ -83,8 +83,16 @@ export class SupabaseApi {
   }
 
   paaInnloggingEndret(cb) {
-    this.sb.auth.onAuthStateChange((hendelse) => {
-      if (hendelse === 'SIGNED_IN' || hendelse === 'SIGNED_OUT') setTimeout(cb, 0);
+    // Supabase sier «SIGNED_IN» hver gang fanen blir synlig igjen, selv om det er samme bruker.
+    // Tegnes siden på nytt da, forsvinner det du holdt på å skrive. Reager bare når brukeren byttes.
+    let forrige;
+    this.sb.auth.onAuthStateChange((hendelse, okt) => {
+      const id = (okt && okt.user && okt.user.id) || null;
+      if (hendelse === 'INITIAL_SESSION') { forrige = id; return; }
+      if ((hendelse === 'SIGNED_IN' || hendelse === 'SIGNED_OUT') && id !== forrige) {
+        forrige = id;
+        setTimeout(cb, 0);
+      }
     });
   }
 
