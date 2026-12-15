@@ -353,7 +353,8 @@ function oppdaterUndertittel() {
   } else if (app.festet) {
     leggTil('Festet · trykk på noen for kort info');
   } else {
-    leggTil(`${app.personer.length} personer · trykk på noen for å sette dem i midten`);
+    const antall = app.personer.length;
+    leggTil(`${antall} ${antall === 1 ? 'person' : 'personer'} · trykk på noen for å sette dem i midten`);
   }
   const u = app.utvidelser.get(app.treRot);
   if (u && (u.opp.size || u.ned.size)) {

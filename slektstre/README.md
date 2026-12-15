@@ -127,17 +127,20 @@ bildelagring. Du trenger ingen egen server.
    *Allow new users to sign up* må være på. Nye brukere ser ingenting før de har brukt en invitasjon.
 4. **Egen e-posttjeneste (må til):** Supabase sin innebygde e-post sender bare til folk i
    Supabase-teamet ditt, ikke til familien. Nye gratisprosjekter kan heller ikke endre e-postmalene
-   (steg 5) før egen e-posttjeneste er på. Bruk for eksempel [Resend](https://resend.com) (gratis for
-   så lite bruk):
-   1. Lag en konto på resend.com, velg *Domains → Add domain* og skriv `tobiasjondahl.no`.
-   2. Legg inn DNS-oppføringene Resend viser, hos firmaet du kjøpte domenet hos. Vent til Resend sier
-      *Verified*.
-   3. Lag en API-nøkkel under *API Keys* (tilgang: *Sending access*).
-   4. I Supabase: *Authentication → Emails → SMTP Settings*, slå på *Enable custom SMTP* og fyll inn:
-      avsender `slekt@tobiasjondahl.no`, navn `Slekta vår`, host `smtp.resend.com`, port `465`,
-      brukernavn `resend` og API-nøkkelen som passord.
-5. **E-postmaler:** under *Authentication → Emails → Templates*, bytt ut både *Magic Link* og
-   *Confirm signup* med malen under. Da får folk bare en kode, som de skriver inn på siden. Det er
+   (steg 5) før egen e-posttjeneste er på. Slik er det gjort her, med e-post hos Webhuset:
+   1. Hos Webhuset: *E-post → Legg til e-post*, lag kontoen `noreply@tobiasjondahl.no` med et langt,
+      tilfeldig passord. Bruk en egen konto til dette, så passordet til din egen innboks aldri ligger
+      i Supabase.
+   2. Slå på *DKIM-signering* på samme side, så e-posten ikke havner i søppelpost.
+   3. I Supabase: *Authentication → Emails → SMTP Settings*, slå på *Enable custom SMTP* og fyll inn:
+      avsender `noreply@tobiasjondahl.no`, navn `Slekta vår`, host `smtp.webhuset.no`, port `465`
+      (prøv `587` hvis det ikke virker), brukernavn `noreply@tobiasjondahl.no` og passordet til kontoen.
+
+   Uten e-post hos domeneleverandøren går [Resend](https://resend.com) like bra og er gratis for så
+   lite bruk: legg til domenet der, legg inn DNS-oppføringene Resend viser, lag en API-nøkkel og bruk
+   host `smtp.resend.com`, port `465`, brukernavn `resend` og API-nøkkelen som passord.
+5. **E-postmaler:** under *Authentication → Emails → Templates*, bytt ut både *Magic link or OTP* og
+   *Confirm sign up* med malen under. Da får folk bare en kode, som de skriver inn på siden. Det er
    enklere enn en lenke, særlig på mobil, der lenken ofte åpnes i en annen nettleser. Sett emnet
    (*Subject*) til `Innloggingskode til Slekta vår`.
 
