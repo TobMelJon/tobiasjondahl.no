@@ -116,6 +116,26 @@ nav ul li a:hover {
     color: whitesmoke;
 }
 
+/* Menyen på smale skjermer: mindre luft og skrift, så alle valgene får plass.
+   Blir det likevel for trangt, brytes menyen pent til en ny linje. */
+@media screen and (max-width: 768px) {
+    nav ul {
+        height: auto;
+        min-height: 5vh;
+        flex-wrap: wrap;
+        row-gap: 8px;
+    }
+
+    nav ul li {
+        margin: 0 10px;
+        white-space: nowrap;
+    }
+
+    nav ul li a {
+        font-size: medium;
+    }
+}
+
 h1{
     font-size: 32px;
     font-weight: bold;
