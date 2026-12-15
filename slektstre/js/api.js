@@ -6,8 +6,10 @@ import { SupabaseApi } from './api-supabase.js';
 export async function lagApi() {
   if (SUPABASE_URL && SUPABASE_ANON_KEY) {
     await lastSkript(new URL('../vendor/supabase.js', import.meta.url).href);
+    // «implicit»: lenken i e-posten virker i hvilken som helst nettleser, ikke bare i den du ba
+    // om koden fra (slik «pkce» krever). Det gjør at folk kan trykke på lenken fra mobilen.
     return new SupabaseApi(window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-      auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+      auth: { flowType: 'implicit', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
     }));
   }
   return new DemoApi();

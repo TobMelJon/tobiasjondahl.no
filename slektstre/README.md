@@ -136,14 +136,16 @@ bildelagring. Du trenger ingen egen server.
    4. I Supabase: *Authentication → Emails → SMTP Settings*, slå på *Enable custom SMTP* og fyll inn:
       avsender `slekt@tobiasjondahl.no`, navn `Slekta vår`, host `smtp.resend.com`, port `465`,
       brukernavn `resend` og API-nøkkelen som passord.
-5. **E-postmaler:** under *Authentication → Emails → Templates*, legg inn koden i både
-   *Magic Link* og *Confirm signup*, slik at folk kan skrive inn koden i stedet for å trykke på lenken
-   (lurt på mobil):
+5. **E-postmaler:** under *Authentication → Emails → Templates*, bytt ut både *Magic Link* og
+   *Confirm signup* med malen under. Da får folk bare en kode, som de skriver inn på siden. Det er
+   enklere enn en lenke, særlig på mobil, der lenken ofte åpnes i en annen nettleser. Sett emnet
+   (*Subject*) til `Innloggingskode til Slekta vår`.
 
    ```html
-   <h2>Logg inn i Slekta vår</h2>
-   <p>Koden din er: <strong>{{ .Token }}</strong></p>
-   <p>Eller trykk her: <a href="{{ .ConfirmationURL }}">Logg inn</a></p>
+   <h2>Innloggingskode til Slekta vår</h2>
+   <p>Skriv inn denne koden på siden der du ba om den:</p>
+   <p style="font-size: 28px; font-weight: bold; letter-spacing: 6px;">{{ .Token }}</p>
+   <p>Koden kan bare brukes én gang. Ba du ikke om den, kan du se bort fra denne e-posten.</p>
    ```
 
 6. **Adresser:** under *Authentication → URL Configuration*, sett *Site URL* til

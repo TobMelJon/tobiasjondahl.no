@@ -1,4 +1,4 @@
-// Innlogging med e-post: du får en lenke og en kode på e-post.
+// Innlogging med e-post: du får en kode på e-post og skriver den inn her.
 import { h, feilmelding } from './hjelp.js';
 
 export function visInnlogging(app, rot, { invitasjon, onFerdig }) {
@@ -54,11 +54,13 @@ export function visInnlogging(app, rot, { invitasjon, onFerdig }) {
     });
     const knapp = h('button', { type: 'submit', class: 'knapp primar' }, 'Logg inn');
     const skjema = h('form', { class: 'skjema' },
-      h('p', {}, 'Vi har sendt en e-post til ', h('strong', {}, epost), '. Trykk på lenken i e-posten, eller skriv inn koden her:'),
+      h('p', {}, 'Vi har sendt en e-post til ', h('strong', {}, epost), '. Skriv inn koden fra e-posten:'),
       h('label', { for: 'kode' }, 'Kode fra e-posten'),
       input,
       knapp,
-      erDemo ? h('p', { class: 'hint' }, 'Demo-modus: skriv hvilke som helst seks siffer.') : null,
+      erDemo
+        ? h('p', { class: 'hint' }, 'Demo-modus: skriv hvilke som helst seks siffer.')
+        : h('p', { class: 'hint' }, 'Fikk du en lenke i stedet for en kode? Trykk på den, så blir du logget inn. Finner du ikke e-posten, se i søppelpost.'),
       h('button', { type: 'button', class: 'lenkeknapp', onclick: stegEpost }, 'Bruk en annen e-post'));
     skjema.addEventListener('submit', async (e) => {
       e.preventDefault();
