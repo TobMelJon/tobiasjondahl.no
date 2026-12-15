@@ -197,8 +197,11 @@ Den gamle forsiden ligger på `https://tobiasjondahl.no/`, og slektstreet på
 
 - Med egen e-posttjeneste sender Supabase inntil 30 innloggingskoder i timen som standard. Det holder
   godt for en familie, og grensen kan endres under *Authentication → Rate Limits*.
-- Gratisprosjekter i Supabase settes på pause etter en uke uten bruk. Da må du logge inn på
-  supabase.com og trykke *Restore*.
+- Gratisprosjekter i Supabase settes på pause etter en uke uten bruk. Jobben
+  `.github/workflows/hold-supabase-vaaken.yml` gjør et lite kall som bare leser, hver mandag og torsdag,
+  så det skal ikke skje. Du ser kjøringene under *Actions* på GitHub. GitHub skrur av slike planlagte
+  jobber hvis det ikke har skjedd noe i repoet på 60 dager; da får du en e-post og kan skru den på igjen
+  med ett trykk. Er prosjektet likevel satt på pause, logger du inn på supabase.com og trykker *Restore*.
 - Bildene lagres privat og vises bare for innloggede medlemmer. De gjøres mindre før opplasting.
 
 ## Filer
