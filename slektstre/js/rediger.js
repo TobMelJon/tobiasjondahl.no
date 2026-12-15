@@ -190,6 +190,7 @@ export function visRedigering(app, side, { id, ny, del }) {
         if (feil) throw new Error(feil);
       }
       await nyKobling.lagre(x.id);
+      slippVakt();
       melding(`${x.navn} er koblet til ${til.navn}.`, 'ok');
       await app.lastPersoner();
       app.ga(`#/person/${x.id}`);
@@ -216,6 +217,17 @@ export function visRedigering(app, side, { id, ny, del }) {
       h('a', { class: 'knapp', href: p ? `#/person/${p.id}` : `#/person/${til.id}` }, 'Avbryt'),
       p && app.kanSlette(p) ? h('button', { type: 'button', class: 'knapp fare', onclick: () => slett() }, 'Slett person') : null));
 
+  // Ulagrede endringer: appen spør før de forkastes (lukk, klikk utenfor, tilbake, lukke fanen)
+  const verdier = () => [...skjema.elements]
+    .map((el) => (el.type === 'checkbox' || el.type === 'radio' ? el.checked : el.type === 'file' ? el.files.length : el.value))
+    .join('\u0001');
+  let utgangspunkt = null;
+  let ferdig = false;
+  app.ulagret = () => !ferdig && skjema.isConnected &&
+    (nyttBilde !== null || (familie && familie.harEndringer()) || (utgangspunkt !== null && verdier() !== utgangspunkt));
+  // Når appen selv går videre etter lagring eller sletting, skal den ikke spørre
+  const slippVakt = () => { ferdig = true; };
+
   skjema.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!skjema.reportValidity()) return;
@@ -233,6 +245,7 @@ export function visRedigering(app, side, { id, ny, del }) {
       if (nyttBilde) await app.api.lastOppProfilbilde(lagret, nyttBilde);
       if (ny) await nyKobling.lagre(lagret.id);
       if (familie) await familie.lagre();
+      slippVakt();
       melding(ny ? `${fulltNavn(lagret) || 'Ukjent person'} er lagt til i treet.` : 'Endringene er lagret.', 'ok');
       await app.lastPersoner();
       app.ga(`#/person/${lagret.id}`);
@@ -242,6 +255,7 @@ export function visRedigering(app, side, { id, ny, del }) {
       lagreKnapp.textContent = ny ? 'Legg til' : 'Lagre';
       if (lagret) {
         // Personen ble lagret, men ikke alle koblingene: vis det som faktisk ligger lagret
+        slippVakt();
         await app.lastPersoner().catch(() => {});
         app.ga(`#/person/${lagret.id}`);
       }
@@ -259,6 +273,7 @@ export function visRedigering(app, side, { id, ny, del }) {
     if (!confirm(tekst)) return;
     try {
       await app.api.slettPerson(p.id);
+      slippVakt();
       await app.lastPersoner();
       app.ga(app.treRute());
       melding(`${p.navn} er slettet.`, 'ok', {
@@ -289,6 +304,7 @@ export function visRedigering(app, side, { id, ny, del }) {
     h('h1', {}, tittel),
     skjema,
     galleri));
+  utgangspunkt = verdier();
   if (del === 'familie' && familie) familie.felt.scrollIntoView({ block: 'start' });
   else felt.fornavn.focus();
 }
@@ -495,6 +511,8 @@ function lagFamilieRedigering(app, p) {
 
   return {
     felt,
+    // «Fjern» og «Legg til» endrer ikke noe felt, så de må telles for seg
+    harEndringer: () => fjernet.size > 0 || nye.length > 0,
     async lagre() {
       for (const id of fjernet) await app.api.slettRelasjon(id);
       for (const [id, endring] of endret) {
