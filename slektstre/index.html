@@ -28,7 +28,7 @@
                     <path d="M12 17v5"/>
                     <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>
                 </svg>
-                <span class="skjult">Fest midtpunktet</span>
+                <span class="fest-tekst" id="festTekst">Fest</span>
             </button>
             <div class="zoom" role="group" aria-label="Zoom">
                 <button id="zoomInn" type="button" aria-label="Zoom inn">+</button>
@@ -50,6 +50,7 @@
 
     <main class="flate" id="flate" aria-label="Slektstre. Trykk på en person for å sette dem i midten. Dra for å flytte, scroll for å zoome."></main>
 
+    <nav class="sti" id="sti" aria-label="Veien fra deg til den i midten" hidden></nav>
     <aside class="mini" id="mini" role="dialog" aria-labelledby="miniTittel" tabindex="-1" hidden></aside>
     <ul class="forklaring" id="forklaring" aria-label="Fargeforklaring" hidden></ul>
     <p class="demo-merke" id="demoMerke" hidden>Demo-modus: endringer lagres bare i denne nettleseren.</p>

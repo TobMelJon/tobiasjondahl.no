@@ -27,10 +27,11 @@ function datofelt(id, etikett, kode, plassholder = 'f.eks. 1952, 14.03.1952 elle
     tolkning.textContent = r.feil || (r.kode && visDato(r.kode) !== input.value.trim() ? `Tolkes som: ${visDato(r.kode)}` : '');
   };
   input.addEventListener('input', oppdater);
+  // Ved blur skrives datoen om til slik den tolkes. «Tolkes som» blir stående til neste endring,
+  // ellers hopper alt under feltet opp, og et klikk på neste felt kan bomme.
   input.addEventListener('blur', () => {
     const r = tolkDato(input.value);
     if (r.kode) input.value = visDato(r.kode);
-    oppdater();
   });
   return {
     felt: h('div', { class: 'felt' }, h('label', { for: id }, etikett), input, tolkning),
@@ -51,6 +52,39 @@ function personVelger(app, id, utelat, tom = '— Velg person —') {
   return h('select', { id },
     h('option', { value: '' }, tom),
     personer.map((x) => h('option', { value: x.id }, navnMedAar(x))));
+}
+
+/**
+ * Forhold, når de ble sammen, status og når det tok slutt.
+ * «Til» vises bare når forholdet er avsluttet (skilt, separert, slått opp).
+ */
+function partnerFelter(prefiks, { variant = 'gift', start = null, slutt = null, avsluttet = null } = {}) {
+  const form = valg(`${prefiks}-form`, PARTNERFORMER, variant);
+  const status = valg(`${prefiks}-avsluttet`, { '': 'Fortsatt sammen', ...AVSLUTNING }, avsluttet || '');
+  const fra = datofelt(`${prefiks}-start`, 'Sammen fra', start, 'f.eks. 1992 eller ca. 1950');
+  const til = datofelt(`${prefiks}-slutt`, 'Til', slutt, 'f.eks. 2024');
+  const lyttere = [];
+  const oppdater = () => {
+    til.felt.hidden = !status.value;
+    lyttere.forEach((fn) => fn());
+  };
+  status.addEventListener('change', oppdater);
+  oppdater();
+  return {
+    rad: h('div', { class: 'felt-rad' },
+      h('div', { class: 'felt' }, h('label', { for: `${prefiks}-form` }, 'Forhold'), form),
+      fra.felt,
+      h('div', { class: 'felt' }, h('label', { for: `${prefiks}-avsluttet` }, 'Status'), status),
+      til.felt),
+    avsluttet: () => !!status.value,
+    vedStatus: (fn) => lyttere.push(fn),
+    verdier: () => ({
+      variant: form.value,
+      start: fra.kode(),
+      slutt: status.value ? til.kode() : null,
+      avsluttet: status.value || null
+    })
+  };
 }
 
 // ---------------- Siden ----------------
@@ -86,17 +120,15 @@ export function visRedigering(app, side, { id, ny, del }) {
   felt.historie = h('textarea', { id: 'f-historie', rows: 8, placeholder: 'Hvem er (eller var) denne personen? Minner, anekdoter, hva de drev med …' }, start.historie || '');
   felt.kilder = h('textarea', { id: 'f-kilder', rows: 3, placeholder: 'Hvor kommer opplysningene fra? F.eks. «Folketellingen 1910 (Digitalarkivet)», «kirkebok for Voss», «bestemor fortalte»' }, start.kilder || '');
   const fodt = datofelt('f-fodt', 'Født', start.fodt);
-  const dod = datofelt('f-dod', 'Død', start.dod, 'tom hvis personen lever');
+  // Død: først om personen er død, så når og hvor (det vises bare når krysset er satt)
+  const dod = datofelt('f-dod', 'Dødsdato', start.dod, 'f.eks. 2001, 14.03.2001 eller ca. 1950');
+  dod.felt.querySelector('label').append(h('span', { class: 'valgfritt' }, ' (hvis kjent)'));
   felt.erDod = h('input', { type: 'checkbox', id: 'f-erdod', checked: !!(start.erDod || start.dod) });
-  const erDodBoks = h('div', { class: 'felt avkryssing' }, felt.erDod, h('label', { for: 'f-erdod' }, 'Personen er død (også når vi ikke vet når)'));
-  // Krysset settes av seg selv når en dødsdato skrives inn, og fjernes igjen hvis datoen tømmes
-  let autoDod = false;
-  dod.onEndring(() => {
-    const harDato = !!tolkDato(dod.input.value).kode;
-    if (harDato && !felt.erDod.checked) { felt.erDod.checked = true; autoDod = true; }
-    else if (!dod.input.value.trim() && autoDod) { felt.erDod.checked = false; autoDod = false; }
-  });
-  felt.erDod.addEventListener('change', () => { autoDod = false; });
+  const erDodBoks = h('div', { class: 'felt avkryssing' }, felt.erDod, h('label', { for: 'f-erdod' }, 'Personen er død'));
+  const dodRad = h('div', { class: 'felt-rad dod-rad' }, dod.felt, tekstfelt('dodssted', 'Dødssted'));
+  const visDod = () => { dodRad.hidden = !felt.erDod.checked; };
+  felt.erDod.addEventListener('change', visDod);
+  visDod();
 
   // Profilbilde
   let nyttBilde = null;
@@ -135,10 +167,9 @@ export function visRedigering(app, side, { id, ny, del }) {
         fodt.felt,
         tekstfelt('fodested', 'Fødested')),
       h('div', { class: 'felt-rad' },
-        dod.felt,
-        tekstfelt('dodssted', 'Dødssted'),
         tekstfelt('bosted', 'Bosted')),
       erDodBoks,
+      dodRad,
       h('p', { class: 'hint' }, 'Datoer kan være så nøyaktige dere vet: «14.03.1952», «mars 1952», «1952», «ca. 1850», «1880-årene», «1800-tallet», «før 1900», «etter 1850» eller «mellom 1850 og 1860».')),
     tekstfelt('yrke', 'Yrke'),
     tekstfelt('hobbyer', 'Hobbyer og interesser', { placeholder: 'Skill med komma, f.eks. fiske, strikking, fotball' }),
@@ -155,8 +186,10 @@ export function visRedigering(app, side, { id, ny, del }) {
     data.historie = felt.historie.value.trim();
     data.kilder = felt.kilder.value.trim();
     data.fodt = fodt.kode();
-    data.dod = dod.kode();
-    data.erDod = felt.erDod.checked || !!data.dod;
+    // Uten kryss er personen i live: da lagres verken dødsdato eller dødssted
+    data.erDod = felt.erDod.checked;
+    data.dod = data.erDod ? dod.kode() : null;
+    if (!data.erDod) data.dodssted = '';
     return data;
   };
 
@@ -344,30 +377,39 @@ function lagNyKobling(app, ny, til, utkastNy) {
       annen.value ? kant('forelder', annen.value, nyId, { variant: forelderValg.value }) : null
     ].filter(Boolean);
   } else if (ny.rel === 'partner') {
-    const form = valg('k-form', PARTNERFORMER, 'gift');
-    const avsluttet = valg('k-avsluttet', { '': 'Fortsatt sammen', ...AVSLUTNING }, '');
-    const fra = datofelt('k-start', 'Sammen fra', null, 'f.eks. 1992 eller ca. 1950');
-    const tilDato = datofelt('k-slutt', 'Til', null, 'tom hvis de fortsatt er sammen');
-    innhold = [h('div', { class: 'felt-rad' },
-      h('div', { class: 'felt' }, h('label', { for: 'k-form' }, 'Forhold'), form),
-      fra.felt,
-      h('div', { class: 'felt' }, h('label', { for: 'k-avsluttet' }, 'Status'), avsluttet),
-      tilDato.felt)];
-    kanter = (nyId) => [kant('partner', til.id, nyId, {
-      variant: form.value, start: fra.kode(), slutt: tilDato.kode(), avsluttet: avsluttet.value || null
-    })];
+    const forhold = partnerFelter('k');
+    innhold = [forhold.rad];
+    kanter = (nyId) => [kant('partner', til.id, nyId, forhold.verdier())];
   } else if (ny.rel === 'forelder') {
     // Er det allerede én forelder, er de to kanskje partnere
     const andre = s.foreldre(til.id);
     const partnerMed = andre.length === 1 && kan('partner', utkastNy.id, andre[0])
       ? h('input', { type: 'checkbox', id: 'k-partner', checked: true }) : null;
+    let forhold = null;
+    let partnerDel = null;
+    if (partnerMed) {
+      // «Er partner med …» så lenge de er sammen, «Var partner med …» når status sier at det er slutt
+      const annenNavn = s.byId.get(andre[0]).navn;
+      const etikett = h('label', { for: 'k-partner' });
+      forhold = partnerFelter('k', { variant: 'partner' });
+      const detaljer = h('div', { class: 'partner-detaljer' }, forhold.rad);
+      const oppdater = () => {
+        etikett.textContent = `${forhold.avsluttet() ? 'Var' : 'Er'} partner med ${annenNavn}`;
+        detaljer.hidden = !partnerMed.checked;
+      };
+      forhold.vedStatus(oppdater);
+      partnerMed.addEventListener('change', oppdater);
+      oppdater();
+      partnerDel = [h('div', { class: 'felt avkryssing' }, partnerMed, etikett), detaljer];
+    }
     innhold = [
       h('div', { class: 'felt-rad' }, h('div', { class: 'felt' }, h('label', { for: 'k-variant' }, 'Type forelder'), forelderValg)),
-      partnerMed ? h('div', { class: 'felt avkryssing' }, partnerMed, h('label', { for: 'k-partner' }, `Var partner med ${s.byId.get(andre[0]).navn}`)) : null
+      ...(partnerDel || [])
     ];
     kanter = (nyId) => [
       kant('forelder', nyId, til.id, { variant: forelderValg.value }),
-      partnerMed && partnerMed.checked ? { type: 'partner', fra: andre[0], til: nyId, variant: 'partner', sikkerhet: 'sikker' } : null
+      partnerMed && partnerMed.checked
+        ? { type: 'partner', fra: andre[0], til: nyId, sikkerhet: 'sikker', ...forhold.verdier() } : null
     ].filter(Boolean);
   } else if (ny.rel === 'sosken') {
     const foreldre = s.foreldre(til.id);
@@ -437,7 +479,6 @@ function lagFamilieRedigering(app, p) {
       const form = valg(`r-${k.id}-v`, PARTNERFORMER, v.variant, { disabled: deaktivert, 'aria-label': 'Forhold' });
       form.addEventListener('change', () => sett(k, 'variant', form.value));
       const av = valg(`r-${k.id}-a`, { '': 'Fortsatt sammen', ...AVSLUTNING }, v.avsluttet || '', { disabled: deaktivert, 'aria-label': 'Status' });
-      av.addEventListener('change', () => sett(k, 'avsluttet', av.value || null));
       const fra = datofelt(`r-${k.id}-s`, 'Fra', v.start, 'år');
       const tilDato = datofelt(`r-${k.id}-e`, 'Til', v.slutt, 'år');
       for (const [d, navn] of [[fra, 'start'], [tilDato, 'slutt']]) {
@@ -445,6 +486,13 @@ function lagFamilieRedigering(app, p) {
         d.onEndring(() => sett(k, navn, d.kode()));
         d.input.addEventListener('blur', () => sett(k, navn, d.kode()));
       }
+      // «Til» gir bare mening når forholdet er avsluttet
+      tilDato.felt.hidden = !v.avsluttet && !v.slutt;
+      av.addEventListener('change', () => {
+        sett(k, 'avsluttet', av.value || null);
+        tilDato.felt.hidden = !av.value;
+        sett(k, 'slutt', av.value ? tilDato.kode() : null);
+      });
       kontroller.push(form, av, h('div', { class: 'dato-par' }, fra.felt, tilDato.felt));
     }
     const usikker = h('input', { type: 'checkbox', id: `r-${k.id}-u`, checked: v.sikkerhet === 'usikker', disabled: deaktivert });

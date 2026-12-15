@@ -4,17 +4,26 @@ Et privat slektstre der hver person er en karakter med egen profilside. Familiem
 får en invitasjonslenke, logger inn med e-posten sin og tar over sin egen karakter.
 
 - **Treet:** karakterkort koblet med linjer. Treet viser nærmeste familie rundt personen i midten:
-  foreldre og besteforeldre over, søsken og partner ved siden av, og barn under.
+  foreldre og besteforeldre over, søsken og partner ved siden av, og barn under. Partnerens foreldre
+  (barnas andre besteforeldre) står over partneren.
+  - Plassene ligger fast: farssiden står til venstre og morssiden til høyre, og i et par står mannen
+    til venstre og kvinnen til høyre, uansett hvem som er i midten. Når du setter noen i midten, blir
+    kortene stående og visningen flyttes over dit.
   - Trykk på en person for å sette dem i midten. Trykker du på far, ser du for eksempel tantene og
     onklene dine ved siden av ham. Nettleserens tilbake-knapp går til forrige midtpunkt.
+  - **Stien øverst** («Meg › Far › Farfar › Farbror») viser hvordan du er i slekt med den i midten.
+    Trykk på et steg for å gå dit, eller på *Tilbake til meg*.
   - **«+» over et kort** henter inn foreldrene til den personen, for eksempel mormors mor og far.
     **«+» under** et par henter inn resten av barna deres, for eksempel mormors søsken.
     *Vis bare nærmeste* (øverst) fjerner det du har hentet inn.
-  - **Nålen** i verktøylinja fester midtpunktet. Da åpner et trykk på en person et lite infokort
-    med lenke til hele profilen, og midtpunktet blir stående.
-  - Trykk på personen i midten (*Les mer*) for å åpne profilen. Hold musen over et kort for å se
+  - **Nålen** på kortet i midten (eller *Fest* i verktøylinja) fester personen. Da åpner et trykk på
+    en annen person et lite infokort med lenke til personsiden, og midtpunktet blir stående.
+  - Trykk på personen i midten (*Les mer*) for å åpne personsiden. Hold musen over et kort for å se
     veien mellom dere. Dra for å flytte, scroll eller knip for å zoome.
-- **Profilside:** bilde, fakta (født, bosted, yrke, hobbyer), historie, bildegalleri og familie.
+- **Personside:** hver person har sin egen side, bygd opp som en artikkel i et oppslagsverk: en
+  innledning som skrives ut fra opplysningene, en faktaboks med bilde, født, død, foreldre, partnere,
+  barn og søsken, innholdsliste og seksjoner for historie, familie, bilder, interesser og kilder.
+  Navnene er lenker, så du kan bla fra person til person.
 - **Slektskap regnes ut automatisk** sett fra den som er logget inn: søsteren din ser deg som «Bror»,
   barnet ditt ser deg som «Far», og så videre (farfar, oldemor, farbror, kusine, svigerinne …).
 - **Tilgang:** bare innloggede medlemmer ser treet. Hver person kan redigere sin egen karakter og

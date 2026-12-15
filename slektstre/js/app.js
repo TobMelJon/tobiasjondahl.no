@@ -279,6 +279,7 @@ function ruter() {
   lukkMini(app);
 
   const side = $('#side');
+  side.classList.toggle('side-wiki', deler[0] === 'person' && !!deler[1] && deler[2] !== 'rediger');
   if (deler[0] === 'person' && deler[1]) {
     apneSide();
     if (deler[2] === 'rediger') visRedigering(app, side, { id: deler[1], del: params.get('del') });
@@ -313,8 +314,58 @@ function lukkSide() {
 // ---------- Treet ----------
 
 function synligOmrade() {
-  const topp = $('#topp').offsetHeight || 0;
-  return { venstre: 0, topp, bredde: window.innerWidth, hoyde: window.innerHeight - topp };
+  const sti = $('#sti');
+  const topp = ($('#topp').offsetHeight || 0) + (sti && !sti.hidden ? sti.offsetHeight + 12 : 0);
+  // Fargeforklaringen ligger nederst og skal ikke dekke kortene
+  const forklaring = $('#forklaring');
+  const bunn = forklaring && !forklaring.hidden ? forklaring.offsetHeight + 16 : 0;
+  return { venstre: 0, topp, bredde: window.innerWidth, hoyde: window.innerHeight - topp - bunn };
+}
+
+/**
+ * Stien fra meg til den som står i midten («Meg › Far › Farfar › Farbror»), med en tydelig
+ * knapp tilbake. Hvert steg kan trykkes på for å gå dit.
+ */
+function oppdaterSti() {
+  const sti = $('#sti');
+  const megId = app.slekt.byId.has(app.meg.personId) ? app.meg.personId : null;
+  const startRot = megId || (app.personer[0] && app.personer[0].id);
+  if (!app.treRot || app.treRot === startRot) {
+    sti.hidden = true;
+    sti.replaceChildren();
+    return;
+  }
+  const kort = (id) => {
+    const tekst = megId ? relasjon(app.slekt, megId, id).tekst.replace(/\s*\(.*\)$/, '') : '';
+    return tekst && tekst !== 'Ikke koblet' ? tekst : app.slekt.byId.get(id).kortnavn;
+  };
+  const vei = megId ? relasjon(app.slekt, megId, app.treRot).vei : null;
+  const steg = vei && vei.length ? vei.map((s) => s.id) : [app.treRot];
+  // Lange stier kortes inn i midten (mer på smale skjermer)
+  const smal = window.innerWidth < 600;
+  const maks = smal ? 2 : 4;
+  const vis = steg.length > maks ? [...(smal ? [] : [steg[0]]), null, ...steg.slice(smal ? -2 : -3)] : steg;
+  const rot = app.slekt.byId.get(app.treRot);
+  const punkter = [];
+  if (megId && !smal) punkter.push(h('li', {}, h('a', { class: 'sti-steg', href: '#/' }, 'Meg')));
+  for (const id of vis) {
+    if (id === null) punkter.push(h('li', { class: 'sti-hopp', 'aria-hidden': 'true' }, '…'));
+    else if (id === app.treRot) {
+      punkter.push(h('li', {}, h('span', { class: 'sti-steg gjeldende', 'aria-current': 'location' },
+        h('strong', {}, rot.navn), kort(id) !== rot.kortnavn ? h('span', { class: 'sti-rel' }, ` · ${kort(id).toLowerCase()}`) : null)));
+    } else punkter.push(h('li', {}, h('a', { class: 'sti-steg', href: `#/tre/${id}` }, kort(id))));
+  }
+  sti.replaceChildren(
+    h('a', { class: 'sti-hjem', href: '#/' }, h('span', { 'aria-hidden': 'true' }, '⌂'), megId ? 'Tilbake til meg' : 'Tilbake til start'),
+    h('ol', {}, punkter));
+  sti.hidden = false;
+  plasserSti();
+  sti.scrollLeft = sti.scrollWidth; // den i midten skal alltid synes
+}
+
+function plasserSti() {
+  const sti = $('#sti');
+  if (!sti.hidden) sti.style.top = `${($('#topp').offsetHeight || 0) + 10}px`;
 }
 
 function tegnTre({ anker = null } = {}) {
@@ -323,6 +374,7 @@ function tegnTre({ anker = null } = {}) {
       onVelg: velgKort,
       onUtvid: utvid,
       onFlytt: () => lukkMini(app),
+      onFest: () => settFestet(!app.festet),
       synligOmrade
     });
     app.tre.settFestet(app.festet);
@@ -339,6 +391,7 @@ function tegnTre({ anker = null } = {}) {
     utvid: app.utvidelseFor(app.treRot),
     anker
   });
+  oppdaterSti();
   if (forste) app.tre.startvisning();
   else if (nyRot) app.tre.fokuser(app.treRot);
   else if (anker) app.tre.visNye();
@@ -378,9 +431,7 @@ function nullstillUtvidelser() {
 function settFestet(festet) {
   app.festet = festet;
   localStorage.setItem(FESTET, festet ? '1' : '0');
-  const knapp = $('#fest');
-  knapp.setAttribute('aria-pressed', String(festet));
-  knapp.title = festet ? 'Løsne midtpunktet' : 'Fest midtpunktet';
+  settFestetKnapp();
   lukkMini(app);
   if (app.tre) app.tre.settFestet(festet);
   if (app.slekt) oppdaterUndertittel();
@@ -399,12 +450,12 @@ function oppdaterUndertittel() {
     const r = megId ? relasjon(app.slekt, megId, app.treRot).tekst.replace(/\s*\(.*\)$/, '') : '';
     const navn = r && r.toLowerCase() !== rot.navn.toLowerCase() ? `${rot.navn} (${r.toLowerCase()})` : rot.navn;
     leggTil(`${app.festet ? 'Festet' : 'I midten'}: ${navn}`);
-    leggTil(h('a', { href: '#/' }, megId ? 'tilbake til meg' : 'tilbake til start'));
+    if (app.festet) leggTil('trykk på noen for kort info');
   } else if (app.festet) {
     leggTil('Festet · trykk på noen for kort info');
   } else {
     const antall = app.personer.length;
-    leggTil(`${antall} ${antall === 1 ? 'person' : 'personer'} · trykk på noen for å sette dem i midten`);
+    leggTil(`${antall} ${antall === 1 ? 'person' : 'personer'} · trykk på noen for å sette dem i midten, eller fest den i midten med nålen`);
   }
   const u = app.utvidelser.get(app.treRot);
   if (u && (u.opp.size || u.ned.size)) {
@@ -501,11 +552,12 @@ function koblGrensesnitt() {
     if (e.key === '+' || e.key === '=') app.tre.zoom(1.3);
     else if (e.key === '-') app.tre.zoom(1 / 1.3);
     else if (e.key === '0') app.tre.tilpass();
+    else if (e.key === 'Home') app.ga('#/');
   });
 
   // Klikk utenfor innholdet lukker siden
   $('#side').addEventListener('click', (e) => {
-    if (e.target === e.currentTarget) app.ga(app.treRute());
+    if (e.target === e.currentTarget && !e.currentTarget.classList.contains('side-wiki')) app.ga(app.treRute());
   });
 
   // Lenker (lukkeknappen, «Avbryt», personer i menyen og på siden): spør før skjemaet forlates
@@ -527,6 +579,7 @@ function koblGrensesnitt() {
   document.addEventListener('visibilitychange', fornyHvisGammelt);
   setInterval(fornyHvisGammelt, 5 * 60 * 1000);
   window.addEventListener('resize', () => {
+    plasserSti();
     if (app.tre && !app.tre.harFlyttet && app.tre.sisteVisning) app.tre.sisteVisning();
   });
 }
@@ -534,7 +587,10 @@ function koblGrensesnitt() {
 function settFestetKnapp() {
   const knapp = $('#fest');
   knapp.setAttribute('aria-pressed', String(app.festet));
-  knapp.title = app.festet ? 'Løsne midtpunktet' : 'Fest midtpunktet';
+  knapp.title = app.festet
+    ? 'Løsne midtpunktet: trykk på en person for å sette dem i midten igjen'
+    : 'Fest den i midten: trykk på andre for kort info uten å bytte midtpunkt';
+  $('#festTekst').textContent = app.festet ? 'Festet' : 'Fest';
 }
 
 start();
