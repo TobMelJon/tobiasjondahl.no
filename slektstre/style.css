@@ -1239,3 +1239,242 @@ a.sti-steg:hover { color: var(--blekk); text-decoration: underline; }
     .fest { width: 38px; padding: 0; justify-content: center; }
     .fest-tekst { display: none; }
 }
+
+/* ---------- Personsiden som egen side under toppfeltet ---------- */
+.personside .flate, .personside .sti, .personside .forklaring, .personside .mini,
+.personside .fest, .personside .hele, .personside .zoom, .personside .undertittel { display: none !important; }
+.side.side-wiki {
+    top: var(--topp-hoyde, 64px);
+    z-index: 9;
+    animation: none;
+}
+.side-wiki .side-innhold.wiki { animation: none; }
+.side-wiki .wiki-stripe { top: 0; }
+
+/* Fanene: Les, Rediger, Historikk */
+.wiki-fanerad {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 8px 16px;
+    margin-top: 10px;
+    border-bottom: 1px solid var(--linje);
+}
+.wiki-faner { display: flex; gap: 2px; margin-bottom: -1px; }
+.wiki-fane {
+    padding: 8px 14px 9px;
+    border: 1px solid transparent;
+    border-bottom: 0;
+    border-radius: 8px 8px 0 0;
+    color: #2f5f98;
+    font-size: 0.95rem;
+    font-weight: 500;
+    text-decoration: none;
+}
+.wiki-fane:hover { background: #f4efe3; }
+.wiki-fane.valgt {
+    border-color: var(--linje);
+    background: #fffdf9;
+    color: var(--blekk);
+    font-weight: 600;
+}
+.wiki-fane:focus-visible { outline: 3px solid rgba(200, 150, 28, 0.5); outline-offset: 1px; }
+.wiki-fanerad .wiki-handlinger { margin: 0 0 8px; }
+.wiki-topp h1 { border-bottom: 0; padding-bottom: 0; }
+
+/* «rediger» ved overskriftene */
+.rediger-lenke { margin-left: 12px; font-family: var(--sans); font-size: 0.8rem; font-weight: 400; color: var(--dempet); white-space: nowrap; }
+.rediger-lenke::before { content: "[ "; }
+.rediger-lenke::after { content: " ]"; }
+.rediger-lenke a { color: #2f5f98; text-decoration: none; }
+.rediger-lenke a:hover { text-decoration: underline; }
+
+/* Teksten om personen (innledning og egne deler), også mens den redigeres */
+.wiki-tekst p, .wiki-seksjon > p, .wiki-seksjon > ul, .wiki-seksjon > ol, .wiki-seksjon > blockquote,
+.wiki-tekst ul, .wiki-tekst ol, .kilder p, .kilder ul, .kilder ol {
+    margin: 0 0 14px;
+    font-family: var(--serif);
+    font-size: 1.06rem;
+    line-height: 1.7;
+}
+.wiki-tekst ul, .wiki-tekst ol, .wiki-seksjon > ul, .wiki-seksjon > ol { padding-left: 26px; }
+.wiki-tekst li, .wiki-seksjon li { margin: 3px 0; }
+.wiki-tekst blockquote, .wiki-seksjon > blockquote {
+    margin: 0 0 16px;
+    padding: 4px 0 4px 18px;
+    border-left: 3px solid var(--linje);
+    color: #4a463e;
+    font-style: italic;
+}
+.wiki-tekst blockquote p { margin: 0; }
+.side-innhold .wiki-seksjon > h3, .side-innhold .wiki-tekst h3 { margin: 22px 0 8px; font-family: var(--serif); font-size: 1.2rem; font-weight: 600; }
+.side-innhold .wiki-tekst h2 {
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--blekk);
+    margin: 30px 0 12px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid var(--linje);
+    font-family: var(--serif);
+    font-size: 1.55rem;
+    font-weight: 500;
+    overflow: hidden;
+}
+.wiki-lenke.rod { color: #b4433b; }
+.wiki-lenke.ekstern::after { content: "↗"; margin-left: 2px; font-size: 0.75em; }
+.tom-tekst { font-family: var(--sans) !important; font-size: 0.95rem !important; }
+
+/* ---------- Redigering rett på siden ---------- */
+.wiki-skjema.skjema { display: block; }
+.wiki-verktoy {
+    position: sticky;
+    top: 57px;
+    z-index: 2;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 14px;
+    margin: 14px 0 20px;
+    padding: 8px 10px;
+    border: 1px solid var(--linje);
+    border-radius: 12px;
+    background: rgba(248, 245, 238, 0.97);
+    box-shadow: 0 4px 14px rgba(43, 42, 38, 0.08);
+}
+.verktoy-grupper, .verktoy-lagre { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.verktoy-gruppe { display: inline-flex; border: 1px solid rgba(43, 42, 38, 0.18); border-radius: 9px; overflow: hidden; background: #fff; }
+.verktoy-gruppe .verktoy-knapp { border: 0; border-radius: 0; }
+.verktoy-gruppe .verktoy-knapp + .verktoy-knapp { border-left: 1px solid var(--strek); }
+.verktoy-knapp {
+    min-width: 36px;
+    height: 34px;
+    padding: 0 10px;
+    border: 1px solid rgba(43, 42, 38, 0.18);
+    border-radius: 9px;
+    background: #fff;
+    font: inherit;
+    font-size: 0.9rem;
+    color: var(--blekk);
+    cursor: pointer;
+}
+.verktoy-knapp:hover { background: var(--papir-mork); }
+.verktoy-knapp[aria-pressed="true"] { background: var(--blekk); color: #fff; }
+.verktoy-knapp:focus-visible, .verktoy-format:focus-visible { outline: 3px solid rgba(200, 150, 28, 0.5); outline-offset: 1px; }
+.skjema select.verktoy-format { width: auto; height: 34px; padding: 0 10px; border-radius: 9px; font-size: 0.9rem; }
+.verktoy-status { font-size: 0.85rem; color: #8a5a12; }
+.verktoy-sprett {
+    flex-basis: 100%;
+    display: grid;
+    gap: 8px;
+    max-width: 420px;
+    padding: 12px;
+    border: 1px solid var(--linje);
+    border-radius: 10px;
+    background: #fff;
+}
+.sprett-tittel { margin: 0; font-size: 0.85rem; font-weight: 600; }
+.verktoy-sprett input { width: 100%; padding: 9px 12px; border: 1px solid rgba(43, 42, 38, 0.2); border-radius: 9px; font: inherit; }
+.sprett-liste { margin: 0; padding: 0; list-style: none; max-height: 260px; overflow-y: auto; }
+.sprett-liste li { padding: 7px 10px; border-radius: 7px; cursor: pointer; }
+.sprett-liste li.valgt, .sprett-liste li:hover { background: var(--papir-mork); }
+.sprett-knapper { display: flex; gap: 8px; }
+.verktoy-sprett > .knapp { justify-self: start; }
+
+.wiki-tekst.redigerbar {
+    display: flow-root; /* står ved siden av faktaboksen, ikke under den */
+    min-height: 220px;
+    margin: 0 0 10px;
+    padding: 14px 18px 4px;
+    border: 1px dashed var(--linje);
+    border-radius: 12px;
+    background: #fff;
+    outline: none;
+}
+.wiki-tekst.redigerbar:focus { border-style: solid; border-color: var(--gull); box-shadow: 0 0 0 3px rgba(200, 150, 28, 0.15); }
+.wiki-tekst.redigerbar.tom::before {
+    content: attr(data-tom);
+    display: block;
+    margin-bottom: -1.7em;
+    font-family: var(--serif);
+    font-size: 1.06rem;
+    line-height: 1.7;
+    color: #a39d92;
+    pointer-events: none;
+}
+.wiki-tekst.redigerbar h2:first-child { margin-top: 6px; }
+.wiki-tekst.redigerbar a { cursor: text; }
+
+.ingress-boks { margin: 0 0 14px; }
+.ingress-merke { margin: 0 0 4px; font-size: 0.78rem; color: var(--dempet); }
+.ingress-merke::before { content: "🔒 "; }
+.ingress-boks .ingress { color: #6f675a; }
+
+.faktaboks-rediger { width: 320px; }
+.faktaboks-rediger .infoboks-bilde { display: grid; justify-items: center; gap: 8px; }
+.faktaboks-felt { display: grid; gap: 10px; padding: 4px 12px 14px; }
+.faktaboks-del { margin: 8px 0 -2px; padding-top: 8px; border-top: 1px solid var(--strek); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dempet); }
+.faktaboks-felt .felt > label { margin-bottom: 4px; font-size: 0.8rem; }
+.faktaboks-rediger.infoboks input[type="text"], .faktaboks-rediger.infoboks select { padding: 8px 10px; border-radius: 9px; font-size: 0.92rem; }
+.faktaboks-felt .hint { font-size: 0.78rem; }
+.dod-del { display: grid; gap: 10px; }
+
+.rediger-del { clear: both; padding-top: 2px; }
+.rediger-del .familie-rediger h3:first-child { margin-top: 4px; }
+.rediger-del textarea { font-family: var(--sans); font-size: 0.95rem; }
+.rediger-bunn { clear: both; display: flex; flex-wrap: wrap; gap: 10px; margin-top: 30px; padding-top: 18px; border-top: 1px solid var(--strek); }
+.rediger-bunn .fare { margin-left: auto; }
+.sosken-rad .hint { margin: 0; }
+
+/* Historikk */
+.historikk .logg li > div { grid-column: 2; }
+.historikk-tekst { margin: 6px 0 10px; padding: 12px 16px; border: 1px solid var(--strek); border-radius: 10px; background: #f8f5ee; }
+.historikk-tekst p { font-size: 0.98rem; }
+
+/* Hele slekta */
+.hele {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex: none;
+    height: 38px;
+    padding: 0 14px 0 11px;
+    border: 1px solid rgba(43, 42, 38, 0.18);
+    border-radius: 999px;
+    background: #fff;
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: var(--dempet);
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.hele:hover { background: var(--papir-mork); color: var(--blekk); }
+.hele[aria-pressed="true"] { background: var(--blekk); border-color: var(--blekk); color: #fff; }
+.hele:focus-visible { outline: 3px solid rgba(200, 150, 28, 0.5); outline-offset: 2px; }
+.flate.hele-slekta .fest-kort { display: none; }
+.flate.hele-slekta ~ .sti { display: none; }
+
+@media (max-width: 760px) {
+    .wiki-fanerad { align-items: stretch; }
+    .wiki-fane { padding: 7px 10px 8px; font-size: 0.9rem; }
+    .wiki-verktoy { top: 49px; margin: 10px -8px 16px; padding: 6px; border-radius: 10px; }
+    .wiki-verktoy { gap: 6px; justify-content: flex-start; }
+    .verktoy-grupper, .verktoy-lagre { display: contents; }
+    .verktoy-lagre > a.knapp { margin-left: auto; }
+    .verktoy-status, .verktoy-ord { display: none; }
+    .verktoy-knapp { min-width: 34px; padding: 0 8px; }
+    .skjema select.verktoy-format { padding: 0 6px; }
+    .faktaboks-rediger { width: auto; }
+    /* På mobil: verktøylinja, innledningen og teksten først, så faktaboksen og resten */
+    .wiki-skjema.skjema { display: flex; flex-direction: column; }
+    .wiki-skjema .wiki-verktoy { order: -3; }
+    .wiki-skjema .ingress-boks { order: -2; }
+    .wiki-skjema .wiki-tekst { order: -1; }
+    .rediger-bunn .fare { margin-left: 0; }
+}
+@media (max-width: 560px) {
+    .hele { width: 38px; padding: 0; justify-content: center; }
+    .hele-tekst { display: none; }
+}

@@ -320,9 +320,10 @@ export class DemoApi {
     this.skriv();
   }
 
-  async hentEndringer(grense = 60) {
+  async hentEndringer(grense = 60, personId = null) {
     if (!this.er_admin()) return [];
-    return kopi(this.db.endringer.slice(0, grense));
+    const alle = personId ? this.db.endringer.filter((e) => (e.personIder || []).includes(personId)) : this.db.endringer;
+    return kopi(alle.slice(0, grense));
   }
 
   // ---------- Bilder ----------

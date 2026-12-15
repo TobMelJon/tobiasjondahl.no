@@ -6,7 +6,7 @@ import { navnMedAar, livTekst, fulltNavn, erDod } from './person.js';
 import { visDato } from './dato.js';
 
 const dato = (iso) => (iso ? new Date(iso).toLocaleDateString('no-NO', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
-const tidspunkt = (iso) => (iso ? new Date(iso).toLocaleString('no-NO', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '');
+export const tidspunkt = (iso) => (iso ? new Date(iso).toLocaleString('no-NO', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '');
 
 const FELTNAVN = {
   fornavn: 'fornavn', mellomnavn: 'mellomnavn', etternavn: 'etternavn', fodenavn: 'født som', andreNavn: 'andre navn',
@@ -304,7 +304,7 @@ function personVelger(app, id, valgt) {
 }
 
 /** Gjør en linje i endringsloggen om til en setning */
-function beskriv(e, navnPaa) {
+export function beskriv(e, navnPaa) {
   const navn = (x) => (x ? (fulltNavn(x) || 'Ukjent person') : '?');
   if (e.tabell === 'personer') {
     const p = e.ny || e.gammel;

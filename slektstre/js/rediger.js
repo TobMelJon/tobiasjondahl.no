@@ -16,7 +16,7 @@ const REL_TITTEL = {
 // ---------------- Små byggeklosser ----------------
 
 /** Tekstfelt for dato som forstår «ca. 1850», «1880-årene», «før 1900» … og viser hvordan det tolkes */
-function datofelt(id, etikett, kode, plassholder = 'f.eks. 1952, 14.03.1952 eller ca. 1850') {
+export function datofelt(id, etikett, kode, plassholder = 'f.eks. 1952, 14.03.1952 eller ca. 1850') {
   const input = h('input', { type: 'text', id, value: kode ? visDato(kode) : '', placeholder: plassholder, autocomplete: 'off' });
   const tolkning = h('p', { class: 'hint dato-tolkning', 'aria-live': 'polite' });
   const oppdater = () => {
@@ -41,7 +41,7 @@ function datofelt(id, etikett, kode, plassholder = 'f.eks. 1952, 14.03.1952 elle
   };
 }
 
-function valg(id, alternativer, verdi, attrs = {}) {
+export function valg(id, alternativer, verdi, attrs = {}) {
   return h('select', { id, ...attrs },
     Object.entries(alternativer).map(([v, tekst]) => h('option', { value: v, selected: v === (verdi ?? '') }, tekst)));
 }
@@ -451,13 +451,17 @@ function lagNyKobling(app, ny, til, utkastNy) {
 
 // ---------------- Koblinger for en som finnes ----------------
 
-function lagFamilieRedigering(app, p) {
+export function lagFamilieRedigering(app, p, { medTittel = true } = {}) {
   const s = app.slekt;
   const fjernet = new Set();
   const endret = new Map();
   const nye = [];
   const boks = h('div', {});
-  const felt = h('fieldset', { class: 'gruppe familie-rediger', id: 'familie' }, h('legend', {}, 'Familie og koblinger'), boks);
+  const felt = medTittel
+    ? h('fieldset', { class: 'gruppe familie-rediger', id: 'familie' }, h('legend', {}, 'Familie og koblinger'), boks)
+    : h('div', { class: 'familie-rediger', id: 'familie' }, boks);
+  // Søsken henger sammen gjennom felles foreldre (også en ukjent forelder)
+  const nyeSosken = [];
 
   const kanEndre = (k) => app.kanEndreRelasjon(k.type, k.fra, k.til);
   const naa = (k) => ({ ...k, ...(endret.get(k.id) || {}) });
@@ -553,14 +557,97 @@ function lagFamilieRedigering(app, p) {
       h('p', { class: 'hint' }, 'Endringene her lagres når du trykker «Lagre». En person kan ha flere partnere, og barn med flere. Adoptivforeldre vises i treet i stedet for biologiske.'),
       h('h3', {}, 'Foreldre'), liste(foreldre), leggTilRad('forelder', 'forelder', 'Legg til en forelder som finnes'),
       h('h3', {}, 'Partnere'), liste(partnere), leggTilRad('partner', 'partner', 'Legg til en partner som finnes'),
-      h('h3', {}, 'Barn'), liste(barn), leggTilRad('forelder', 'barn', 'Legg til et barn som finnes'));
+      h('h3', {}, 'Barn'), liste(barn), leggTilRad('forelder', 'barn', 'Legg til et barn som finnes'),
+      h('h3', {}, 'Søsken'), soskenListe(), soskenRad());
+  }
+
+  // ----- Søsken -----
+  const rolle = (f) => {
+    const k = s.byId.get(f).kjonn;
+    return k === 'm' ? 'far' : k === 'k' ? 'mor' : 'forelder';
+  };
+  const navnPaa = (id) => s.byId.get(id).navn;
+  const variantFor = (f, barn) => (s.kant(f, barn) || {}).variant || 'biologisk';
+
+  function soskenListe() {
+    const naa = s.sosken(p.id);
+    const rader = naa.map((x) => {
+      const felles = s.foreldre(x).filter((f) => s.foreldre(p.id).includes(f));
+      return h('li', { class: 'kobling-rad sosken-rad' },
+        h('div', { class: 'kobling-hvem' }, personBrikke(app, x)),
+        h('p', { class: 'hint' }, felles.length ? `Gjennom ${felles.map(navnPaa).join(' og ')}` : ''));
+    });
+    for (const n of nyeSosken) {
+      rader.push(h('li', { class: 'kobling-rad sosken-rad ny' },
+        h('div', { class: 'kobling-hvem' }, personBrikke(app, n.x)),
+        h('p', { class: 'hint' }, `Ny: ${n.tekst}`),
+        h('button', {
+          type: 'button', class: 'knapp liten fare',
+          onclick: () => { nyeSosken.splice(nyeSosken.indexOf(n), 1); tegn(); }
+        }, 'Fjern')));
+    }
+    return h('div', {},
+      rader.length ? h('ul', { class: 'kobling-liste' }, rader) : h('p', { class: 'dempet' }, 'Ingen.'),
+      naa.length ? h('p', { class: 'hint' }, 'Søsken henger sammen gjennom foreldrene. Et søsken fjernes ved å fjerne forelderkoblingen på siden til søskenet.') : null);
+  }
+
+  /** Hvordan et søsken kan kobles: til mine foreldre, til deres foreldre, eller via en ukjent felles forelder */
+  function soskenValg(x) {
+    const mine = s.foreldre(p.id);
+    const deres = s.foreldre(x);
+    const ut = [];
+    if (mine.length) {
+      if (mine.length === 2) ut.push({ verdi: 'mine', tekst: `Helsøsken: samme ${rolle(mine[0])} og ${rolle(mine[1])}`, kanter: mine.map((f) => [f, x, variantFor(f, p.id)]) });
+      for (const f of mine) ut.push({ verdi: `mine:${f}`, tekst: `${mine.length === 2 ? 'Halvsøsken: ' : ''}samme ${rolle(f)} (${navnPaa(f)})`, kanter: [[f, x, variantFor(f, p.id)]] });
+    } else if (deres.length) {
+      if (deres.length === 2) ut.push({ verdi: 'deres', tekst: `Helsøsken: samme foreldre som ${s.byId.get(x).kortnavn}`, kanter: deres.map((f) => [f, p.id, variantFor(f, x)]) });
+      for (const f of deres) ut.push({ verdi: `deres:${f}`, tekst: `${deres.length === 2 ? 'Halvsøsken: ' : ''}samme ${rolle(f)} (${navnPaa(f)})`, kanter: [[f, p.id, variantFor(f, x)]] });
+    } else {
+      ut.push({ verdi: 'ukjent', tekst: 'Felles forelder er ikke lagt inn (lages som «Ukjent»)', kanter: [], ukjent: true });
+    }
+    return ut;
+  }
+
+  function soskenRad() {
+    const utelat = new Set([p.id, ...s.sosken(p.id), ...nyeSosken.map((n) => n.x), ...s.foreldre(p.id), ...s.barn(p.id), ...s.partnere(p.id)]);
+    const sel = personVelger(app, 'ny-sosken', utelat, '— Legg til et søsken som finnes —');
+    const type = h('select', { id: 'ny-sosken-type', 'aria-label': 'Hvordan de er søsken', hidden: true });
+    sel.addEventListener('change', () => {
+      type.hidden = !sel.value;
+      type.replaceChildren(...(sel.value ? soskenValg(sel.value) : []).map((v) => h('option', { value: v.verdi }, v.tekst)));
+    });
+    return h('div', { class: 'legg-til-finnes' }, sel, type, h('button', {
+      type: 'button', class: 'knapp liten',
+      onclick: () => {
+        if (!sel.value) return;
+        const x = sel.value;
+        const v = soskenValg(x).find((a) => a.verdi === type.value);
+        if (!v) return;
+        const utkast = app.nyPersonUtkast();
+        const kanter = v.kanter.map(([fra, til, variant]) => ({ type: 'forelder', fra, til, variant, sikkerhet: 'sikker' }));
+        const lov = v.ukjent
+          ? app.kanEndreRelasjon('forelder', utkast.id, p.id, utkast) && app.kanEndreRelasjon('forelder', utkast.id, x, utkast)
+          : kanter.every((k) => app.kanEndreRelasjon(k.type, k.fra, k.til));
+        if (!lov) {
+          feilmelding(new Error('Du har ikke lov til å lage denne koblingen. Du kan koble sammen personer du selv kan redigere.'));
+          return;
+        }
+        const feil = kanter.map((k) => sjekkRelasjon(s, k)).find(Boolean);
+        if (feil) {
+          feilmelding(new Error(feil));
+          return;
+        }
+        nyeSosken.push({ x, tekst: v.tekst.replace(/^./, (c) => c.toLowerCase()), kanter, ukjent: !!v.ukjent });
+        tegn();
+      }
+    }, 'Legg til'));
   }
   tegn();
 
   return {
     felt,
     // «Fjern» og «Legg til» endrer ikke noe felt, så de må telles for seg
-    harEndringer: () => fjernet.size > 0 || nye.length > 0,
+    harEndringer: () => fjernet.size > 0 || nye.length > 0 || nyeSosken.length > 0,
     async lagre() {
       for (const id of fjernet) await app.api.slettRelasjon(id);
       for (const [id, endring] of endret) {
@@ -574,13 +661,22 @@ function lagFamilieRedigering(app, p) {
         const { id: _id, ny: _ny, ...rest } = k;
         await app.api.lagreRelasjon(rest);
       }
+      for (const n of nyeSosken) {
+        if (n.ukjent) {
+          const ukjent = await app.api.lagrePerson({ erDod: false });
+          await app.api.lagreRelasjon({ type: 'forelder', fra: ukjent.id, til: p.id, variant: 'biologisk', sikkerhet: 'sikker' });
+          await app.api.lagreRelasjon({ type: 'forelder', fra: ukjent.id, til: n.x, variant: 'biologisk', sikkerhet: 'sikker' });
+        } else {
+          for (const k of n.kanter) await app.api.lagreRelasjon(k);
+        }
+      }
     }
   };
 }
 
 // ---------------- Bildegalleri ----------------
 
-function lagGalleriRedigering(app, p) {
+export function lagGalleriRedigering(app, p, { medTittel = true } = {}) {
   const rutenett = h('div', { class: 'galleri-rutenett' });
   const tekst = h('input', { type: 'text', id: 'g-tekst', placeholder: 'Bildetekst (valgfritt)' });
   const filer = h('input', { type: 'file', accept: 'image/*', multiple: true, id: 'g-filer', class: 'skjult' });
@@ -629,7 +725,7 @@ function lagGalleriRedigering(app, p) {
 
   last().catch(feilmelding);
   return h('section', { class: 'galleri rediger-galleri' },
-    h('h2', {}, 'Bildegalleri'),
+    medTittel ? h('h2', {}, 'Bildegalleri') : null,
     rutenett,
     h('div', { class: 'galleri-last-opp' }, tekst, h('label', { for: 'g-filer', class: 'knapp' }, 'Last opp bilder'), filer),
     status);

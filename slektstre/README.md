@@ -7,8 +7,10 @@ får en invitasjonslenke, logger inn med e-posten sin og tar over sin egen karak
   foreldre og besteforeldre over, søsken og partner ved siden av, og barn under. Partnerens foreldre
   (barnas andre besteforeldre) står over partneren.
   - Plassene ligger fast: farssiden står til venstre og morssiden til høyre, og i et par står mannen
-    til venstre og kvinnen til høyre, uansett hvem som er i midten. Når du setter noen i midten, blir
-    kortene stående og visningen flyttes over dit.
+    til venstre og kvinnen til høyre, uansett hvem som er i midten. Søsken står alltid i
+    fødselsrekkefølge med den eldste til venstre. Når to har samme år og ingen nøyaktig dato, kan ikke
+    treet vite hvem som er eldst; skriv inn måned eller hele datoen, så blir rekkefølgen riktig. Når du
+    setter noen i midten, blir kortene stående og visningen flyttes over dit.
   - Trykk på en person for å sette dem i midten. Trykker du på far, ser du for eksempel tantene og
     onklene dine ved siden av ham. Nettleserens tilbake-knapp går til forrige midtpunkt.
   - **Stien øverst** («Meg › Far › Farfar › Farbror») viser hvordan du er i slekt med den i midten.
@@ -18,14 +20,29 @@ får en invitasjonslenke, logger inn med e-posten sin og tar over sin egen karak
     *Vis bare nærmeste* (øverst) fjerner det du har hentet inn.
   - **Nålen** på kortet i midten (eller *Fest* i verktøylinja) fester personen. Da åpner et trykk på
     en annen person et lite infokort med lenke til personsiden, og midtpunktet blir stående.
-  - Trykk på personen i midten (*Les mer*) for å åpne personsiden. Hold musen over et kort for å se
-    veien mellom dere. Dra for å flytte, scroll eller knip for å zoome.
+  - Trykk på personen i midten for et lite infokort (miniprofil) med bosted, yrke, partner, barn og
+    starten på teksten. *Åpne personsiden →* går videre til hele siden. Hold musen over et kort for å
+    se veien mellom dere. Dra for å flytte, scroll eller knip for å zoome.
+  - **Hele slekta** (i verktøylinja) laster inn hele blodslekta på én gang: alle forfedre og alle
+    etterkommerne deres, men ikke de som er giftet inn. Trykk på noen for kort info, og trykk på
+    knappen igjen for å gå tilbake til vanlig visning.
 - **Personside:** hver person har sin egen side, bygd opp som en artikkel i et oppslagsverk: en
   innledning som skrives ut fra opplysningene, en faktaboks med bilde, født, død, foreldre, partnere,
   barn og søsken, innholdsliste og seksjoner for historie, familie, bilder, interesser og kilder.
-  Navnene er lenker, så du kan bla fra person til person.
+  Navnene er lenker, så du kan bla fra person til person. Siden er en egen side (ikke et vindu oppå
+  treet) med fanene *Les*, *Rediger* og, for admin, *Historikk*. *← Tilbake til treet* tar deg tilbake.
+- **Redigering som i Wikipedia:** *Rediger* (eller *Rediger min side* på din egen) gjør hele siden
+  redigerbar. Du skriver rett i teksten, og verktøylinja har avsnitt og overskrifter, fet og kursiv,
+  punkt- og nummerlister, lenke til en person i treet, lenke til en nettside og *+ Ny del*. Hver del
+  har en `[ rediger ]`-lenke som hopper rett dit. Faktaboksen ved siden av har navn, kjønn, født, død,
+  bosted, yrke og bilde, og under teksten ligger familie og koblinger (også søsken), bilder,
+  interesser og kilder. Innledningen skrives ut fra faktaboksen og familien og kan ikke endres for
+  hånd. Forlater du siden med ulagrede endringer, spør den først.
+- **Historikk:** admin ser alle endringer på én person, og kan se og hente tilbake en tidligere versjon
+  av teksten.
 - **Slektskap regnes ut automatisk** sett fra den som er logget inn: søsteren din ser deg som «Bror»,
   barnet ditt ser deg som «Far», og så videre (farfar, oldemor, farbror, kusine, svigerinne …).
+  Titlene på kortene er altså forskjellige for hver som logger inn.
 - **Tilgang:** bare innloggede medlemmer ser treet. Hver person kan redigere sin egen karakter og
   personer de selv har lagt til (for eksempel egne barn og partner), og koble sammen disse.
   Admin (deg) kan endre alt og sende invitasjoner.
@@ -43,6 +60,10 @@ får en invitasjonslenke, logger inn med e-posten sin og tar over sin egen karak
 - **Ukjente personer.** La navnet stå tomt når dere ikke vet hvem det er. Da vises et «?»-kort som kan
   fylles inn senere. Legger du til et søsken til noen uten kjente foreldre, lages en ukjent felles
   forelder som binder dem sammen.
+- **Søsken.** Under *Familie og koblinger* kan du koble til søsken som allerede finnes i treet: velg
+  helsøsken (samme far og mor) eller halvsøsken på farssiden eller morssiden. Søsken lagres ikke som
+  egen kobling, men som felles foreldre, så treet og slektskapet alltid henger sammen. Er ingen av
+  foreldrene lagt inn, lages en «Ukjent» felles forelder.
 - **Uskarpe datoer.** Jo lenger bak i tid, jo mindre vet man. Datoer kan være så nøyaktige dere vet:
 
   | Du skriver | Vises som | Lagres som |
@@ -84,6 +105,21 @@ får en invitasjonslenke, logger inn med e-posten sin og tar over sin egen karak
 | Stiplet | Adoptiv-, ste- eller fosterforelder |
 | Prikket | Kobling vi ikke er sikre på |
 | Stiplet og blek mellom partnere | Tidligere partner |
+
+### Tekstformat
+
+Teksten lagres som vanlig tekst med noen enkle tegn, så den kan leses også uten nettsiden:
+
+| Skriv | Blir |
+| --- | --- |
+| Tekst før første overskrift | Innledende avsnitt |
+| `## Oppvekst` (eller `== Oppvekst ==`) | Overskrift, og en del i innholdslista |
+| `### Skolegang` | Underoverskrift |
+| `**fet**`, `_kursiv_` | **fet**, _kursiv_ |
+| `- punkt` / `1. punkt` | Punktliste / nummerert liste |
+| `> sitat` | Sitat |
+| `[Mormor](#/person/<id>)` | Lenke til en person (rød hvis personen er slettet) |
+| `[Kilde](https://…)` eller en adresse rett i teksten | Lenke til en nettside |
 
 ### Slik henger dataene sammen
 
@@ -226,6 +262,8 @@ Den gamle forsiden ligger på `https://tobiasjondahl.no/`, og slektstreet på
 | `js/dato.js` | Uskarpe datoer: tolking, visning og alder |
 | `js/person.js` | Navn, levetid og sortering av personer |
 | `js/profil.js`, `js/mini.js`, `js/rediger.js`, `js/admin.js`, `js/innlogging.js` | De ulike sidene |
+| `js/redigerside.js`, `js/historikk.js` | Redigering av personsiden og historikken |
+| `js/wiki.js` | Tekstformatet: tolking, visning og omgjøring fra redigeringsfeltet |
 | `js/api-supabase.js`, `js/api-demo.js`, `js/felt.js` | Lagring i Supabase eller i nettleseren |
 | `js/demo-data.js` | Familien i demo-modus |
 | `supabase/oppsett.sql` | Tabeller, koblingsregler, tilgang, logg, papirkurv og sammenslåing i databasen |

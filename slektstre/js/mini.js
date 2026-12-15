@@ -1,7 +1,9 @@
-// Kort info om en person, som dukker opp ved kortet når midtpunktet er festet.
+// Kort info om en person (miniprofil), som dukker opp ved kortet: et sammendrag med
+// knapp videre til personsiden.
 import { $, h, initialer } from './hjelp.js';
-import { FARGER } from './relasjoner.js';
+import { FARGER, partnerOrd } from './relasjoner.js';
 import { livTekst, erDod } from './person.js';
+import { renTekst } from './wiki.js';
 
 export function visMini(app, id) {
   const p = app.slekt.byId.get(id);
@@ -10,9 +12,22 @@ export function visMini(app, id) {
   const r = app.relasjonTilMeg(id);
   const erMeg = id === app.meg.personId;
 
+  const s = app.slekt;
   const fodt = livTekst(p);
-  const fakta = [[erDod(p) ? 'Bodde' : 'Bosted', p.bosted], ['Yrke', p.yrke]].filter(([, v]) => v);
-  const historie = String(p.historie || '').trim().split(/\n\s*\n/)[0];
+  // Partner(e) nå, og hvor mange barn
+  const partnere = s.partnere(id).filter((q) => !(s.partnerKant(id, q) || {}).avsluttet)
+    .map((q) => `${s.byId.get(q).navn} (${partnerOrd(s.partnerKant(id, q), s.byId.get(q))})`);
+  const barn = s.barn(id);
+  const barneTekst = barn.length
+    ? (barn.length <= 3 ? barn.map((b) => s.byId.get(b).kortnavn).join(', ') : `${barn.length} barn`) : '';
+  const fakta = [
+    [erDod(p) ? 'Bodde' : 'Bosted', p.bosted],
+    ['Yrke', p.yrke],
+    [partnere.length > 1 ? 'Partnere' : 'Partner', partnere.join(', ')],
+    ['Barn', barneTekst]
+  ].filter(([, v]) => v);
+  // Utdrag: begynnelsen av teksten om personen
+  const historie = renTekst(p.historie).find((x) => x.trim()) || '';
   const utdrag = historie.length > 180 ? historie.slice(0, 170).replace(/\s+\S*$/, '') + ' …' : historie;
 
   boks.replaceChildren(...[
@@ -26,7 +41,7 @@ export function visMini(app, id) {
     fakta.length ? h('dl', { class: 'mini-fakta' }, fakta.map(([k, v]) => [h('dt', {}, k), h('dd', {}, v)])) : null,
     utdrag ? h('p', { class: 'mini-historie' }, utdrag) : null,
     h('div', { class: 'mini-knapper' },
-      h('a', { class: 'knapp primar liten', href: `#/person/${id}` }, 'Full profil'),
+      h('a', { class: 'knapp primar liten', href: `#/person/${id}` }, 'Åpne personsiden →'),
       id !== app.treRot
         ? h('button', { type: 'button', class: 'knapp liten', onclick: () => app.settIMidten(id) }, 'Sett i midten')
         : null)
