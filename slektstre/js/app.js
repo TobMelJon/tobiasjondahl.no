@@ -113,6 +113,8 @@ async function start() {
     history.replaceState(null, '', location.pathname + (sok ? '?' + sok : '') + location.hash);
   }
 
+  const innloggingsfeil = lesInnloggingsfeil();
+
   try {
     app.api = await lagApi();
   } catch (e) {
@@ -123,6 +125,30 @@ async function start() {
   app.api.paaInnloggingEndret(() => oppfrisk());
   koblGrensesnitt();
   await oppfrisk();
+  if (innloggingsfeil) melding(innloggingsfeil, 'feil', { varighet: 12000 });
+  // En lenke som ikke virket (for eksempel utløpt), blir liggende i adressen: rydd og si fra
+  if (!app.bruker && /access_token=/.test(location.hash)) {
+    history.replaceState(null, '', location.pathname + location.search);
+    melding('Innloggingslenken virket ikke. Be om en ny kode.', 'feil', { varighet: 12000 });
+  }
+}
+
+// Gikk noe galt med lenken i e-posten, sender Supabase brukeren tilbake med en feil i adressen
+// (#error=...&error_description=...). Les den, fjern den fra adressen og si fra på norsk.
+function lesInnloggingsfeil() {
+  const hash = new URLSearchParams(location.hash.replace(/^#/, ''));
+  const sok = new URLSearchParams(location.search);
+  const kilde = [hash, sok].find((p) => p.has('error') || p.has('error_code') || p.has('error_description'));
+  if (!kilde) return null;
+  const kode = kilde.get('error_code') || kilde.get('error') || '';
+  const beskrivelse = kilde.get('error_description') || '';
+  for (const n of ['error', 'error_code', 'error_description', 'sb']) sok.delete(n);
+  const rest = sok.toString();
+  history.replaceState(null, '', location.pathname + (rest ? '?' + rest : ''));
+  if (kode === 'otp_expired' || /expired|invalid/i.test(beskrivelse)) {
+    return 'Innloggingslenken er brukt eller har gått ut. Be om en ny kode og bruk den nyeste e-posten.';
+  }
+  return `Innloggingen gikk ikke: ${beskrivelse || kode}. Prøv å be om en ny kode.`;
 }
 
 let oppfrisker = null;
