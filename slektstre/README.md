@@ -126,7 +126,8 @@ bildelagring. Du trenger ingen egen server.
 3. **E-postinnlogging:** under *Authentication → Sign In / Providers* skal *Email* være på, og
    *Allow new users to sign up* må være på. Nye brukere ser ingenting før de har brukt en invitasjon.
 4. **Egen e-posttjeneste (må til):** Supabase sin innebygde e-post sender bare til folk i
-   Supabase-teamet ditt, ikke til familien. Bruk for eksempel [Resend](https://resend.com) (gratis for
+   Supabase-teamet ditt, ikke til familien. Nye gratisprosjekter kan heller ikke endre e-postmalene
+   (steg 5) før egen e-posttjeneste er på. Bruk for eksempel [Resend](https://resend.com) (gratis for
    så lite bruk):
    1. Lag en konto på resend.com, velg *Domains → Add domain* og skriv `tobiasjondahl.no`.
    2. Legg inn DNS-oppføringene Resend viser, hos firmaet du kjøpte domenet hos. Vent til Resend sier
