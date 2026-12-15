@@ -13,5 +13,5 @@
  * Står feltene tomme, kjører siden i demo-modus: alt lagres bare i
  * nettleseren din, og ingen andre ser det.
  */
-export const SUPABASE_URL = '';
-export const SUPABASE_ANON_KEY = '';
+export const SUPABASE_URL = 'https://kvmichllncvhpwudbhxd.supabase.co';
+export const SUPABASE_ANON_KEY = 'sb_publishable_x4sC3riVlZgMp9PHgPzHGw_ZcIj47Mb';
