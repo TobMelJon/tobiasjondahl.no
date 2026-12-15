@@ -115,7 +115,17 @@ bildelagring. Du trenger ingen egen server.
    legges i *Kilder*.
 3. **E-postinnlogging:** under *Authentication → Sign In / Providers* skal *Email* være på, og
    *Allow new users to sign up* må være på. Nye brukere ser ingenting før de har brukt en invitasjon.
-4. **E-postmaler:** under *Authentication → Emails → Templates*, legg inn koden i både
+4. **Egen e-posttjeneste (må til):** Supabase sin innebygde e-post sender bare til folk i
+   Supabase-teamet ditt, ikke til familien. Bruk for eksempel [Resend](https://resend.com) (gratis for
+   så lite bruk):
+   1. Lag en konto på resend.com, velg *Domains → Add domain* og skriv `tobiasjondahl.no`.
+   2. Legg inn DNS-oppføringene Resend viser, hos firmaet du kjøpte domenet hos. Vent til Resend sier
+      *Verified*.
+   3. Lag en API-nøkkel under *API Keys* (tilgang: *Sending access*).
+   4. I Supabase: *Authentication → Emails → SMTP Settings*, slå på *Enable custom SMTP* og fyll inn:
+      avsender `slekt@tobiasjondahl.no`, navn `Slekta vår`, host `smtp.resend.com`, port `465`,
+      brukernavn `resend` og API-nøkkelen som passord.
+5. **E-postmaler:** under *Authentication → Emails → Templates*, legg inn koden i både
    *Magic Link* og *Confirm signup*, slik at folk kan skrive inn koden i stedet for å trykke på lenken
    (lurt på mobil):
 
@@ -125,26 +135,52 @@ bildelagring. Du trenger ingen egen server.
    <p>Eller trykk her: <a href="{{ .ConfirmationURL }}">Logg inn</a></p>
    ```
 
-5. **Adresser:** under *Authentication → URL Configuration*, sett *Site URL* til
-   `https://tobiasjondahl.no/slektstre/`. Legg til `http://localhost:8000/slektstre/` under
-   *Redirect URLs* hvis du vil teste lokalt.
-6. **Lag brukeren din:** under *Authentication → Users → Add user → Create new user*, skriv
+6. **Adresser:** under *Authentication → URL Configuration*, sett *Site URL* til
+   `https://tobiasjondahl.no/slektstre/`, og legg den samme adressen til under *Redirect URLs*.
+   Legg også til `http://localhost:8000/slektstre/` hvis du vil teste lokalt.
+7. **Lag brukeren din:** under *Authentication → Users → Add user → Create new user*, skriv
    e-posten din og huk av for *Auto Confirm User*.
-7. **Gjør deg selv til admin:** kjør koden nederst i `supabase/oppsett.sql` i SQL Editor. Fjern
-   `-- ` foran linjene og bytt ut e-posten med din egen.
-8. **Koble siden til:** åpne *Project Settings → API* og kopier *Project URL* og *anon public key*
-   inn i `config.js`. Anon-nøkkelen er laget for å ligge åpent. Det er tilgangsreglene i
-   databasen som beskytter dataene.
-9. **Bygg treet:** logg inn, åpne din egen profil og bruk *Legg til i familien* for å legge inn
-   foreldre, søsken og så videre.
-10. **Inviter familien:** åpne menyen (bildet ditt øverst til høyre), velg *Admin og invitasjoner*,
+8. **Gjør deg selv til admin:** kjør koden nederst i `supabase/oppsett.sql` i SQL Editor. Fjern
+   `-- ` foran linjene og bytt ut e-posten og navnet med dine egne.
+9. **Koble siden til:** åpne *Project Settings → API Keys* og kopier *Project URL* og
+   *Publishable key* (begynner med `sb_publishable_`) inn i `config.js`. Den nøkkelen er laget for å
+   ligge åpent. Det er tilgangsreglene i databasen som beskytter dataene. Bruk aldri *Secret key*
+   (eller den gamle *service_role*) her.
+10. **Bygg treet:** logg inn, åpne din egen profil og bruk *Legg til i familien* for å legge inn
+    foreldre, søsken og så videre.
+11. **Inviter familien:** åpne menyen (bildet ditt øverst til høyre), velg *Admin og invitasjoner*,
     trykk *Lag lenke* ved for eksempel søsteren din, og send lenken til henne på SMS eller e-post.
+
+## Legg siden ut på tobiasjondahl.no
+
+Repoet er offentlig, så GitHub Pages er gratis. Koden blir synlig, men dataene ligger i Supabase og
+er bare synlige for innloggede medlemmer.
+
+1. Sørg for at endringene er på `main` (merge pull requesten).
+2. På GitHub: *Settings → Pages*. Under *Source* velger du *Deploy from a branch*, så `main` og
+   `/ (root)`, og trykker *Save*.
+3. Skriv `tobiasjondahl.no` under *Custom domain* og trykk *Save*.
+4. Hos firmaet du kjøpte domenet hos, legg inn disse DNS-oppføringene (og fjern eventuelle gamle
+   A-oppføringer for domenet):
+
+   | Type | Navn | Verdi |
+   | --- | --- | --- |
+   | A | `@` (selve domenet) | `185.199.108.153` |
+   | A | `@` | `185.199.109.153` |
+   | A | `@` | `185.199.110.153` |
+   | A | `@` | `185.199.111.153` |
+   | CNAME | `www` | `tobmeljon.github.io` |
+
+5. Når GitHub viser at domenet er i orden (kan ta fra minutter til et døgn), huk av for
+   *Enforce HTTPS*.
+
+Den gamle forsiden ligger på `https://tobiasjondahl.no/`, og slektstreet på
+`https://tobiasjondahl.no/slektstre/`.
 
 ### Greit å vite
 
-- Supabase sin innebygde e-posttjeneste sender bare noen få e-poster i timen. Det holder for en
-  familie, men kobler du til en egen e-posttjeneste (SMTP) under *Authentication → Emails*, forsvinner
-  grensen.
+- Med egen e-posttjeneste sender Supabase inntil 30 innloggingskoder i timen som standard. Det holder
+  godt for en familie, og grensen kan endres under *Authentication → Rate Limits*.
 - Gratisprosjekter i Supabase settes på pause etter en uke uten bruk. Da må du logge inn på
   supabase.com og trykke *Restore*.
 - Bildene lagres privat og vises bare for innloggede medlemmer. De gjøres mindre før opplasting.
