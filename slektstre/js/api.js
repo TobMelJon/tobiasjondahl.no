@@ -1,0 +1,24 @@
+// Velger datakilde: Supabase hvis config.js er fylt ut, ellers demo-modus i nettleseren.
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../config.js';
+import { DemoApi } from './api-demo.js';
+import { SupabaseApi } from './api-supabase.js';
+
+export async function lagApi() {
+  if (SUPABASE_URL && SUPABASE_ANON_KEY) {
+    await lastSkript(new URL('../vendor/supabase.js', import.meta.url).href);
+    return new SupabaseApi(window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+    }));
+  }
+  return new DemoApi();
+}
+
+function lastSkript(src) {
+  return new Promise((ok, feil) => {
+    const s = document.createElement('script');
+    s.src = src;
+    s.onload = ok;
+    s.onerror = () => feil(new Error('Kunne ikke laste Supabase-klienten'));
+    document.head.appendChild(s);
+  });
+}

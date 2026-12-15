@@ -1,0 +1,214 @@
+# Slekta vår – interaktivt slektstre
+
+Et privat slektstre der hver person er en karakter med egen profilside. Familiemedlemmer
+får en invitasjonslenke, logger inn med e-posten sin og tar over sin egen karakter.
+
+- **Treet:** karakterkort koblet med linjer. Treet viser nærmeste familie rundt personen i midten:
+  foreldre og besteforeldre over, søsken og partner ved siden av, og barn under.
+  - Trykk på en person for å sette dem i midten. Trykker du på far, ser du for eksempel tantene og
+    onklene dine ved siden av ham. Nettleserens tilbake-knapp går til forrige midtpunkt.
+  - **«+» over et kort** henter inn foreldrene til den personen, for eksempel mormors mor og far.
+    **«+» under** et par henter inn resten av barna deres, for eksempel mormors søsken.
+    *Vis bare nærmeste* (øverst) fjerner det du har hentet inn.
+  - **Nålen** i verktøylinja fester midtpunktet. Da åpner et trykk på en person et lite infokort
+    med lenke til hele profilen, og midtpunktet blir stående.
+  - Trykk på personen i midten (*Les mer*) for å åpne profilen. Hold musen over et kort for å se
+    veien mellom dere. Dra for å flytte, scroll eller knip for å zoome.
+- **Profilside:** bilde, fakta (født, bosted, yrke, hobbyer), historie, bildegalleri og familie.
+- **Slektskap regnes ut automatisk** sett fra den som er logget inn: søsteren din ser deg som «Bror»,
+  barnet ditt ser deg som «Far», og så videre (farfar, oldemor, farbror, kusine, svigerinne …).
+- **Tilgang:** bare innloggede medlemmer ser treet. Hver person kan redigere sin egen karakter og
+  personer de selv har lagt til (for eksempel egne barn og partner), og koble sammen disse.
+  Admin (deg) kan endre alt og sende invitasjoner.
+
+## Ekte familier er rotete, og det er lov
+
+- **Flere partnere og barn med flere.** En person kan ha så mange partnere de vil: gift, samboere,
+  kjærester eller ukjent form, med år fra og til og om det endte (skilt, separert, slått opp).
+  Barna grupperes etter hvem de har med hvem («Barn med Fars eks»), og treet tegner hvert foreldrepar
+  med sine egne streker, så halvsøsken ikke blandes sammen.
+- **Halvsøsken, steforeldre, adopsjon og fosterforeldre.** En foreldrekobling kan være biologisk,
+  adoptiv, ste eller foster. Adoptivforeldre vises i treet, og de biologiske står på profilen.
+  Slektskapet blir riktig: «Halvsøster», «Stemor», «Mor (adoptiv)», «Fars tidligere samboer»,
+  «Tidligere svigerfar».
+- **Ukjente personer.** La navnet stå tomt når dere ikke vet hvem det er. Da vises et «?»-kort som kan
+  fylles inn senere. Legger du til et søsken til noen uten kjente foreldre, lages en ukjent felles
+  forelder som binder dem sammen.
+- **Uskarpe datoer.** Jo lenger bak i tid, jo mindre vet man. Datoer kan være så nøyaktige dere vet:
+
+  | Du skriver | Vises som | Lagres som |
+  | --- | --- | --- |
+  | `14.03.1952` | 14. mars 1952 | `1952-03-14` |
+  | `mars 1952` | mars 1952 | `1952-03` |
+  | `1952` | 1952 | `1952` |
+  | `ca. 1850` | ca. 1850 | `1850~` |
+  | `1850?` | 1850 (usikkert) | `1850?` |
+  | `1880-årene` | 1880-årene | `188X` |
+  | `1800-tallet` | 1800-tallet | `18XX` |
+  | `før 1900` / `etter 1850` | før 1900 / etter 1850 | `<1900` / `>1850` |
+  | `mellom 1850 og 1860` (eller `1850-60`) | mellom 1850 og 1860 | `1850..1860` |
+
+  Feltet viser hvordan det blir tolket mens du skriver. Alder regnes ut når det går («77–78 år»,
+  «ca. 70 år»), og noen født for over 110 år siden regnes som død selv uten dødsdato.
+- **Usikre koblinger og kilder.** Hver kobling kan merkes «usikker» og få en kilde («Muntlig fra
+  mormor», «Folketellingen 1910»). Usikre koblinger tegnes prikket, og slektskapet får «(antatt)».
+  Personer har eget felt for kilder.
+- **Flere navn.** Fornavn, mellomnavn og etternavn hver for seg, pluss «født som» (pikenavn) og andre
+  navn eller stavemåter. Søket finner alle.
+- **Ting som ikke går opp.** Profilen og admin viser «Verdt å sjekke»: død før født, mor under 12 eller
+  over 55 ved fødselen, barn født etter at mor døde, personer uten koblinger, og lignende.
+- **Duplikater.** Når du legger til noen, sjekkes det om personen kanskje finnes fra før (navn som
+  ligner og fødselsår som passer). Da kan du koble til den som finnes i stedet. Admin kan slå sammen
+  to personer som er den samme: koblinger, bilder og bruker flyttes over, og tomme felt fylles ut.
+- **Sperrer mot umulige ting.** Ingen kan bli sin egen forfar, ingen kan ha mer enn to biologiske
+  foreldre, og to personer kan ikke både være partnere og forelder og barn. Reglene sjekkes både i
+  nettleseren og i databasen.
+- **Angre.** Sletting legger personen i papirkurven, og meldingen har en *Angre*-knapp. Admin kan
+  gjenopprette eller slette for godt, og ser en logg over hvem som endret hva («Søster endret Farfar:
+  født 1938 → ca. 1937»).
+
+### Streker i treet
+
+| Strek | Betyr |
+| --- | --- |
+| Heltrukken | Biologisk forelder, eller partnere som er sammen |
+| Stiplet | Adoptiv-, ste- eller fosterforelder |
+| Prikket | Kobling vi ikke er sikre på |
+| Stiplet og blek mellom partnere | Tidligere partner |
+
+### Slik henger dataene sammen
+
+Treet er en graf. Personene er nodene, og koblingene mellom dem ligger i en egen tabell
+(`relasjoner`): én rad per foreldrekobling (fra forelder til barn) og én per partnerskap.
+Derfor er det ingen grense for hvor mange partnere eller foreldre noen kan ha, og en kobling kan ha
+egne opplysninger (type, år, kilde, usikker). Alt annet (søsken, besteforeldre, svigerfamilie) regnes
+ut fra koblingene.
+
+## Prøv det uten oppsett (demo-modus)
+
+Så lenge `config.js` er tom, kjører siden i demo-modus. Alt lagres bare i din egen nettleser.
+
+```bash
+python3 -m http.server 8000
+```
+
+Kjør kommandoen fra rotmappen til repoet, og åpne <http://localhost:8000/slektstre/>.
+Skriv hvilken som helst e-post og hvilke som helst seks siffer som kode.
+
+Demo-familien har med vilje noen rotete tilfeller: far har en tidligere samboer og en datter med
+henne, faster er gift med en kvinne og har adoptert, oldeforeldrene har bare omtrentlige år, en av
+koblingene er usikker, og én forfar er ukjent. *Nullstill demo-data* nederst under Admin starter på nytt.
+
+Siden bruker JavaScript-moduler, så den må åpnes via en server (som over, eller IntelliJ sin
+innebygde server). Den virker ikke ved å dobbeltklikke på `index.html`.
+
+## Koble til Supabase (ekte innlogging og database)
+
+[Supabase](https://supabase.com) er gratis for så lite bruk, og gir innlogging, database og
+bildelagring. Du trenger ingen egen server.
+
+1. **Lag et prosjekt** på supabase.com. Gratisplanen holder.
+   - *Project name:* for eksempel `slektstre`.
+   - *Database password:* lag et sterkt passord og ta vare på det i passordbehandleren din. Nettsiden
+     bruker det ikke, men du trenger det hvis du en gang vil koble til databasen direkte.
+   - *Region:* trykk *Need a specific region?* og velg Stockholm. Det er nærmest Norge. *Europe* går
+     også bra.
+   - *GitHub:* hopp over *Connect GitHub*. Den er for prosjekter som legger databaseendringer i en egen
+     mappestruktur, og her kjøres oppsettet i *SQL Editor* i stedet.
+   - *Data access:* *Enable Data API* må være på, for det er slik nettsiden snakker med databasen.
+     *Enable RLS on new tables automatically* kan gjerne være på som ekstra sikring. *Grant API access
+     to new tables automatically* kan være av: `oppsett.sql` gir selv tabellene den tilgangen de trenger.
+2. **Lag databasen:** åpne *SQL Editor*, lim inn hele `supabase/oppsett.sql` og trykk *Run*.
+   Filen kan kjøres på nytt når den oppdateres. Har du kjørt en eldre versjon, flyttes dataene over
+   av seg selv: navn deles i fornavn og etternavn, far, mor og partner blir koblinger, og datoer gjøres
+   om til det nye formatet. Datoer som ikke kunne tolkes sikkert, får et «?», og det som sto der før,
+   legges i *Kilder*.
+3. **E-postinnlogging:** under *Authentication → Sign In / Providers* skal *Email* være på, og
+   *Allow new users to sign up* må være på. Nye brukere ser ingenting før de har brukt en invitasjon.
+4. **Egen e-posttjeneste (må til):** Supabase sin innebygde e-post sender bare til folk i
+   Supabase-teamet ditt, ikke til familien. Bruk for eksempel [Resend](https://resend.com) (gratis for
+   så lite bruk):
+   1. Lag en konto på resend.com, velg *Domains → Add domain* og skriv `tobiasjondahl.no`.
+   2. Legg inn DNS-oppføringene Resend viser, hos firmaet du kjøpte domenet hos. Vent til Resend sier
+      *Verified*.
+   3. Lag en API-nøkkel under *API Keys* (tilgang: *Sending access*).
+   4. I Supabase: *Authentication → Emails → SMTP Settings*, slå på *Enable custom SMTP* og fyll inn:
+      avsender `slekt@tobiasjondahl.no`, navn `Slekta vår`, host `smtp.resend.com`, port `465`,
+      brukernavn `resend` og API-nøkkelen som passord.
+5. **E-postmaler:** under *Authentication → Emails → Templates*, legg inn koden i både
+   *Magic Link* og *Confirm signup*, slik at folk kan skrive inn koden i stedet for å trykke på lenken
+   (lurt på mobil):
+
+   ```html
+   <h2>Logg inn i Slekta vår</h2>
+   <p>Koden din er: <strong>{{ .Token }}</strong></p>
+   <p>Eller trykk her: <a href="{{ .ConfirmationURL }}">Logg inn</a></p>
+   ```
+
+6. **Adresser:** under *Authentication → URL Configuration*, sett *Site URL* til
+   `https://tobiasjondahl.no/slektstre/`, og legg den samme adressen til under *Redirect URLs*.
+   Legg også til `http://localhost:8000/slektstre/` hvis du vil teste lokalt.
+7. **Lag brukeren din:** under *Authentication → Users → Add user → Create new user*, skriv
+   e-posten din og huk av for *Auto Confirm User*.
+8. **Gjør deg selv til admin:** kjør koden nederst i `supabase/oppsett.sql` i SQL Editor. Fjern
+   `-- ` foran linjene og bytt ut e-posten og navnet med dine egne.
+9. **Koble siden til:** åpne *Project Settings → API Keys* og kopier *Project URL* og
+   *Publishable key* (begynner med `sb_publishable_`) inn i `config.js`. Den nøkkelen er laget for å
+   ligge åpent. Det er tilgangsreglene i databasen som beskytter dataene. Bruk aldri *Secret key*
+   (eller den gamle *service_role*) her.
+10. **Bygg treet:** logg inn, åpne din egen profil og bruk *Legg til i familien* for å legge inn
+    foreldre, søsken og så videre.
+11. **Inviter familien:** åpne menyen (bildet ditt øverst til høyre), velg *Admin og invitasjoner*,
+    trykk *Lag lenke* ved for eksempel søsteren din, og send lenken til henne på SMS eller e-post.
+
+## Legg siden ut på tobiasjondahl.no
+
+Repoet er offentlig, så GitHub Pages er gratis. Koden blir synlig, men dataene ligger i Supabase og
+er bare synlige for innloggede medlemmer.
+
+1. Sørg for at endringene er på `main` (merge pull requesten).
+2. På GitHub: *Settings → Pages*. Under *Source* velger du *Deploy from a branch*, så `main` og
+   `/ (root)`, og trykker *Save*.
+3. Skriv `tobiasjondahl.no` under *Custom domain* og trykk *Save*.
+4. Hos firmaet du kjøpte domenet hos, legg inn disse DNS-oppføringene (og fjern eventuelle gamle
+   A-oppføringer for domenet):
+
+   | Type | Navn | Verdi |
+   | --- | --- | --- |
+   | A | `@` (selve domenet) | `185.199.108.153` |
+   | A | `@` | `185.199.109.153` |
+   | A | `@` | `185.199.110.153` |
+   | A | `@` | `185.199.111.153` |
+   | CNAME | `www` | `tobmeljon.github.io` |
+
+5. Når GitHub viser at domenet er i orden (kan ta fra minutter til et døgn), huk av for
+   *Enforce HTTPS*.
+
+Den gamle forsiden ligger på `https://tobiasjondahl.no/`, og slektstreet på
+`https://tobiasjondahl.no/slektstre/`.
+
+### Greit å vite
+
+- Med egen e-posttjeneste sender Supabase inntil 30 innloggingskoder i timen som standard. Det holder
+  godt for en familie, og grensen kan endres under *Authentication → Rate Limits*.
+- Gratisprosjekter i Supabase settes på pause etter en uke uten bruk. Da må du logge inn på
+  supabase.com og trykke *Restore*.
+- Bildene lagres privat og vises bare for innloggede medlemmer. De gjøres mindre før opplasting.
+
+## Filer
+
+| Fil | Hva den gjør |
+| --- | --- |
+| `index.html`, `style.css` | Siden og utseendet |
+| `config.js` | Supabase-nøkler (tom = demo-modus) |
+| `js/app.js` | Oppstart, innlogging og navigering mellom sidene |
+| `js/tre.js` | Plassering og tegning av treet, flytt og zoom |
+| `js/relasjoner.js` | Grafen (foreldre, barn, partnere) og norske navn på slektskap (farmor, halvsøster, stemor …) |
+| `js/regler.js` | Hvem som kan endre hva, lovlige koblinger, ting som ikke går opp, duplikater |
+| `js/dato.js` | Uskarpe datoer: tolking, visning og alder |
+| `js/person.js` | Navn, levetid og sortering av personer |
+| `js/profil.js`, `js/mini.js`, `js/rediger.js`, `js/admin.js`, `js/innlogging.js` | De ulike sidene |
+| `js/api-supabase.js`, `js/api-demo.js`, `js/felt.js` | Lagring i Supabase eller i nettleseren |
+| `js/demo-data.js` | Familien i demo-modus |
+| `supabase/oppsett.sql` | Tabeller, koblingsregler, tilgang, logg, papirkurv og sammenslåing i databasen |
+| `vendor/supabase.js` | Supabase sitt JavaScript-bibliotek (versjon 2.120.0) |

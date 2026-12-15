@@ -1,0 +1,724 @@
+-- =====================================================================
+--  Slektstre: databaseoppsett for Supabase (versjon 2)
+--  Lim inn hele filen i Supabase → SQL Editor → Run.
+--
+--  Filen kan kjøres flere ganger uten å ødelegge data. Har du kjørt den
+--  første versjonen (med far_id, mor_id og partner_id på personene),
+--  flyttes alt over til den nye modellen automatisk:
+--    * navn deles i fornavn / mellomnavn / etternavn
+--    * far, mor og partner blir koblinger i tabellen «relasjoner»
+--    * datoer gjøres om til datokoder (14.03.1952 → 1952-03-14). Datoer som
+--      ikke kan tolkes sikkert, blir årstall med «?», og det som sto der
+--      fra før, legges i «kilder» så ingenting går tapt.
+-- =====================================================================
+
+-- ---------- Datokoder ----------
+-- Samme mønster som DATOKODE i js/dato.js:
+--   1987-03-14  1987-03  1987  188X (tiår)  18XX (århundre)
+--   1850~ (ca.)  1850? (usikkert)  <1900 (før)  >1850 (etter)  1850..1860 (mellom)
+create or replace function public.er_datokode(k text) returns boolean
+language sql immutable as $$
+  select k ~ '^(?:[<>](?:\d{4}(?:-(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|[12]\d|3[01]))?)?|\d{3}X|\d{2}XX)|(?:\d{4}(?:-(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|[12]\d|3[01]))?)?|\d{3}X|\d{2}XX)\.\.(?:\d{4}(?:-(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|[12]\d|3[01]))?)?|\d{3}X|\d{2}XX)|(?:\d{4}(?:-(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|[12]\d|3[01]))?)?|\d{3}X|\d{2}XX)[~?]?)$';
+$$;
+
+-- Gjør en dato fra versjon 1 (fritekst) om til en datokode
+create or replace function public.gammel_dato_til_kode(t text) returns text
+language plpgsql immutable as $$
+declare
+  m text[];
+begin
+  t := btrim(coalesce(t, ''));
+  if t = '' then return null; end if;
+  if public.er_datokode(t) then return t; end if;
+  m := regexp_match(t, '^(\d{1,2})\.(\d{1,2})\.(\d{4})$');
+  if m is not null then
+    begin
+      return to_char(make_date(m[3]::int, m[2]::int, m[1]::int), 'YYYY-MM-DD');
+    exception when others then
+      null; -- f.eks. 31.02.1990: faller tilbake til årstallet
+    end;
+  end if;
+  m := regexp_match(t, '(\d{4})');
+  if m is not null then return m[1] || '?'; end if;
+  return null;
+end $$;
+
+-- ---------- Tabeller ----------
+
+-- Hvem som har tilgang til treet, og hvem som er admin
+create table if not exists public.medlemmer (
+  bruker_id  uuid primary key references auth.users on delete cascade,
+  rolle      text not null default 'medlem' check (rolle in ('admin', 'medlem')),
+  opprettet  timestamptz not null default now()
+);
+
+-- Personene ("karakterene") i treet: nodene i grafen
+create table if not exists public.personer (
+  id            uuid primary key default gen_random_uuid(),
+  bruker_id     uuid unique references auth.users on delete set null,
+  opprettet_av  uuid default auth.uid() references auth.users on delete set null,
+  opprettet     timestamptz not null default now(),
+  endret        timestamptz not null default now()
+);
+
+alter table public.personer
+  add column if not exists fornavn      text,
+  add column if not exists mellomnavn   text,
+  add column if not exists etternavn    text,
+  add column if not exists fodenavn     text,   -- etternavn ved fødsel (pikenavn)
+  add column if not exists andre_navn   text,   -- kallenavn, andre stavemåter
+  add column if not exists kjonn        text,   -- m, k, a (annet) eller tomt
+  add column if not exists fodt         text,   -- datokode
+  add column if not exists dod          text,   -- datokode
+  add column if not exists er_dod       boolean not null default false,
+  add column if not exists fodested     text,
+  add column if not exists dodssted     text,
+  add column if not exists bosted       text,
+  add column if not exists yrke         text,
+  add column if not exists hobbyer      text,
+  add column if not exists historie     text,
+  add column if not exists kilder       text,
+  add column if not exists bilde_sti    text,
+  add column if not exists slettet      timestamptz,  -- i papirkurven
+  add column if not exists slettet_av   uuid references auth.users on delete set null,
+  add column if not exists slatt_inn_i  uuid references public.personer on delete set null,
+  add column if not exists endret_av    uuid references auth.users on delete set null;
+
+-- Koblingene mellom personene: kantene i grafen.
+--   forelder: fra = forelderen, til = barnet (biologisk, adoptiv, ste eller foster)
+--   partner:  fra og til i vilkårlig rekkefølge (gift, samboer, kjærester eller ukjent form)
+create table if not exists public.relasjoner (
+  id            uuid primary key default gen_random_uuid(),
+  type          text not null check (type in ('forelder', 'partner')),
+  fra_id        uuid not null references public.personer on delete cascade,
+  til_id        uuid not null references public.personer on delete cascade,
+  variant       text not null,
+  sikkerhet     text not null default 'sikker' check (sikkerhet in ('sikker', 'usikker')),
+  start_dato    text check (public.er_datokode(start_dato)),
+  slutt_dato    text check (public.er_datokode(slutt_dato)),
+  avsluttet     text check (avsluttet in ('skilt', 'separert', 'brudd')),
+  kilde         text,
+  merknad       text,
+  opprettet_av  uuid default auth.uid() references auth.users on delete set null,
+  opprettet     timestamptz not null default now(),
+  endret        timestamptz not null default now(),
+  constraint relasjoner_ikke_seg_selv check (fra_id <> til_id),
+  constraint relasjoner_gyldig_variant check (
+    (type = 'forelder' and variant in ('biologisk', 'adoptiv', 'ste', 'foster') and avsluttet is null)
+    or (type = 'partner' and variant in ('gift', 'samboer', 'kjaerester', 'partner')))
+);
+
+-- Én foreldrekobling per par, og ett partnerskap per par (uansett rekkefølge)
+create unique index if not exists relasjoner_forelder_unik on public.relasjoner (fra_id, til_id) where type = 'forelder';
+create unique index if not exists relasjoner_partner_unik on public.relasjoner (least(fra_id, til_id), greatest(fra_id, til_id)) where type = 'partner';
+create index if not exists relasjoner_fra_idx on public.relasjoner (fra_id);
+create index if not exists relasjoner_til_idx on public.relasjoner (til_id);
+
+-- Bildegalleri per person
+create table if not exists public.person_bilder (
+  id            uuid primary key default gen_random_uuid(),
+  person_id     uuid not null references public.personer on delete cascade,
+  sti           text not null,
+  tekst         text,
+  opprettet_av  uuid default auth.uid() references auth.users on delete set null,
+  opprettet     timestamptz not null default now()
+);
+create index if not exists person_bilder_person_idx on public.person_bilder (person_id);
+
+-- Invitasjonslenker: én lenke gir én bruker tilgang og kobler den til en karakter
+create table if not exists public.invitasjoner (
+  kode          text primary key default replace(gen_random_uuid()::text, '-', ''),
+  person_id     uuid not null references public.personer on delete cascade,
+  opprettet_av  uuid default auth.uid() references auth.users on delete set null,
+  opprettet     timestamptz not null default now(),
+  utloper       timestamptz not null default now() + interval '30 days',
+  brukt_av      uuid references auth.users on delete set null,
+  brukt         timestamptz
+);
+
+-- Endringslogg: hvem endret hva og når, med verdiene før og etter
+create table if not exists public.endringer (
+  id           bigint generated always as identity primary key,
+  tid          timestamptz not null default now(),
+  bruker_id    uuid,
+  tabell       text not null,
+  rad_id       uuid,
+  person_ider  uuid[] not null default '{}',
+  handling     text not null check (handling in ('insert', 'update', 'delete')),
+  gammel       jsonb,
+  ny           jsonb
+);
+create index if not exists endringer_tid_idx on public.endringer (tid desc);
+create index if not exists endringer_personer_idx on public.endringer using gin (person_ider);
+
+-- ---------- Flytt over fra versjon 1 ----------
+
+-- Triggere og regler legges på igjen lenger ned
+drop trigger if exists vern_personer on public.personer;
+drop function if exists public.vern_personer();
+drop trigger if exists sjekk_relasjon on public.relasjoner;
+drop trigger if exists logg_personer on public.personer;
+drop trigger if exists logg_relasjoner on public.relasjoner;
+drop policy if exists "legg til personer" on public.personer;
+drop policy if exists "endre personer" on public.personer;
+drop policy if exists "slette personer" on public.personer;
+drop policy if exists "medlemmer ser personer" on public.personer;
+
+do $$
+declare
+  rad record;
+  ny_fodt text;
+  ny_dod text;
+  merk text;
+begin
+  -- Navn: «Tobias Mellum Jondahl» → fornavn Tobias, mellomnavn Mellum, etternavn Jondahl
+  if exists (select 1 from information_schema.columns
+             where table_schema = 'public' and table_name = 'personer'
+               and column_name = 'navn' and is_generated = 'NEVER') then
+    execute $q$
+      update public.personer p set
+        fornavn    = nullif(d.ord[1], ''),
+        mellomnavn = case when cardinality(d.ord) > 2 then array_to_string(d.ord[2:cardinality(d.ord) - 1], ' ') end,
+        etternavn  = case when cardinality(d.ord) > 1 then d.ord[cardinality(d.ord)] end
+      from (select id, regexp_split_to_array(btrim(navn), '\s+') as ord from public.personer) d
+      where d.id = p.id and p.fornavn is null and p.mellomnavn is null and p.etternavn is null
+    $q$;
+    execute 'alter table public.personer drop column navn';
+  end if;
+
+  -- Far, mor og partner blir koblinger
+  if exists (select 1 from information_schema.columns
+             where table_schema = 'public' and table_name = 'personer' and column_name = 'far_id') then
+    execute $q$
+      insert into public.relasjoner (type, fra_id, til_id, variant, opprettet_av, opprettet)
+      select 'forelder', far_id, id, 'biologisk', opprettet_av, opprettet
+      from public.personer where far_id is not null and far_id <> id
+      on conflict do nothing
+    $q$;
+    execute $q$
+      insert into public.relasjoner (type, fra_id, til_id, variant, opprettet_av, opprettet)
+      select 'forelder', mor_id, id, 'biologisk', opprettet_av, opprettet
+      from public.personer where mor_id is not null and mor_id <> id
+      on conflict do nothing
+    $q$;
+    execute $q$
+      insert into public.relasjoner (type, fra_id, til_id, variant)
+      select distinct 'partner', least(id, partner_id), greatest(id, partner_id), 'partner'
+      from public.personer where partner_id is not null and partner_id <> id
+      on conflict do nothing
+    $q$;
+    execute 'alter table public.personer drop column if exists far_id, drop column if exists mor_id, drop column if exists partner_id';
+  end if;
+
+  -- Har noen en dødsdato, er de døde
+  update public.personer set er_dod = true where dod is not null and btrim(dod) <> '' and not er_dod;
+
+  -- Datoer som ikke er datokoder ennå
+  for rad in
+    select id, fodt, dod from public.personer
+    where (fodt is not null and not public.er_datokode(fodt))
+       or (dod is not null and not public.er_datokode(dod))
+  loop
+    merk := null;
+    ny_fodt := rad.fodt;
+    ny_dod := rad.dod;
+    if rad.fodt is not null and not public.er_datokode(rad.fodt) then
+      ny_fodt := public.gammel_dato_til_kode(rad.fodt);
+      if btrim(rad.fodt) <> '' and (ny_fodt is null or ny_fodt like '%?') then
+        merk := concat_ws(E'\n', merk, 'Født (slik det sto før): ' || btrim(rad.fodt));
+      end if;
+    end if;
+    if rad.dod is not null and not public.er_datokode(rad.dod) then
+      ny_dod := public.gammel_dato_til_kode(rad.dod);
+      if btrim(rad.dod) <> '' and (ny_dod is null or ny_dod like '%?') then
+        merk := concat_ws(E'\n', merk, 'Død (slik det sto før): ' || btrim(rad.dod));
+      end if;
+    end if;
+    update public.personer
+    set fodt = ny_fodt, dod = ny_dod, kilder = concat_ws(E'\n', kilder, merk)
+    where id = rad.id;
+  end loop;
+end $$;
+
+-- Navnet settes sammen av delene. Tomt navn betyr ukjent person.
+alter table public.personer add column if not exists navn text generated always as (
+  nullif(btrim(regexp_replace(
+    coalesce(fornavn, '') || ' ' || coalesce(mellomnavn, '') || ' ' || coalesce(etternavn, ''),
+    '\s+', ' ', 'g')), '')
+) stored;
+
+alter table public.personer drop constraint if exists personer_kjonn_check;
+alter table public.personer add constraint personer_kjonn_check check (kjonn in ('m', 'k', 'a'));
+alter table public.personer drop constraint if exists personer_fodt_check;
+alter table public.personer add constraint personer_fodt_check check (public.er_datokode(fodt));
+alter table public.personer drop constraint if exists personer_dod_check;
+alter table public.personer add constraint personer_dod_check check (public.er_datokode(dod));
+
+-- ---------- Hjelpefunksjoner ----------
+
+create or replace function public.er_medlem() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from medlemmer where bruker_id = auth.uid());
+$$;
+
+create or replace function public.er_admin() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from medlemmer where bruker_id = auth.uid() and rolle = 'admin');
+$$;
+
+-- Karakteren til innlogget bruker
+create or replace function public.min_person() returns uuid
+language sql stable security definer set search_path = public as $$
+  select id from personer where bruker_id = auth.uid() and slettet is null;
+$$;
+
+create or replace function public.navn_paa(p uuid) returns text
+language sql stable security definer set search_path = public as $$
+  select coalesce((select navn from personer where id = p), 'Ukjent person');
+$$;
+
+-- Admin kan endre alt. Andre kan endre sin egen karakter, og personer de selv
+-- har lagt til (f.eks. egne barn) så lenge disse ikke har egen bruker.
+-- Samme regel som kanRedigere i js/regler.js.
+create or replace function public.kan_redigere(p uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select public.er_admin() or exists (
+    select 1 from personer
+    where id = p and slettet is null
+      and (bruker_id = auth.uid() or (bruker_id is null and opprettet_av = auth.uid()))
+  );
+$$;
+
+-- Som over, men ingen kan slette sin egen karakter (kanSlette i js/regler.js)
+create or replace function public.kan_slette(p uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from personer
+    where id = p and slettet is null
+      and bruker_id is distinct from auth.uid()
+      and (public.er_admin() or (bruker_id is null and opprettet_av = auth.uid()))
+  );
+$$;
+
+-- Du kan koble sammen personer du kan redigere. I tillegg kan du legge til
+-- partneren din som forelder til barna dine (kanEndreRelasjon i js/regler.js).
+create or replace function public.kan_endre_relasjon(p_type text, p_fra uuid, p_til uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select public.er_admin()
+    or (public.kan_redigere(p_fra) and public.kan_redigere(p_til))
+    or (p_type = 'forelder'
+        and public.min_person() is not null
+        and public.kan_redigere(p_til)
+        and exists (select 1 from relasjoner
+                    where type = 'partner'
+                      and ((fra_id = p_fra and til_id = public.min_person())
+                        or (fra_id = public.min_person() and til_id = p_fra)))
+        and exists (select 1 from relasjoner
+                    where type = 'forelder' and fra_id = public.min_person() and til_id = p_til));
+$$;
+
+-- Bilder lagres som "<person-id>/<fil>.jpg". Er personen slått sammen med en annen,
+-- gjelder rettighetene til den de ble slått inn i.
+create or replace function public.kan_redigere_sti(sti text) returns boolean
+language plpgsql stable security definer set search_path = public as $$
+declare
+  pid uuid;
+begin
+  pid := split_part(sti, '/', 1)::uuid;
+  return public.kan_redigere(pid) or exists (
+    select 1 from personer where id = pid and slatt_inn_i is not null and public.kan_redigere(slatt_inn_i));
+exception when others then
+  return false;
+end $$;
+
+-- ---------- Regler for koblinger (samme som sjekkRelasjon i js/regler.js) ----------
+
+create or replace function public.sjekk_relasjon() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  -- Én kobling av gangen, så to samtidige endringer ikke til sammen kan lage en ring
+  -- eller gi noen tre biologiske foreldre
+  perform pg_advisory_xact_lock(hashtext('slekt.relasjoner'));
+
+  if new.type = 'forelder' then
+    if exists (select 1 from relasjoner where id <> new.id and type = 'forelder'
+               and fra_id = new.fra_id and til_id = new.til_id) then
+      raise exception '% er allerede forelder til %.', navn_paa(new.fra_id), navn_paa(new.til_id);
+    end if;
+    if exists (select 1 from relasjoner where id <> new.id and type = 'forelder'
+               and fra_id = new.til_id and til_id = new.fra_id) then
+      raise exception '% er allerede forelder til %.', navn_paa(new.til_id), navn_paa(new.fra_id);
+    end if;
+    if exists (select 1 from relasjoner where id <> new.id and type = 'partner'
+               and ((fra_id = new.fra_id and til_id = new.til_id) or (fra_id = new.til_id and til_id = new.fra_id))) then
+      raise exception '% og % er partnere og kan ikke også være forelder og barn.', navn_paa(new.fra_id), navn_paa(new.til_id);
+    end if;
+    if new.variant = 'biologisk' and (
+         select count(*) from relasjoner
+         where id <> new.id and type = 'forelder' and til_id = new.til_id and variant = 'biologisk') >= 2 then
+      raise exception '% har allerede to biologiske foreldre. Velg en annen type (adoptiv, ste eller foster), eller fjern en av de andre først.', navn_paa(new.til_id);
+    end if;
+    -- Ingen kan bli sin egen forfar: forelderen kan ikke være etterkommer av barnet
+    if exists (
+      with recursive ned(pid) as (
+        select r.til_id from relasjoner r
+        where r.type = 'forelder' and r.fra_id = new.til_id and r.id <> new.id
+        union
+        select r.til_id from relasjoner r join ned on r.fra_id = ned.pid
+        where r.type = 'forelder' and r.id <> new.id
+      )
+      select 1 from ned where pid = new.fra_id
+    ) then
+      raise exception '% er etterkommer av %, og kan ikke også være forelderen. Da ville noen blitt sin egen forfar.', navn_paa(new.fra_id), navn_paa(new.til_id);
+    end if;
+  else
+    if exists (select 1 from relasjoner where id <> new.id and type = 'partner'
+               and ((fra_id = new.fra_id and til_id = new.til_id) or (fra_id = new.til_id and til_id = new.fra_id))) then
+      raise exception '% og % er allerede registrert som partnere.', navn_paa(new.fra_id), navn_paa(new.til_id);
+    end if;
+    if exists (select 1 from relasjoner where id <> new.id and type = 'forelder'
+               and ((fra_id = new.fra_id and til_id = new.til_id) or (fra_id = new.til_id and til_id = new.fra_id))) then
+      raise exception '% og % er forelder og barn, og kan ikke også være partnere.', navn_paa(new.fra_id), navn_paa(new.til_id);
+    end if;
+  end if;
+  return new;
+end $$;
+
+create trigger sjekk_relasjon before insert or update on public.relasjoner
+  for each row execute function public.sjekk_relasjon();
+
+-- ---------- Tidsstempel og endringslogg ----------
+
+create or replace function public.stemple() returns trigger
+language plpgsql as $$
+begin
+  new.endret := now();
+  if tg_table_name = 'personer' then
+    new.endret_av := auth.uid();
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists stemple_personer on public.personer;
+create trigger stemple_personer before update on public.personer
+  for each row execute function public.stemple();
+drop trigger if exists stemple_relasjoner on public.relasjoner;
+create trigger stemple_relasjoner before update on public.relasjoner
+  for each row execute function public.stemple();
+
+create or replace function public.logg_endring() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare
+  gammel jsonb := case when tg_op <> 'INSERT' then to_jsonb(old) end;
+  ny jsonb := case when tg_op <> 'DELETE' then to_jsonb(new) end;
+  rad jsonb := coalesce(ny, gammel);
+begin
+  -- Lagring uten faktiske endringer logges ikke
+  if tg_op = 'UPDATE' and (gammel - 'endret' - 'endret_av') = (ny - 'endret' - 'endret_av') then
+    return null;
+  end if;
+  insert into endringer (bruker_id, tabell, rad_id, person_ider, handling, gammel, ny)
+  values (
+    auth.uid(), tg_table_name, (rad ->> 'id')::uuid,
+    case when tg_table_name = 'relasjoner'
+      then array[(rad ->> 'fra_id')::uuid, (rad ->> 'til_id')::uuid]
+      else array[(rad ->> 'id')::uuid] end,
+    lower(tg_op), gammel, ny);
+  return null;
+end $$;
+
+create trigger logg_personer after insert or update or delete on public.personer
+  for each row execute function public.logg_endring();
+create trigger logg_relasjoner after insert or update or delete on public.relasjoner
+  for each row execute function public.logg_endring();
+
+-- ---------- Tilgang (Row Level Security) ----------
+
+alter table public.medlemmer     enable row level security;
+alter table public.personer      enable row level security;
+alter table public.relasjoner    enable row level security;
+alter table public.person_bilder enable row level security;
+alter table public.invitasjoner  enable row level security;
+alter table public.endringer     enable row level security;
+
+revoke all on public.medlemmer, public.personer, public.relasjoner, public.person_bilder,
+  public.invitasjoner, public.endringer from anon;
+
+-- Nye Supabase-prosjekter gir ikke lenger tabeller tilgang automatisk, så det gjøres her.
+-- Hvem som faktisk ser og endrer hva, styres av reglene (policies) lenger ned.
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on public.medlemmer, public.person_bilder, public.invitasjoner
+  to authenticated;
+
+-- Brukere kan ikke selv sette bruker_id, opprettet_av eller slettet:
+-- det skjer via invitasjoner og funksjonene lenger ned
+revoke all on public.personer from authenticated;
+grant select, delete on public.personer to authenticated;
+grant insert (fornavn, mellomnavn, etternavn, fodenavn, andre_navn, kjonn, fodt, dod, er_dod,
+              fodested, dodssted, bosted, yrke, hobbyer, historie, kilder, bilde_sti)
+  on public.personer to authenticated;
+grant update (fornavn, mellomnavn, etternavn, fodenavn, andre_navn, kjonn, fodt, dod, er_dod,
+              fodested, dodssted, bosted, yrke, hobbyer, historie, kilder, bilde_sti)
+  on public.personer to authenticated;
+
+-- Hvem som er koblet, og hvordan, kan ikke endres etterpå (fjern og lag en ny)
+revoke all on public.relasjoner from authenticated;
+grant select, delete on public.relasjoner to authenticated;
+grant insert (type, fra_id, til_id, variant, sikkerhet, start_dato, slutt_dato, avsluttet, kilde, merknad)
+  on public.relasjoner to authenticated;
+grant update (variant, sikkerhet, start_dato, slutt_dato, avsluttet, kilde, merknad)
+  on public.relasjoner to authenticated;
+
+-- Loggen skrives bare av databasen selv
+revoke all on public.endringer from authenticated;
+grant select on public.endringer to authenticated;
+
+drop policy if exists "medlemmer ser medlemmer" on public.medlemmer;
+create policy "medlemmer ser medlemmer" on public.medlemmer
+  for select to authenticated using (public.er_medlem());
+drop policy if exists "admin styrer medlemmer" on public.medlemmer;
+create policy "admin styrer medlemmer" on public.medlemmer
+  for all to authenticated using (public.er_admin()) with check (public.er_admin());
+
+-- Det som ligger i papirkurven, ser bare admin
+create policy "medlemmer ser personer" on public.personer
+  for select to authenticated using (public.er_medlem() and (slettet is null or public.er_admin()));
+create policy "legg til personer" on public.personer
+  for insert to authenticated with check (public.er_medlem());
+create policy "endre personer" on public.personer
+  for update to authenticated using (public.kan_redigere(id)) with check (public.kan_redigere(id));
+-- Slette for godt: bare admin, og bare det som allerede ligger i papirkurven
+create policy "slette personer" on public.personer
+  for delete to authenticated using (public.er_admin() and slettet is not null);
+
+drop policy if exists "medlemmer ser koblinger" on public.relasjoner;
+create policy "medlemmer ser koblinger" on public.relasjoner
+  for select to authenticated using (public.er_medlem());
+drop policy if exists "legg til koblinger" on public.relasjoner;
+create policy "legg til koblinger" on public.relasjoner
+  for insert to authenticated with check (public.er_medlem() and public.kan_endre_relasjon(type, fra_id, til_id));
+drop policy if exists "endre koblinger" on public.relasjoner;
+create policy "endre koblinger" on public.relasjoner
+  for update to authenticated
+  using (public.kan_endre_relasjon(type, fra_id, til_id))
+  with check (public.kan_endre_relasjon(type, fra_id, til_id));
+drop policy if exists "fjerne koblinger" on public.relasjoner;
+create policy "fjerne koblinger" on public.relasjoner
+  for delete to authenticated using (public.kan_endre_relasjon(type, fra_id, til_id));
+
+drop policy if exists "medlemmer ser bilder" on public.person_bilder;
+create policy "medlemmer ser bilder" on public.person_bilder
+  for select to authenticated using (public.er_medlem());
+drop policy if exists "legg til bilder" on public.person_bilder;
+create policy "legg til bilder" on public.person_bilder
+  for insert to authenticated with check (public.kan_redigere(person_id));
+drop policy if exists "slette bilder" on public.person_bilder;
+create policy "slette bilder" on public.person_bilder
+  for delete to authenticated using (public.kan_redigere(person_id));
+
+drop policy if exists "admin styrer invitasjoner" on public.invitasjoner;
+create policy "admin styrer invitasjoner" on public.invitasjoner
+  for all to authenticated using (public.er_admin()) with check (public.er_admin());
+
+drop policy if exists "admin ser endringer" on public.endringer;
+create policy "admin ser endringer" on public.endringer
+  for select to authenticated using (public.er_admin());
+
+-- ---------- Papirkurv og sammenslåing ----------
+
+-- Sletting legger personen i papirkurven. Koblingene blir liggende, så alt kommer tilbake ved angre.
+create or replace function public.slett_person(p_id uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.kan_slette(p_id) then
+    raise exception 'Du har ikke lov til å slette denne personen.';
+  end if;
+  update personer set slettet = now(), slettet_av = auth.uid() where id = p_id;
+end $$;
+
+create or replace function public.gjenopprett_person(p_id uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  update personer set slettet = null, slettet_av = null, slatt_inn_i = null
+  where id = p_id and slettet is not null
+    and public.er_medlem() and (public.er_admin() or slettet_av = auth.uid());
+  if not found then
+    raise exception 'Du har ikke lov til å gjenopprette denne personen.';
+  end if;
+end $$;
+
+-- Når samme person er lagt inn to ganger: koblingene, bildene og brukeren til
+-- p_fjern flyttes over til p_behold. Tomme felt fylles ut, historie og kilder
+-- legges sammen, og p_fjern havner i papirkurven. Alt eller ingenting.
+create or replace function public.slaa_sammen(p_behold uuid, p_fjern uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  b personer;
+  f personer;
+  r relasjoner;
+  ny_fra uuid;
+  ny_til uuid;
+begin
+  if not public.er_admin() then
+    raise exception 'Bare admin kan slå sammen personer.';
+  end if;
+  select * into b from personer where id = p_behold and slettet is null for update;
+  select * into f from personer where id = p_fjern and slettet is null for update;
+  if b.id is null or f.id is null or p_behold = p_fjern then
+    raise exception 'Velg to forskjellige personer.';
+  end if;
+  if b.bruker_id is not null and f.bruker_id is not null then
+    raise exception 'Begge har egen bruker, og kan ikke slås sammen.';
+  end if;
+
+  for r in select * from relasjoner where fra_id = p_fjern or til_id = p_fjern order by opprettet loop
+    ny_fra := case when r.fra_id = p_fjern then p_behold else r.fra_id end;
+    ny_til := case when r.til_id = p_fjern then p_behold else r.til_id end;
+    -- En kobling mellom de to, eller en som finnes fra før, faller bort
+    if ny_fra = ny_til or exists (
+         select 1 from relasjoner x
+         where x.id <> r.id
+           and ((x.fra_id = ny_fra and x.til_id = ny_til) or (x.fra_id = ny_til and x.til_id = ny_fra))) then
+      delete from relasjoner where id = r.id;
+    else
+      begin
+        update relasjoner set fra_id = ny_fra, til_id = ny_til where id = r.id;
+      exception when others then
+        raise exception 'Kan ikke slå sammen: %', sqlerrm;
+      end;
+    end if;
+  end loop;
+
+  update personer set
+    fornavn    = coalesce(b.fornavn, f.fornavn),
+    mellomnavn = coalesce(b.mellomnavn, f.mellomnavn),
+    etternavn  = coalesce(b.etternavn, f.etternavn),
+    fodenavn   = coalesce(b.fodenavn, f.fodenavn),
+    andre_navn = coalesce(b.andre_navn, f.andre_navn),
+    kjonn      = coalesce(b.kjonn, f.kjonn),
+    fodt       = coalesce(b.fodt, f.fodt),
+    dod        = coalesce(b.dod, f.dod),
+    er_dod     = b.er_dod or f.er_dod,
+    fodested   = coalesce(b.fodested, f.fodested),
+    dodssted   = coalesce(b.dodssted, f.dodssted),
+    bosted     = coalesce(b.bosted, f.bosted),
+    yrke       = coalesce(b.yrke, f.yrke),
+    hobbyer    = coalesce(b.hobbyer, f.hobbyer),
+    bilde_sti  = coalesce(b.bilde_sti, f.bilde_sti),
+    historie   = case when f.historie is null or f.historie = b.historie then b.historie
+                      when b.historie is null then f.historie
+                      else b.historie || E'\n\n' || f.historie end,
+    kilder     = case when f.kilder is null or f.kilder = b.kilder then b.kilder
+                      when b.kilder is null then f.kilder
+                      else b.kilder || E'\n\n' || f.kilder end
+  where id = p_behold;
+
+  if b.bruker_id is null and f.bruker_id is not null then
+    update personer set bruker_id = null where id = p_fjern;
+    update personer set bruker_id = f.bruker_id where id = p_behold;
+  end if;
+  update person_bilder set person_id = p_behold where person_id = p_fjern;
+  delete from invitasjoner where person_id = p_fjern and brukt is null;
+  update personer set
+    slettet = now(), slettet_av = auth.uid(), slatt_inn_i = p_behold,
+    -- Profilbildet ble flyttet over: da hører det ikke lenger til den som slås inn
+    bilde_sti = case when b.bilde_sti is null then null else bilde_sti end
+  where id = p_fjern;
+end $$;
+
+revoke execute on function public.slett_person(uuid), public.gjenopprett_person(uuid),
+  public.slaa_sammen(uuid, uuid) from public, anon;
+grant execute on function public.slett_person(uuid), public.gjenopprett_person(uuid),
+  public.slaa_sammen(uuid, uuid) to authenticated;
+
+-- ---------- Invitasjoner ----------
+
+-- Viser bare navnet på karakteren, slik at innloggingssiden kan si hvem du er invitert som
+create or replace function public.les_invitasjon(p_kode text)
+returns table (navn text, gyldig boolean)
+language sql stable security definer set search_path = public as $$
+  select coalesce(p.navn, 'Ukjent'),
+         (i.brukt is null and i.utloper > now() and p.bruker_id is null and p.slettet is null)
+  from invitasjoner i
+  join personer p on p.id = i.person_id
+  where i.kode = p_kode;
+$$;
+
+create or replace function public.bruk_invitasjon(p_kode text) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare
+  inv invitasjoner;
+  pid uuid;
+begin
+  if auth.uid() is null then
+    raise exception 'Du må være logget inn';
+  end if;
+
+  select * into inv from invitasjoner where kode = p_kode for update;
+  if not found then
+    raise exception 'Ugyldig invitasjon';
+  end if;
+  if inv.brukt is not null then
+    if inv.brukt_av = auth.uid() then
+      return inv.person_id;
+    end if;
+    raise exception 'Invitasjonen er allerede brukt';
+  end if;
+  if inv.utloper < now() then
+    raise exception 'Invitasjonen har utløpt';
+  end if;
+  if exists (select 1 from personer where bruker_id = auth.uid()) then
+    raise exception 'Du har allerede en karakter i treet';
+  end if;
+
+  update personer set bruker_id = auth.uid()
+  where id = inv.person_id and bruker_id is null and slettet is null
+  returning id into pid;
+  if pid is null then
+    raise exception 'Denne karakteren har allerede en bruker';
+  end if;
+
+  insert into medlemmer (bruker_id) values (auth.uid()) on conflict (bruker_id) do nothing;
+  update invitasjoner set brukt = now(), brukt_av = auth.uid() where kode = p_kode;
+  return pid;
+end $$;
+
+revoke execute on function public.les_invitasjon(text) from public;
+revoke execute on function public.bruk_invitasjon(text) from public, anon;
+grant execute on function public.les_invitasjon(text) to anon, authenticated;
+grant execute on function public.bruk_invitasjon(text) to authenticated;
+
+-- ---------- Bildelagring ----------
+
+insert into storage.buckets (id, name, public)
+values ('bilder', 'bilder', false)
+on conflict (id) do nothing;
+
+drop policy if exists "slekt: medlemmer ser bilder" on storage.objects;
+create policy "slekt: medlemmer ser bilder" on storage.objects
+  for select to authenticated using (bucket_id = 'bilder' and public.er_medlem());
+
+drop policy if exists "slekt: last opp bilder" on storage.objects;
+create policy "slekt: last opp bilder" on storage.objects
+  for insert to authenticated with check (bucket_id = 'bilder' and public.kan_redigere_sti(name));
+
+drop policy if exists "slekt: slett bilder" on storage.objects;
+create policy "slekt: slett bilder" on storage.objects
+  for delete to authenticated using (bucket_id = 'bilder' and public.kan_redigere_sti(name));
+
+-- =====================================================================
+--  Gjør deg selv til admin (kjøres én gang, etter at du har laget
+--  brukeren din under Authentication → Users). Bytt ut e-post og navn.
+-- =====================================================================
+--
+-- do $$
+-- declare uid uuid;
+-- begin
+--   select id into uid from auth.users where email = 'din@epost.no';
+--   if uid is null then raise exception 'Fant ingen bruker med den e-posten'; end if;
+--   insert into public.medlemmer (bruker_id, rolle) values (uid, 'admin')
+--     on conflict (bruker_id) do update set rolle = 'admin';
+--   insert into public.personer (fornavn, mellomnavn, etternavn, kjonn, bruker_id, opprettet_av)
+--     values ('Tobias', 'Mellum', 'Jondahl', 'm', uid, uid)
+--     on conflict (bruker_id) do nothing;
+-- end $$;

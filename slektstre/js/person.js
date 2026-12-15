@@ -1,0 +1,68 @@
+// Navn, liv og årstall for én person.
+import { visDato, visDatoISetning, sorteringsverdi, antattDod, alderTekst } from './dato.js';
+
+export const KJONN = { m: 'Mann', k: 'Kvinne', a: 'Annet' };
+
+/** Fullt navn: fornavn, mellomnavn og etternavn. Tomt navn betyr at vi ikke vet hvem det er. */
+export function fulltNavn(p) {
+  return [p.fornavn, p.mellomnavn, p.etternavn].map((x) => (x || '').trim()).filter(Boolean).join(' ');
+}
+
+/** Legger til avledede felt på en person som kommer fra databasen eller demoen */
+export function fyllUt(p) {
+  const navn = fulltNavn(p);
+  p.ukjent = !navn;
+  p.navn = navn || 'Ukjent';
+  p.kortnavn = (p.fornavn || '').trim().split(/\s+/)[0] || (navn ? navn.split(' ')[0] : 'Ukjent');
+  return p;
+}
+
+/** Død hvis det er oppgitt, eller hvis personen er født for over 110 år siden */
+export const erDod = (p) => !!(p.dod || p.erDod || antattDod(p.fodt));
+
+/** Årstall på kortet: «1940–2015», «f. 1998», «1850–?», «d. 1900» eller «» */
+export function aarKort(p) {
+  const f = p.fodt ? visDato(p.fodt, { kort: true }) : '';
+  const d = p.dod ? visDato(p.dod, { kort: true }) : '';
+  if (f && d) return `${f} – ${d}`.replace(/^(\d{4}) – (\d{4})$/, '$1–$2');
+  if (f) return erDod(p) ? `${f} – ?`.replace(/^(\d{4}) – \?$/, '$1–?') : `f. ${f}`;
+  if (d) return `d. ${d}`;
+  return '';
+}
+
+/** «Født 14. mars 1952 i Arna, død ca. 2010 (58 år)» */
+export function livTekst(p) {
+  const lever = !erDod(p);
+  const alder = alderTekst(p.fodt, p.dod, lever);
+  const fodt = p.fodt
+    ? `Født ${visDatoISetning(p.fodt)}${p.fodested ? ` i ${p.fodested}` : ''}`
+    : (p.fodested ? `Født i ${p.fodested}` : '');
+  let dod = '';
+  if (p.dod) dod = `død ${visDatoISetning(p.dod)}${p.dodssted ? ` i ${p.dodssted}` : ''}`;
+  else if (p.dodssted) dod = `død i ${p.dodssted}`;
+  else if (p.erDod) dod = 'død (ukjent når)';
+  const deler = [fodt, dod].filter(Boolean);
+  let tekst = deler.join(', ');
+  if (tekst) tekst = tekst[0].toUpperCase() + tekst.slice(1);
+  if (alder) tekst += lever ? ` (${alder})` : ` (ble ${alder})`;
+  return tekst;
+}
+
+export const aarstall = (p) => {
+  const v = p ? sorteringsverdi(p.fodt) : null;
+  return v === null ? null : v;
+};
+
+/** Eldst først, ukjent fødsel sist */
+export const sorterEtterAlder = (a, b) => (aarstall(a) ?? 9999) - (aarstall(b) ?? 9999);
+
+/** Navn med årstall, til lister: «Ola Hansen (f. 1950)» */
+export function navnMedAar(p) {
+  const aar = aarKort(p);
+  return aar ? `${p.navn} (${aar})` : p.navn;
+}
+
+/** Alle navn personen har hatt, til søk */
+export function alleNavn(p) {
+  return [p.navn, p.fodenavn, p.andreNavn].filter(Boolean).join(' ').toLowerCase();
+}
