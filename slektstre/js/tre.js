@@ -187,6 +187,7 @@ function pakk(biter, tettRad) {
  * fødselsrekkefølge (eldst til venstre), foreldrene over og etterkommerne under.
  * Farssiden legges til venstre og morssiden til høyre, med søsknene til hver forfar på yttersiden.
  * I et par står mannen alltid til venstre og kvinnen til høyre, uansett hvem som er i midten.
+ * Vises foreldrene til partneren til den i midten, står søsknene på motsatt side av paret.
  * `forrige` er plassene fra forrige tegning: søsken med lik eller ukjent alder beholder
  * rekkefølgen de hadde, så ingen bytter plass bare fordi noen andre settes i midten.
  */
@@ -351,10 +352,20 @@ export function beregnOppsett(slekt, rotId, synlig, forrige = null) {
 
   // Personen i midten står der hen hører hjemme i søskenflokken (eldst til venstre),
   // og partneren ved siden av: mannen til venstre, kvinnen til høyre.
+  // Har partneren foreldre i treet, står søsknene i stedet på motsatt side av paret.
+  // Da får begge foreldreparene hver sin side, og linjene ned til paret krysser ikke hverandre.
   const { rekke } = soskenRekke(rotId, 'midt');
   const rotPartnere = partnereAv(rotId);
   const partnerVenstre = rekke.length > 1 && rekke[0] === rotId;
-  const alt = opp(rotId, ned(rotId, partnerVenstre, 0), 'midt', 0);
+  const indre = ned(rotId, partnerVenstre, 0);
+  const egneForeldre = synligeForeldre(rotId);
+  const harSvigerforeldre = (q) => indre.noder.has(q)
+    && synligeForeldre(q).some((f) => !brukt.has(f) && !egneForeldre.includes(f));
+  const medForeldre = rotPartnere.filter(harSvigerforeldre);
+  const tilVenstre = medForeldre.some((q) => indre.x(q) < indre.x(rotId));
+  const tilHoyre = medForeldre.some((q) => indre.x(q) > indre.x(rotId));
+  const soskenSide = tilHoyre && !tilVenstre ? 'v' : tilVenstre && !tilHoyre ? 'h' : 'midt';
+  const alt = opp(rotId, indre, soskenSide, 0);
 
   // Partnerens foreldre (barnas andre besteforeldre) over partneren, på partnerens side
   for (const q of rotPartnere) {

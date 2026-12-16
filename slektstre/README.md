@@ -11,6 +11,9 @@ får en invitasjonslenke, logger inn med e-posten sin og tar over sin egen karak
     fødselsrekkefølge med den eldste til venstre. Når to har samme år og ingen nøyaktig dato, kan ikke
     treet vite hvem som er eldst; skriv inn måned eller hele datoen, så blir rekkefølgen riktig. Når du
     setter noen i midten, blir kortene stående og visningen flyttes over dit.
+  - Har den i midten en partner med foreldre i treet (for eksempel en eks som barna har som mor),
+    står søsknene på den andre siden av paret, fortsatt i fødselsrekkefølge seg imellom. Da står
+    begge foreldreparene over hver sin side av paret, og linjene krysser ikke hverandre.
   - Trykk på en person for å sette dem i midten. Trykker du på far, ser du for eksempel tantene og
     onklene dine ved siden av ham. Nettleserens tilbake-knapp går til forrige midtpunkt.
   - **Titlene på kortene er sett fra den i midten**, festet eller ikke, også i *Hele slekta*. Står far
