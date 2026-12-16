@@ -403,8 +403,7 @@ function tegnTre({ anker = null } = {}) {
   const nyModus = app.tegnetHele !== app.hele;
   const megId = app.slekt.byId.has(app.meg.personId) ? app.meg.personId : null;
   app.tre.tegn(app.slekt, app.treRot, {
-    fraId: megId || app.treRot,
-    fraTekst: megId ? 'Meg' : 'I midten',
+    megId,
     animer: !forste,
     utvid: app.utvidelseFor(app.treRot),
     hele: app.hele,
@@ -508,7 +507,8 @@ function oppdaterForklaring() {
   const typer = new Set([...app.tre.rel.values()].map((r) => r.type));
   for (const [type, navn] of Object.entries(TYPENAVN)) {
     if (!typer.has(type)) continue;
-    const li = h('li', {}, navn);
+    // Gull er den i midten: meg, eller den som er satt i midten
+    const li = h('li', {}, type === 'rot' && app.tre.rotId !== app.tre.megId ? 'I midten' : navn);
     li.style.setProperty('--farge', FARGER[type]);
     liste.appendChild(li);
   }

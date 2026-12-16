@@ -1,6 +1,6 @@
 // Slektstreet: karakterkort koblet med ryddige vinkellinjer, med flytting og zoom.
 import { h, initialer } from './hjelp.js';
-import { relasjon, stegOpp, FARGER } from './relasjoner.js';
+import { relasjon, FARGER } from './relasjoner.js';
 import { aarKort, erDod } from './person.js';
 import { sorteringsverdi } from './dato.js';
 
@@ -396,12 +396,28 @@ function sammenlignAlder(slekt, a, b) {
   return aar(a) - aar(b);
 }
 
-function generasjonsnavn(gen) {
+/** «Jan Eriks», «Tobias'» */
+function genitiv(p) {
+  const navn = ((p && (p.fornavn || p.kortnavn)) || 'Ukjent').trim();
+  return /[sxz]$/i.test(navn) ? `${navn}'` : `${navn}s`;
+}
+
+/** Hva den i midten er for meg: «Din far», «Ditt barnebarn», «Din kones stebror» */
+export function forMeg(r) {
+  if (!r || r.type === 'ukjent') return 'I midten';
+  const tekst = r.tekst.replace(/\s*\(.*\)$/, '');
+  if (/ ditt$/.test(tekst)) return tekst; // «Far til barnet ditt»
+  const hode = tekst.split(/\s+/).pop().toLowerCase();
+  return `${/(barn|søsken)$/.test(hode) ? 'Ditt' : 'Din'} ${tekst.charAt(0).toLowerCase()}${tekst.slice(1)}`;
+}
+
+/** Generasjonen sett fra den i midten. `midten` er «Min» når det er meg, ellers f.eks. «Jan Eriks». */
+function generasjonsnavn(gen, midten = 'Min') {
   if (gen > 0) {
     return ['', 'Foreldre', 'Besteforeldre', 'Oldeforeldre', 'Tippoldeforeldre'][gen] ||
       'Tipp-'.repeat(gen - 4) + 'tippoldeforeldre';
   }
-  if (gen === 0) return 'Min generasjon';
+  if (gen === 0) return `${midten} generasjon`;
   return ['', 'Barnas generasjon', 'Barnebarnas generasjon', 'Oldebarnas generasjon'][-gen] || `${-gen} generasjoner ned`;
 }
 
@@ -450,19 +466,19 @@ export class Tre {
   }
 
   /**
-   * Tegner treet med `rotId` i midten. Slektskapet på kortene regnes fra `fraId`
-   * (den som er logget inn), så tanter og onkler heter det samme uansett hvem som er i midten.
+   * Tegner treet med `rotId` i midten. Slektskapet på kortene regnes fra den i midten:
+   * står far i midten, er jeg «Sønn» og barna mine «Barnebarn». Kortet i midten sier hva
+   * personen er for meg (`megId`, den som er logget inn): «Meg», «Din far» …
    * Med `animer` glir kortene fra gammel til ny plass, og `anker` blir stående i ro.
    * `utvid` er det som er hentet inn med pluss-knappene ({ opp, ned }).
    */
-  tegn(slekt, rotId, { fraId = null, fraTekst = 'Meg', animer = false, utvid = {}, hele = false, anker = null } = {}) {
+  tegn(slekt, rotId, { megId = null, animer = false, utvid = {}, hele = false, anker = null } = {}) {
     const gammelPos = this.pos || new Map();
     const gamleKort = this.kort || new Map();
     const forrigeRot = this.rotId;
     this.slekt = slekt;
     this.rotId = rotId;
-    this.fraId = fraId && slekt.byId.has(fraId) ? fraId : rotId;
-    this.fraTekst = fraTekst;
+    this.megId = megId && slekt.byId.has(megId) ? megId : null;
     this.hele = hele;
     const { synlig, linje } = hele ? blodslekt(slekt, rotId) : synligeIder(slekt, rotId, utvid);
     this.linje = linje;
@@ -491,7 +507,8 @@ export class Tre {
     if (this.valgt && !pos.has(this.valgt)) this.valgt = null;
 
     this.rel = new Map();
-    for (const id of pos.keys()) this.rel.set(id, relasjon(slekt, this.fraId, id));
+    for (const id of pos.keys()) this.rel.set(id, relasjon(slekt, rotId, id));
+    this.veier = null;
 
     const glir = animer && !this.redusert && gammelPos.size > 0;
     for (const e of [...this.verden.querySelectorAll('.gen-navn, .pluss, .fest-kort')]) e.remove();
@@ -519,11 +536,8 @@ export class Tre {
       maxY: Math.max(...alle.map((n) => n.y)) + KORT_H / 2
     };
 
-    // Generasjonsnavn med svak linje. Navnene regnes fra meg, ikke fra den i midten.
-    const tilMidten = this.rel.get(rotId);
-    const forskyvning = tilMidten && tilMidten.vei
-      ? tilMidten.vei.reduce((s, st) => s + (stegOpp(st.steg) ? 1 : st.steg === 'd' ? -1 : 0), 0)
-      : 0;
+    // Generasjonsnavn med svak linje, sett fra den i midten (som titlene på kortene)
+    const midten = rotId === this.megId ? 'Min' : genitiv(slekt.byId.get(rotId));
     const gener = [...new Set(alle.map((n) => n.gen))];
     for (const gen of gener) {
       const y = alle.find((n) => n.gen === gen).y;
@@ -537,7 +551,7 @@ export class Tre {
       this.verden.appendChild(h('div', {
         class: 'gen-navn',
         style: { left: `${this.grenser.minX - 170}px`, top: `${y - KORT_H / 2 - 16}px` }
-      }, generasjonsnavn(gen + forskyvning)));
+      }, generasjonsnavn(gen, midten)));
     }
 
     this.tegnLinjer();
@@ -592,12 +606,22 @@ export class Tre {
     return kandidater[0];
   }
 
+  /** Tittelen på kortet: slektskapet til den i midten, og hva den i midten er for meg */
+  tittel(id) {
+    const r = this.rel.get(id) || relasjon(this.slekt, this.rotId, id);
+    if (id === this.rotId) {
+      if (!this.megId || id === this.megId) return this.megId ? 'Meg' : 'I midten';
+      return forMeg(relasjon(this.slekt, this.megId, id));
+    }
+    const tekst = r.tekst.replace(/\s*\(.*\)$/, '');
+    return id === this.megId ? `${tekst} (deg)` : tekst;
+  }
+
   lagKort(id) {
     const p = this.slekt.byId.get(id);
     const r = this.rel.get(id);
     const erMidt = id === this.rotId;
-    const erFra = id === this.fraId;
-    const tekst = erFra ? this.fraTekst : r.tekst;
+    const tekst = this.tittel(id);
     const aar = aarKort(p);
     const kort = h('button', {
       type: 'button',
@@ -608,12 +632,12 @@ export class Tre {
     },
     h('span', { class: 'kort-bilde' },
       p.bilde ? h('img', { src: p.bilde, alt: '', loading: 'lazy', draggable: 'false' }) : (p.ukjent ? '?' : initialer(p.navn))),
-    h('span', { class: 'kort-relasjon' }, erFra ? this.fraTekst : r.tekst.replace(/\s*\(.*\)$/, '')),
+    h('span', { class: 'kort-relasjon' }, tekst),
     h('span', { class: 'kort-navn' }, p.navn),
     aar ? h('span', { class: 'kort-aar' }, aar) : null,
     p.brukerId ? h('span', { class: 'kort-bruker', title: 'Har egen bruker' }) : null,
     erMidt ? h('span', { class: 'kort-mer', 'aria-hidden': 'true' }, 'Les mer') : null);
-    kort.style.setProperty('--farge', FARGER[erFra ? 'rot' : r.type] || FARGER.ukjent);
+    kort.style.setProperty('--farge', FARGER[erMidt ? 'rot' : r.type] || FARGER.ukjent);
     kort.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') this.marker(id); });
     kort.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') this.marker(null); });
     kort.addEventListener('focus', () => this.marker(id));
@@ -858,7 +882,7 @@ export class Tre {
 
   /** Veien fra den i midten (festet eller ikke) til `id` */
   veiTil(id) {
-    if (this.rotId === this.fraId) return this.rel.get(id);
+    if (this.rel.has(id)) return this.rel.get(id);
     if (!this.veier || this.veier.rot !== this.rotId || this.veier.slekt !== this.slekt) {
       this.veier = { rot: this.rotId, slekt: this.slekt, kart: new Map() };
     }
