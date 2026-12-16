@@ -367,6 +367,20 @@ function navngi(slekt, fra, til, vei) {
     case 'upd':
       svar = { tekst: g('Stebror', 'Stesøster', 'Stesøsken'), type: 'inngiftet' };
       break;
+    case 'pup':
+    case 'pupd': {
+      // Partnerens mor/far sin partner (som ikke er partnerens forelder), og deres barn:
+      // «Svigerfar (kones stefar)», «Kones stesøster». Er noe slutt, sier vi det som en kjede.
+      const naa = (k) => k && !k.avsluttet && k.variant !== 'kjaerester';
+      if (!naa(vei[0].kant) || !naa(vei[2].kant) || !vanligKant(vei[1]) || (vei[3] && !vanligKant(vei[3]))) {
+        return { tekst: kjede(slekt, vei), type: 'inngiftet' };
+      }
+      const partner = eieform(partnerOrd(vei[0].kant, slekt.byId.get(vei[0].id)));
+      svar = sig === 'pup'
+        ? { tekst: g('Svigerfar', 'Svigermor', 'Svigerforelder'), type: 'inngiftet', merknader: [`${partner} ${g('stefar', 'stemor', 'steforelder')}`] }
+        : { tekst: stor(`${partner} ${g('stebror', 'stesøster', 'stesøsken')}`), type: 'inngiftet' };
+      break;
+    }
     case 'pd':
       if (vei[0].kant && vei[0].kant.avsluttet) return { tekst: kjede(slekt, vei), type: 'inngiftet' };
       svar = { tekst: g('Stesønn', 'Stedatter', 'Stebarn'), type: 'inngiftet' };

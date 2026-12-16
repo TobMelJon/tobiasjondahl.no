@@ -987,6 +987,34 @@ fieldset.gruppe .hint { margin: 0; }
 .duplikat-boks ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .duplikat-boks li { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 
+/* Hvem er «Ukjent»? Spørsmålet når noen får en forelder og allerede har en «Ukjent» */
+.ukjent-valg {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 14px 16px;
+    border: 1px solid rgba(200, 150, 28, 0.45);
+    border-radius: 14px;
+    background: #fff8e4;
+}
+.ukjent-valg[hidden] { display: none; }
+.ukjent-valg legend { float: left; width: 100%; margin: 0 0 4px; padding: 0; font-weight: 600; }
+.ukjent-valg p { margin: 0; }
+.skjema .ukjent-valg label.valg-linje {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 400;
+    line-height: 1.4;
+    cursor: pointer;
+}
+.ukjent-valg .valg-linje input { flex: none; width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--blekk); }
+.ukjent-valg .handlinger { display: flex; justify-content: flex-start; gap: 8px; margin-top: 4px; }
+.kobling-liste.erstatninger .kobling-rad { grid-template-columns: 1fr auto; align-items: center; border-color: rgba(200, 150, 28, 0.45); background: #fff8e4; }
+.kobling-liste.erstatninger p { margin: 0; }
+
 .familie-rediger h3 { margin: 6px 0 0; font-size: 0.95rem; }
 .kobling-liste { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .kobling-rad {
