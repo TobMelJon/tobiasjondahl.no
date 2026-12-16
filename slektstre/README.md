@@ -66,12 +66,24 @@ får en invitasjonslenke, logger inn med e-posten sin og tar over sin egen karak
   Slektskapet blir riktig: «Halvsøster», «Stemor», «Mor (adoptiv)», «Fars tidligere samboer»,
   «Tidligere svigerfar».
 - **Ukjente personer.** La navnet stå tomt når dere ikke vet hvem det er. Da vises et «?»-kort som kan
-  fylles inn senere. Legger du til et søsken til noen uten kjente foreldre, lages en ukjent felles
-  forelder som binder dem sammen.
+  fylles inn senere. Legger du til et søsken til noen uten kjente foreldre, velger du om de har samme
+  mor, samme far eller begge. Foreldrene som ikke er lagt inn, lages som «Ukjent» mor og «Ukjent» far
+  og binder søsknene sammen.
+- **«Ukjent» byttes ut når dere vet hvem det er.** Legger du til en forelder til noen som har en
+  «Ukjent» forelder, spør siden hvem «Ukjent» er: den nye forelderen (som da også blir forelder til
+  søsknene), en annen forelder personen allerede har, eller en helt annen (da tas «Ukjent» bort fra
+  personen hvis det ellers blir for mange). Det virker begge veier: fra barnet (*Foreldre*) og fra
+  forelderen (*Barn*), og i skjemaet for en ny mor eller far. «Ukjent» slås sammen med den riktige
+  personen, så søsknene får den samme forelderen. Et vanlig medlem kan gjøre det når de kan redigere
+  alle som «Ukjent» er koblet til; ellers må admin gjøre det.
 - **Søsken.** Under *Familie og koblinger* kan du koble til søsken som allerede finnes i treet: velg
   helsøsken (samme far og mor) eller halvsøsken på farssiden eller morssiden. Søsken lagres ikke som
-  egen kobling, men som felles foreldre, så treet og slektskapet alltid henger sammen. Er ingen av
-  foreldrene lagt inn, lages en «Ukjent» felles forelder.
+  egen kobling, men som felles foreldre, så treet og slektskapet alltid henger sammen. Mangler en
+  forelder, kan søsknene bindes sammen av en «Ukjent» mor eller far.
+- **Endringer som henger sammen.** *Familie og koblinger* regner med alt som venter på lagring. Du kan
+  for eksempel fjerne en «Ukjent» forelder og legge til den riktige i samme lagring.
+- **Svigerfamilie.** Kona sin mors mann, som ikke er hennes far, er «Svigerfar (kones stefar)», og
+  barna hans er «Kones stebror» og «Kones stesøster». Kona sin halvsøster er «Svigerinne».
 - **Uskarpe datoer.** Jo lenger bak i tid, jo mindre vet man. Datoer kan være så nøyaktige dere vet:
 
   | Du skriver | Vises som | Lagres som |

@@ -1,9 +1,9 @@
 // Skjema for å redigere en karakter eller legge til en ny person, med koblinger til familien.
-import { h, initialer, skalerBilde, feilmelding, melding } from './hjelp.js';
+import { h, initialer, skalerBilde, feilmelding, melding, stor } from './hjelp.js';
 import { lukkKnapp, personBrikke } from './profil.js';
-import { FORELDERTYPER, PARTNERFORMER, AVSLUTNING } from './relasjoner.js';
+import { FORELDERTYPER, PARTNERFORMER, AVSLUTNING, byggSlekt } from './relasjoner.js';
 import { tolkDato, visDato } from './dato.js';
-import { navnMedAar, fulltNavn } from './person.js';
+import { navnMedAar, fulltNavn, fyllUt } from './person.js';
 import { sjekkRelasjon, lignende, frakobletVed } from './regler.js';
 
 const REL_TITTEL = {
@@ -86,6 +86,194 @@ function partnerFelter(prefiks, { variant = 'gift', start = null, slutt = null, 
     })
   };
 }
+
+// ---------------- Slekta slik den blir, og «Ukjent» ----------------
+
+const rolleOrd = (kjonn) => (kjonn === 'm' ? 'far' : kjonn === 'k' ? 'mor' : 'forelder');
+const liste = (ord) => (ord.length <= 1 ? ord.join('') : `${ord.slice(0, -1).join(', ')} og ${ord[ord.length - 1]}`);
+const ukjentNavn = (u) => (u.kjonn === 'm' ? '«Ukjent» far' : u.kjonn === 'k' ? '«Ukjent» mor' : '«Ukjent»');
+const kantNokkel = (type, a, b) => (type === 'partner' ? `p|${[a, b].sort().join('|')}` : `f|${a}|${b}`);
+
+let tenkteUkjente = 0;
+let tenkteKanter = 0;
+/** En «Ukjent» forelder som ikke er lagret ennå (lages når skjemaet lagres) */
+function tenktUkjent(kjonn) {
+  return fyllUt({ id: `__ukjent-${++tenkteUkjente}__`, kjonn: kjonn || null });
+}
+const erTenkt = (id) => typeof id === 'string' && id.startsWith('__');
+
+/**
+ * Slekta slik den blir når endringene er lagret: koblinger fjernet eller endret,
+ * «Ukjent» byttet ut med en ekte person (`erstatt`: ukjent → person), nye koblinger og personer.
+ * Koblinger som blir dobbelt eller går til seg selv etter utbyttingen, faller bort (som ved sammenslåing).
+ */
+function tenktSlekt(s, { fjernet = new Set(), endret = new Map(), erstatt = new Map(), nye = [], personer = [] } = {}) {
+  const flytt = (id) => erstatt.get(id) || id;
+  const sett = new Set();
+  const rel = [];
+  const legg = (k) => {
+    const fra = flytt(k.fra);
+    const til = flytt(k.til);
+    const nokkel = kantNokkel(k.type, fra, til);
+    if (fra === til || sett.has(nokkel)) return;
+    sett.add(nokkel);
+    // Nye koblinger får en midlertidig id, så reglene kan skille dem fra hverandre
+    rel.push({ ...k, id: k.id || `__kant-${++tenkteKanter}__`, fra, til });
+  };
+  for (const k of s.relasjoner) if (!fjernet.has(k.id)) legg({ ...k, ...(endret.get(k.id) || {}) });
+  nye.forEach(legg);
+  return byggSlekt([...s.personer.filter((x) => !erstatt.has(x.id)), ...personer], rel);
+}
+
+/** Sjekker nye koblinger én for én, mot slekta slik den blir. Gir en feilmelding eller null. */
+function sjekkKanter(g, kanter) {
+  for (const k of kanter) {
+    const feil = sjekkRelasjon(g, { ...k, id: k.id || '__ny-kant__' });
+    if (feil) return feil;
+    g = tenktSlekt(g, { nye: [k] });
+  }
+  return null;
+}
+
+/** Koblingene en «Ukjent» har fått fra en annen, må også være lovlige (ingen blir sin egen forfar …) */
+function sjekkFlyttede(g, x) {
+  for (const k of [...g.foreldreKanter(x), ...g.barneKanter(x), ...g.partnerKanter(x)]) {
+    const feil = sjekkRelasjon(g, k);
+    if (feil) return feil;
+  }
+  return null;
+}
+
+/**
+ * P skal bli biologisk forelder til C, og C har en «Ukjent» biologisk forelder. Hvem er «Ukjent»?
+ * Gir { sporsmal, valg }, med tomme valg når det ikke er noe å spørre om:
+ *  - er-ny: «Ukjent» er P (P blir også forelder til de andre barna til «Ukjent»)
+ *  - er:    «Ukjent» er en annen forelder K som C har, og P kommer i tillegg
+ *  - annen: P er en annen forelder (har C to biologiske fra før, tas «Ukjent» bort fra C)
+ */
+export function ukjentValg(g, P, cId) {
+  const c = g.byId.get(cId);
+  const bio = g.foreldreKanter(cId).filter((k) => k.variant === 'biologisk' && k.fra !== P.id);
+  const ukjente = bio.map((k) => g.byId.get(k.fra)).filter((u) => u.ukjent);
+  if (!c || P.ukjent || !ukjente.length) return { sporsmal: '', valg: [] };
+  const passer = (u, kjonn) => !u.kjonn || !kjonn || u.kjonn === kjonn;
+  const fulle = bio.length >= 2;
+  const ut = [];
+  for (const u of ukjente) {
+    const andreBarn = g.barneKanter(u.id).map((k) => k.til).filter((b) => b !== cId);
+    const blirOgsa = (hvem, kjonn) => {
+      const nye = andreBarn.filter((b) => b !== hvem && !g.kant(hvem, b)).map((b) => g.byId.get(b).kortnavn);
+      return nye.length ? `, som da også blir ${rolleOrd(kjonn || u.kjonn)} til ${liste(nye)}` : '';
+    };
+    if (passer(u, P.kjonn)) {
+      ut.push({ type: 'er-ny', u: u.id, med: P.id, tekst: `${ukjentNavn(u)} er ${P.navn}${blirOgsa(P.id, P.kjonn)}` });
+    }
+    // At «Ukjent» er en annen forelder C allerede har, betyr bare noe når «Ukjent» har flere barn
+    if (!andreBarn.length) continue;
+    for (const k of bio) {
+      const K = g.byId.get(k.fra);
+      if (K.ukjent || !passer(u, K.kjonn)) continue;
+      const hva = blirOgsa(K.id, K.kjonn);
+      ut.push({ type: 'er', u: u.id, med: K.id, tekst: `${ukjentNavn(u)} er ${K.navn}${hva ? ` (${hva.slice(2)})` : ''}, og ${P.navn} er en annen forelder` });
+    }
+  }
+  if (!ut.length && !fulle) return { sporsmal: '', valg: [] };
+  const bort = fulle ? (ukjente.find((u) => !passer(u, P.kjonn)) || ukjente[0]) : null;
+  ut.push({
+    type: 'annen', fjern: bort ? bort.id : null,
+    tekst: `${P.navn} er en annen forelder – ${bort ? `${ukjentNavn(bort)} tas bort fra ${c.kortnavn}` : `${ukjentNavn(ukjente[0])} blir stående`}`
+  });
+  const felles = [...new Set(ukjente.flatMap((u) => g.barneKanter(u.id).map((k) => k.til)))].filter((b) => b !== cId);
+  return {
+    sporsmal: `${c.kortnavn} har ${ukjente.length > 1 ? 'to foreldre' : 'en forelder'} som ikke er fylt inn («Ukjent»)` +
+      `${felles.length ? `, felles med ${liste(felles.map((b) => g.byId.get(b).kortnavn))}` : ''}. Hvem er det?`,
+    valg: ut.map((v) => ({ ...v, verdi: `${v.type}:${v.u || v.fjern || ''}:${v.med || ''}`, tekst: stor(v.tekst) }))
+  };
+}
+
+/** Kan jeg bytte ut «Ukjent» med X? Da flyttes alle koblingene til «Ukjent» over til X. */
+function kanErstatte(app, uId, xId, ny = null) {
+  if (app.erAdmin() || erTenkt(uId)) return true;
+  const s = app.slekt;
+  const flytt = (id) => (id === uId ? xId : id);
+  return [...s.foreldreKanter(uId), ...s.barneKanter(uId), ...s.partnerKanter(uId)].every((k) =>
+    app.kanEndreRelasjon(k.type, k.fra, k.til) && app.kanEndreRelasjon(k.type, flytt(k.fra), flytt(k.til), ny));
+}
+
+/**
+ * Bytter ut «Ukjent» med X: koblingene til «Ukjent» flyttes til X, og «Ukjent» forsvinner.
+ * Admin slår dem sammen (samme som «Slå sammen» i admin). Andre flytter koblingene én for én.
+ */
+async function erstattUkjent(app, uId, xId) {
+  if (app.erAdmin()) return app.api.slaaSammen(xId, uId);
+  const alle = await app.api.hentRelasjoner();
+  const hans = alle.filter((k) => k.fra === uId || k.til === uId);
+  const flytt = (id) => (id === uId ? xId : id);
+  const finnes = new Set(alle.filter((k) => k.fra !== uId && k.til !== uId).flatMap((k) => [`${k.fra}|${k.til}`, `${k.til}|${k.fra}`]));
+  const nye = [];
+  for (const k of hans) {
+    const fra = flytt(k.fra);
+    const til = flytt(k.til);
+    if (fra === til || finnes.has(`${fra}|${til}`)) continue;
+    finnes.add(`${fra}|${til}`).add(`${til}|${fra}`);
+    nye.push({ ...k, id: undefined, fra, til });
+  }
+  for (const k of hans) await app.api.slettRelasjon(k.id);
+  for (const k of nye) await app.api.lagreRelasjon(k);
+  const u = app.slekt.byId.get(uId);
+  if (u && app.kanSlette(u)) await app.api.slettPerson(uId);
+}
+
+/**
+ * En plan for hva som skal lagres:
+ *  { fjern: [koblings-id], endret: [[id, endring]], erstatt: Map(ukjent → person),
+ *    ukjente: [tenkte «Ukjent» som skal lages], kanter: [nye koblinger] }
+ */
+function sjekkPlan(app, plan, ny = null) {
+  const s = app.slekt;
+  for (const [u, x] of plan.erstatt) {
+    if (!kanErstatte(app, u, x, ny)) {
+      return 'Du har ikke lov til å bytte ut «Ukjent» her, fordi den også er koblet til personer du ikke kan redigere. Be en admin om å slå sammen «Ukjent» med den riktige personen.';
+    }
+  }
+  const ekstra = [...plan.ukjente];
+  if (ny && !s.byId.has(ny.id)) ekstra.push(fyllUt({ id: ny.id, fornavn: 'Den nye personen' }));
+  const g = tenktSlekt(s, { fjernet: new Set(plan.fjern), endret: new Map(plan.endret || []), erstatt: plan.erstatt, personer: ekstra });
+  for (const x of new Set(plan.erstatt.values())) {
+    const feil = sjekkFlyttede(g, x);
+    if (feil) return feil;
+  }
+  return sjekkKanter(g, plan.kanter);
+}
+
+async function utfor(app, plan) {
+  const s = app.slekt;
+  const flytt = (id) => plan.erstatt.get(id) || id;
+  const fjern = new Set(plan.fjern);
+  const finnes = new Set(s.relasjoner.filter((k) => !fjern.has(k.id)).map((k) => kantNokkel(k.type, flytt(k.fra), flytt(k.til))));
+  for (const id of fjern) await app.api.slettRelasjon(id);
+  for (const [id, endring] of plan.endret || []) await app.api.lagreRelasjon({ id, ...endring });
+  for (const [u, x] of plan.erstatt) await erstattUkjent(app, u, x);
+  const ider = new Map();
+  for (const u of plan.ukjente) ider.set(u.id, (await app.api.lagrePerson({ erDod: false, kjonn: u.kjonn || null })).id);
+  for (const { id: _id, ny: _ny, ...k } of plan.kanter) {
+    const fra = ider.get(k.fra) || flytt(k.fra);
+    const til = ider.get(k.til) || flytt(k.til);
+    const nokkel = kantNokkel(k.type, fra, til);
+    if (fra === til || finnes.has(nokkel)) continue;
+    finnes.add(nokkel);
+    await app.api.lagreRelasjon({ ...k, fra, til });
+  }
+}
+
+/** Foreldrene som ikke er lagt inn: ['k', 'm'] uten foreldre, ['m'] med bare mor, [null] med én uten kjønn */
+function manglendeRoller(s, id) {
+  const fs = s.foreldre(id).map((f) => s.byId.get(f));
+  if (fs.length >= 2) return [];
+  if (!fs.length) return ['k', 'm'];
+  return [fs[0].kjonn === 'k' ? 'm' : fs[0].kjonn === 'm' ? 'k' : null];
+}
+const mangler = (kjonn) => (kjonn ? rolleOrd(kjonn) : 'andre forelder');
 
 // ---------------- Siden ----------------
 
@@ -194,7 +382,7 @@ export function visRedigering(app, side, { id, ny, del }) {
   };
 
   // ----- Kobling for en ny person -----
-  const nyKobling = ny ? lagNyKobling(app, ny, til, utkastNy) : null;
+  const nyKobling = ny ? lagNyKobling(app, ny, til, utkastNy, felt.kjonn) : null;
 
   // ----- Mulige duplikater (bare for nye personer) -----
   const duplikatBoks = h('div', { class: 'duplikat-boks', hidden: true, 'aria-live': 'polite' });
@@ -218,10 +406,8 @@ export function visRedigering(app, side, { id, ny, del }) {
 
   async function brukEksisterende(x) {
     try {
-      for (const k of nyKobling.kanter(x.id)) {
-        const feil = sjekkRelasjon(s, k);
-        if (feil) throw new Error(feil);
-      }
+      const feil = nyKobling.sjekk(x);
+      if (feil) throw new Error(feil);
       await nyKobling.lagre(x.id);
       slippVakt();
       melding(`${x.navn} er koblet til ${til.navn}.`, 'ok');
@@ -344,7 +530,7 @@ export function visRedigering(app, side, { id, ny, del }) {
 
 // ---------------- Ny person: hvordan hen kobles til ----------------
 
-function lagNyKobling(app, ny, til, utkastNy) {
+function lagNyKobling(app, ny, til, utkastNy, kjonnFelt) {
   const s = app.slekt;
   const kan = (type, fra, tilId) => app.kanEndreRelasjon(type, fra, tilId, utkastNy);
   const forelderValg = valg('k-variant', FORELDERTYPER, 'biologisk');
@@ -353,7 +539,9 @@ function lagNyKobling(app, ny, til, utkastNy) {
   const kant = (type, fra, tilId, ekstra = {}) => ({ type, fra, til: tilId, sikkerhet: usikker.checked ? 'usikker' : 'sikker', ...ekstra });
   let innhold = [];
   let kanter = () => [];
-  let ekstraLagring = async () => {};
+  // Det som skal skje i tillegg: «Ukjent» som byttes ut eller tas bort, nye «Ukjent» foreldre
+  let ekstra = () => ({});
+  let sjekkEkstra = () => null;
 
   if (ny.rel === 'barn') {
     // Den andre forelderen: nåværende partner først, så andre man har barn med
@@ -381,12 +569,12 @@ function lagNyKobling(app, ny, til, utkastNy) {
     innhold = [forhold.rad];
     kanter = (nyId) => [kant('partner', til.id, nyId, forhold.verdier())];
   } else if (ny.rel === 'forelder') {
-    // Er det allerede én forelder, er de to kanskje partnere
+    // Er det allerede én forelder, er de to kanskje partnere (men neppe med en «Ukjent»)
     const andre = s.foreldre(til.id);
     const partnerMed = andre.length === 1 && kan('partner', utkastNy.id, andre[0])
-      ? h('input', { type: 'checkbox', id: 'k-partner', checked: true }) : null;
+      ? h('input', { type: 'checkbox', id: 'k-partner', checked: !s.byId.get(andre[0]).ukjent }) : null;
     let forhold = null;
-    let partnerDel = null;
+    const partnerBoks = h('div', {});
     if (partnerMed) {
       // «Er partner med …» så lenge de er sammen, «Var partner med …» når status sier at det er slutt
       const annenNavn = s.byId.get(andre[0]).navn;
@@ -400,51 +588,108 @@ function lagNyKobling(app, ny, til, utkastNy) {
       forhold.vedStatus(oppdater);
       partnerMed.addEventListener('change', oppdater);
       oppdater();
-      partnerDel = [h('div', { class: 'felt avkryssing' }, partnerMed, etikett), detaljer];
+      partnerBoks.append(h('div', { class: 'felt avkryssing' }, partnerMed, etikett), detaljer);
     }
+
+    // Har barnet en «Ukjent» forelder (f.eks. laget for å binde søsken sammen), kan den nye være den
+    const ukjentBoks = h('fieldset', { class: 'ukjent-valg', hidden: true });
+    let ukjent = { valg: [] };
+    const svar = () => ukjent.valg.find((v) => ukjentBoks.querySelector(`input[value="${v.verdi}"]`)?.checked) || null;
+    const oppdaterUkjent = () => {
+      const forrige = svar();
+      const kjonn = kjonnFelt.value || null;
+      const navn = `den nye ${kjonn === 'm' ? 'faren' : kjonn === 'k' ? 'moren' : 'forelderen'}`;
+      ukjent = forelderValg.value === 'biologisk'
+        ? ukjentValg(s, { id: utkastNy.id, navn, kjonn }, til.id) : { valg: [] };
+      ukjentBoks.hidden = !ukjent.valg.length;
+      ukjentBoks.replaceChildren(
+        h('legend', {}, ukjent.sporsmal),
+        ...ukjent.valg.map((v) => h('label', { class: 'valg-linje' },
+          h('input', { type: 'radio', name: 'k-ukjent', value: v.verdi, checked: !!forrige && forrige.verdi === v.verdi }),
+          h('span', {}, v.tekst))));
+      oppdaterPartner();
+    };
+    // Er den nye «Ukjent», er det ikke noe nytt partnerforhold å spørre om
+    const oppdaterPartner = () => { partnerBoks.hidden = (svar() || {}).type === 'er-ny'; };
+    ukjentBoks.addEventListener('change', oppdaterPartner);
+    kjonnFelt.addEventListener('change', oppdaterUkjent);
+    forelderValg.addEventListener('change', oppdaterUkjent);
+    oppdaterUkjent();
+
     innhold = [
       h('div', { class: 'felt-rad' }, h('div', { class: 'felt' }, h('label', { for: 'k-variant' }, 'Type forelder'), forelderValg)),
-      ...(partnerDel || [])
+      ukjentBoks,
+      partnerBoks
     ];
-    kanter = (nyId) => [
-      kant('forelder', nyId, til.id, { variant: forelderValg.value }),
-      partnerMed && partnerMed.checked
-        ? { type: 'partner', fra: andre[0], til: nyId, sikkerhet: 'sikker', ...forhold.verdier() } : null
-    ].filter(Boolean);
+    kanter = (nyId) => {
+      const v = svar();
+      if (v && v.type === 'er-ny') return [];
+      return [
+        kant('forelder', nyId, til.id, { variant: forelderValg.value }),
+        partnerMed && partnerMed.checked
+          ? { type: 'partner', fra: andre[0], til: nyId, sikkerhet: 'sikker', ...forhold.verdier() } : null
+      ].filter(Boolean);
+    };
+    ekstra = (nyId) => {
+      const v = svar();
+      if (!v) return {};
+      if (v.type === 'er-ny') return { erstatt: new Map([[v.u, nyId]]) };
+      if (v.type === 'er') return { erstatt: new Map([[v.u, v.med]]) };
+      return v.fjern ? { fjern: [s.kant(v.fjern, til.id).id] } : {};
+    };
+    sjekkEkstra = () => (ukjent.valg.length && !svar() ? `Svar på hvem «Ukjent» er (under «Kobling til ${til.navn}»).` : null);
   } else if (ny.rel === 'sosken') {
     const foreldre = s.foreldre(til.id);
     const bokser = foreldre.filter((f) => kan('forelder', f, utkastNy.id)).map((f) => {
       const boks = h('input', { type: 'checkbox', id: `k-f-${f}`, checked: true, value: f });
-      return [boks, h('div', { class: 'felt avkryssing' }, boks, h('label', { for: `k-f-${f}` }, `Samme ${s.byId.get(f).kjonn === 'm' ? 'far' : s.byId.get(f).kjonn === 'k' ? 'mor' : 'forelder'}: ${s.byId.get(f).navn}`))];
+      return [boks, h('div', { class: 'felt avkryssing' }, boks, h('label', { for: `k-f-${f}` }, `Samme ${rolleOrd(s.byId.get(f).kjonn)}: ${s.byId.get(f).navn}`))];
     });
-    innhold = foreldre.length
-      ? [h('p', { class: 'hint' }, 'Fjern et kryss for halvsøsken.'), ...bokser.map(([, e]) => e),
-        h('div', { class: 'felt-rad' }, h('div', { class: 'felt' }, h('label', { for: 'k-variant' }, 'Type'), forelderValg))]
-      : [h('p', {}, `Foreldrene til ${til.navn} er ikke lagt inn. Vi lager en ukjent forelder som binder søsknene sammen, og den kan fylles inn senere.`)];
+    // Foreldre som ikke er lagt inn, lages som «Ukjent» så søsknene henger sammen (og kan fylles inn senere)
+    const ukjentBokser = (kan('forelder', utkastNy.id, til.id) ? manglendeRoller(s, til.id) : []).map((kjonn, i) => {
+      const boks = h('input', { type: 'checkbox', id: `k-u-${i}`, checked: !foreldre.length, value: kjonn || '' });
+      return [boks, h('div', { class: 'felt avkryssing' }, boks,
+        h('label', { for: `k-u-${i}` }, `Samme ${mangler(kjonn)}`, h('span', { class: 'valgfritt' }, ' (ikke lagt inn ennå – lages som «Ukjent»)')))];
+    });
+    innhold = [
+      h('p', { class: 'hint' }, foreldre.length
+        ? 'Fjern et kryss for halvsøsken.'
+        : `Foreldrene til ${til.navn} er ikke lagt inn. De lages som «Ukjent» og binder søsknene sammen, og kan fylles inn senere. Fjern et kryss for halvsøsken.`),
+      ...bokser.map(([, e]) => e),
+      ...ukjentBokser.map(([, e]) => e),
+      foreldre.length ? h('div', { class: 'felt-rad' }, h('div', { class: 'felt' }, h('label', { for: 'k-variant' }, 'Type'), forelderValg)) : null
+    ];
     kanter = (nyId) => bokser.filter(([b]) => b.checked).map(([b]) => kant('forelder', b.value, nyId, { variant: forelderValg.value }));
-    if (!foreldre.length) {
-      ekstraLagring = async (nyId) => {
-        const ukjent = await app.api.lagrePerson({ erDod: false });
-        await app.api.lagreRelasjon(kant('forelder', ukjent.id, til.id, { variant: 'biologisk' }));
-        await app.api.lagreRelasjon(kant('forelder', ukjent.id, nyId, { variant: 'biologisk' }));
+    ekstra = (nyId) => {
+      const ukjente = ukjentBokser.filter(([b]) => b.checked).map(([b]) => tenktUkjent(b.value));
+      return {
+        ukjente,
+        kanter: ukjente.flatMap((u) => [til.id, nyId].map((b) => kant('forelder', u.id, b, { variant: 'biologisk' })))
       };
-    }
+    };
+    sjekkEkstra = () => (!bokser.some(([b]) => b.checked) && !ukjentBokser.some(([b]) => b.checked) ? 'Velg minst én felles forelder.' : null);
   }
+
+  const plan = (nyId) => {
+    const e = ekstra(nyId);
+    return {
+      fjern: e.fjern || [],
+      erstatt: e.erstatt || new Map(),
+      ukjente: e.ukjente || [],
+      kanter: [...kanter(nyId), ...(e.kanter || [])]
+    };
+  };
 
   return {
     felt: h('fieldset', { class: 'gruppe kobling' },
       h('legend', {}, `Kobling til ${til.navn}`),
       ...innhold.filter(Boolean),
       ny.rel === 'partner' ? null : usikkerBoks),
-    kanter,
-    sjekk() {
-      const ut = kanter('__ny__');
-      if (ny.rel === 'sosken' && s.foreldre(til.id).length && !ut.length) return 'Velg minst én felles forelder.';
-      return null;
+    /** Feilmelding før noe lagres: for en ny person, eller `x` når en som finnes brukes i stedet */
+    sjekk(x = null) {
+      return sjekkEkstra() || sjekkPlan(app, plan(x ? x.id : utkastNy.id), x ? null : utkastNy);
     },
     async lagre(nyId) {
-      for (const k of kanter(nyId)) await app.api.lagreRelasjon(k);
-      await ekstraLagring(nyId);
+      await utfor(app, plan(nyId));
     }
   };
 }
@@ -460,8 +705,10 @@ export function lagFamilieRedigering(app, p, { medTittel = true } = {}) {
   const felt = medTittel
     ? h('fieldset', { class: 'gruppe familie-rediger', id: 'familie' }, h('legend', {}, 'Familie og koblinger'), boks)
     : h('div', { class: 'familie-rediger', id: 'familie' }, boks);
-  // Søsken henger sammen gjennom felles foreldre (også en ukjent forelder)
+  // Søsken henger sammen gjennom felles foreldre (også «Ukjent» foreldre som lages når skjemaet lagres)
   const nyeSosken = [];
+  // «Ukjent» som byttes ut med en ekte person: { u, x, tekst, angre: [fn] }
+  const erstatninger = [];
 
   const kanEndre = (k) => app.kanEndreRelasjon(k.type, k.fra, k.til);
   const naa = (k) => ({ ...k, ...(endret.get(k.id) || {}) });
@@ -469,8 +716,24 @@ export function lagFamilieRedigering(app, p, { medTittel = true } = {}) {
     if (k.ny) k[felt] = verdi;
     else endret.set(k.id, { ...(endret.get(k.id) || {}), [felt]: verdi });
   };
+  const navnPaa = (id) => (s.byId.get(id) || { navn: 'Ukjent' }).navn;
+
+  // Lagrede «Ukjent» som byttes ut (tenkte «Ukjent» skrives om der de står, i søskenlista)
+  const erstattKart = () => new Map(erstatninger.filter((e) => !erTenkt(e.u)).map((e) => [e.u, e.x]));
+  /** Slekta slik den blir når skjemaet lagres */
+  const tenkt = () => tenktSlekt(s, {
+    fjernet, endret, erstatt: erstattKart(),
+    nye: [...nye, ...nyeSosken.flatMap((n) => n.kanter)],
+    personer: nyeSosken.flatMap((n) => n.ukjente)
+  });
 
   function rad(k, annenId) {
+    const byttes = erstatninger.find((e) => e.u === annenId);
+    if (byttes) {
+      return h('li', { class: 'kobling-rad fjernet' },
+        h('div', { class: 'kobling-hvem' }, personBrikke(app, annenId)),
+        h('p', { class: 'hint' }, `Byttes ut med ${navnPaa(byttes.x)} når du lagrer`));
+    }
     const v = naa(k);
     const lov = kanEndre(k);
     const deaktivert = !lov || undefined;
@@ -520,11 +783,13 @@ export function lagFamilieRedigering(app, p, { medTittel = true } = {}) {
       }, fjernet.has(k.id) ? 'Angre' : 'Fjern') : h('span', { class: 'hint' }, 'Bare admin eller de det gjelder kan endre'));
   }
 
+  const ikkeLov = () => feilmelding(new Error('Du har ikke lov til å lage denne koblingen. Du kan koble sammen personer du selv kan redigere.'));
+
   function leggTilRad(type, retning, tittel) {
     const utelat = new Set([p.id]);
     const sel = personVelger(app, `ny-${retning}`, utelat, `— ${tittel} —`);
     const variant = type === 'forelder' ? valg(`ny-${retning}-v`, FORELDERTYPER, 'biologisk', { 'aria-label': 'Type' }) : null;
-    return h('div', { class: 'legg-til-finnes' }, sel, variant, h('button', {
+    const radEl = h('div', { class: 'legg-til-finnes' }, sel, variant, h('button', {
       type: 'button', class: 'knapp liten',
       onclick: () => {
         if (!sel.value) return;
@@ -532,19 +797,104 @@ export function lagFamilieRedigering(app, p, { medTittel = true } = {}) {
         if (retning === 'forelder') Object.assign(k, { fra: sel.value, til: p.id, variant: variant.value });
         else if (retning === 'barn') Object.assign(k, { fra: p.id, til: sel.value, variant: variant.value });
         else Object.assign(k, { fra: p.id, til: sel.value, variant: 'partner' });
-        if (!kanEndre(k)) {
-          feilmelding(new Error('Du har ikke lov til å lage denne koblingen. Du kan koble sammen personer du selv kan redigere.'));
-          return;
-        }
-        const feil = sjekkRelasjon(s, k) || (nye.some((x) => x.type === k.type && x.fra === k.fra && x.til === k.til) ? 'Den koblingen er allerede lagt til.' : null);
-        if (feil) {
-          feilmelding(new Error(feil));
-          return;
-        }
+        if (!kanEndre(k)) return ikkeLov();
+        if (nye.some((x) => x.type === k.type && x.fra === k.fra && x.til === k.til)) return feilmelding(new Error('Den koblingen er allerede lagt til.'));
+        const g = tenkt();
+        // Har barnet en «Ukjent» forelder, spør vi om det er den samme før noe legges til
+        const sporsmal = k.type === 'forelder' && k.variant === 'biologisk' && g.byId.has(k.fra)
+          ? ukjentValg(g, g.byId.get(k.fra), k.til) : { valg: [] };
+        if (sporsmal.valg.length) return spor(radEl, k, sporsmal);
+        const feil = sjekkRelasjon(g, k);
+        if (feil) return feilmelding(new Error(feil));
         nye.push(k);
         tegn();
       }
     }, 'Legg til'));
+    return radEl;
+  }
+
+  /** Spør hvem «Ukjent» er, rett under raden der koblingen ble lagt til */
+  function spor(radEl, k, { sporsmal, valg: alternativer }) {
+    felt.querySelectorAll('.ukjent-valg').forEach((e) => e.remove());
+    const navn = `ukjent-${k.id}`;
+    const panel = h('div', { class: 'ukjent-valg', role: 'group', 'aria-label': sporsmal },
+      h('p', {}, h('strong', {}, sporsmal)),
+      ...alternativer.map((v) => h('label', { class: 'valg-linje' },
+        h('input', { type: 'radio', name: navn, value: v.verdi }), h('span', {}, v.tekst))),
+      h('div', { class: 'handlinger' },
+        h('button', {
+          type: 'button', class: 'knapp liten primar',
+          onclick: () => {
+            const v = alternativer.find((a) => panel.querySelector(`input[name="${navn}"][value="${a.verdi}"]`).checked);
+            if (!v) return feilmelding(new Error('Velg et av svarene først.'));
+            if (bruk(k, v)) tegn();
+          }
+        }, 'Legg til'),
+        h('button', { type: 'button', class: 'knapp liten', onclick: () => panel.remove() }, 'Avbryt')));
+    radEl.after(panel);
+    panel.querySelector('input').focus();
+  }
+
+  /** Fjerner en foreldrekobling (lagret, ny eller i et nytt søsken). Gir en funksjon som angrer. */
+  function fjernKant(fra, til) {
+    const lagret = s.relasjoner.find((e) => e.type === 'forelder' && e.fra === fra && e.til === til && !fjernet.has(e.id));
+    if (lagret) {
+      fjernet.add(lagret.id);
+      return () => fjernet.delete(lagret.id);
+    }
+    for (const n of nyeSosken) {
+      const i = n.kanter.findIndex((e) => e.fra === fra && e.til === til);
+      if (i >= 0) {
+        const [e] = n.kanter.splice(i, 1);
+        return () => n.kanter.splice(i, 0, e);
+      }
+    }
+    return () => {};
+  }
+
+  /** «Ukjent» byttes ut med x. Gir en funksjon som angrer. */
+  function byttUt(u, x) {
+    if (!erTenkt(u)) return () => {};
+    // En «Ukjent» som ikke er lagret ennå (fra et nytt søsken): skriv om koblingene dit den står
+    const forrige = nyeSosken.map((n) => ({ n, kanter: n.kanter, ukjente: n.ukjente }));
+    for (const n of nyeSosken) {
+      n.kanter = n.kanter.map((e) => ({ ...e, fra: e.fra === u ? x : e.fra, til: e.til === u ? x : e.til })).filter((e) => e.fra !== e.til);
+      n.ukjente = n.ukjente.filter((y) => y.id !== u);
+    }
+    return () => forrige.forEach((f) => Object.assign(f.n, { kanter: f.kanter, ukjente: f.ukjente }));
+  }
+
+  /** Bruker svaret på «hvem er Ukjent?». Gir true hvis det gikk. */
+  function bruk(k, v) {
+    const angre = [];
+    let medK = true;
+    if (v.type === 'er-ny' || v.type === 'er') {
+      if (!kanErstatte(app, v.u, v.med)) {
+        feilmelding(new Error('Du har ikke lov til å bytte ut «Ukjent» her, fordi den også er koblet til personer du ikke kan redigere. Be en admin om å slå sammen «Ukjent» med den riktige personen.'));
+        return false;
+      }
+      angre.push(byttUt(v.u, v.med));
+      // Er «Ukjent» den nye forelderen, kommer koblingen med utbyttingen
+      medK = v.type === 'er';
+    } else if (v.fjern) {
+      angre.push(fjernKant(v.fjern, k.til));
+    }
+    const e = v.type === 'annen' ? null : { u: v.u, x: v.med, tekst: v.tekst, angre };
+    if (e) erstatninger.push(e);
+    const g = tenkt();
+    const feil = (e ? sjekkFlyttede(g, v.med) : null) || (medK ? sjekkRelasjon(g, k) : null);
+    if (feil) {
+      angre.forEach((f) => f());
+      if (e) erstatninger.splice(erstatninger.indexOf(e), 1);
+      feilmelding(new Error(feil));
+      return false;
+    }
+    if (medK) {
+      nye.push(k);
+      // Angrer man utbyttingen, angres også koblingen som kom sammen med den
+      if (e) angre.push(() => { const i = nye.indexOf(k); if (i >= 0) nye.splice(i, 1); });
+    }
+    return true;
   }
 
   function tegn() {
@@ -555,6 +905,16 @@ export function lagFamilieRedigering(app, p, { medTittel = true } = {}) {
     const liste = (kanter) => (kanter.length ? h('ul', { class: 'kobling-liste' }, kanter.map((k) => rad(k, annen(k)))) : h('p', { class: 'dempet' }, 'Ingen.'));
     boks.replaceChildren(
       h('p', { class: 'hint' }, 'Endringene her lagres når du trykker «Lagre». En person kan ha flere partnere, og barn med flere. Adoptivforeldre vises i treet i stedet for biologiske.'),
+      ...(erstatninger.length ? [h('ul', { class: 'kobling-liste erstatninger' }, erstatninger.map((e) => h('li', { class: 'kobling-rad ny' },
+        h('p', {}, h('strong', {}, 'Når du lagrer: '), e.tekst),
+        h('button', {
+          type: 'button', class: 'knapp liten',
+          onclick: () => {
+            e.angre.forEach((f) => f());
+            erstatninger.splice(erstatninger.indexOf(e), 1);
+            tegn();
+          }
+        }, 'Angre'))))] : []),
       h('h3', {}, 'Foreldre'), liste(foreldre), leggTilRad('forelder', 'forelder', 'Legg til en forelder som finnes'),
       h('h3', {}, 'Partnere'), liste(partnere), leggTilRad('partner', 'partner', 'Legg til en partner som finnes'),
       h('h3', {}, 'Barn'), liste(barn), leggTilRad('forelder', 'barn', 'Legg til et barn som finnes'),
@@ -562,11 +922,7 @@ export function lagFamilieRedigering(app, p, { medTittel = true } = {}) {
   }
 
   // ----- Søsken -----
-  const rolle = (f) => {
-    const k = s.byId.get(f).kjonn;
-    return k === 'm' ? 'far' : k === 'k' ? 'mor' : 'forelder';
-  };
-  const navnPaa = (id) => s.byId.get(id).navn;
+  const rolle = (f) => rolleOrd(s.byId.get(f).kjonn);
   const variantFor = (f, barn) => (s.kant(f, barn) || {}).variant || 'biologisk';
 
   function soskenListe() {
@@ -591,19 +947,30 @@ export function lagFamilieRedigering(app, p, { medTittel = true } = {}) {
       naa.length ? h('p', { class: 'hint' }, 'Søsken henger sammen gjennom foreldrene. Et søsken fjernes ved å fjerne forelderkoblingen på siden til søskenet.') : null);
   }
 
-  /** Hvordan et søsken kan kobles: til mine foreldre, til deres foreldre, eller via en ukjent felles forelder */
+  /**
+   * Hvordan et søsken kan kobles: gjennom foreldrene til den som har foreldre i treet
+   * (mine først), eller gjennom foreldre som ikke er lagt inn ennå (lages som «Ukjent»).
+   * Hvert valg gir koblinger [fra, til, variant] og kjønnet til «Ukjent» foreldre som lages.
+   */
   function soskenValg(x) {
-    const mine = s.foreldre(p.id);
-    const deres = s.foreldre(x);
+    const [base, annen] = s.foreldre(p.id).length || !s.foreldre(x).length ? [p.id, x] : [x, p.id];
+    const fs = s.foreldre(base);
+    const ikke = 'ikke lagt inn ennå';
+    const kjent = (f) => [f, annen, variantFor(f, base)];
     const ut = [];
-    if (mine.length) {
-      if (mine.length === 2) ut.push({ verdi: 'mine', tekst: `Helsøsken: samme ${rolle(mine[0])} og ${rolle(mine[1])}`, kanter: mine.map((f) => [f, x, variantFor(f, p.id)]) });
-      for (const f of mine) ut.push({ verdi: `mine:${f}`, tekst: `${mine.length === 2 ? 'Halvsøsken: ' : ''}samme ${rolle(f)} (${navnPaa(f)})`, kanter: [[f, x, variantFor(f, p.id)]] });
-    } else if (deres.length) {
-      if (deres.length === 2) ut.push({ verdi: 'deres', tekst: `Helsøsken: samme foreldre som ${s.byId.get(x).kortnavn}`, kanter: deres.map((f) => [f, p.id, variantFor(f, x)]) });
-      for (const f of deres) ut.push({ verdi: `deres:${f}`, tekst: `${deres.length === 2 ? 'Halvsøsken: ' : ''}samme ${rolle(f)} (${navnPaa(f)})`, kanter: [[f, p.id, variantFor(f, x)]] });
+    if (fs.length === 2) {
+      ut.push({ verdi: 'begge', tekst: `Helsøsken: samme ${rolle(fs[0])} og ${rolle(fs[1])}`, kanter: fs.map(kjent), ukjente: [] });
+      for (const f of fs) ut.push({ verdi: `f:${f}`, tekst: `Halvsøsken: samme ${rolle(f)} (${navnPaa(f)})`, kanter: [kjent(f)], ukjente: [] });
+    } else if (fs.length === 1) {
+      const [f] = fs;
+      const r = manglendeRoller(s, base)[0];
+      ut.push({ verdi: `f:${f}`, tekst: `Samme ${rolle(f)} (${navnPaa(f)})`, kanter: [kjent(f)], ukjente: [] });
+      ut.push({ verdi: 'begge-u', tekst: `Helsøsken: samme ${rolle(f)} (${navnPaa(f)}) og ${mangler(r)} (${ikke})`, kanter: [kjent(f)], ukjente: [r] });
+      ut.push({ verdi: 'u', tekst: `Halvsøsken: samme ${mangler(r)} (${ikke})`, kanter: [], ukjente: [r] });
     } else {
-      ut.push({ verdi: 'ukjent', tekst: 'Felles forelder er ikke lagt inn (lages som «Ukjent»)', kanter: [], ukjent: true });
+      ut.push({ verdi: 'u-km', tekst: `Helsøsken: samme mor og far (${ikke})`, kanter: [], ukjente: ['k', 'm'] });
+      ut.push({ verdi: 'u-k', tekst: `Halvsøsken: samme mor (${ikke})`, kanter: [], ukjente: ['k'] });
+      ut.push({ verdi: 'u-m', tekst: `Halvsøsken: samme far (${ikke})`, kanter: [], ukjente: ['m'] });
     }
     return ut;
   }
@@ -624,20 +991,17 @@ export function lagFamilieRedigering(app, p, { medTittel = true } = {}) {
         const v = soskenValg(x).find((a) => a.verdi === type.value);
         if (!v) return;
         const utkast = app.nyPersonUtkast();
-        const kanter = v.kanter.map(([fra, til, variant]) => ({ type: 'forelder', fra, til, variant, sikkerhet: 'sikker' }));
-        const lov = v.ukjent
-          ? app.kanEndreRelasjon('forelder', utkast.id, p.id, utkast) && app.kanEndreRelasjon('forelder', utkast.id, x, utkast)
-          : kanter.every((k) => app.kanEndreRelasjon(k.type, k.fra, k.til));
-        if (!lov) {
-          feilmelding(new Error('Du har ikke lov til å lage denne koblingen. Du kan koble sammen personer du selv kan redigere.'));
-          return;
-        }
-        const feil = kanter.map((k) => sjekkRelasjon(s, k)).find(Boolean);
-        if (feil) {
-          feilmelding(new Error(feil));
-          return;
-        }
-        nyeSosken.push({ x, tekst: v.tekst.replace(/^./, (c) => c.toLowerCase()), kanter, ukjent: !!v.ukjent });
+        const ukjente = v.ukjente.map((kjonn) => tenktUkjent(kjonn));
+        const kanter = [
+          ...v.kanter.map(([fra, til, variant]) => ({ type: 'forelder', fra, til, variant, sikkerhet: 'sikker' })),
+          ...ukjente.flatMap((u) => [p.id, x].map((b) => ({ type: 'forelder', fra: u.id, til: b, variant: 'biologisk', sikkerhet: 'sikker' })))
+        ];
+        const lov = v.kanter.every(([fra, til]) => app.kanEndreRelasjon('forelder', fra, til)) &&
+          (!ukjente.length || [p.id, x].every((b) => app.kanEndreRelasjon('forelder', utkast.id, b, utkast)));
+        if (!lov) return ikkeLov();
+        const feil = sjekkKanter(tenktSlekt(tenkt(), { personer: ukjente }), kanter);
+        if (feil) return feilmelding(new Error(feil));
+        nyeSosken.push({ x, tekst: v.tekst.replace(/^./, (c) => c.toLowerCase()), kanter, ukjente });
         tegn();
       }
     }, 'Legg til'));
@@ -656,23 +1020,15 @@ export function lagFamilieRedigering(app, p, { medTittel = true } = {}) {
   return {
     felt,
     // Fjernet, lagt til eller endret (status, forhold, år, kilde …) på en kobling som finnes
-    harEndringer: () => fjernet.size > 0 || nye.length > 0 || nyeSosken.length > 0 || endredeKoblinger().length > 0,
+    harEndringer: () => fjernet.size > 0 || nye.length > 0 || nyeSosken.length > 0 || erstatninger.length > 0 || endredeKoblinger().length > 0,
     async lagre() {
-      for (const id of fjernet) await app.api.slettRelasjon(id);
-      for (const [id, endring] of endredeKoblinger()) await app.api.lagreRelasjon({ id, ...endring });
-      for (const k of nye) {
-        const { id: _id, ny: _ny, ...rest } = k;
-        await app.api.lagreRelasjon(rest);
-      }
-      for (const n of nyeSosken) {
-        if (n.ukjent) {
-          const ukjent = await app.api.lagrePerson({ erDod: false });
-          await app.api.lagreRelasjon({ type: 'forelder', fra: ukjent.id, til: p.id, variant: 'biologisk', sikkerhet: 'sikker' });
-          await app.api.lagreRelasjon({ type: 'forelder', fra: ukjent.id, til: n.x, variant: 'biologisk', sikkerhet: 'sikker' });
-        } else {
-          for (const k of n.kanter) await app.api.lagreRelasjon(k);
-        }
-      }
+      await utfor(app, {
+        fjern: [...fjernet],
+        endret: endredeKoblinger(),
+        erstatt: erstattKart(),
+        ukjente: nyeSosken.flatMap((n) => n.ukjente),
+        kanter: [...nye, ...nyeSosken.flatMap((n) => n.kanter)]
+      });
     }
   };
 }
