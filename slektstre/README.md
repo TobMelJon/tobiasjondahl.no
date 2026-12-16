@@ -13,6 +13,11 @@ får en invitasjonslenke, logger inn med e-posten sin og tar over sin egen karak
     setter noen i midten, blir kortene stående og visningen flyttes over dit.
   - Trykk på en person for å sette dem i midten. Trykker du på far, ser du for eksempel tantene og
     onklene dine ved siden av ham. Nettleserens tilbake-knapp går til forrige midtpunkt.
+  - **Titlene på kortene er sett fra den i midten**, festet eller ikke, også i *Hele slekta*. Står far
+    i midten, er du «Sønn (deg)», søsknene dine «Sønn» og «Datter», barna dine «Barnebarn» og farfar
+    «Far». Kortet i midten sier hva personen er for deg («Din far»), og generasjonene heter for
+    eksempel «Fars generasjon» og «Barnas generasjon». Kort info viser begge deler: «Sønn til Far ·
+    din bror».
   - **Stien øverst** («Meg › Far › Farfar › Farbror») viser hvordan du er i slekt med den i midten.
     Trykk på et steg for å gå dit, eller på *Tilbake til meg*.
   - **«+» over et kort** henter inn foreldrene til den personen, for eksempel mormors mor og far.
@@ -46,10 +51,10 @@ får en invitasjonslenke, logger inn med e-posten sin og tar over sin egen karak
   hvis det blir feil.
 - **Historikk:** admin ser alle endringer på én person, og kan se og hente tilbake en tidligere versjon
   av teksten.
-- **Slektskap regnes ut automatisk** sett fra den som er logget inn: søsteren din ser deg som «Bror»,
-  barnet ditt ser deg som «Far», og så videre (farfar, oldemor, farbror, kusine, svigerinne …).
-  Titlene på kortene og setningen «er mor til …» i innledningen er altså forskjellige for hver som
-  logger inn. Søsken av foreldrene heter farbror, faster, morbror og moster; deres partnere heter
+- **Slektskap regnes ut automatisk:** søsteren din ser deg som «Bror», barnet ditt ser deg som «Far»,
+  og så videre (farfar, oldemor, farbror, kusine, svigerinne …). Med deg selv i midten er titlene i
+  treet sett fra deg, og setningen «er mor til …» i innledningen på personsiden er alltid sett fra den
+  som er logget inn. Den er altså forskjellig for hver som logger inn. Søsken av foreldrene heter farbror, faster, morbror og moster; deres partnere heter
   onkel og tante.
 - **Tilgang:** bare innloggede medlemmer ser treet. Hver person kan redigere sin egen karakter og
   personer de selv har lagt til (for eksempel egne barn og partner), og koble sammen disse.

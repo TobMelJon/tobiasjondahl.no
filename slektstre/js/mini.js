@@ -1,7 +1,8 @@
 // Kort info om en person (miniprofil), som dukker opp ved kortet: et sammendrag med
 // knapp videre til personsiden.
 import { $, h, initialer } from './hjelp.js';
-import { FARGER, partnerOrd } from './relasjoner.js';
+import { FARGER, partnerOrd, relasjon } from './relasjoner.js';
+import { forMeg } from './tre.js';
 import { livTekst, erDod } from './person.js';
 import { renTekst } from './wiki.js';
 
@@ -13,6 +14,22 @@ export function visMini(app, id) {
   const erMeg = id === app.meg.personId;
 
   const s = app.slekt;
+  // Står en annen enn meg i midten, er slektskapet sett fra den (som på kortet), og så hva det er for meg
+  let relTekst = erMeg ? 'Meg' : r.tekst;
+  let farge = erMeg ? 'rot' : r.type;
+  const midt = app.tre && app.tre.rotId;
+  if (midt && s.byId.has(midt) && app.tre.megId && midt !== app.tre.megId) {
+    if (id === midt) {
+      relTekst = forMeg(r);
+      farge = 'rot';
+    } else {
+      const fraMidten = relasjon(s, midt, id);
+      const m = s.byId.get(midt);
+      relTekst = `${fraMidten.tekst} til ${(m.fornavn || m.kortnavn).trim()}` +
+        (erMeg ? ' · deg' : r.type !== 'ukjent' ? ` · ${forMeg(r).toLowerCase()}` : '');
+      farge = fraMidten.type;
+    }
+  }
   const fodt = livTekst(p);
   // Partner(e) nå, og hvor mange barn
   const partnere = s.partnere(id).filter((q) => !(s.partnerKant(id, q) || {}).avsluttet)
@@ -35,7 +52,7 @@ export function visMini(app, id) {
     h('div', { class: 'mini-topp' },
       h('span', { class: 'mini-bilde' }, p.bilde ? h('img', { src: p.bilde, alt: '' }) : (p.ukjent ? '?' : initialer(p.navn))),
       h('div', {},
-        h('p', { class: 'mini-rel' }, erMeg ? 'Meg' : r.tekst),
+        h('p', { class: 'mini-rel' }, relTekst),
         h('h2', { id: 'miniTittel' }, p.navn),
         fodt ? h('p', { class: 'mini-fodt' }, fodt) : null)),
     fakta.length ? h('dl', { class: 'mini-fakta' }, fakta.map(([k, v]) => [h('dt', {}, k), h('dd', {}, v)])) : null,
@@ -46,7 +63,7 @@ export function visMini(app, id) {
         ? h('button', { type: 'button', class: 'knapp liten', onclick: () => app.settIMidten(id) }, 'Sett i midten')
         : null)
   ].filter(Boolean));
-  boks.style.setProperty('--farge', FARGER[erMeg ? 'rot' : r.type] || FARGER.ukjent);
+  boks.style.setProperty('--farge', FARGER[farge] || FARGER.ukjent);
   boks.dataset.id = id;
   boks.hidden = false;
   app.tre.velg(id);
