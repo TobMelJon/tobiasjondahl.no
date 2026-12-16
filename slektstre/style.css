@@ -1406,10 +1406,21 @@ a.sti-steg:hover { color: var(--blekk); text-decoration: underline; }
 .wiki-tekst.redigerbar h2:first-child { margin-top: 6px; }
 .wiki-tekst.redigerbar a { cursor: text; }
 
-.ingress-boks { margin: 0 0 14px; }
-.ingress-merke { margin: 0 0 4px; font-size: 0.78rem; color: var(--dempet); }
-.ingress-merke::before { content: "🔒 "; }
-.ingress-boks .ingress { color: #6f675a; }
+/* Innledningen i redigeringen: automatisk til den skrives om */
+.innledning-hint { margin: 0 0 8px; font-size: 0.82rem; color: var(--dempet); }
+.innledning-hint.auto::before { content: "✨ "; }
+.innledning-hint.egen::before { content: "✎ "; }
+.innledning-hint .lenkeknapp { margin: 0; font-size: inherit; color: #2b5d9b; }
+.wiki-tekst.redigerbar > p[data-auto] {
+    margin-left: -10px;
+    padding: 2px 8px;
+    border-left: 3px solid rgba(200, 150, 28, 0.55);
+    border-radius: 0 6px 6px 0;
+    background: rgba(200, 150, 28, 0.07);
+    font-size: 1.14rem;
+}
+/* Innledning skrevet for hånd ser ut som den automatiske */
+.wiki-tekst.innledning.egen > p:first-child { font-size: 1.14rem; line-height: 1.7; }
 
 .faktaboks-rediger { width: 320px; }
 .faktaboks-rediger .infoboks-bilde { display: grid; justify-items: center; gap: 8px; }
@@ -1470,7 +1481,7 @@ a.sti-steg:hover { color: var(--blekk); text-decoration: underline; }
     /* På mobil: verktøylinja, innledningen og teksten først, så faktaboksen og resten */
     .wiki-skjema.skjema { display: flex; flex-direction: column; }
     .wiki-skjema .wiki-verktoy { order: -3; }
-    .wiki-skjema .ingress-boks { order: -2; }
+    .wiki-skjema .innledning-hint { order: -2; }
     .wiki-skjema .wiki-tekst { order: -1; }
     .rediger-bunn .fare { margin-left: 0; }
 }

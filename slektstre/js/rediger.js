@@ -644,19 +644,22 @@ export function lagFamilieRedigering(app, p, { medTittel = true } = {}) {
   }
   tegn();
 
+  /** Koblinger der noe faktisk er endret (skriver man seg tilbake til det som sto, teller det ikke) */
+  function endredeKoblinger() {
+    return [...endret].filter(([id, endring]) => {
+      if (fjernet.has(id)) return false;
+      const gammel = s.relasjoner.find((k) => k.id === id);
+      return gammel && Object.entries(endring).some(([f, v]) => (gammel[f] ?? null) !== (v ?? null));
+    });
+  }
+
   return {
     felt,
-    // «Fjern» og «Legg til» endrer ikke noe felt, så de må telles for seg
-    harEndringer: () => fjernet.size > 0 || nye.length > 0 || nyeSosken.length > 0,
+    // Fjernet, lagt til eller endret (status, forhold, år, kilde …) på en kobling som finnes
+    harEndringer: () => fjernet.size > 0 || nye.length > 0 || nyeSosken.length > 0 || endredeKoblinger().length > 0,
     async lagre() {
       for (const id of fjernet) await app.api.slettRelasjon(id);
-      for (const [id, endring] of endret) {
-        if (fjernet.has(id)) continue;
-        const gammel = s.relasjoner.find((k) => k.id === id);
-        if (gammel && Object.entries(endring).some(([f, v]) => (gammel[f] ?? null) !== (v ?? null))) {
-          await app.api.lagreRelasjon({ id, ...endring });
-        }
-      }
+      for (const [id, endring] of endredeKoblinger()) await app.api.lagreRelasjon({ id, ...endring });
       for (const k of nye) {
         const { id: _id, ny: _ny, ...rest } = k;
         await app.api.lagreRelasjon(rest);

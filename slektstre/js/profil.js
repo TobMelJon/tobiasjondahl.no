@@ -2,10 +2,10 @@
 // med fanene Les, Rediger og (for admin) Historikk.
 import { h, initialer, feilmelding, melding } from './hjelp.js';
 import { FARGER, PARTNERFORMER, AVSLUTNING, FORELDERTYPER } from './relasjoner.js';
-import { erDod, aarKort } from './person.js';
+import { erDod, aarKort, iSted, stedUten } from './person.js';
 import { visDato, visDatoISetning, alderTekst } from './dato.js';
 import { finnAvvik } from './regler.js';
-import { delArtikkel, blokkNode, inlineNoder, tolkBlokker } from './wiki.js';
+import { delArtikkel, blokkNode, inlineNoder, tolkBlokker, escMd } from './wiki.js';
 
 export function invitasjonsLenke(kode) {
   return `${location.origin}${location.pathname}?invitasjon=${encodeURIComponent(kode)}`;
@@ -66,32 +66,35 @@ function personLenke(app, id) {
   return h('a', { class: 'wiki-lenke', href: `#/person/${id}` }, q.navn);
 }
 
+/** [Navn](#/person/id) */
+function lenkeMd(app, id) {
+  return `[${escMd(app.slekt.byId.get(id).navn)}](#/person/${id})`;
+}
+
 /**
  * Innledningen øverst, slik et oppslagsverk begynner en artikkel:
  * «Jan Erik Jondahl (født 1962 i Arna) er far til Tobias. Han er gift med Tove. De har fem barn.»
+ * Lages som tekst i samme format som resten av artikkelen, så den kan tas med inn i redigeringen
+ * og skrives om for hånd. Slektskapet («er mor til …») regnes fra den som er logget inn.
  */
-export function ingress(app, p, r, erMeg) {
+export function ingressMd(app, p, r) {
   const s = app.slekt;
   const dod = erDod(p);
   const pron = p.kjonn === 'm' ? 'Han' : p.kjonn === 'k' ? 'Hun' : 'Hen';
-  if (p.ukjent) {
-    return h('p', { class: 'ingress' }, 'Vi vet ikke hvem dette er ennå. Fyll inn navnet når dere finner ut av det.');
-  }
+  if (p.ukjent) return 'Vi vet ikke hvem dette er ennå. Fyll inn navnet når dere finner ut av det.';
   const parentes = [];
-  if (p.fodt) parentes.push(`født ${visDatoISetning(p.fodt)}${p.fodested ? ` i ${p.fodested}` : ''}`);
-  else if (p.fodested) parentes.push(`født i ${p.fodested}`);
-  if (p.dod) parentes.push(`død ${visDatoISetning(p.dod)}${p.dodssted ? ` i ${p.dodssted}` : ''}`);
-  else if (p.dodssted) parentes.push(`død i ${p.dodssted}`);
+  if (p.fodt) parentes.push(`født ${visDatoISetning(p.fodt)}${p.fodested ? ` ${iSted(p.fodested)}` : ''}`);
+  else if (p.fodested) parentes.push(`født ${iSted(p.fodested)}`);
+  if (p.dod) parentes.push(`død ${visDatoISetning(p.dod)}${p.dodssted ? ` ${iSted(p.dodssted)}` : ''}`);
+  else if (p.dodssted) parentes.push(`død ${iSted(p.dodssted)}`);
   else if (p.erDod) parentes.push('død');
 
-  const forste = [h('b', {}, p.navn)];
-  if (parentes.length) forste.push(` (${parentes.join(', ')})`);
+  let forste = `**${escMd(p.navn)}**`;
+  if (parentes.length) forste += ` (${escMd(parentes.join(', '))})`;
   const fraId = app.meg.personId && s.byId.has(app.meg.personId) ? app.meg.personId : app.treRot;
-  const rel = (r.tekst || '').replace(/\s*\(.*\)$/, '').toLowerCase();
-  if (erMeg) forste.push('. Dette er din egen side.');
-  else if (rel && r.type !== 'ukjent' && fraId && fraId !== p.id) {
-    forste.push(` ${dod ? 'var' : 'er'} ${rel} til `, personLenke(app, fraId), '.');
-  } else forste.push('.');
+  const rel = ((r && r.tekst) || '').replace(/\s*\(.*\)$/, '').toLowerCase();
+  if (rel && r.type !== 'ukjent' && fraId && fraId !== p.id) forste += ` ${dod ? 'var' : 'er'} ${escMd(rel)} til ${lenkeMd(app, fraId)}.`;
+  else forste += '.';
 
   const setninger = [forste];
   // Partnere: «Han er gift med A.» / «Hun var samboer med B (slått opp 2010).»
@@ -100,22 +103,23 @@ export function ingress(app, p, r, erMeg) {
     const verb = dod || k.avsluttet ? 'var' : 'er';
     const slutt = k.avsluttet
       ? ` (${AVSLUTNING[k.avsluttet].toLowerCase()}${k.slutt ? ` ${visDato(k.slutt, { kort: true })}` : ''})` : '';
-    return [`${verb} ${PARFORM[k.variant] || 'sammen med'} `, personLenke(app, q), slutt];
+    return `${verb} ${PARFORM[k.variant] || 'sammen med'} ${lenkeMd(app, q)}${escMd(slutt)}`;
   });
-  if (ledd.length) {
-    const deler = [];
-    ledd.forEach((l, i) => {
-      if (i > 0) deler.push(i === ledd.length - 1 ? ', og ' : ', ');
-      deler.push(...l);
-    });
-    setninger.push([` ${pron} `, ...deler, '.']);
-  }
+  if (ledd.length) setninger.push(`${pron} ${ledd.map((l, i) => (i === 0 ? '' : i === ledd.length - 1 ? ', og ' : ', ') + l).join('')}.`);
   const barn = s.barn(p.id);
   if (barn.length) {
     const antall = TALLORD[barn.length] || String(barn.length);
-    setninger.push([` ${pron} ${dod ? 'hadde' : 'har'} ${antall} barn: `, ...oppramsing(barn.map((b) => personLenke(app, b))), '.']);
+    setninger.push(`${pron} ${dod ? 'hadde' : 'har'} ${antall} barn: ${oppramsing(barn.map((b) => lenkeMd(app, b))).join('')}.`);
   }
-  return h('p', { class: 'ingress' }, ...setninger.flat());
+  return setninger.join(' ');
+}
+
+/** Innledningen som avsnitt på siden */
+export function ingress(app, p, r) {
+  const b = tolkBlokker(ingressMd(app, p, r))[0] || { type: 'p', tekst: '' };
+  const el = blokkNode(b, finnesFor(app));
+  el.classList.add('ingress');
+  return el;
 }
 
 /** Faktaboksen til høyre: bilde, liv, navn, foreldre, partnere, barn og søsken */
@@ -135,11 +139,11 @@ export function infoboks(app, p, r, erMeg) {
 
   if (p.fodt || p.fodested) {
     rad('Født', p.fodt ? visDato(p.fodt) : null, p.fodt && lever && alder ? ` (${alder})` : null,
-      p.fodested ? h('div', {}, p.fodested) : null);
+      p.fodested ? h('div', {}, stedUten(p.fodested)) : null);
   }
   if (p.dod || p.dodssted || p.erDod) {
     rad('Død', p.dod ? visDato(p.dod) : (p.dodssted ? null : 'Ja, ukjent når'), p.dod && alder ? ` (${alder})` : null,
-      p.dodssted ? h('div', {}, p.dodssted) : null);
+      p.dodssted ? h('div', {}, stedUten(p.dodssted)) : null);
   }
   rad('Født som', p.fodenavn);
   rad('Også kjent som', p.andreNavn);
@@ -259,7 +263,7 @@ export function visProfil(app, side, id) {
 
   // ----- Teksten: innledning og egne seksjoner -----
   const finnes = finnesFor(app);
-  const { innledning, seksjoner: tekstSeksjoner } = delArtikkel(p.historie);
+  const { innledning, seksjoner: tekstSeksjoner, egenInnledning } = delArtikkel(p.historie);
   const innledningNoder = innledning.map((b) => blokkNode(b, finnes));
   if (!innledningNoder.length && !tekstSeksjoner.length && kan) {
     innledningNoder.push(h('p', { class: 'dempet tom-tekst' }, 'Ingen tekst ennå. ',
@@ -372,8 +376,9 @@ export function visProfil(app, side, id) {
   kropp.append(...[
     sjekkBoks,
     infoboks(app, p, r, erMeg),
-    ingress(app, p, r, erMeg),
-    innledningNoder.length ? h('div', { class: 'wiki-tekst innledning' }, innledningNoder) : null,
+    // Innledningen lages av opplysningene, til noen skriver den om for hånd
+    egenInnledning ? null : ingress(app, p, r),
+    innledningNoder.length ? h('div', { class: `wiki-tekst innledning${egenInnledning ? ' egen' : ''}` }, innledningNoder) : null,
     seksjoner.filter((x) => !x.el.hidden).length > 1 || tekstSeksjoner.length ? innhold : null,
     ...seksjoner.map((x) => x.el)
   ].filter(Boolean));

@@ -856,12 +856,22 @@ export class Tre {
     }
   }
 
-  /** Lyser opp veien fra meg (eller den i midten) til `id`, ellers til den valgte */
+  /** Veien fra den i midten (festet eller ikke) til `id` */
+  veiTil(id) {
+    if (this.rotId === this.fraId) return this.rel.get(id);
+    if (!this.veier || this.veier.rot !== this.rotId || this.veier.slekt !== this.slekt) {
+      this.veier = { rot: this.rotId, slekt: this.slekt, kart: new Map() };
+    }
+    if (!this.veier.kart.has(id)) this.veier.kart.set(id, relasjon(this.slekt, this.rotId, id));
+    return this.veier.kart.get(id);
+  }
+
+  /** Lyser opp veien fra den i midten til `id`, ellers til den valgte */
   marker(id) {
     if (!this.linjer) return;
     if (!id) id = this.valgt;
-    const rel = id ? this.rel.get(id) : null;
-    const sett = new Set(rel && rel.vei ? [this.fraId, ...rel.vei.map((s) => s.id)] : []);
+    const rel = id && id !== this.rotId ? this.veiTil(id) : null;
+    const sett = new Set(rel && rel.vei ? [this.rotId, ...rel.vei.map((s) => s.id)] : []);
     const lyse = [];
     for (const l of this.linjer) {
       let lys = false;

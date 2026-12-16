@@ -22,7 +22,8 @@ får en invitasjonslenke, logger inn med e-posten sin og tar over sin egen karak
     en annen person et lite infokort med lenke til personsiden, og midtpunktet blir stående.
   - Trykk på personen i midten for et lite infokort (miniprofil) med bosted, yrke, partner, barn og
     starten på teksten. *Åpne personsiden →* går videre til hele siden. Hold musen over et kort for å
-    se veien mellom dere. Dra for å flytte, scroll eller knip for å zoome.
+    se veien fra den i midten (festet eller ikke) til kortet. Dra for å flytte, scroll eller knip for
+    å zoome.
   - **Hele slekta** (i verktøylinja) laster inn hele blodslekta på én gang: alle forfedre og alle
     etterkommerne deres, men ikke de som er giftet inn. Trykk på noen for kort info, og trykk på
     knappen igjen for å gå tilbake til vanlig visning.
@@ -36,13 +37,20 @@ får en invitasjonslenke, logger inn med e-posten sin og tar over sin egen karak
   punkt- og nummerlister, lenke til en person i treet, lenke til en nettside og *+ Ny del*. Hver del
   har en `[ rediger ]`-lenke som hopper rett dit. Faktaboksen ved siden av har navn, kjønn, født, død,
   bosted, yrke og bilde, og under teksten ligger familie og koblinger (også søsken), bilder,
-  interesser og kilder. Innledningen skrives ut fra faktaboksen og familien og kan ikke endres for
-  hånd. Forlater du siden med ulagrede endringer, spør den først.
+  interesser og kilder. Forlater du siden med ulagrede endringer (også i koblingene), spør den først.
+- **Innledningen** lages av faktaboksen og familien («Tove (født på Haukeland) er mor til Tobias. Hun
+  var gift med Jan Erik (skilt). Hun har tre barn: …»), og oppdaterer seg selv når opplysningene endres.
+  I redigeringen står den som første avsnitt i teksten, markert med en gul strek. Skriver du den om,
+  blir den din egen tekst og oppdaterer seg ikke lenger. *Bruk den automatiske igjen* tar den tilbake.
+  Sykehus og noen steder får «på» (på Haukeland, på Voss); skriv «på …» eller «i …» selv i feltet
+  hvis det blir feil.
 - **Historikk:** admin ser alle endringer på én person, og kan se og hente tilbake en tidligere versjon
   av teksten.
 - **Slektskap regnes ut automatisk** sett fra den som er logget inn: søsteren din ser deg som «Bror»,
   barnet ditt ser deg som «Far», og så videre (farfar, oldemor, farbror, kusine, svigerinne …).
-  Titlene på kortene er altså forskjellige for hver som logger inn.
+  Titlene på kortene og setningen «er mor til …» i innledningen er altså forskjellige for hver som
+  logger inn. Søsken av foreldrene heter farbror, faster, morbror og moster; deres partnere heter
+  onkel og tante.
 - **Tilgang:** bare innloggede medlemmer ser treet. Hver person kan redigere sin egen karakter og
   personer de selv har lagt til (for eksempel egne barn og partner), og koble sammen disse.
   Admin (deg) kan endre alt og sende invitasjoner.
@@ -112,7 +120,8 @@ Teksten lagres som vanlig tekst med noen enkle tegn, så den kan leses også ute
 
 | Skriv | Blir |
 | --- | --- |
-| Tekst før første overskrift | Innledende avsnitt |
+| Tekst før første overskrift | Innledende avsnitt (etter den automatiske innledningen) |
+| `{{egen innledning}}` på første linje | Innledningen er skrevet for hånd og erstatter den automatiske |
 | `## Oppvekst` (eller `== Oppvekst ==`) | Overskrift, og en del i innholdslista |
 | `### Skolegang` | Underoverskrift |
 | `**fet**`, `_kursiv_` | **fet**, _kursiv_ |
