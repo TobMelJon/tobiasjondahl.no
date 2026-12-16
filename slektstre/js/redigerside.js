@@ -2,9 +2,9 @@
 // artikkelen med en verktøylinje, faktaboksen fylles ut der den står, og familie, bilder,
 // interesser og kilder redigeres i sine egne deler. Alt lagres med én knapp.
 import { h, initialer, skalerBilde, feilmelding, melding } from './hjelp.js';
-import { sideSkall, ingress, ikkeFunnet, finnesFor } from './profil.js';
+import { sideSkall, ingressMd, ikkeFunnet, finnesFor } from './profil.js';
 import { datofelt, valg, lagFamilieRedigering, lagGalleriRedigering } from './rediger.js';
-import { domTilMd, mdTilDom, anker, tillattLenke } from './wiki.js';
+import { domTilMd, mdTilDom, anker, tillattLenke, skillInnledning, medInnledning, renTekst } from './wiki.js';
 import { aarKort, alleNavn } from './person.js';
 import { frakobletVed } from './regler.js';
 
@@ -24,6 +24,19 @@ export function visRedigerSide(app, side, id, del = null) {
   const finnes = finnesFor(app);
 
   // ---------------- Teksten ----------------
+  // Innledningen som lages av faktaboksen og familien står øverst i teksten, så den kan skrives om
+  // som alt annet. Så lenge den står urørt, lagres den ikke, og oppdaterer seg selv. Endres den,
+  // blir den egen tekst (merket {{egen innledning}} i det som lagres).
+  const { egen: haddeEgen, tekst: brodtekst } = skillInnledning(p.historie);
+  const autoMd = p.ukjent ? '' : ingressMd(app, p, r);
+  const flat = (t) => String(t || '').replace(/\s+/g, ' ').trim();
+  const autoRen = flat(renTekst(autoMd)[0]);
+  const lagAuto = () => {
+    const [el] = mdTilDom(autoMd, finnes);
+    el.dataset.auto = '1';
+    return el;
+  };
+  let autoEl = null;
   const tekst = h('div', {
     class: 'wiki-tekst redigerbar',
     contenteditable: 'true',
@@ -32,7 +45,43 @@ export function visRedigerSide(app, side, id, del = null) {
     'aria-label': `Teksten om ${p.navn}`,
     spellcheck: 'true',
     'data-tom': `Skriv om ${p.kortnavn} her. Det du skriver øverst, blir innledningen. Velg «Overskrift» for å lage en ny del, som Oppvekst, Arbeid eller Minner.`
-  }, mdTilDom(p.historie, finnes));
+  }, mdTilDom(brodtekst, finnes));
+  if (autoMd && !haddeEgen) {
+    autoEl = lagAuto();
+    if (tekst.childElementCount === 1 && !tekst.textContent.trim()) tekst.replaceChildren(autoEl, h('p', {}, h('br')));
+    else tekst.prepend(autoEl);
+  }
+  /** Står den automatiske innledningen fortsatt urørt øverst? */
+  const autoUrort = () => !!autoEl && tekst.firstElementChild === autoEl && flat(autoEl.textContent) === autoRen;
+
+  // Forklaringen over teksten følger med på om innledningen er automatisk eller egen
+  const innledningHint = h('p', { class: 'innledning-hint' });
+  function oppdaterInnledningHint() {
+    if (!autoMd) {
+      innledningHint.hidden = true;
+      return;
+    }
+    // Merket hører bare til avsnittet som står urørt øverst (ikke kopier av det når man trykker Enter)
+    const urort = autoUrort();
+    for (const el of tekst.querySelectorAll('[data-auto]')) if (!urort || el !== autoEl) delete el.dataset.auto;
+    if (urort) {
+      innledningHint.className = 'innledning-hint auto';
+      innledningHint.replaceChildren('Første avsnitt er laget av faktaboksen og familien, og oppdaterer seg selv. Skriver du om det, blir det din egen tekst.');
+    } else {
+      innledningHint.className = 'innledning-hint egen';
+      innledningHint.replaceChildren(
+        haddeEgen && !autoEl ? 'Innledningen er skrevet for hånd og oppdaterer seg ikke selv. ' : 'Du har skrevet om innledningen, så den oppdaterer seg ikke selv lenger. ',
+        h('button', { type: 'button', class: 'lenkeknapp', onclick: () => brukAutomatisk() }, 'Bruk den automatiske igjen'));
+    }
+  }
+  /** Bytter første avsnitt (før første overskrift) med den automatiske innledningen */
+  function brukAutomatisk() {
+    const forste = tekst.firstElementChild;
+    autoEl = lagAuto();
+    if (forste && !/^H[1-6]$/.test(forste.tagName)) forste.replaceWith(autoEl);
+    else tekst.prepend(autoEl);
+    etterEndring();
+  }
   const sjekkTom = () => tekst.classList.toggle('tom', !tekst.textContent.trim() && !tekst.querySelector('li, h2, h3'));
   sjekkTom();
 
@@ -304,12 +353,11 @@ export function visRedigerSide(app, side, id, del = null) {
     h('h2', {}, tittel), ...innhold);
 
   const kanSlette = app.kanSlette(p);
+  oppdaterInnledningHint();
   const skjema = h('form', { class: 'skjema wiki-skjema', novalidate: false },
     verktoy,
     faktaboks,
-    h('div', { class: 'ingress-boks' },
-      h('p', { class: 'ingress-merke' }, 'Innledningen lages av faktaboksen og familien'),
-      ingress(app, p, r, erMeg)),
+    innledningHint,
     tekst,
     del_('familie', 'Familie',
       h('p', { class: 'hint' }, 'Endringene her lagres sammen med resten når du trykker «Lagre». En person kan ha flere partnere, og barn med flere.'),
@@ -322,8 +370,18 @@ export function visRedigerSide(app, side, id, del = null) {
       h('a', { class: 'knapp', href: `#/person/${id}` }, 'Avbryt'),
       kanSlette ? h('button', { type: 'button', class: 'knapp fare', onclick: () => slett() }, 'Slett person') : null));
 
+  /** Teksten slik den lagres: uten den automatiske innledningen når den står urørt */
+  function tekstSomLagres() {
+    if (autoUrort()) {
+      const kopi = tekst.cloneNode(true);
+      kopi.firstElementChild.remove();
+      return medInnledning(domTilMd(kopi), false);
+    }
+    return medInnledning(domTilMd(tekst), !!autoMd || haddeEgen);
+  }
+
   // ---------------- Ulagrede endringer ----------------
-  const verdier = () => [domTilMd(tekst), ...[...faktaboks.querySelectorAll('input, select'), felt.hobbyer, felt.kilder]
+  const verdier = () => [tekstSomLagres(), ...[...faktaboks.querySelectorAll('input, select'), felt.hobbyer, felt.kilder]
     .map((el) => (el.type === 'checkbox' ? el.checked : el.type === 'file' ? '' : el.value))].join('\u0001');
   let utgangspunkt = null;
   let ferdig = false;
@@ -331,6 +389,7 @@ export function visRedigerSide(app, side, id, del = null) {
   app.ulagret = () => !ferdig && skjema.isConnected && harEndringer();
   function etterEndring() {
     sjekkTom();
+    oppdaterInnledningHint();
     status.textContent = harEndringer() ? 'Ikke lagret' : '';
   }
   skjema.addEventListener('input', () => etterEndring());
@@ -347,7 +406,7 @@ export function visRedigerSide(app, side, id, del = null) {
       const data = { id: p.id };
       for (const navn of ['fornavn', 'mellomnavn', 'etternavn', 'fodenavn', 'andreNavn', 'fodested', 'dodssted', 'bosted', 'yrke', 'hobbyer']) data[navn] = felt[navn].value.trim();
       data.kjonn = felt.kjonn.value || null;
-      data.historie = domTilMd(tekst);
+      data.historie = tekstSomLagres();
       data.kilder = felt.kilder.value.trim();
       data.fodt = fodt.kode();
       data.erDod = felt.erDod.checked;
@@ -416,6 +475,11 @@ export function visRedigerSide(app, side, id, del = null) {
     }
     // Egne deler («tekst-oppvekst»), innledningen eller hele teksten: sett markøren der
     let mal = tekst.firstElementChild;
+    if (mal && mal === autoEl && del !== 'innledning') {
+      // Skriv videre under innledningen, ikke inne i den (da blir den egen tekst)
+      if (!mal.nextElementSibling || /^H[1-6]$/.test(mal.nextElementSibling.tagName)) mal.after(h('p', {}, h('br')));
+      mal = mal.nextElementSibling;
+    }
     if (del.startsWith('tekst-')) {
       const overskrift = [...tekst.querySelectorAll('h2')].find((x) => `tekst-${anker(x.textContent)}` === del);
       if (overskrift) mal = overskrift.nextElementSibling || overskrift;

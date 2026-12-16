@@ -10,15 +10,34 @@
 //   **fet**  _kursiv_  [tekst](#/person/<id>)  [tekst](https://…)
 //   \* \_ \[ …                 tegnet slik det står
 //
+//   {{egen innledning}}        (første linje) innledningen er skrevet for hånd og erstatter den
+//                              som lages automatisk av faktaboksen og familien
+//
 // Vanlig tekst uten noe av dette (slik historiene ble skrevet før) vises som avsnitt.
 // Alt bygges som DOM-noder, aldri som HTML-tekst, så ingenting i teksten kan kjøre som kode.
 import { h } from './hjelp.js';
 
 // ---------------- Lese teksten ----------------
 
+export const EGEN_INNLEDNING = '{{egen innledning}}';
+const erMerke = (linje) => linje.trim().toLowerCase() === EGEN_INNLEDNING;
+
+/** Er innledningen skrevet for hånd? Gir også teksten uten merket. */
+export function skillInnledning(md) {
+  const linjer = String(md || '').replace(/\r\n?/g, '\n').split('\n');
+  const egen = linjer.some(erMerke);
+  return { egen, tekst: linjer.filter((l) => !erMerke(l)).join('\n').replace(/^\n+/, '') };
+}
+
+/** Gjør klar for lagring: med merket når innledningen er skrevet for hånd */
+export function medInnledning(md, egen) {
+  const tekst = skillInnledning(md).tekst.trim();
+  return egen ? `${EGEN_INNLEDNING}${tekst ? `\n\n${tekst}` : ''}` : tekst;
+}
+
 /** Deler teksten i blokker: { type: 'h2'|'h3'|'p'|'ul'|'ol'|'sitat', tekst | punkter } */
 export function tolkBlokker(md) {
-  const linjer = String(md || '').replace(/\r\n?/g, '\n').split('\n');
+  const linjer = String(md || '').replace(/\r\n?/g, '\n').split('\n').filter((l) => !erMerke(l));
   const blokker = [];
   let avsnitt = null;
   let liste = null;
@@ -250,13 +269,15 @@ export function delArtikkel(md) {
     } else if (seksjoner.length) seksjoner[seksjoner.length - 1].blokker.push(b);
     else innledning.push(b);
   }
-  return { innledning, seksjoner };
+  return { innledning, seksjoner, egenInnledning: skillInnledning(md).egen };
 }
 
 // ---------------- Lagre det som er skrevet i redigeringen ----------------
 
 const BLOKK = new Set(['P', 'DIV', 'SECTION', 'ARTICLE', 'HEADER', 'FOOTER', 'MAIN', 'ASIDE', 'FIGURE', 'TABLE', 'TR', 'PRE']);
 const esc = (t) => t.replace(/[\\*_[\]]/g, '\\$&');
+/** Tekst som skal stå akkurat slik den er, inne i en setning */
+export const escMd = (t) => esc(String(t));
 const ren = (t) => t.replace(/[\s ]+/g, ' ');
 
 // Linjer som ellers ville blitt overskrift, liste eller sitat

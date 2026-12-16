@@ -30,16 +30,40 @@ export function aarKort(p) {
   return '';
 }
 
+// Sykehus og steder vi sier «på» om: «født på Haukeland», «bor på Voss»
+const PA_INSTITUSJON = ['sykehus', 'sjukehus', 'klinikk', 'hospital', 'fødestue', 'fødehjem', 'fødeavdeling',
+  'haukeland', 'haraldsplass', 'ullevål', 'rikshospitalet', 'radiumhospitalet', 'ahus', 'st. olav'];
+const PA_STED = new Set(['voss', 'stord', 'bømlo', 'askøy', 'sotra', 'osterøy', 'radøy', 'fedje', 'tysnes', 'austevoll',
+  'hamar', 'lillehammer', 'gjøvik', 'raufoss', 'ål', 'gol', 'geilo', 'fagernes', 'otta', 'dombås', 'røros', 'rjukan',
+  'notodden', 'lillestrøm', 'nesodden', 'jæren', 'bryne', 'karmøy', 'tjøme', 'nøtterøy', 'hvaler', 'hadeland', 'toten',
+  'romerike', 'hedmarken', 'helgeland', 'sunnmøre', 'nordmøre', 'frøya', 'hitra', 'smøla', 'senja', 'finnsnes',
+  'sortland', 'stokmarknes', 'leknes', 'lista', 'island', 'grønland', 'svalbard', 'færøyene', 'kypros', 'cuba',
+  'sri lanka', 'filippinene', 'mallorca', 'kreta', 'kanariøyene', 'gran canaria', 'tenerife', 'madeira', 'bali']);
+
+/** Stedet uten «i»/«på» foran, slik det står i faktaboksen */
+export const stedUten = (sted) => String(sted || '').trim().replace(/^(i|på)\s+/i, '');
+
+/** «i Arna», «på Haukeland», «på Voss». Skriver man selv «på …» eller «i …», brukes det. */
+export function iSted(sted) {
+  const s = String(sted || '').trim();
+  const egen = s.match(/^(i|på)\s+(.+)$/i);
+  if (egen) return `${egen[1].toLowerCase()} ${egen[2]}`;
+  const lav = s.toLowerCase();
+  const forste = lav.split(',')[0].trim();
+  if (PA_INSTITUSJON.some((x) => lav.includes(x)) || PA_STED.has(forste)) return `på ${s}`;
+  return `i ${s}`;
+}
+
 /** «Født 14. mars 1952 i Arna, død ca. 2010 (58 år)» */
 export function livTekst(p) {
   const lever = !erDod(p);
   const alder = alderTekst(p.fodt, p.dod, lever);
   const fodt = p.fodt
-    ? `Født ${visDatoISetning(p.fodt)}${p.fodested ? ` i ${p.fodested}` : ''}`
-    : (p.fodested ? `Født i ${p.fodested}` : '');
+    ? `Født ${visDatoISetning(p.fodt)}${p.fodested ? ` ${iSted(p.fodested)}` : ''}`
+    : (p.fodested ? `Født ${iSted(p.fodested)}` : '');
   let dod = '';
-  if (p.dod) dod = `død ${visDatoISetning(p.dod)}${p.dodssted ? ` i ${p.dodssted}` : ''}`;
-  else if (p.dodssted) dod = `død i ${p.dodssted}`;
+  if (p.dod) dod = `død ${visDatoISetning(p.dod)}${p.dodssted ? ` ${iSted(p.dodssted)}` : ''}`;
+  else if (p.dodssted) dod = `død ${iSted(p.dodssted)}`;
   else if (p.erDod) dod = 'død (ukjent når)';
   const deler = [fodt, dod].filter(Boolean);
   let tekst = deler.join(', ');
