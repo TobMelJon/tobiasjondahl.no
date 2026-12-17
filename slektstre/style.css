@@ -1517,3 +1517,44 @@ a.sti-steg:hover { color: var(--blekk); text-decoration: underline; }
     .hele { width: 38px; padding: 0; justify-content: center; }
     .hele-tekst { display: none; }
 }
+
+/* Importer funn */
+.import-tekst { width: 100%; min-height: 180px; padding: 12px; border: 1px solid rgba(43, 42, 38, 0.2); border-radius: 12px; background: #fff; font: 0.85rem/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; resize: vertical; }
+.import-format { margin: 0 0 16px; padding: 10px 14px; border: 1px solid var(--strek); border-radius: 12px; background: #fff; }
+.import-format summary { cursor: pointer; font-weight: 600; }
+.import-format pre { overflow-x: auto; margin: 10px 0; padding: 10px; border-radius: 8px; background: var(--papir-mork); font-size: 0.78rem; line-height: 1.4; }
+.import .handlinger { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+.import-forhand h2 { margin-top: 28px; }
+.import-feil { color: var(--rod); font-weight: 600; }
+.import-feilliste li { color: var(--rod); }
+.import-advarsler { margin: 0 0 14px; padding: 12px 16px; border: 1px solid rgba(200, 150, 28, 0.45); border-radius: 12px; background: #fff8e4; font-size: 0.92rem; }
+.import-advarsler ul { margin: 6px 0 0; padding-left: 20px; }
+.import-merknad { font-style: italic; color: var(--dempet); }
+.import-personer, .import-koblinger { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.import-person { display: grid; gap: 8px; padding: 14px 16px; border: 1px solid var(--strek); border-radius: 14px; background: #fff; }
+.import-person.hoppes { opacity: 0.6; }
+.import-person-topp { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.import-linjer { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.import-linjer.under { margin: 6px 0 0 28px; }
+.import-linje { display: flex; align-items: flex-start; gap: 10px; margin: 0; font-weight: 400; line-height: 1.45; cursor: pointer; }
+.import-linje.laast { cursor: default; }
+.import-linje input { flex: none; width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--blekk); }
+.import-linje-tekst { min-width: 0; overflow-wrap: anywhere; }
+.import-koblinger > li { padding: 10px 14px; border: 1px solid var(--strek); border-radius: 12px; background: #fff; }
+.import-sitat { display: block; margin-top: 4px; padding: 6px 10px; border-left: 3px solid var(--linje); white-space: pre-wrap; color: var(--dempet); font-size: 0.9rem; }
+.import-kilder { margin: 4px 0 0; padding-left: 18px; font-size: 0.9rem; color: var(--dempet); }
+.import .hint.blokk { display: block; }
+.import .hint.varsel { color: #8a5a00; }
+.import-bunn {
+    position: sticky; bottom: 0; z-index: 2;
+    display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap;
+    margin: 18px -12px 0; padding: 12px;
+    border: 1px solid var(--strek); border-radius: 14px;
+    background: var(--papir); box-shadow: 0 -6px 18px rgba(43, 42, 38, 0.08);
+}
+.import-bunn .import-bunn-tekst { flex: 1 1 260px; display: grid; gap: 2px; }
+.import-bunn .import-bunn-tekst .hint { margin: 0; }
+.import .import-bunn .handlinger { margin: 0; }
+.import-gjort { display: grid; gap: 4px; padding-left: 20px; }
+.merke.konflikt { background: #fdecd2; color: #8a5a00; }
+.merke.feil { background: #f8e1df; color: var(--rod); }

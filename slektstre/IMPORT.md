@@ -1,0 +1,96 @@
+# Importblokk for slektstreet (versjon 1)
+
+Funn fra slektsgransking kan legges inn i treet i én operasjon. Den som graver, lager en
+**importblokk** i formatet under. En admin limer den inn under **Admin → Importer funn**.
+
+Ingenting lagres før admin har sett gjennom forhåndsvisningen og trykket «Legg inn». Alt går
+gjennom de samme kontrollene som når man redigerer for hånd, og havner i endringsloggen.
+
+## Kort fortalt
+
+```json
+{
+  "slektsimport": 1,
+  "merknad": "Hva dette gjelder, vises øverst i forhåndsvisningen",
+  "personer": [
+    { "ref": "kari", "fornavn": "Kari", "etternavn": "Hansen", "fodenavn": "Nordmann",
+      "kjonn": "k", "fodt": "3. mai 1945", "fodested": "Voss",
+      "historie": "Konfirmert i Voss kirke høsten 1960.",
+      "kilder": ["Lokalavisa 20.09.1960, s. 4 (https://www.nb.no/...)"] },
+    { "ref": "ola", "fornavn": "Ola", "etternavn": "Nordmann", "kjonn": "m", "fodt": "ca. 1915", "erDod": true },
+    { "ref": "per", "finn": "Per Hansen f. 1940" }
+  ],
+  "koblinger": [
+    { "type": "forelder", "forelder": "ola", "barn": "kari", "kilde": "Folketellingen 1950" },
+    { "type": "partner", "a": "per", "b": "kari", "variant": "gift", "start": "1965", "kilde": "Vigselsprotokoll" }
+  ]
+}
+```
+
+Blokken kan gjerne stå i en kodeblokk med tekst rundt. Siden finner selv det som står mellom
+første `{` og siste `}`.
+
+## Personer
+
+Alle som nevnes i en kobling, må være med i `personer`, også de som allerede finnes i treet.
+
+| Felt | Hva | Eksempel |
+| --- | --- | --- |
+| `ref` | Et kort navn som koblingene bruker. Må være unikt i blokken. | `"farmor"` |
+| `fornavn`, `mellomnavn`, `etternavn` | Navnet slik personen het (etternavn etter giftemål). | `"Kari"` |
+| `fodenavn` | Etternavnet personen ble født med, hvis det er et annet. | `"Nordmann"` |
+| `andreNavn` | Kallenavn, andre skrivemåter. | `"Kari Nordmand"` |
+| `kjonn` | `m`, `k` eller `a` (også `mann`/`kvinne`). | `"k"` |
+| `fodt`, `dod` | Dato, så nøyaktig som kjent (se under). | `"ca. 1850"` |
+| `erDod` | `true` hvis personen er død, men datoen er ukjent. | `true` |
+| `fodested`, `dodssted`, `bosted` | Sted. | `"Voss"` |
+| `yrke`, `hobbyer` | Fritekst. | `"Snekker"` |
+| `historie` | Tekst til personsiden. **Legges til** etter det som står der fra før. Kan bruke `## Overskrift` for en ny seksjon. | |
+| `kilder` | Liste med kilder, én per opplysning eller dokument. Nye kilder **legges til**. | `["Folketellingen 1910"]` |
+| `finn` | Hjelp til å finne personen i treet når navnet i funnet er et annet: navn og gjerne fødselsår. | `"Kari Hansen f. 1945"` |
+| `id` | Personens id i treet, hvis den er kjent (fra adressen til personsiden). | |
+
+Felt som ikke er kjent, utelates. Felt som ikke står i tabellen, blir ikke lagt inn (siden sier fra).
+
+### Datoer
+
+Skriv datoer som man ville skrevet dem på siden:
+
+- `14. mars 1952`, `14.03.1952` eller `1952-03-14`
+- `mars 1952`, `1952`
+- `ca. 1850`, `1850?` (usikkert), `1880-årene`, `1800-tallet`
+- `før 1900`, `etter 1850`, `mellom 1850 og 1860`
+
+## Koblinger
+
+| Felt | Forelder | Partner |
+| --- | --- | --- |
+| `type` | `"forelder"` | `"partner"` |
+| hvem | `forelder` og `barn` (ref) | `a` og `b` (ref) |
+| `variant` | `biologisk` (standard), `adoptiv`, `ste`, `foster` | `gift` (standard), `samboer`, `kjaerester`, `partner` |
+| `sikkerhet` | `sikker` (standard) eller `usikker` | `sikker` eller `usikker` |
+| `start`, `slutt` | | Dato |
+| `avsluttet` | | `skilt`, `separert` eller `brudd` (ikke når en av dem døde) |
+| `kilde`, `merknad` | Fritekst | Fritekst |
+
+## Hva som skjer når blokken limes inn
+
+- **Personer kjennes igjen** på navn, kjønn og fødselsår (og `finn`). Er det uklart, må admin velge
+  hvem det er. Admin kan også velge «Legg til som ny person» eller «Hopp over».
+- **Tomme felt fylles ut** og er krysset av.
+- **En mer nøyaktig dato** (1945 → 3. mai 1945) er krysset av.
+- **Felt som er annerledes enn i treet nå**, vises side om side og er *ikke* krysset av.
+- **Historie og kilder** legges til etter det som står der fra før. Det som allerede står der, legges ikke til igjen.
+- **Koblinger som finnes**, legges ikke inn på nytt, men tomme felt (dato, kilde) fylles ut.
+- **«Ukjent»:** Har barnet allerede to foreldre, og den ene er «Ukjent» med samme kjønn som den nye forelderen,
+  byttes «Ukjent» ut. Koblingene til «Ukjent» flyttes over, og «Ukjent» havner i papirkurven.
+- Koblinger som ikke kan stemme (tre biologiske foreldre, noen som blir sin egen forfar), vises med forklaring og legges ikke inn.
+- Den samme blokken kan limes inn flere ganger. Det som allerede er lagt inn, dukker ikke opp igjen.
+
+## Råd til den som graver
+
+- Ta bare med det som har en kilde, og skriv kilden i `kilder` (gjerne med lenke).
+- Bruk `"sikkerhet": "usikker"` på koblinger som er sannsynlige, men ikke bevist, og skriv hvorfor i `merknad`.
+- Ta med fødselsår når det er kjent. Det gjør det mye lettere å kjenne igjen personen i treet.
+- Ett funn per blokk (en person eller en familie) er lettere å se gjennom enn alt på én gang.
+- Om levende personer: ta bare med det familien selv ville ført inn.

@@ -1,0 +1,512 @@
+// Import av funn fra slektsgransking: en blokk i fast format (se IMPORT.md) blir til en plan
+// som kan vises og krysses av før noe lagres. Ingen DOM her, så det kan testes for seg.
+import { byggSlekt } from './relasjoner.js';
+import { fyllUt, fulltNavn, navnMedAar, alleNavn } from './person.js';
+import { tolkDato, spenn, visDato } from './dato.js';
+import { sjekkRelasjon, kanVaereSamme } from './regler.js';
+
+export const FORMAT = 'slektsimport';
+
+const NAVNEFELT = ['fornavn', 'mellomnavn', 'etternavn', 'fodenavn', 'andreNavn'];
+const TEKSTFELT = [...NAVNEFELT, 'fodested', 'dodssted', 'bosted', 'yrke', 'hobbyer'];
+const DATOFELT = ['fodt', 'dod'];
+/** Feltene i den rekkefølgen de vises */
+export const IMPORTFELT = ['fornavn', 'mellomnavn', 'etternavn', 'fodenavn', 'andreNavn', 'kjonn', 'fodt', 'fodested',
+  'dod', 'dodssted', 'erDod', 'bosted', 'yrke', 'hobbyer'];
+export const FELTNAVN = {
+  fornavn: 'Fornavn', mellomnavn: 'Mellomnavn', etternavn: 'Etternavn', fodenavn: 'Født som', andreNavn: 'Andre navn',
+  kjonn: 'Kjønn', fodt: 'Født', dod: 'Død', erDod: 'Død', fodested: 'Fødested', dodssted: 'Dødssted', bosted: 'Bosted',
+  yrke: 'Yrke', hobbyer: 'Interesser', historie: 'Historie', kilder: 'Kilder'
+};
+const KJONN = { m: 'm', mann: 'm', gutt: 'm', k: 'k', kvinne: 'k', jente: 'k', a: 'a', annet: 'a' };
+const KJONN_TEKST = { m: 'mann', k: 'kvinne', a: 'annet' };
+const VARIANTER = {
+  forelder: { biologisk: 'biologisk', bio: 'biologisk', adoptiv: 'adoptiv', adoptert: 'adoptiv', ste: 'ste', steforelder: 'ste', foster: 'foster' },
+  partner: { gift: 'gift', samboer: 'samboer', samboere: 'samboer', kjaerester: 'kjaerester', kjærester: 'kjaerester', partner: 'partner', forlovet: 'kjaerester' }
+};
+const AVSLUTTET = { skilt: 'skilt', skilsmisse: 'skilt', separert: 'separert', brudd: 'brudd', 'slo opp': 'brudd' };
+
+const norm = (s) => String(s ?? '').toLowerCase().normalize('NFC').replace(/\s+/g, ' ').trim();
+const tekst = (v) => (v == null ? '' : String(v).trim());
+const kantNokkel = (type, a, b) => (type === 'partner' ? `p|${[a, b].sort().join('|')}` : `f|${a}|${b}`);
+
+// ---------------- Lese blokken ----------------
+
+/** Finner JSON-objektet i teksten, også om det står i en kodeblokk med tekst rundt */
+function finnJson(t) {
+  const s = String(t || '');
+  const start = s.indexOf('{');
+  const slutt = s.lastIndexOf('}');
+  if (start < 0 || slutt < start) return { feil: 'Fant ingen importblokk. Lim inn teksten som begynner med { og slutter med }.' };
+  try {
+    return { data: JSON.parse(s.slice(start, slutt + 1)) };
+  } catch (e) {
+    return { feil: `Blokken er ikke gyldig JSON: ${e.message}` };
+  }
+}
+
+function lesDato(verdi, hva, advarsler) {
+  if (verdi == null || verdi === '') return null;
+  const r = tolkDato(String(verdi));
+  if (r.feil) {
+    advarsler.push(`${hva}: ${r.feil}`);
+    return undefined;
+  }
+  return r.kode;
+}
+
+function lesKilder(v) {
+  const linjer = Array.isArray(v) ? v : String(v ?? '').split('\n');
+  return linjer.map((l) => tekst(l)).filter(Boolean);
+}
+
+/**
+ * Leser og rydder blokken. Gir { feil } hvis den ikke kan brukes, ellers
+ * { personer, koblinger, merknad, advarsler }.
+ */
+export function lesImport(t) {
+  const { data, feil } = finnJson(t);
+  if (feil) return { feil };
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return { feil: 'Blokken må være et objekt med «personer» og «koblinger».' };
+  if (!(FORMAT in data)) return { feil: `Dette ser ikke ut som en importblokk: «"${FORMAT}": 1» mangler øverst.` };
+  if (Number(data[FORMAT]) !== 1) return { feil: `Kjenner ikke versjon ${data[FORMAT]} av formatet. Denne siden leser versjon 1.` };
+  const advarsler = [];
+  const personer = [];
+  const refs = new Set();
+  (Array.isArray(data.personer) ? data.personer : []).forEach((rå, i) => {
+    if (!rå || typeof rå !== 'object') return;
+    let ref = tekst(rå.ref) || `person-${i + 1}`;
+    if (refs.has(ref)) {
+      advarsler.push(`To personer har ref «${ref}». Den andre heter nå «${ref}-${i + 1}».`);
+      ref = `${ref}-${i + 1}`;
+    }
+    refs.add(ref);
+    const navn = [rå.fornavn, rå.etternavn].map(tekst).filter(Boolean).join(' ') || ref;
+    const felt = {};
+    for (const f of TEKSTFELT) if (tekst(rå[f])) felt[f] = tekst(rå[f]);
+    if (tekst(rå.kjonn)) {
+      const k = KJONN[norm(rå.kjonn)];
+      if (k) felt.kjonn = k;
+      else advarsler.push(`${navn}: forstår ikke kjønn «${rå.kjonn}» (bruk m, k eller a).`);
+    }
+    for (const f of DATOFELT) {
+      const kode = lesDato(rå[f], `${navn}, ${FELTNAVN[f].toLowerCase()}`, advarsler);
+      if (kode) felt[f] = kode;
+    }
+    if (rå.erDod === true || rå.dod === true) felt.erDod = true;
+    const kjente = new Set(['ref', 'id', 'finn', 'historie', 'kilder', 'erDod', 'kjonn', ...TEKSTFELT, ...DATOFELT]);
+    const ukjente = Object.keys(rå).filter((k) => !kjente.has(k));
+    if (ukjente.length) advarsler.push(`${navn}: ukjente felt blir ikke lagt inn: ${ukjente.join(', ')}.`);
+    personer.push({
+      ref, id: tekst(rå.id) || null, finn: tekst(rå.finn) || null, felt,
+      historie: tekst(rå.historie) || null, kilder: lesKilder(rå.kilder)
+    });
+  });
+  if (!personer.length) return { feil: 'Blokken har ingen personer.' };
+
+  const koblinger = [];
+  (Array.isArray(data.koblinger) ? data.koblinger : []).forEach((rå, i) => {
+    if (!rå || typeof rå !== 'object') return;
+    const type = norm(rå.type);
+    const nr = `Kobling ${i + 1}`;
+    let fra;
+    let til;
+    if (type === 'forelder') {
+      fra = tekst(rå.forelder ?? rå.fra);
+      til = tekst(rå.barn ?? rå.til);
+    } else if (type === 'partner') {
+      fra = tekst(rå.a ?? rå.fra);
+      til = tekst(rå.b ?? rå.til);
+    } else {
+      advarsler.push(`${nr}: ukjent type «${rå.type}» (bruk forelder eller partner).`);
+      return;
+    }
+    const mangler = [fra, til].filter((r) => !refs.has(r));
+    if (mangler.length) {
+      advarsler.push(`${nr}: finner ingen person med ref ${mangler.map((r) => `«${r}»`).join(' og ')}.`);
+      return;
+    }
+    const k = { nr: i + 1, type, fra, til };
+    if (tekst(rå.variant)) {
+      const v = VARIANTER[type][norm(rå.variant)];
+      if (v) k.variant = v;
+      else advarsler.push(`${nr}: ukjent variant «${rå.variant}».`);
+    }
+    if (tekst(rå.sikkerhet)) k.sikkerhet = norm(rå.sikkerhet) === 'usikker' ? 'usikker' : 'sikker';
+    if (type === 'partner') {
+      for (const f of ['start', 'slutt']) {
+        const kode = lesDato(rå[f], `${nr}, ${f === 'start' ? 'fra' : 'til'}`, advarsler);
+        if (kode) k[f] = kode;
+      }
+      if (tekst(rå.avsluttet)) {
+        const a = AVSLUTTET[norm(rå.avsluttet)];
+        if (a) k.avsluttet = a;
+        else advarsler.push(`${nr}: forstår ikke «${rå.avsluttet}» (bruk skilt, separert eller brudd).`);
+      }
+    }
+    if (tekst(rå.kilde)) k.kilde = tekst(rå.kilde);
+    if (tekst(rå.merknad)) k.merknad = tekst(rå.merknad);
+    koblinger.push(k);
+  });
+  return { personer, koblinger, merknad: tekst(data.merknad) || null, advarsler };
+}
+
+// ---------------- Finne personen i treet ----------------
+
+/** Navn fra importen, til visning: «Kari Nordmann (f. 1945)» */
+export function importNavn(imp) {
+  const p = fyllUt({ ...imp.felt });
+  return p.ukjent ? (imp.finn || imp.ref) : navnMedAar(p);
+}
+
+/** Ordene i «finn» uten årstall og småord: «Kari Hansen f. 1945» → [kari, hansen] */
+const finnOrd = (finn) => norm(String(finn).replace(/\d{4}/g, ' ').replace(/[(),.]/g, ' '))
+  .split(' ').filter((o) => o.length > 1 && !['f', 'd', 'født', 'død', 'ca'].includes(o));
+
+function finnTreff(finn, p) {
+  if (!finn) return false;
+  const aar = finn.match(/(1[5-9]\d\d|20\d\d)/);
+  const ord = finnOrd(finn);
+  if (!ord.length) return false;
+  const navn = new Set(norm(alleNavn(p)).split(' '));
+  if (!ord.every((o) => navn.has(o))) return false;
+  if (aar && p.fodt) {
+    const s = spenn(p.fodt);
+    const a = Number(aar[1]);
+    if (s && (a + 2 < s.min || a - 2 > s.max)) return false;
+  }
+  return true;
+}
+
+/** Personer i treet som kan være den samme, best først: [{ person, poeng }] */
+export function kandidater(slekt, imp) {
+  if (imp.id) return slekt.byId.has(imp.id) ? [{ person: slekt.byId.get(imp.id), poeng: 100 }] : [];
+  const utkast = imp.felt;
+  const ut = [];
+  for (const p of slekt.personer) {
+    if (p.ukjent) continue;
+    const ligner = utkast.fornavn && kanVaereSamme(utkast, p);
+    const finn = finnTreff(imp.finn, p);
+    if (!ligner && !finn) continue;
+    let poeng = finn ? 3 : 1;
+    if (finn && finnOrd(imp.finn).join(' ') === norm(p.navn)) poeng += 3;
+    if (norm(fulltNavn(utkast)) && norm(fulltNavn(utkast)) === norm(fulltNavn(p))) poeng += 3;
+    if (utkast.fodt && p.fodt && utkast.fodt === p.fodt) poeng += 3;
+    else if (utkast.fodt && p.fodt && String(utkast.fodt).slice(0, 4) === String(p.fodt).slice(0, 4)) poeng += 2;
+    if (utkast.fodenavn && norm(utkast.fodenavn) === norm(p.fodenavn)) poeng += 1;
+    ut.push({ person: p, poeng });
+  }
+  return ut.sort((a, b) => b.poeng - a.poeng || a.person.navn.localeCompare(b.person.navn, 'no'));
+}
+
+/** Hva personen i importen bør bli: en id i treet, 'ny', eller 'velg' når det er uklart */
+export function standardMaal(liste, imp) {
+  if (imp.id) return liste.length ? liste[0].person.id : 'ny';
+  if (!liste.length) return 'ny';
+  if (liste.length === 1 && liste[0].poeng >= 3) return liste[0].person.id;
+  if (liste[0].poeng >= 5 && (liste.length === 1 || liste[0].poeng > liste[1].poeng)) return liste[0].person.id;
+  return 'velg';
+}
+
+// ---------------- Planen ----------------
+
+/** Sammenligner en dato i treet med en fra importen */
+function sammenlignDato(naa, ny) {
+  if (!naa) return 'tom';
+  if (naa === ny) return 'lik';
+  const a = spenn(naa);
+  const b = spenn(ny);
+  if (!a || !b) return 'konflikt';
+  const overlapp = a.min <= b.max && b.min <= a.max;
+  if (!overlapp) return 'konflikt';
+  const bredde = (s) => s.max - s.min;
+  if (bredde(b) < bredde(a) && b.min >= a.min - 0.001 && b.max <= a.max + 0.001) return 'presis';
+  if (bredde(b) < bredde(a)) return 'konflikt';
+  return 'lik';
+}
+
+const visVerdi = (felt, v) => {
+  if (v == null || v === '') return '';
+  if (felt === 'fodt' || felt === 'dod') return visDato(v);
+  if (felt === 'kjonn') return KJONN_TEKST[v] || v;
+  if (felt === 'erDod') return v ? 'ja' : 'nei';
+  return String(v);
+};
+
+/** Linjene for én person: hva som legges inn, og om det er krysset av fra før */
+function personLinjer(imp, p) {
+  const linjer = [];
+  const ny = !p;
+  for (const felt of IMPORTFELT) {
+    if (!(felt in imp.felt)) continue;
+    const verdi = imp.felt[felt];
+    const naa = p ? p[felt] : null;
+    let status;
+    if (ny) status = 'ny';
+    else if (felt === 'erDod') status = p.erDod || p.dod ? 'lik' : 'tom';
+    else if (DATOFELT.includes(felt)) status = sammenlignDato(naa, verdi);
+    else if (!tekst(naa)) status = 'tom';
+    else status = norm(naa) === norm(verdi) ? 'lik' : 'konflikt';
+    if (status === 'lik') continue;
+    linjer.push({
+      nokkel: `${imp.ref}|${felt}`, felt, etikett: FELTNAVN[felt], status,
+      naa: visVerdi(felt, naa), ny: visVerdi(felt, verdi), verdi,
+      standard: status !== 'konflikt'
+    });
+  }
+  if (imp.historie) {
+    const finnes = p && norm(p.historie).includes(norm(imp.historie));
+    if (!finnes) {
+      linjer.push({
+        nokkel: `${imp.ref}|historie`, felt: 'historie', etikett: 'Historie', status: ny || !tekst(p.historie) ? 'ny' : 'tillegg',
+        ny: imp.historie, verdi: imp.historie, standard: true
+      });
+    }
+  }
+  if (imp.kilder.length) {
+    const har = new Set(String((p && p.kilder) || '').split('\n').map(norm).filter(Boolean));
+    const nye = imp.kilder.filter((k) => !har.has(norm(k)));
+    if (nye.length) {
+      linjer.push({
+        nokkel: `${imp.ref}|kilder`, felt: 'kilder', etikett: 'Kilder', status: har.size ? 'tillegg' : 'ny',
+        ny: nye.join('\n'), verdi: nye, standard: true
+      });
+    }
+  }
+  return linjer;
+}
+
+/** Hva som faktisk lagres på personen, ut fra linjene som er krysset av */
+export function endringFor(p, linjer, valgt) {
+  const data = {};
+  for (const l of linjer) {
+    if (!valgt(l)) continue;
+    if (l.felt === 'historie') data.historie = p && tekst(p.historie) ? `${p.historie.trim()}\n\n${l.verdi}` : l.verdi;
+    else if (l.felt === 'kilder') data.kilder = [tekst(p && p.kilder), ...l.verdi].filter(Boolean).join('\n');
+    else data[l.felt] = l.verdi;
+  }
+  return data;
+}
+
+const rolle = (kjonn) => (kjonn === 'm' ? 'far' : kjonn === 'k' ? 'mor' : 'forelder');
+const PARTNERORD = { gift: 'gift', samboer: 'samboere', kjaerester: 'kjærester', partner: 'partnere' };
+
+function koblingTekst(k, navn, kjonn) {
+  if (k.type === 'forelder') {
+    const v = k.variant && k.variant !== 'biologisk' ? ` (${k.variant === 'ste' ? 'steforelder' : k.variant})` : '';
+    return `${navn(k.fra)} er ${rolle(kjonn(k.fra))} til ${navn(k.til)}${v}`;
+  }
+  const deler = [PARTNERORD[k.variant || 'gift']];
+  if (k.start) deler.push(`fra ${visDato(k.start)}`);
+  if (k.slutt) deler.push(`til ${visDato(k.slutt)}`);
+  if (k.avsluttet) deler.push(k.avsluttet);
+  return `${navn(k.fra)} og ${navn(k.til)}: ${deler.join(', ')}`;
+}
+
+const KOBLINGSFELT = { forelder: ['variant', 'sikkerhet', 'kilde', 'merknad'], partner: ['variant', 'sikkerhet', 'start', 'slutt', 'avsluttet', 'kilde', 'merknad'] };
+
+/**
+ * Lager planen. `valg.maal` (Map ref → id | 'ny' | 'hopp' | 'velg') og `valg.av` (Map nøkkel → bool)
+ * er det brukeren har valgt. Gir { personer, koblinger, klar, antall }.
+ */
+export function byggPlan(slekt, imp, valg = {}) {
+  const maalValg = valg.maal || new Map();
+  const av = valg.av || new Map();
+  const valgt = (l) => !l.laast && (av.has(l.nokkel) ? av.get(l.nokkel) : l.standard);
+
+  const personer = imp.personer.map((ip) => {
+    const liste = kandidater(slekt, ip);
+    const maal = maalValg.get(ip.ref) || standardMaal(liste, ip);
+    const p = maal !== 'ny' && maal !== 'hopp' && maal !== 'velg' ? slekt.byId.get(maal) : null;
+    const linjer = maal === 'hopp' || maal === 'velg' ? [] : personLinjer(ip, p);
+    return { ref: ip.ref, imp: ip, navn: importNavn(ip), kandidater: liste, maal, person: p, linjer };
+  });
+  // To i importen som peker på samme person i treet
+  const brukt = new Map();
+  for (const pp of personer) {
+    if (!pp.person) continue;
+    if (brukt.has(pp.person.id)) pp.dobbel = brukt.get(pp.person.id);
+    else brukt.set(pp.person.id, pp.navn);
+  }
+
+  // Tenkt tre: nye personer får midlertidige id-er, valgte felt er fylt inn
+  // (en ny person uten noe avkrysset blir ikke laget)
+  const idFor = new Map();
+  const tenkte = [];
+  for (const pp of personer) {
+    if (pp.maal === 'ny' && pp.linjer.some(valgt)) {
+      const id = `__imp-${pp.ref}__`;
+      idFor.set(pp.ref, id);
+      tenkte.push(fyllUt({ id, ...endringFor(null, pp.linjer, valgt) }));
+    } else if (pp.person) idFor.set(pp.ref, pp.person.id);
+  }
+  const navnPaa = (ref) => {
+    const pp = personer.find((x) => x.ref === ref);
+    return pp.person ? pp.person.navn : (fulltNavn(pp.imp.felt) || pp.ref);
+  };
+  const kjonnPaa = (ref) => {
+    const pp = personer.find((x) => x.ref === ref);
+    return pp.person ? (pp.imp.felt.kjonn && !pp.person.kjonn ? pp.imp.felt.kjonn : pp.person.kjonn) : pp.imp.felt.kjonn;
+  };
+
+  let personerITre = [...slekt.personer, ...tenkte];
+  let kanter = [...slekt.relasjoner];
+  let g = byggSlekt(personerITre, kanter);
+  const erstattet = new Map(); // «Ukjent» → person
+  const flytt = (id) => erstattet.get(id) || id;
+  let nr = 0;
+
+  const koblinger = imp.koblinger.map((k) => {
+    const linje = { nokkel: `k${k.nr}|${k.type}|${k.fra}|${k.til}`, k, tekst: koblingTekst(k, navnPaa, kjonnPaa) };
+    const fra = idFor.get(k.fra);
+    const til = idFor.get(k.til);
+    if (!fra || !til) {
+      const hvem = [k.fra, k.til].filter((r) => !idFor.has(r)).map((r) => personer.find((x) => x.ref === r).navn);
+      return { ...linje, status: 'hopp', laast: true, grunn: `${hvem.join(' og ')} legges ikke inn.` };
+    }
+    const [a, b] = [flytt(fra), flytt(til)];
+    if (a === b) return { ...linje, status: 'feil', laast: true, grunn: 'Begge ender er samme person.' };
+    const finnes = g.relasjoner.find((r) => kantNokkel(r.type, r.fra, r.til) === kantNokkel(k.type, a, b) &&
+      (k.type === 'partner' || r.fra === a));
+    if (finnes) {
+      const fyll = {};
+      const ulik = {};
+      for (const f of KOBLINGSFELT[k.type]) {
+        if (!(f in k)) continue;
+        if (f === 'start' || f === 'slutt') {
+          const st = sammenlignDato(finnes[f], k[f]);
+          if (st === 'tom' || st === 'presis') fyll[f] = k[f];
+          else if (st === 'konflikt') ulik[f] = k[f];
+        } else if (finnes[f] == null || finnes[f] === '') fyll[f] = k[f];
+        else if (norm(finnes[f]) !== norm(k[f])) ulik[f] = k[f];
+      }
+      const ut = { ...linje, kantId: finnes.id };
+      if (Object.keys(fyll).length || Object.keys(ulik).length) {
+        const deler = [];
+        if (Object.keys(fyll).length) deler.push({ status: 'fyll', endring: fyll, standard: true });
+        if (Object.keys(ulik).length) deler.push({ status: 'konflikt', endring: ulik, standard: false, naa: Object.fromEntries(Object.keys(ulik).map((f) => [f, finnes[f]])) });
+        return { ...ut, status: 'finnes', deler: deler.map((d) => ({ ...d, nokkel: `${linje.nokkel}|${d.status}` })), standard: false, laast: true };
+      }
+      return { ...ut, status: 'finnes', laast: true, standard: false };
+    }
+    const ny = { id: `__ny-kant-${++nr}__`, type: k.type, fra: a, til: b, variant: k.variant || (k.type === 'forelder' ? 'biologisk' : 'gift') };
+    let feil = sjekkRelasjon(g, ny);
+    let erstatt = null;
+    if (feil && k.type === 'forelder' && ny.variant === 'biologisk') {
+      // Barnet har allerede to biologiske foreldre, og en av dem er «Ukjent»: bytt den ut
+      const ukjente = g.foreldreKanter(b).filter((r) => r.variant === 'biologisk' && g.byId.get(r.fra).ukjent).map((r) => g.byId.get(r.fra));
+      const kj = kjonnPaa(k.fra);
+      const u = ukjente.find((x) => x.kjonn && x.kjonn === kj) || (ukjente.length === 1 && !ukjente[0].kjonn ? ukjente[0] : null);
+      if (u && !erstattet.has(u.id)) {
+        erstatt = u.id;
+        feil = null;
+      }
+    }
+    if (feil) return { ...linje, status: 'feil', laast: true, grunn: feil };
+    const ut = { ...linje, status: erstatt ? 'erstatt' : 'ny', standard: true, erstatt, fra: a, til: b };
+    if (valgt(ut)) {
+      if (erstatt) {
+        erstattet.set(erstatt, a);
+        kanter = kanter.map((r) => ({ ...r, fra: flytt(r.fra), til: flytt(r.til) })).filter((r) => r.fra !== r.til);
+        personerITre = personerITre.filter((p) => p.id !== erstatt);
+        const sett = new Set();
+        kanter = kanter.filter((r) => { const n = kantNokkel(r.type, r.fra, r.til); if (sett.has(n)) return false; sett.add(n); return true; });
+        if (!kanter.some((r) => kantNokkel(r.type, r.fra, r.til) === kantNokkel('forelder', a, b))) kanter.push(ny);
+      } else kanter.push({ ...ny, ...Object.fromEntries(KOBLINGSFELT[k.type].filter((f) => f in k).map((f) => [f, k[f]])) });
+      g = byggSlekt(personerITre, kanter);
+    }
+    return ut;
+  });
+
+  // Tallene til knappen
+  let antall = 0;
+  for (const pp of personer) {
+    const n = pp.linjer.filter(valgt).length;
+    if (pp.maal === 'ny' && n) antall++;
+    else antall += n;
+  }
+  for (const k of koblinger) {
+    if (k.deler) antall += k.deler.filter(valgt).length;
+    else if (valgt(k)) antall++;
+  }
+  const uklare = personer.filter((pp) => pp.maal === 'velg');
+  return { personer, koblinger, antall, uklare, valgt };
+}
+
+/**
+ * Legger inn det som er krysset av. `erstattUkjent(app, ukjentId, personId)` kommer fra redigeringen.
+ * Fortsetter selv om noe feiler, og gir { gjort: [tekst], feil: [tekst], ider: Map(ref → id), berort: Set(id) }.
+ */
+export async function utforImport(app, plan, { erstattUkjent }) {
+  const { valgt } = plan;
+  const gjort = [];
+  const feil = [];
+  const ider = new Map();
+  const berort = new Set();
+  const forsok = async (beskrivelse, fn, ...hvem) => {
+    try {
+      const svar = await fn();
+      gjort.push(beskrivelse);
+      hvem.forEach((id) => berort.add(id));
+      return svar ?? true;
+    } catch (e) {
+      feil.push(`${beskrivelse}: ${e.message || e}`);
+      return null;
+    }
+  };
+
+  for (const pp of plan.personer) {
+    if (pp.person) ider.set(pp.ref, pp.person.id);
+    const linjer = pp.linjer.filter(valgt);
+    if (pp.maal === 'ny') {
+      if (!linjer.length) continue;
+      const data = { erDod: false, ...endringFor(null, pp.linjer, valgt) };
+      const lagret = await forsok(`La til ${pp.navn}`, () => app.api.lagrePerson(data));
+      if (lagret) {
+        ider.set(pp.ref, lagret.id);
+        berort.add(lagret.id);
+      }
+    } else if (pp.person && linjer.length) {
+      const data = endringFor(pp.person, pp.linjer, valgt);
+      await forsok(`Oppdaterte ${pp.person.navn}: ${linjer.map((l) => l.etikett.toLowerCase()).join(', ')}`,
+        () => app.api.lagrePerson({ id: pp.person.id, ...data }), pp.person.id);
+    }
+  }
+
+  const erstattet = new Map();
+  const flytt = (id) => erstattet.get(id) || id;
+  const laget = new Set(app.slekt.relasjoner.map((r) => kantNokkel(r.type, r.fra, r.til)));
+  for (const k of plan.koblinger) {
+    if (k.deler) {
+      for (const d of k.deler) {
+        if (!valgt(d)) continue;
+        await forsok(`Oppdaterte koblingen ${k.tekst}`, () => app.api.lagreRelasjon({ id: k.kantId, ...d.endring }), ider.get(k.k.fra), ider.get(k.k.til));
+      }
+      continue;
+    }
+    if (!valgt(k)) continue;
+    const fra = ider.get(k.k.fra);
+    const til = ider.get(k.k.til);
+    if (!fra || !til) {
+      feil.push(`${k.tekst}: personen ble ikke lagt inn.`);
+      continue;
+    }
+    if (k.status === 'erstatt') {
+      const ok = await forsok(`${k.tekst} (erstattet «Ukjent»)`, () => erstattUkjent(app, k.erstatt, fra), fra, til);
+      if (ok) erstattet.set(k.erstatt, fra);
+      // Etter sammenslåingen kan koblingen allerede finnes; den lages under hvis ikke
+      const alle = ok ? await app.api.hentRelasjoner() : [];
+      for (const r of alle) laget.add(kantNokkel(r.type, r.fra, r.til));
+      if (!ok || laget.has(kantNokkel('forelder', fra, til))) continue;
+    }
+    const [a, b] = [flytt(fra), flytt(til)];
+    const n = kantNokkel(k.k.type, a, b);
+    if (laget.has(n)) continue;
+    // Databasen krever type; som i redigeringen er biologisk og gift standard
+    const data = { type: k.k.type, fra: a, til: b, variant: k.k.type === 'forelder' ? 'biologisk' : 'gift' };
+    for (const f of KOBLINGSFELT[k.k.type]) if (f in k.k) data[f] = k.k[f];
+    const ok = await forsok(k.tekst, () => app.api.lagreRelasjon(data), a, b);
+    if (ok) laget.add(n);
+  }
+  return { gjort, feil, ider, berort };
+}
