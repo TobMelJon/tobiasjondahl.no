@@ -157,6 +157,23 @@ function avstand(a, b) {
 
 const likeOrd = (a, b) => a && b && (a === b || (a.length >= 4 && avstand(a, b) <= 1));
 
+/** Har to navn minst ett ord som ligner («Olsdatter» og «Olsdotter»)? */
+function navnLigner(a, b) {
+  const oa = normaliser(a).split(' ').filter(Boolean);
+  const ob = normaliser(b).split(' ').filter(Boolean);
+  return oa.some((x) => ob.some((y) => likeOrd(x, y)));
+}
+
+/**
+ * Ulike farsnavn og ingen felles etternavn: trolig to forskjellige personer, selv om fornavn
+ * og år ligner (Kari Olsdotter og Karin Hansdotter, begge f. 1850).
+ */
+export function ulikeFarsnavn(a, b) {
+  if (!normaliser(a.mellomnavn) || !normaliser(b.mellomnavn) || navnLigner(a.mellomnavn, b.mellomnavn)) return false;
+  const etter = (p) => [p.etternavn, p.fodenavn].map(normaliser).filter(Boolean).join(' ');
+  return !(etter(a) && etter(b) && navnLigner(etter(a), etter(b)));
+}
+
 /** Kan `a` og `b` være samme person? Ser på navn, kjønn og fødselsår. */
 export function kanVaereSamme(a, b) {
   if (a.id && a.id === b.id) return false;
@@ -193,7 +210,7 @@ export function finnDuplikater(personer, slekt = null) {
     for (let j = i + 1; j < kjente.length; j++) {
       const [a, b] = [kjente[i], kjente[j]];
       if (koblet.has(`${a.id}|${b.id}`)) continue;
-      if (!kanVaereSamme(a, b)) continue;
+      if (!kanVaereSamme(a, b) || ulikeFarsnavn(a, b)) continue;
       // Søsken har ofte navn som ligner (Anne og Anna): da må fornavnet være helt likt
       const fellesForelder = slekt && slekt.foreldre(a.id).some((f) => slekt.foreldre(b.id).includes(f));
       if (fellesForelder && normaliser(a.fornavn) !== normaliser(b.fornavn)) continue;

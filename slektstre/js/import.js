@@ -3,7 +3,7 @@
 import { byggSlekt } from './relasjoner.js';
 import { fyllUt, fulltNavn, navnMedAar, alleNavn } from './person.js';
 import { tolkDato, spenn, visDato } from './dato.js';
-import { sjekkRelasjon, kanVaereSamme } from './regler.js';
+import { sjekkRelasjon, kanVaereSamme, ulikeFarsnavn } from './regler.js';
 
 export const FORMAT = 'slektsimport';
 
@@ -178,9 +178,12 @@ function finnTreff(finn, p) {
   return true;
 }
 
-/** Personer i treet som kan være den samme, best først: [{ person, poeng }] */
+/**
+ * Personer i treet som kan være den samme, best først: [{ person, poeng, svak }].
+ * `svak` betyr at bare fornavn og år ligner; da velges personen aldri av seg selv.
+ */
 export function kandidater(slekt, imp) {
-  if (imp.id) return slekt.byId.has(imp.id) ? [{ person: slekt.byId.get(imp.id), poeng: 100 }] : [];
+  if (imp.id) return slekt.byId.has(imp.id) ? [{ person: slekt.byId.get(imp.id), poeng: 100, svak: false }] : [];
   const utkast = imp.felt;
   const ut = [];
   for (const p of slekt.personer) {
@@ -194,17 +197,18 @@ export function kandidater(slekt, imp) {
     if (utkast.fodt && p.fodt && utkast.fodt === p.fodt) poeng += 3;
     else if (utkast.fodt && p.fodt && String(utkast.fodt).slice(0, 4) === String(p.fodt).slice(0, 4)) poeng += 2;
     if (utkast.fodenavn && norm(utkast.fodenavn) === norm(p.fodenavn)) poeng += 1;
-    ut.push({ person: p, poeng });
+    ut.push({ person: p, poeng, svak: !finn && ulikeFarsnavn(utkast, p) });
   }
-  return ut.sort((a, b) => b.poeng - a.poeng || a.person.navn.localeCompare(b.person.navn, 'no'));
+  return ut.sort((a, b) => a.svak - b.svak || b.poeng - a.poeng || a.person.navn.localeCompare(b.person.navn, 'no'));
 }
 
 /** Hva personen i importen bør bli: en id i treet, 'ny', eller 'velg' når det er uklart */
 export function standardMaal(liste, imp) {
   if (imp.id) return liste.length ? liste[0].person.id : 'ny';
-  if (!liste.length) return 'ny';
-  if (liste.length === 1 && liste[0].poeng >= 3) return liste[0].person.id;
-  if (liste[0].poeng >= 5 && (liste.length === 1 || liste[0].poeng > liste[1].poeng)) return liste[0].person.id;
+  const sterke = liste.filter((k) => !k.svak);
+  if (!sterke.length) return 'ny';
+  if (sterke.length === 1 && sterke[0].poeng >= 3) return sterke[0].person.id;
+  if (sterke[0].poeng >= 5 && (sterke.length === 1 || sterke[0].poeng > sterke[1].poeng)) return sterke[0].person.id;
   return 'velg';
 }
 
@@ -233,33 +237,49 @@ const visVerdi = (felt, v) => {
   return String(v);
 };
 
-/** Linjene for én person: hva som legges inn, og om det er krysset av fra før */
-function personLinjer(imp, p) {
+/** Tom verdi: ingenting å lagre */
+const tomVerdi = (v) => v == null || v === '' || (Array.isArray(v) && !v.length);
+
+/**
+ * Linjene for én person: hva som legges inn, og om det er krysset av fra før.
+ * `endret` (Map nøkkel → verdi) er det brukeren har rettet i forhåndsvisningen; status regnes
+ * fortsatt ut fra det som kom i blokken, så linjene ikke hopper rundt mens man skriver.
+ */
+function personLinjer(imp, p, endret = new Map()) {
   const linjer = [];
   const ny = !p;
+  const verdiFor = (nokkel, original) => {
+    const har = endret.has(nokkel);
+    const verdi = har ? endret.get(nokkel) : original;
+    return { verdi, original, endret: har && JSON.stringify(verdi) !== JSON.stringify(original) };
+  };
   for (const felt of IMPORTFELT) {
     if (!(felt in imp.felt)) continue;
-    const verdi = imp.felt[felt];
+    const original = imp.felt[felt];
     const naa = p ? p[felt] : null;
     let status;
     if (ny) status = 'ny';
     else if (felt === 'erDod') status = p.erDod || p.dod ? 'lik' : 'tom';
-    else if (DATOFELT.includes(felt)) status = sammenlignDato(naa, verdi);
+    else if (DATOFELT.includes(felt)) status = sammenlignDato(naa, original);
     else if (!tekst(naa)) status = 'tom';
-    else status = norm(naa) === norm(verdi) ? 'lik' : 'konflikt';
+    else status = norm(naa) === norm(original) ? 'lik' : 'konflikt';
     if (status === 'lik') continue;
+    const nokkel = `${imp.ref}|${felt}`;
+    const v = verdiFor(nokkel, original);
     linjer.push({
-      nokkel: `${imp.ref}|${felt}`, felt, etikett: FELTNAVN[felt], status,
-      naa: visVerdi(felt, naa), ny: visVerdi(felt, verdi), verdi,
+      nokkel, felt, etikett: FELTNAVN[felt], status,
+      naa: visVerdi(felt, naa), ny: visVerdi(felt, v.verdi), ...v, naaVerdi: naa ?? null,
       standard: status !== 'konflikt'
     });
   }
   if (imp.historie) {
     const finnes = p && norm(p.historie).includes(norm(imp.historie));
     if (!finnes) {
+      const nokkel = `${imp.ref}|historie`;
+      const v = verdiFor(nokkel, imp.historie);
       linjer.push({
-        nokkel: `${imp.ref}|historie`, felt: 'historie', etikett: 'Historie', status: ny || !tekst(p.historie) ? 'ny' : 'tillegg',
-        ny: imp.historie, verdi: imp.historie, standard: true
+        nokkel, felt: 'historie', etikett: 'Historie', status: ny || !tekst(p.historie) ? 'ny' : 'tillegg',
+        ny: v.verdi, ...v, standard: true
       });
     }
   }
@@ -267,9 +287,11 @@ function personLinjer(imp, p) {
     const har = new Set(String((p && p.kilder) || '').split('\n').map(norm).filter(Boolean));
     const nye = imp.kilder.filter((k) => !har.has(norm(k)));
     if (nye.length) {
+      const nokkel = `${imp.ref}|kilder`;
+      const v = verdiFor(nokkel, nye);
       linjer.push({
-        nokkel: `${imp.ref}|kilder`, felt: 'kilder', etikett: 'Kilder', status: har.size ? 'tillegg' : 'ny',
-        ny: nye.join('\n'), verdi: nye, standard: true
+        nokkel, felt: 'kilder', etikett: 'Kilder', status: har.size ? 'tillegg' : 'ny',
+        ny: v.verdi.join('\n'), ...v, standard: true
       });
     }
   }
@@ -280,7 +302,7 @@ function personLinjer(imp, p) {
 export function endringFor(p, linjer, valgt) {
   const data = {};
   for (const l of linjer) {
-    if (!valgt(l)) continue;
+    if (!valgt(l) || tomVerdi(l.verdi)) continue;
     if (l.felt === 'historie') data.historie = p && tekst(p.historie) ? `${p.historie.trim()}\n\n${l.verdi}` : l.verdi;
     else if (l.felt === 'kilder') data.kilder = [tekst(p && p.kilder), ...l.verdi].filter(Boolean).join('\n');
     else data[l.felt] = l.verdi;
@@ -306,19 +328,21 @@ function koblingTekst(k, navn, kjonn) {
 const KOBLINGSFELT = { forelder: ['variant', 'sikkerhet', 'kilde', 'merknad'], partner: ['variant', 'sikkerhet', 'start', 'slutt', 'avsluttet', 'kilde', 'merknad'] };
 
 /**
- * Lager planen. `valg.maal` (Map ref → id | 'ny' | 'hopp' | 'velg') og `valg.av` (Map nøkkel → bool)
- * er det brukeren har valgt. Gir { personer, koblinger, klar, antall }.
+ * Lager planen. `valg.maal` (Map ref → id | 'ny' | 'hopp' | 'velg'), `valg.av` (Map nøkkel → bool)
+ * og `valg.endret` (Map nøkkel → rettet verdi) er det brukeren har valgt.
+ * Gir { personer, koblinger, antall, uklare, valgt }.
  */
 export function byggPlan(slekt, imp, valg = {}) {
   const maalValg = valg.maal || new Map();
   const av = valg.av || new Map();
-  const valgt = (l) => !l.laast && (av.has(l.nokkel) ? av.get(l.nokkel) : l.standard);
+  const endret = valg.endret || new Map();
+  const valgt = (l) => !l.laast && !(l.felt && tomVerdi(l.verdi)) && (av.has(l.nokkel) ? av.get(l.nokkel) : l.standard);
 
   const personer = imp.personer.map((ip) => {
     const liste = kandidater(slekt, ip);
     const maal = maalValg.get(ip.ref) || standardMaal(liste, ip);
     const p = maal !== 'ny' && maal !== 'hopp' && maal !== 'velg' ? slekt.byId.get(maal) : null;
-    const linjer = maal === 'hopp' || maal === 'velg' ? [] : personLinjer(ip, p);
+    const linjer = maal === 'hopp' || maal === 'velg' ? [] : personLinjer(ip, p, endret);
     return { ref: ip.ref, imp: ip, navn: importNavn(ip), kandidater: liste, maal, person: p, linjer };
   });
   // To i importen som peker på samme person i treet
@@ -340,13 +364,16 @@ export function byggPlan(slekt, imp, valg = {}) {
       tenkte.push(fyllUt({ id, ...endringFor(null, pp.linjer, valgt) }));
     } else if (pp.person) idFor.set(pp.ref, pp.person.id);
   }
+  // Feltene fra blokken med det brukeren har rettet
+  const feltFor = (pp) => ({ ...pp.imp.felt, ...Object.fromEntries(pp.linjer.filter((l) => IMPORTFELT.includes(l.felt)).map((l) => [l.felt, l.verdi])) });
   const navnPaa = (ref) => {
     const pp = personer.find((x) => x.ref === ref);
-    return pp.person ? pp.person.navn : (fulltNavn(pp.imp.felt) || pp.ref);
+    return pp.person ? pp.person.navn : (fulltNavn(feltFor(pp)) || pp.ref);
   };
   const kjonnPaa = (ref) => {
     const pp = personer.find((x) => x.ref === ref);
-    return pp.person ? (pp.imp.felt.kjonn && !pp.person.kjonn ? pp.imp.felt.kjonn : pp.person.kjonn) : pp.imp.felt.kjonn;
+    const kjonn = feltFor(pp).kjonn;
+    return pp.person ? (kjonn && !pp.person.kjonn ? kjonn : pp.person.kjonn) : kjonn;
   };
 
   let personerITre = [...slekt.personer, ...tenkte];
