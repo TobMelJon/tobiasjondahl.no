@@ -69,7 +69,9 @@ får en invitasjonslenke, logger inn med e-posten sin og tar over sin egen karak
   sikkert (`finn`, eller samme fulle navn og fødselsår). Ligner noen uten at det er sikkert, blir kortet
   merket og *Legg inn* er låst til du har valgt «samme person» eller «ny person». Du krysser av
   og trykker *Legg inn*; det som er annerledes enn i treet, er ikke krysset av fra før.
-  Med *Rediger* på en person kan du rette navn, datoer, historie og kilder før noe lagres.
+  Med *Rediger* på en person ser du alle de vanlige feltene og kan rette eller fylle ut navn, datoer,
+  steder, historie og kilder før noe lagres. Står farsnavnet som mellomnavn og etternavnet er tomt,
+  kan du flytte det til etternavn for alle på én gang.
 
 ## Ekte familier er rotete, og det er lov
 

@@ -164,14 +164,28 @@ function navnLigner(a, b) {
   return oa.some((x) => ob.some((y) => likeOrd(x, y)));
 }
 
+/** Ser ut som et farsnavn: «Olsen», «Hansen», «Larsson», «Olsdotter», «Hansdatter» */
+export const ER_FARSNAVN = /(s[oø]n|sen|datter|dotter|dtr)$/i;
+
+/** Farsnavnet, enten det står som mellomnavn eller etternavn («Marie Olsdotter» → «olsdotter») */
+function farsnavn(p) {
+  const ord = [p.mellomnavn, p.etternavn].map(normaliser).join(' ').split(' ');
+  return ord.filter((o) => ER_FARSNAVN.test(o)).shift() || '';
+}
+
 /**
- * Ulike farsnavn og ingen felles etternavn: trolig to forskjellige personer, selv om fornavn
- * og år ligner (Kari Olsdotter og Karin Hansdotter, begge f. 1850).
+ * Ulike farsnavn og ingen felles etternavn: trolig to personer, selv om fornavn og år ligner
+ * (Kari Olsdotter og Karin Hansdotter, begge f. 1850). Farsnavnet kan stå som mellomnavn
+ * eller som etternavn.
  */
 export function ulikeFarsnavn(a, b) {
-  if (!normaliser(a.mellomnavn) || !normaliser(b.mellomnavn) || navnLigner(a.mellomnavn, b.mellomnavn)) return false;
-  const etter = (p) => [p.etternavn, p.fodenavn].map(normaliser).filter(Boolean).join(' ');
-  return !(etter(a) && etter(b) && navnLigner(etter(a), etter(b)));
+  const fa = farsnavn(a);
+  const fb = farsnavn(b);
+  if (!fa || !fb || navnLigner(fa, fb)) return false;
+  const etter = (p, f) => [p.etternavn, p.fodenavn].map(normaliser).filter((x) => x && x !== f).join(' ');
+  const ea = etter(a, fa);
+  const eb = etter(b, fb);
+  return !(ea && eb && navnLigner(ea, eb));
 }
 
 /** Kan `a` og `b` være samme person? Ser på navn, kjønn og fødselsår. */
