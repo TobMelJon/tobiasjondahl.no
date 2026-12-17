@@ -4,7 +4,7 @@ import { h, feilmelding, melding } from './hjelp.js';
 import { lukkKnapp } from './profil.js';
 import { navnMedAar } from './person.js';
 import { visDato, tolkDato } from './dato.js';
-import { lesImport, byggPlan, utforImport } from './import.js';
+import { lesImport, byggPlan, utforImport, omImportert, omITreet } from './import.js';
 import { erstattUkjent, datofelt } from './rediger.js';
 
 const FORMAT_LENKE = 'https://github.com/TobMelJon/tobiasjondahl.no/blob/main/slektstre/IMPORT.md';
@@ -24,6 +24,8 @@ const EKSEMPEL = `{
   ]
 }`;
 
+/** «A», «A og B», «A, B og C» */
+const ogListe = (navn) => (navn.length > 1 ? `${navn.slice(0, -1).join(', ')} og ${navn[navn.length - 1]}` : navn[0] || '');
 /** replaceChildren som tåler lister og tomme verdier */
 const fyll = (el, ...deler) => el.replaceChildren(...deler.flat(Infinity).filter((x) => x != null && x !== false));
 
@@ -204,11 +206,23 @@ export function visImport(app, side) {
         andre.map((p) => h('option', { value: p.id, selected: pp.maal === p.id }, `Oppdater ${navnMedAar(p)}`))) : null);
 
       let info = null;
-      if (pp.maal === 'velg') info = h('p', { class: 'hint varsel' }, 'Flere i treet ligner. Velg hvem det er, eller legg til som ny.');
-      else if (pp.dobbel) info = h('p', { class: 'hint varsel' }, `${pp.navn} peker på samme person som ${pp.dobbel} lenger opp.`);
-      else if (pp.maal === 'ny' && pp.kandidater.length) {
-        info = h('p', { class: 'hint varsel' }, `Ligner på ${pp.kandidater.slice(0, 3).map((k) => navnMedAar(k.person)).join(', ')}. Sjekk at det ikke er samme person.`);
-      }
+      let sammenlign = null;
+      const lignende = pp.kandidater.slice(0, 3);
+      const lignerPaa = ogListe(lignende.map((k) => navnMedAar(k.person)));
+      if (pp.maal === 'velg') {
+        let ulikt = '';
+        if (lignende.every((k) => k.svak)) ulikt = lignende.length > 1 ? ', men farsnavnene er ulike' : ', men farsnavnet er ulikt';
+        info = h('p', { class: 'hint varsel' }, lignende.length > 1
+          ? `Ligner på ${lignerPaa}${ulikt}. Velg hvem det er, eller «Legg til som ny person».`
+          : `Ligner på ${lignerPaa}${ulikt}. Er det samme person? Velg personen, eller «Legg til som ny person».`);
+        const om = (deler) => deler.join(' · ') || 'Ingen datoer eller familie oppgitt.';
+        sammenlign = h('dl', { class: 'import-sammenlign' },
+          h('div', {}, h('dt', {}, 'Fra importen'), h('dd', {}, om(omImportert(imp, pp.imp)))),
+          lignende.map((k) => h('div', {},
+            h('dt', {}, 'I treet: ', h('a', { href: `#/person/${k.person.id}`, target: '_blank', rel: 'noopener' }, navnMedAar(k.person))),
+            h('dd', {}, om(omITreet(app.slekt, k.person))))));
+      } else if (pp.dobbel) info = h('p', { class: 'hint varsel' }, `${pp.navn} peker på samme person som ${pp.dobbel} lenger opp.`);
+      else if (pp.maal === 'ny' && lignende.length) info = h('p', { class: 'hint' }, `Legges til som ny person. Ligner på ${lignerPaa}.`);
 
       const apen = redigerer.has(pp.ref) && pp.linjer.length > 0;
       const linjer = pp.linjer.map((l) => {
@@ -237,7 +251,7 @@ export function visImport(app, side) {
       }, apen ? 'Ferdig' : 'Rediger') : null;
       return h('li', { class: `import-person${pp.maal === 'hopp' ? ' hoppes' : ''}${pp.maal === 'velg' ? ' uklar' : ''}${apen ? ' apen' : ''}`, dataset: { ref: pp.ref } },
         h('div', { class: 'import-person-topp' }, h('strong', {}, pp.navn), h('span', { class: 'import-person-knapper' }, lenke, rettKnapp)),
-        velger, info,
+        velger, info, sammenlign,
         linjer.length ? h('ul', { class: `import-linjer${apen ? ' skjema' : ''}` }, linjer) : tomt);
     });
 

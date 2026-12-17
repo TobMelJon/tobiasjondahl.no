@@ -1,8 +1,8 @@
 // Import av funn fra slektsgransking: en blokk i fast format (se IMPORT.md) blir til en plan
 // som kan vises og krysses av før noe lagres. Ingen DOM her, så det kan testes for seg.
 import { byggSlekt } from './relasjoner.js';
-import { fyllUt, fulltNavn, navnMedAar, alleNavn } from './person.js';
-import { tolkDato, spenn, visDato } from './dato.js';
+import { fyllUt, fulltNavn, navnMedAar, alleNavn, iSted } from './person.js';
+import { tolkDato, spenn, visDato, visDatoISetning } from './dato.js';
 import { sjekkRelasjon, kanVaereSamme, ulikeFarsnavn } from './regler.js';
 
 export const FORMAT = 'slektsimport';
@@ -159,6 +159,49 @@ export function importNavn(imp) {
   return p.ukjent ? (imp.finn || imp.ref) : navnMedAar(p);
 }
 
+const ogListe = (navn) => (navn.length > 1 ? `${navn.slice(0, -1).join(', ')} og ${navn[navn.length - 1]}` : navn[0] || '');
+
+/** «Født 1938 på Voss, død 3. november 2015» (uten alder, så det er lett å sammenligne) */
+function livKort(p) {
+  const del = (ord, dato, sted) => (dato || sted
+    ? [ord, dato ? visDatoISetning(dato) : null, sted ? iSted(sted) : null].filter(Boolean).join(' ') : '');
+  const t = [del('født', p.fodt, p.fodested), del('død', p.dod, p.dodssted) || (p.erDod ? 'død' : '')].filter(Boolean).join(', ');
+  return t ? t[0].toUpperCase() + t.slice(1) : '';
+}
+
+function omPerson(p, foreldre, partnere) {
+  const deler = [livKort(p)];
+  if (foreldre.length) deler.push(`${foreldre.length > 1 ? 'Foreldre' : 'Forelder'}: ${ogListe(foreldre)}`);
+  if (partnere.length) deler.push(`${partnere.length > 1 ? 'Partnere' : 'Partner'}: ${ogListe(partnere)}`);
+  return deler.filter(Boolean);
+}
+
+/**
+ * Det blokken sier om en person, til å sammenligne med treet:
+ * ['Født ca. 1850 på Voss', 'Foreldre: Ola Nordmann og Kari Hansen']
+ */
+export function omImportert(imp, ip) {
+  const navnPaa = (ref) => {
+    const q = imp.personer.find((x) => x.ref === ref);
+    if (!q) return null;
+    const p = fyllUt({ ...q.felt });
+    return p.ukjent ? (q.finn || null) : p.navn;
+  };
+  const foreldre = imp.koblinger.filter((k) => k.type === 'forelder' && k.til === ip.ref).map((k) => navnPaa(k.fra));
+  const partnere = imp.koblinger.filter((k) => k.type === 'partner' && (k.fra === ip.ref || k.til === ip.ref))
+    .map((k) => navnPaa(k.fra === ip.ref ? k.til : k.fra));
+  return omPerson(fyllUt({ ...ip.felt }), foreldre.filter(Boolean), partnere.filter(Boolean));
+}
+
+/** Det samme for en person i treet */
+export function omITreet(slekt, p) {
+  const navn = (id) => {
+    const q = slekt.byId.get(id);
+    return q && !q.ukjent ? q.navn : null;
+  };
+  return omPerson(p, slekt.foreldre(p.id).map(navn).filter(Boolean), slekt.partnere(p.id).map(navn).filter(Boolean));
+}
+
 /** Ordene i «finn» uten årstall og småord: «Kari Hansen f. 1945» → [kari, hansen] */
 const finnOrd = (finn) => norm(String(finn).replace(/\d{4}/g, ' ').replace(/[(),.]/g, ' '))
   .split(' ').filter((o) => o.length > 1 && !['f', 'd', 'født', 'død', 'ca'].includes(o));
@@ -179,11 +222,13 @@ function finnTreff(finn, p) {
 }
 
 /**
- * Personer i treet som kan være den samme, best først: [{ person, poeng, svak }].
- * `svak` betyr at bare fornavn og år ligner; da velges personen aldri av seg selv.
+ * Personer i treet som kan være den samme, best først: [{ person, poeng, sikker, svak }].
+ * `sikker`: «finn» peker på personen, fullt navn og fødselsår er like, eller fødselsdatoen er
+ * lik helt ned på dagen. Bare et sikkert treff kan velges av seg selv.
+ * `svak`: ulike farsnavn og ingen felles etternavn, så det er trolig en annen person.
  */
 export function kandidater(slekt, imp) {
-  if (imp.id) return slekt.byId.has(imp.id) ? [{ person: slekt.byId.get(imp.id), poeng: 100, svak: false }] : [];
+  if (imp.id) return slekt.byId.has(imp.id) ? [{ person: slekt.byId.get(imp.id), poeng: 100, sikker: true, svak: false }] : [];
   const utkast = imp.felt;
   const ut = [];
   for (const p of slekt.personer) {
@@ -191,24 +236,38 @@ export function kandidater(slekt, imp) {
     const ligner = utkast.fornavn && kanVaereSamme(utkast, p);
     const finn = finnTreff(imp.finn, p);
     if (!ligner && !finn) continue;
+    const navnLikt = !!norm(fulltNavn(utkast)) && norm(fulltNavn(utkast)) === norm(fulltNavn(p));
+    const sammeDato = !!(utkast.fodt && p.fodt && utkast.fodt === p.fodt);
+    const sammeAar = !sammeDato && !!(utkast.fodt && p.fodt && String(utkast.fodt).slice(0, 4) === String(p.fodt).slice(0, 4));
     let poeng = finn ? 3 : 1;
     if (finn && finnOrd(imp.finn).join(' ') === norm(p.navn)) poeng += 3;
-    if (norm(fulltNavn(utkast)) && norm(fulltNavn(utkast)) === norm(fulltNavn(p))) poeng += 3;
-    if (utkast.fodt && p.fodt && utkast.fodt === p.fodt) poeng += 3;
-    else if (utkast.fodt && p.fodt && String(utkast.fodt).slice(0, 4) === String(p.fodt).slice(0, 4)) poeng += 2;
+    if (navnLikt) poeng += 3;
+    if (sammeDato) poeng += 3;
+    else if (sammeAar) poeng += 2;
     if (utkast.fodenavn && norm(utkast.fodenavn) === norm(p.fodenavn)) poeng += 1;
-    ut.push({ person: p, poeng, svak: !finn && ulikeFarsnavn(utkast, p) });
+    const svak = !finn && ulikeFarsnavn(utkast, p);
+    const sammeDag = sammeDato && /^\d{4}-\d{2}-\d{2}$/.test(utkast.fodt);
+    const sikker = !svak && (finn || (navnLikt && (sammeDato || sammeAar)) || sammeDag);
+    ut.push({ person: p, poeng, sikker, svak });
   }
-  return ut.sort((a, b) => a.svak - b.svak || b.poeng - a.poeng || a.person.navn.localeCompare(b.person.navn, 'no'));
+  return ut.sort((a, b) => b.sikker - a.sikker || a.svak - b.svak || b.poeng - a.poeng ||
+    a.person.navn.localeCompare(b.person.navn, 'no'));
 }
 
-/** Hva personen i importen bør bli: en id i treet, 'ny', eller 'velg' når det er uklart */
+/**
+ * Hva personen i importen bør bli: en id i treet, 'ny', eller 'velg' når admin må bestemme.
+ * Importen velger aldri selv når den er i tvil: bare et sikkert treff som ingen andre ligner
+ * like mye på, kobles av seg selv. Ligner noen uten at det er sikkert, må admin velge
+ * «samme person» eller «ny person», også når det trolig er en annen person.
+ */
 export function standardMaal(liste, imp) {
   if (imp.id) return liste.length ? liste[0].person.id : 'ny';
-  const sterke = liste.filter((k) => !k.svak);
-  if (!sterke.length) return 'ny';
-  if (sterke.length === 1 && sterke[0].poeng >= 3) return sterke[0].person.id;
-  if (sterke[0].poeng >= 5 && (sterke.length === 1 || sterke[0].poeng > sterke[1].poeng)) return sterke[0].person.id;
+  if (!liste.length) return 'ny';
+  const [beste] = liste;
+  if (!beste.sikker) return 'velg';
+  const andre = liste.slice(1).filter((k) => !k.svak);
+  if (!andre.length) return beste.person.id;
+  if (beste.poeng >= 5 && andre.every((k) => k.poeng < beste.poeng)) return beste.person.id;
   return 'velg';
 }
 
@@ -388,8 +447,10 @@ export function byggPlan(slekt, imp, valg = {}) {
     const fra = idFor.get(k.fra);
     const til = idFor.get(k.til);
     if (!fra || !til) {
-      const hvem = [k.fra, k.til].filter((r) => !idFor.has(r)).map((r) => personer.find((x) => x.ref === r).navn);
-      return { ...linje, status: 'hopp', laast: true, grunn: `${hvem.join(' og ')} legges ikke inn.` };
+      const mangler = [k.fra, k.til].filter((r) => !idFor.has(r)).map((r) => personer.find((x) => x.ref === r));
+      const uvalgt = mangler.filter((pp) => pp.maal === 'velg').map((pp) => pp.navn);
+      if (uvalgt.length) return { ...linje, status: 'hopp', laast: true, grunn: `Venter på at du velger hvem ${uvalgt.join(' og ')} er.` };
+      return { ...linje, status: 'hopp', laast: true, grunn: `${mangler.map((pp) => pp.navn).join(' og ')} legges ikke inn.` };
     }
     const [a, b] = [flytt(fra), flytt(til)];
     if (a === b) return { ...linje, status: 'feil', laast: true, grunn: 'Begge ender er samme person.' };

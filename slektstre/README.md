@@ -65,7 +65,9 @@ får en invitasjonslenke, logger inn med e-posten sin og tar over sin egen karak
 - **Importer funn:** funn fra slektsgransking kan legges inn i én operasjon (*Admin → Importer funn*).
   Den som graver, lager en importblokk i et fast format ([IMPORT.md](IMPORT.md)). Når den limes inn,
   vises nøyaktig hva som vil skje: nye personer, felt som fylles ut, nye koblinger og hva som er
-  annerledes enn i treet nå. Personer som finnes, kjennes igjen på navn og fødselsår. Du krysser av
+  annerledes enn i treet nå. Importen kobler bare til en person i treet av seg selv når treffet er
+  sikkert (`finn`, eller samme fulle navn og fødselsår). Ligner noen uten at det er sikkert, blir kortet
+  merket og *Legg inn* er låst til du har valgt «samme person» eller «ny person». Du krysser av
   og trykker *Legg inn*; det som er annerledes enn i treet, er ikke krysset av fra før.
   Med *Rediger* på en person kan du rette navn, datoer, historie og kilder før noe lagres.
 
