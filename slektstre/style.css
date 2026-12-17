@@ -1561,6 +1561,10 @@ a.sti-steg:hover { color: var(--blekk); text-decoration: underline; }
 .import-forklaring { margin: 0 0 16px; }
 .import-person.uklar { border-color: #e0b44a; box-shadow: 0 0 0 3px #fff1c9; }
 .import-person.apen { border-color: rgba(43, 42, 38, 0.3); }
+.import-sammenlign { display: grid; gap: 6px; margin: 0; font-size: 0.92rem; }
+.import-sammenlign > div { padding: 8px 12px; border-radius: 10px; background: var(--papir); }
+.import-sammenlign dt { font-weight: 600; }
+.import-sammenlign dd { margin: 2px 0 0; color: var(--dempet); overflow-wrap: anywhere; }
 .import-person-knapper { display: flex; align-items: baseline; gap: 14px; flex: none; }
 .import-linjer.skjema { gap: 14px; }
 .import-linje.rediger { align-items: flex-start; }

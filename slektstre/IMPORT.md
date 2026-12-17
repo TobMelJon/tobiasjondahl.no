@@ -75,11 +75,19 @@ Skriv datoer som man ville skrevet dem på siden:
 
 ## Hva som skjer når blokken limes inn
 
-- **Personer kjennes igjen** på navn, kjønn og fødselsår (og `finn`). Er det uklart, må admin velge
-  hvem det er. Admin kan også velge «Legg til som ny person» eller «Hopp over».
-  Har begge et mellomnavn (ofte farsnavn) som ikke ligner, og ingen felles etternavn, regnes de som
-  to personer selv om fornavn og år ligner. Kari Olsdotter og Karin Hansdotter (begge f. 1850)
-  blir da ikke slått sammen av seg selv.
+- **Importen velger aldri selv når den er i tvil.** En person kobles til noen i treet av seg selv bare
+  når treffet er sikkert:
+  - `id` eller `finn` peker på personen, eller
+  - fullt navn er likt og fødselsåret er det samme, eller
+  - fødselsdatoen er lik helt ned på dagen og navnet ligner.
+
+  Ligner noen i treet uten at det er sikkert (for eksempel bare fornavn og år, likt navn uten
+  fødselsår, eller to like sikre treff), blir kortet merket og «Legg inn» er låst til admin har valgt
+  personen, «Legg til som ny person» eller «Hopp over». Kortet viser det importen vet om personen
+  (født, død, foreldre, partner) ved siden av den eller de som ligner i treet.
+  Har begge et mellomnavn (ofte farsnavn) som ikke ligner, og ingen felles etternavn, er det trolig to
+  personer. Kari Olsdotter og Karin Hansdotter (begge f. 1850) blir aldri slått sammen av seg selv;
+  admin blir spurt, og kortet sier at farsnavnet er ulikt.
 - **Alt kan rettes før det lagres:** «Rediger» på en person gjør feltene, datoene, historien og kildene
   redigerbare. Det som rettes, krysses av og merkes «Rettet av deg». Et felt som tømmes, blir ikke med.
 - **Tomme felt fylles ut** og er krysset av.
@@ -97,5 +105,7 @@ Skriv datoer som man ville skrevet dem på siden:
 - Ta bare med det som har en kilde, og skriv kilden i `kilder` (gjerne med lenke).
 - Bruk `"sikkerhet": "usikker"` på koblinger som er sannsynlige, men ikke bevist, og skriv hvorfor i `merknad`.
 - Ta med fødselsår når det er kjent. Det gjør det mye lettere å kjenne igjen personen i treet.
+- Bruk `finn` (navn og fødselsår) for personer som allerede står i treet. Da kobles de av seg selv;
+  ellers blir admin spurt hvis navnet ligner, men ikke er helt likt.
 - Ett funn per blokk (en person eller en familie) er lettere å se gjennom enn alt på én gang.
 - Om levende personer: ta bare med det familien selv ville ført inn.
