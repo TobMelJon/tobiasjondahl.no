@@ -11,6 +11,7 @@ import { visRedigering } from './rediger.js';
 import { visRedigerSide } from './redigerside.js';
 import { visHistorikk } from './historikk.js';
 import { visAdmin } from './admin.js';
+import { visImport } from './importside.js';
 import { visMini, lukkMini, miniApen } from './mini.js';
 
 const INVITASJON = 'slekt.invitasjon';
@@ -300,6 +301,9 @@ function ruter() {
   } else if (deler[0] === 'admin') {
     apneSide();
     visAdmin(app, side, { slaa: params.get('slaa') });
+  } else if (deler[0] === 'importer') {
+    apneSide();
+    visImport(app, side);
   } else {
     lukkSide();
     fornyHvisGammelt();

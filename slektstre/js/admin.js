@@ -288,7 +288,13 @@ export async function visAdmin(app, side, { slaa = null } = {}) {
       }
     }, 'Nullstill demo-data')) : null;
 
-  innhold.replaceChildren(...[lukkKnapp(app), h('h1', {}, 'Admin'), inviter, sjekk, slaaSammen, papirkurv, logg, invListe, medListe, demo].filter(Boolean));
+  // ----- Importer -----
+  const importer = h('section', {},
+    h('h2', {}, 'Importer funn'),
+    h('p', {}, 'Har du funn fra slektsgransking i en importblokk, kan du lime den inn og se nøyaktig hva som endres før noe lagres.'),
+    h('a', { class: 'knapp', href: '#/importer' }, 'Importer funn'));
+
+  innhold.replaceChildren(...[lukkKnapp(app), h('h1', {}, 'Admin'), inviter, sjekk, importer, slaaSammen, papirkurv, logg, invListe, medListe, demo].filter(Boolean));
   if (slaa) {
     oppdaterSammenslaaing();
     slaaSammen.scrollIntoView({ block: 'start' });

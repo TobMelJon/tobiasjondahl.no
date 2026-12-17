@@ -204,7 +204,7 @@ function kanErstatte(app, uId, xId, ny = null) {
  * Bytter ut «Ukjent» med X: koblingene til «Ukjent» flyttes til X, og «Ukjent» forsvinner.
  * Admin slår dem sammen (samme som «Slå sammen» i admin). Andre flytter koblingene én for én.
  */
-async function erstattUkjent(app, uId, xId) {
+export async function erstattUkjent(app, uId, xId) {
   if (app.erAdmin()) return app.api.slaaSammen(xId, uId);
   const alle = await app.api.hentRelasjoner();
   const hans = alle.filter((k) => k.fra === uId || k.til === uId);

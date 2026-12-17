@@ -62,6 +62,11 @@ får en invitasjonslenke, logger inn med e-posten sin og tar over sin egen karak
 - **Tilgang:** bare innloggede medlemmer ser treet. Hver person kan redigere sin egen karakter og
   personer de selv har lagt til (for eksempel egne barn og partner), og koble sammen disse.
   Admin (deg) kan endre alt og sende invitasjoner.
+- **Importer funn:** funn fra slektsgransking kan legges inn i én operasjon (*Admin → Importer funn*).
+  Den som graver, lager en importblokk i et fast format ([IMPORT.md](IMPORT.md)). Når den limes inn,
+  vises nøyaktig hva som vil skje: nye personer, felt som fylles ut, nye koblinger og hva som er
+  annerledes enn i treet nå. Personer som finnes, kjennes igjen på navn og fødselsår. Du krysser av
+  og trykker *Legg inn*; det som er annerledes enn i treet, er ikke krysset av fra før.
 
 ## Ekte familier er rotete, og det er lov
 
@@ -293,6 +298,7 @@ Den gamle forsiden ligger på `https://tobiasjondahl.no/`, og slektstreet på
 | `js/profil.js`, `js/mini.js`, `js/rediger.js`, `js/admin.js`, `js/innlogging.js` | De ulike sidene |
 | `js/redigerside.js`, `js/historikk.js` | Redigering av personsiden og historikken |
 | `js/wiki.js` | Tekstformatet: tolking, visning og omgjøring fra redigeringsfeltet |
+| `js/import.js`, `js/importside.js` | Importblokker: tolking, plan og siden *Importer funn* (format i [IMPORT.md](IMPORT.md)) |
 | `js/api-supabase.js`, `js/api-demo.js`, `js/felt.js` | Lagring i Supabase eller i nettleseren |
 | `js/demo-data.js` | Familien i demo-modus |
 | `supabase/oppsett.sql` | Tabeller, koblingsregler, tilgang, logg, papirkurv og sammenslåing i databasen |
