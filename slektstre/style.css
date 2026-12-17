@@ -1538,23 +1538,43 @@ a.sti-steg:hover { color: var(--blekk); text-decoration: underline; }
 .import-linjer.under { margin: 6px 0 0 28px; }
 .import-linje { display: flex; align-items: flex-start; gap: 10px; margin: 0; font-weight: 400; line-height: 1.45; cursor: pointer; }
 .import-linje.laast { cursor: default; }
-.import-linje input { flex: none; width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--blekk); }
+.import-linje input[type="checkbox"] { flex: none; width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--blekk); }
 .import-linje-tekst { min-width: 0; overflow-wrap: anywhere; }
 .import-koblinger > li { padding: 10px 14px; border: 1px solid var(--strek); border-radius: 12px; background: #fff; }
 .import-sitat { display: block; margin-top: 4px; padding: 6px 10px; border-left: 3px solid var(--linje); white-space: pre-wrap; color: var(--dempet); font-size: 0.9rem; }
 .import-kilder { margin: 4px 0 0; padding-left: 18px; font-size: 0.9rem; color: var(--dempet); }
 .import .hint.blokk { display: block; }
 .import .hint.varsel { color: #8a5a00; }
+/* Bunnlinja ligger fast helt nederst i vinduet mens man blar, og som siste del av kortet til slutt.
+   Siden har ellers luft under kortet; den ville fått bunnlinja til å sveve over innholdet. */
+.side:has(.import-bunn) { padding-bottom: 0; }
 .import-bunn {
     position: sticky; bottom: 0; z-index: 2;
-    display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap;
-    margin: 18px -12px 0; padding: 12px;
-    border: 1px solid var(--strek); border-radius: 14px;
-    background: var(--papir); box-shadow: 0 -6px 18px rgba(43, 42, 38, 0.08);
+    display: flex; align-items: center; gap: 10px 18px; flex-wrap: wrap;
+    margin: 24px -48px -48px; padding: 14px 48px 16px;
+    border-top: 1px solid var(--strek); border-radius: 0 0 24px 24px;
+    background: var(--papir); box-shadow: 0 -8px 20px rgba(43, 42, 38, 0.08);
 }
-.import-bunn .import-bunn-tekst { flex: 1 1 260px; display: grid; gap: 2px; }
-.import-bunn .import-bunn-tekst .hint { margin: 0; }
-.import .import-bunn .handlinger { margin: 0; }
+.import-bunn-melding { flex: 1 1 240px; margin: 0; font-size: 0.9rem; color: var(--dempet); }
+.import-bunn-melding.varsel { color: #8a5a00; font-weight: 600; }
+.import .import-bunn .handlinger { margin: 0; display: flex; align-items: center; gap: 10px; margin-left: auto; }
+.import-forklaring { margin: 0 0 16px; }
+.import-person.uklar { border-color: #e0b44a; box-shadow: 0 0 0 3px #fff1c9; }
+.import-person.apen { border-color: rgba(43, 42, 38, 0.3); }
+.import-person-knapper { display: flex; align-items: baseline; gap: 14px; flex: none; }
+.import-linjer.skjema { gap: 14px; }
+.import-linje.rediger { align-items: flex-start; }
+.import-linje.rediger > input { margin-top: 1px; }
+.import-linje-felt { flex: 1; min-width: 0; }
+.import-linje-felt .felt { margin: 0; }
+.import-linje-felt .felt > label { display: flex; align-items: center; gap: 8px; }
+.import-linje-felt .hint { margin: 0 0 6px; }
+.import-linje-felt textarea { font-family: var(--sans); font-size: 0.95rem; }
+.import-linje-felt .dato-tolkning { margin: 6px 0 0; }
+.merke.endret { background: #e4ecf7; color: #2b5d9b; }
+@media (max-width: 760px) {
+    .import-bunn { margin: 20px -20px -40px; padding: 12px 20px 14px; border-radius: 0; }
+}
 .import-gjort { display: grid; gap: 4px; padding-left: 20px; }
 .merke.konflikt { background: #fdecd2; color: #8a5a00; }
 .merke.feil { background: #f8e1df; color: var(--rod); }

@@ -67,6 +67,7 @@ får en invitasjonslenke, logger inn med e-posten sin og tar over sin egen karak
   vises nøyaktig hva som vil skje: nye personer, felt som fylles ut, nye koblinger og hva som er
   annerledes enn i treet nå. Personer som finnes, kjennes igjen på navn og fødselsår. Du krysser av
   og trykker *Legg inn*; det som er annerledes enn i treet, er ikke krysset av fra før.
+  Med *Rediger* på en person kan du rette navn, datoer, historie og kilder før noe lagres.
 
 ## Ekte familier er rotete, og det er lov
 

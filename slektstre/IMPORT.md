@@ -77,6 +77,11 @@ Skriv datoer som man ville skrevet dem på siden:
 
 - **Personer kjennes igjen** på navn, kjønn og fødselsår (og `finn`). Er det uklart, må admin velge
   hvem det er. Admin kan også velge «Legg til som ny person» eller «Hopp over».
+  Har begge et mellomnavn (ofte farsnavn) som ikke ligner, og ingen felles etternavn, regnes de som
+  to personer selv om fornavn og år ligner. Kari Olsdotter og Karin Hansdotter (begge f. 1850)
+  blir da ikke slått sammen av seg selv.
+- **Alt kan rettes før det lagres:** «Rediger» på en person gjør feltene, datoene, historien og kildene
+  redigerbare. Det som rettes, krysses av og merkes «Rettet av deg». Et felt som tømmes, blir ikke med.
 - **Tomme felt fylles ut** og er krysset av.
 - **En mer nøyaktig dato** (1945 → 3. mai 1945) er krysset av.
 - **Felt som er annerledes enn i treet nå**, vises side om side og er *ikke* krysset av.

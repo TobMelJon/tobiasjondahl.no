@@ -3,9 +3,9 @@
 import { h, feilmelding, melding } from './hjelp.js';
 import { lukkKnapp } from './profil.js';
 import { navnMedAar } from './person.js';
-import { visDato } from './dato.js';
+import { visDato, tolkDato } from './dato.js';
 import { lesImport, byggPlan, utforImport } from './import.js';
-import { erstattUkjent } from './rediger.js';
+import { erstattUkjent, datofelt } from './rediger.js';
 
 const FORMAT_LENKE = 'https://github.com/TobMelJon/tobiasjondahl.no/blob/main/slektstre/IMPORT.md';
 
@@ -36,7 +36,8 @@ const STATUS = {
   erstatt: ['Erstatter «Ukjent»', 'ok'],
   finnes: ['Finnes allerede', ''],
   feil: ['Kan ikke legges inn', 'feil'],
-  hopp: ['Hoppes over', '']
+  hopp: ['Hoppes over', ''],
+  endret: ['Rettet av deg', 'endret']
 };
 const merke = (status) => {
   const [tekst, klasse] = STATUS[status] || [status, ''];
@@ -55,9 +56,16 @@ export function visImport(app, side) {
     return;
   }
   let imp = null;
-  let valg = { maal: new Map(), av: new Map() };
+  // maal: ref → hvem, av: linje → krysset av, endret: linje → rettet verdi, raa: datotekst som skrevet
+  let valg = null;
+  let redigerer = new Set(); // personer (ref) som er åpnet for retting
+  let ugyldige = new Map(); // linje → «Navn: Født» for datoer som ikke kan tolkes
   let plan = null;
   let ferdig = false;
+  let koblingsdel = null;
+  let bunn = null;
+  let vent = null;
+  const nyttValg = () => ({ maal: new Map(), av: new Map(), endret: new Map(), raa: new Map() });
 
   const tekstfelt = h('textarea', {
     id: 'import-tekst', class: 'import-tekst', rows: 10, spellcheck: 'false',
@@ -90,21 +98,92 @@ export function visImport(app, side) {
       return;
     }
     imp = r;
-    valg = { maal: new Map(), av: new Map() };
+    valg = nyttValg();
+    redigerer = new Set();
+    ugyldige = new Map();
     tegn();
     forhand.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
+  // ---------- Retting av verdier ----------
+
+  /** Etter at noe er skrevet: regn planen på nytt og oppdater koblingene og bunnlinja, men ikke feltene */
+  function etterRetting() {
+    clearTimeout(vent);
+    vent = setTimeout(() => {
+      plan = byggPlan(app.slekt, imp, valg);
+      tegnKoblinger();
+      oppdaterBunn();
+    }, 150);
+  }
+
+  /** Lagrer en rettet verdi. Tom verdi tar linjen ut, noe skrevet tar den med. */
+  function settVerdi(l, verdi, boks) {
+    valg.endret.set(l.nokkel, verdi);
+    const med = !(verdi == null || verdi === '' || (Array.isArray(verdi) && !verdi.length));
+    valg.av.set(l.nokkel, med);
+    boks.checked = med;
+    etterRetting();
+  }
+
+  /** Feltet for å rette én linje */
+  function retter(pp, l, boks) {
+    const id = `imp-${pp.ref}-${l.felt}`.replace(/[^\w-]/g, '_');
+    const status = l.endret ? 'endret' : pp.maal === 'ny' ? null : l.status;
+    const etikett = h('label', { for: id }, l.etikett, status ? [' ', merke(status)] : null);
+    const naa = l.status === 'konflikt' || l.status === 'presis' ? h('p', { class: 'hint' }, 'Nå i treet: ', l.naa) : null;
+    if (l.felt === 'fodt' || l.felt === 'dod') {
+      const d = datofelt(id, l.etikett, l.verdi);
+      if (valg.raa.has(l.nokkel)) d.input.value = valg.raa.get(l.nokkel);
+      d.felt.querySelector('label').replaceWith(etikett);
+      if (naa) d.input.before(naa);
+      const sjekk = () => {
+        valg.raa.set(l.nokkel, d.input.value);
+        const r = tolkDato(d.input.value);
+        if (r.feil) {
+          ugyldige.set(l.nokkel, `${pp.navn}: ${l.etikett.toLowerCase()}`);
+          etterRetting();
+        } else {
+          ugyldige.delete(l.nokkel);
+          settVerdi(l, r.kode || '', boks);
+        }
+      };
+      // Vis «Tolkes som»/feilen for teksten som står der fra før, uten å endre avkrysningen
+      if (valg.raa.has(l.nokkel)) d.input.dispatchEvent(new Event('input'));
+      if (ugyldige.has(l.nokkel)) d.input.classList.add('ugyldig');
+      d.input.addEventListener('input', sjekk);
+      return d.felt;
+    }
+    let kontroll;
+    if (l.felt === 'kjonn') {
+      kontroll = h('select', { id, onchange: (e) => settVerdi(l, e.target.value, boks) },
+        [['m', 'Mann'], ['k', 'Kvinne'], ['a', 'Annet']].map(([v, t]) => h('option', { value: v, selected: l.verdi === v }, t)));
+    } else if (l.felt === 'historie' || l.felt === 'kilder') {
+      const tekst = l.felt === 'kilder' ? l.verdi.join('\n') : l.verdi;
+      kontroll = h('textarea', {
+        id, rows: Math.min(14, Math.max(3, Math.ceil(tekst.length / 70) + (tekst.match(/\n/g) || []).length)),
+        oninput: (e) => settVerdi(l, l.felt === 'kilder'
+          ? e.target.value.split('\n').map((x) => x.trim()).filter(Boolean)
+          : e.target.value.trim(), boks)
+      });
+      kontroll.value = tekst;
+    } else {
+      kontroll = h('input', { type: 'text', id, value: l.verdi, autocomplete: 'off', oninput: (e) => settVerdi(l, e.target.value.trim(), boks) });
+    }
+    return h('div', { class: 'felt' }, etikett, naa, kontroll,
+      l.felt === 'kilder' ? h('p', { class: 'hint' }, 'Én kilde per linje.') : null);
+  }
+
+  // ---------- Tegning ----------
+
   function tegn(fokus = null) {
     plan = byggPlan(app.slekt, imp, valg);
     const { valgt } = plan;
-    const boks = (l, tekst) => {
-      const cb = h('input', {
-        type: 'checkbox', checked: valgt(l), disabled: !!l.laast, dataset: { nokkel: l.nokkel },
-        onchange: (e) => { valg.av.set(l.nokkel, e.target.checked); tegn(l.nokkel); }
-      });
-      return h('label', { class: `import-linje${l.laast ? ' laast' : ''}` }, cb, h('span', { class: 'import-linje-tekst' }, tekst));
-    };
+    const lagBoks = (l, etikett) => h('input', {
+      type: 'checkbox', checked: valgt(l), disabled: !!l.laast, dataset: { nokkel: l.nokkel },
+      'aria-label': etikett || null,
+      onchange: (e) => { valg.av.set(l.nokkel, e.target.checked); tegn({ nokkel: l.nokkel }); }
+    });
 
     const advarsler = imp.advarsler.length ? h('div', { class: 'import-advarsler', role: 'note' },
       h('strong', {}, 'Dette blir ikke med:'),
@@ -115,7 +194,7 @@ export function visImport(app, side) {
         .sort((a, b) => a.navn.localeCompare(b.navn, 'no'));
       const velger = h('select', {
         'aria-label': `Hvem er ${pp.navn}?`, dataset: { ref: pp.ref },
-        onchange: (e) => { valg.maal.set(pp.ref, e.target.value); tegn(); }
+        onchange: (e) => { valg.maal.set(pp.ref, e.target.value); tegn({ velger: pp.ref }); }
       },
       pp.maal === 'velg' ? h('option', { value: 'velg', selected: true }, '— Velg hvem det er —') : null,
       pp.kandidater.map(({ person }) => h('option', { value: person.id, selected: pp.maal === person.id }, `Oppdater ${navnMedAar(person)}`)),
@@ -131,22 +210,70 @@ export function visImport(app, side) {
         info = h('p', { class: 'hint varsel' }, `Ligner på ${pp.kandidater.slice(0, 3).map((k) => navnMedAar(k.person)).join(', ')}. Sjekk at det ikke er samme person.`);
       }
 
+      const apen = redigerer.has(pp.ref) && pp.linjer.length > 0;
       const linjer = pp.linjer.map((l) => {
+        if (apen) {
+          const boks = lagBoks(l, `Ta med ${l.etikett.toLowerCase()}`);
+          if (l.felt === 'erDod') return h('li', {}, h('label', { class: 'import-linje' }, boks, h('span', { class: 'import-linje-tekst' }, h('strong', {}, 'Død: '), 'ja ', merke(l.status))));
+          return h('li', { class: 'import-linje rediger' }, boks, h('div', { class: 'import-linje-felt' }, retter(pp, l, boks)));
+        }
+        const status = l.endret ? merke('endret') : null;
         let tekst;
-        if (l.felt === 'historie') tekst = [h('strong', {}, `${l.etikett} `), merke(l.status), h('span', { class: 'import-sitat' }, l.ny)];
-        else if (l.felt === 'kilder') tekst = [h('strong', {}, `${l.etikett} `), merke(l.status), h('ul', { class: 'import-kilder' }, l.verdi.map((k) => h('li', {}, k)))];
-        else if (l.status === 'konflikt' || l.status === 'presis') tekst = [h('strong', {}, `${l.etikett}: `), h('s', { class: 'dempet' }, l.naa), ' → ', l.ny, ' ', merke(l.status)];
-        else tekst = [h('strong', {}, `${l.etikett}: `), l.ny, ' ', pp.maal === 'ny' ? null : merke(l.status)];
-        return h('li', {}, boks(l, tekst));
+        if (l.felt === 'historie') tekst = [h('strong', {}, `${l.etikett} `), status || merke(l.status), h('span', { class: 'import-sitat' }, l.ny)];
+        else if (l.felt === 'kilder') tekst = [h('strong', {}, `${l.etikett} `), status || merke(l.status), h('ul', { class: 'import-kilder' }, l.verdi.map((k) => h('li', {}, k)))];
+        else if (l.status === 'konflikt' || l.status === 'presis') tekst = [h('strong', {}, `${l.etikett}: `), h('s', { class: 'dempet' }, l.naa), ' → ', l.ny, ' ', merke(l.status), status ? [' ', status] : null];
+        else tekst = [h('strong', {}, `${l.etikett}: `), l.ny, ' ', status || (pp.maal === 'ny' ? null : merke(l.status))];
+        return h('li', {}, h('label', { class: 'import-linje' }, lagBoks(l), h('span', { class: 'import-linje-tekst' }, tekst)));
       });
       const tomt = pp.person && !pp.linjer.length ? h('p', { class: 'hint' }, 'Ingenting nytt om denne personen.') : null;
       const lenke = pp.person ? h('a', { href: `#/person/${pp.person.id}`, target: '_blank', rel: 'noopener', class: 'hint' }, 'Åpne siden') : null;
-      return h('li', { class: `import-person${pp.maal === 'hopp' ? ' hoppes' : ''}`, dataset: { ref: pp.ref } },
-        h('div', { class: 'import-person-topp' }, h('strong', {}, pp.navn), lenke),
+      const rettKnapp = pp.linjer.length ? h('button', {
+        type: 'button', class: 'knapp liten', dataset: { rediger: pp.ref }, 'aria-expanded': apen ? 'true' : 'false',
+        onclick: () => {
+          if (apen) redigerer.delete(pp.ref);
+          else redigerer.add(pp.ref);
+          tegn(apen ? { rediger: pp.ref } : { forsteFelt: pp.ref });
+        }
+      }, apen ? 'Ferdig' : 'Rediger') : null;
+      return h('li', { class: `import-person${pp.maal === 'hopp' ? ' hoppes' : ''}${pp.maal === 'velg' ? ' uklar' : ''}${apen ? ' apen' : ''}`, dataset: { ref: pp.ref } },
+        h('div', { class: 'import-person-topp' }, h('strong', {}, pp.navn), h('span', { class: 'import-person-knapper' }, lenke, rettKnapp)),
         velger, info,
-        linjer.length ? h('ul', { class: 'import-linjer' }, linjer) : tomt);
+        linjer.length ? h('ul', { class: `import-linjer${apen ? ' skjema' : ''}` }, linjer) : tomt);
     });
 
+    koblingsdel = h('div', { class: 'import-koblingsdel' });
+    tegnKoblinger();
+    bunn = lagBunn();
+
+    fyll(forhand,
+      h('h2', {}, 'Dette vil skje'),
+      imp.merknad ? h('p', { class: 'import-merknad' }, imp.merknad) : null,
+      h('p', { class: 'hint import-forklaring' }, 'Bare det som er krysset av, lagres. Det som er annerledes enn i treet nå, er ikke krysset av. Trykk «Rediger» på en person for å rette tekst, datoer eller kilder før du legger inn.'),
+      advarsler,
+      h('h3', {}, `Personer (${plan.personer.length})`),
+      h('ul', { class: 'import-personer' }, personer),
+      koblingsdel,
+      bunn.el);
+    oppdaterBunn();
+
+    if (fokus) {
+      let el = null;
+      if (fokus.nokkel) el = forhand.querySelector(`input[data-nokkel="${CSS.escape(fokus.nokkel)}"]`);
+      else if (fokus.velger) el = forhand.querySelector(`select[data-ref="${CSS.escape(fokus.velger)}"]`);
+      else if (fokus.rediger) el = forhand.querySelector(`button[data-rediger="${CSS.escape(fokus.rediger)}"]`);
+      else if (fokus.forsteFelt) el = forhand.querySelector(`.import-person[data-ref="${CSS.escape(fokus.forsteFelt)}"] .import-linje-felt :is(input, select, textarea)`);
+      if (el) el.focus({ preventScroll: true });
+    }
+  }
+
+  function tegnKoblinger() {
+    const { valgt } = plan;
+    const boks = (l, tekst) => h('label', { class: `import-linje${l.laast ? ' laast' : ''}` },
+      h('input', {
+        type: 'checkbox', checked: valgt(l), disabled: !!l.laast, dataset: { nokkel: l.nokkel },
+        onchange: (e) => { valg.av.set(l.nokkel, e.target.checked); tegn({ nokkel: l.nokkel }); }
+      }),
+      h('span', { class: 'import-linje-tekst' }, tekst));
     const koblinger = plan.koblinger.map((k) => {
       if (k.deler) {
         return h('li', {},
@@ -157,32 +284,53 @@ export function visImport(app, side) {
       return h('li', {}, boks(k, [k.tekst, ' ', merke(k.status), k.grunn ? h('span', { class: 'hint blokk' }, k.grunn) : null,
         k.status === 'erstatt' ? h('span', { class: 'hint blokk' }, `«Ukjent» byttes ut med denne personen, og koblingene til «Ukjent» flyttes over.`) : null]));
     });
+    fyll(koblingsdel, plan.koblinger.length
+      ? [h('h3', {}, `Koblinger (${plan.koblinger.length})`), h('ul', { class: 'import-koblinger' }, koblinger)]
+      : null);
+  }
 
-    const uklare = plan.uklare.map((pp) => pp.navn);
-    const leggInn = h('button', {
-      type: 'button', class: 'knapp primar', disabled: !plan.antall || uklare.length > 0,
-      onclick: () => utfor(leggInn)
-    }, plan.antall ? `Legg inn ${plan.antall} ${plan.antall === 1 ? 'endring' : 'endringer'}` : 'Ingenting å legge inn');
+  /** Bunnlinja lages én gang per tegning og oppdateres på stedet, så et klikk på knappen aldri bommer */
+  function lagBunn() {
+    const tekst = h('p', { class: 'import-bunn-melding' });
+    const neste = h('button', { type: 'button', class: 'knapp liten', onclick: () => visNeste() }, 'Vis neste');
+    const leggInn = h('button', { type: 'button', class: 'knapp primar', onclick: () => utfor(leggInn) });
+    const el = h('div', { class: 'import-bunn' }, tekst, h('div', { class: 'handlinger' }, neste, leggInn));
+    return { el, tekst, neste, leggInn };
+  }
 
-    fyll(forhand,
-      h('h2', {}, 'Dette vil skje'),
-      imp.merknad ? h('p', { class: 'import-merknad' }, imp.merknad) : null,
-      advarsler,
-      h('h3', {}, `Personer (${plan.personer.length})`),
-      h('ul', { class: 'import-personer' }, personer),
-      plan.koblinger.length ? [h('h3', {}, `Koblinger (${plan.koblinger.length})`), h('ul', { class: 'import-koblinger' }, koblinger)] : null,
-      h('div', { class: 'import-bunn' },
-        h('div', { class: 'import-bunn-tekst' },
-          uklare.length ? h('p', { class: 'hint varsel' }, `Velg hvem ${uklare.join(', ')} er før du legger inn.`) : null,
-          h('p', { class: 'hint' }, 'Det som er krysset av, lagres. Det som er annerledes enn i treet nå, er ikke krysset av.')),
-        h('div', { class: 'handlinger' }, leggInn)));
-    if (fokus) {
-      const el = forhand.querySelector(`input[data-nokkel="${CSS.escape(fokus)}"]`);
-      if (el) el.focus();
-    }
+  function oppdaterBunn() {
+    if (!bunn) return;
+    const uklare = plan.uklare.length;
+    const feil = [...ugyldige.values()];
+    let melding = '';
+    if (feil.length) melding = `Rett ${feil.length === 1 ? 'datoen' : 'datoene'} før du legger inn (${feil.join(', ')}).`;
+    else if (uklare) melding = `${uklare === 1 ? '1 person' : `${uklare} personer`} må velges før du legger inn.`;
+    else if (plan.antall) melding = 'Bare det som er krysset av, lagres.';
+    else melding = 'Ingenting er krysset av.';
+    bunn.tekst.textContent = melding;
+    bunn.tekst.classList.toggle('varsel', feil.length > 0 || uklare > 0);
+    bunn.neste.hidden = !(uklare || feil.length);
+    bunn.leggInn.disabled = !plan.antall || uklare > 0 || feil.length > 0;
+    bunn.leggInn.textContent = plan.antall ? `Legg inn ${plan.antall} ${plan.antall === 1 ? 'endring' : 'endringer'}` : 'Ingenting å legge inn';
+  }
+
+  /** Hopper til neste person som må velges, eller neste dato som må rettes */
+  function visNeste() {
+    const kandidat = [...forhand.querySelectorAll('.import-person.uklar select[data-ref], .import-person input.ugyldig')];
+    if (!kandidat.length) return;
+    const aktiv = kandidat.indexOf(document.activeElement);
+    const el = kandidat[(aktiv + 1) % kandidat.length];
+    el.closest('.import-person').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.focus({ preventScroll: true });
   }
 
   async function utfor(knapp) {
+    clearTimeout(vent);
+    plan = byggPlan(app.slekt, imp, valg);
+    if (!plan.antall || plan.uklare.length || ugyldige.size) {
+      oppdaterBunn();
+      return;
+    }
     knapp.disabled = true;
     knapp.textContent = 'Legger inn …';
     let svar;
@@ -196,6 +344,7 @@ export function visImport(app, side) {
       return;
     }
     ferdig = true;
+    bunn = null;
     const personer = [...svar.berort].filter((id) => app.slekt.byId.has(id));
     fyll(forhand,
       h('h2', {}, svar.feil.length ? 'Ferdig, men noe gikk galt' : 'Ferdig'),
