@@ -82,8 +82,11 @@ får en invitasjonslenke, logger inn med e-posten sin og tar over sin egen karak
   merket og *Legg inn* er låst til du har valgt «samme person» eller «ny person». Du krysser av
   og trykker *Legg inn*; det som er annerledes enn i treet, er ikke krysset av fra før.
   Med *Rediger* på en person ser du alle de vanlige feltene og kan rette eller fylle ut navn, datoer,
-  steder, historie og kilder før noe lagres. Står farsnavnet som mellomnavn og etternavnet er tomt,
-  kan du flytte det til etternavn for alle på én gang.
+  steder, historie og kilder før noe lagres, og krysse av «Død» uten dato. Står farsnavnet som
+  mellomnavn og etternavnet er tomt, kan du flytte det til etternavn for alle på én gang.
+  En blokk kan også rydde i det som allerede står i treet (`rett`): bytte ut eller fjerne en bit
+  tekst hos en person, for eksempel et arbeidsnotat i historien. Du ser det som strykes og det som
+  kommer i stedet, og hver retting kan krysses av for seg.
 
 ## Ekte familier er rotete, og det er lov
 

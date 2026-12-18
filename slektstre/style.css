@@ -1690,3 +1690,8 @@ a.sti-steg:hover { color: var(--blekk); text-decoration: underline; }
 .import-gjort { display: grid; gap: 4px; padding-left: 20px; }
 .merke.konflikt { background: #fdecd2; color: #8a5a00; }
 .merke.feil { background: #f8e1df; color: var(--rod); }
+.import-rett { display: block; margin-top: 4px; padding: 6px 10px; border-left: 3px solid var(--linje); white-space: pre-wrap; font-size: 0.9rem; }
+.import-rett del { background: #f8e1df; color: #8f2f28; text-decoration: line-through; }
+.import-rett ins { background: #e6f2ea; color: #2e6b44; text-decoration: none; }
+.import-rett .hint.blokk { display: block; margin: 4px 0 0; }
+.import-linje-felt .dod-uten-dato { margin: 6px 0 0; }

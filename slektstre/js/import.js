@@ -10,6 +10,8 @@ export const FORMAT = 'slektsimport';
 const NAVNEFELT = ['fornavn', 'mellomnavn', 'etternavn', 'fodenavn', 'andreNavn'];
 const TEKSTFELT = [...NAVNEFELT, 'fodested', 'dodssted', 'bosted', 'yrke', 'hobbyer'];
 const DATOFELT = ['fodt', 'dod'];
+/** Felt som «rett» kan bytte ut tekst i */
+export const RETTBARE = [...TEKSTFELT, 'historie', 'kilder'];
 /** Feltene i den rekkefølgen de vises */
 export const IMPORTFELT = ['fornavn', 'mellomnavn', 'etternavn', 'fodenavn', 'andreNavn', 'kjonn', 'fodt', 'fodested',
   'dod', 'dodssted', 'erDod', 'bosted', 'yrke', 'hobbyer'];
@@ -61,6 +63,28 @@ function lesKilder(v) {
 }
 
 /**
+ * «rett»: [{ felt, fra, til }] bytter ut teksten `fra` med `til` (tom = fjern) i et felt hos en person
+ * som finnes. `fra` brukes nøyaktig som den står, også mellomrom.
+ */
+function lesRett(v, navn, advarsler) {
+  if (v == null) return [];
+  const ut = [];
+  for (const r of Array.isArray(v) ? v : [v]) {
+    const felt = r && typeof r === 'object' ? String(r.felt ?? '').trim() : '';
+    if (!RETTBARE.includes(felt)) {
+      advarsler.push(`${navn}: kan ikke rette feltet «${felt || '(mangler)'}». Bruk ett av ${RETTBARE.join(', ')}.`);
+      continue;
+    }
+    if (typeof r.fra !== 'string' || !r.fra.trim()) {
+      advarsler.push(`${navn}: «rett» i ${FELTNAVN[felt].toLowerCase()} mangler teksten som skal byttes ut («fra»).`);
+      continue;
+    }
+    ut.push({ felt, fra: r.fra, til: typeof r.til === 'string' ? r.til : '' });
+  }
+  return ut;
+}
+
+/**
  * Leser og rydder blokken. Gir { feil } hvis den ikke kan brukes, ellers
  * { personer, koblinger, merknad, advarsler }.
  */
@@ -94,12 +118,14 @@ export function lesImport(t) {
       if (kode) felt[f] = kode;
     }
     if (rå.erDod === true || rå.dod === true) felt.erDod = true;
-    const kjente = new Set(['ref', 'id', 'finn', 'historie', 'kilder', 'erDod', 'kjonn', ...TEKSTFELT, ...DATOFELT]);
+    const rett = lesRett(rå.rett, navn, advarsler);
+    if (rett.length && !tekst(rå.finn) && !tekst(rå.id)) advarsler.push(`${navn}: «rett» virker bare på personer som finnes i treet (bruk finn eller id).`);
+    const kjente = new Set(['ref', 'id', 'finn', 'historie', 'kilder', 'erDod', 'kjonn', 'rett', ...TEKSTFELT, ...DATOFELT]);
     const ukjente = Object.keys(rå).filter((k) => !kjente.has(k));
     if (ukjente.length) advarsler.push(`${navn}: ukjente felt blir ikke lagt inn: ${ukjente.join(', ')}.`);
     personer.push({
       ref, id: tekst(rå.id) || null, finn: tekst(rå.finn) || null, felt,
-      historie: tekst(rå.historie) || null, kilder: lesKilder(rå.kilder)
+      historie: tekst(rå.historie) || null, kilder: lesKilder(rå.kilder), rett
     });
   });
   if (!personer.length) return { feil: 'Blokken har ingen personer.' };
@@ -411,18 +437,53 @@ function personLinjer(imp, p, endret = new Map()) {
       ny: v.verdi.join('\n'), ...v, ekstra: !imp.kilder.length, standard: !tomVerdi(v.verdi)
     });
   }
+  // «rett»: bytt ut tekst som står i treet nå. Står den ikke der (lenger), er det ingenting å rette.
+  if (p) {
+    (imp.rett || []).forEach((r, i) => {
+      const naa = String(p[r.felt] ?? '');
+      const pos = naa.indexOf(r.fra);
+      const finnes = pos >= 0;
+      linjer.push({
+        nokkel: `${imp.ref}|rett|${i}`, felt: r.felt, rett: r, etikett: FELTNAVN[r.felt], verdi: r,
+        status: finnes ? 'rett' : 'borte', laast: !finnes, standard: finnes,
+        foran: finnes ? utdrag(naa.slice(0, pos), -40) : '', bak: finnes ? utdrag(naa.slice(pos + r.fra.length), 40) : ''
+      });
+    });
+  }
   return linjer;
+}
+
+/** Litt av teksten rundt det som rettes: de siste (n < 0) eller første n tegnene, på én linje */
+function utdrag(t, n) {
+  const en = t.replace(/\s+/g, ' ');
+  if (n < 0) return en.length > -n ? `…${en.slice(n).replace(/^\S*\s/, '')}` : en;
+  return en.length > n ? `${en.slice(0, n).replace(/\s\S*$/, '')}…` : en;
+}
+
+/** Rydder etter at noe er fjernet: doble mellomrom, mellomrom før tegn og tomme linjer */
+function ryddTekst(t, felt) {
+  if (felt === 'kilder') return t.split('\n').map((x) => x.trim()).filter(Boolean).join('\n');
+  return t.replace(/[ \t]{2,}/g, ' ').replace(/[ \t]+\n/g, '\n').replace(/\n[ \t]+/g, '\n')
+    .replace(/\n{3,}/g, '\n\n').replace(/ +([.,;:!?])/g, '$1').replace(/\(\s*\)/g, '').trim();
 }
 
 /** Hva som faktisk lagres på personen, ut fra linjene som er krysset av */
 export function endringFor(p, linjer, valgt) {
   const data = {};
+  // Rettingene først, fra teksten som står i treet nå; tillegg kommer etter den rettede teksten
   for (const l of linjer) {
-    if (!valgt(l) || tomVerdi(l.verdi)) continue;
-    if (l.felt === 'historie') data.historie = p && tekst(p.historie) ? `${p.historie.trim()}\n\n${l.verdi}` : l.verdi;
-    else if (l.felt === 'kilder') data.kilder = [tekst(p && p.kilder), ...l.verdi].filter(Boolean).join('\n');
+    if (!l.rett || !valgt(l)) continue;
+    const foer = l.felt in data ? data[l.felt] : String((p && p[l.felt]) ?? '');
+    data[l.felt] = ryddTekst(foer.split(l.rett.fra).join(l.rett.til), l.felt);
+  }
+  const naa = (felt) => (felt in data ? data[felt] : p && p[felt]);
+  for (const l of linjer) {
+    if (l.rett || !valgt(l) || tomVerdi(l.verdi)) continue;
+    if (l.felt === 'historie') data.historie = tekst(naa('historie')) ? `${naa('historie').trim()}\n\n${l.verdi}` : l.verdi;
+    else if (l.felt === 'kilder') data.kilder = [tekst(naa('kilder')), ...l.verdi].filter(Boolean).join('\n');
     else data[l.felt] = l.verdi;
   }
+  for (const f of Object.keys(data)) if (data[f] === '') data[f] = null;
   return data;
 }
 
@@ -457,10 +518,13 @@ export function byggPlan(slekt, imp, valg = {}) {
 
   const personer = imp.personer.map((ip) => {
     const liste = kandidater(slekt, ip, imp);
-    const maal = maalValg.get(ip.ref) || standardMaal(liste, ip);
+    // En oppføring med bare «rett» kan ikke bli en ny person: finnes hun ikke, hoppes hun over
+    const bareRett = (ip.rett || []).length > 0 && !Object.keys(ip.felt).length && !ip.historie && !ip.kilder.length;
+    let maal = maalValg.get(ip.ref) || standardMaal(liste, ip);
+    if (bareRett && maal === 'ny' && !maalValg.has(ip.ref)) maal = 'hopp';
     const p = maal !== 'ny' && maal !== 'hopp' && maal !== 'velg' ? slekt.byId.get(maal) : null;
     const linjer = maal === 'hopp' || maal === 'velg' ? [] : personLinjer(ip, p, endret);
-    return { ref: ip.ref, imp: ip, navn: importNavn(ip), kandidater: liste, maal, person: p, linjer };
+    return { ref: ip.ref, imp: ip, navn: importNavn(ip), kandidater: liste, maal, person: p, linjer, bareRett };
   });
   // To i importen som peker på samme person i treet
   const brukt = new Map();
@@ -482,7 +546,7 @@ export function byggPlan(slekt, imp, valg = {}) {
     } else if (pp.person) idFor.set(pp.ref, pp.person.id);
   }
   // Feltene fra blokken med det brukeren har rettet
-  const feltFor = (pp) => ({ ...pp.imp.felt, ...Object.fromEntries(pp.linjer.filter((l) => IMPORTFELT.includes(l.felt) && (!l.ekstra || valgt(l))).map((l) => [l.felt, l.verdi])) });
+  const feltFor = (pp) => ({ ...pp.imp.felt, ...Object.fromEntries(pp.linjer.filter((l) => !l.rett && IMPORTFELT.includes(l.felt) && (!l.ekstra || valgt(l))).map((l) => [l.felt, l.verdi])) });
   const navnPaa = (ref) => {
     const pp = personer.find((x) => x.ref === ref);
     return pp.person ? pp.person.navn : (fulltNavn(feltFor(pp)) || pp.ref);
@@ -614,7 +678,7 @@ export async function utforImport(app, plan, { erstattUkjent }) {
       }
     } else if (pp.person && linjer.length) {
       const data = endringFor(pp.person, pp.linjer, valgt);
-      await forsok(`Oppdaterte ${pp.person.navn}: ${linjer.map((l) => l.etikett.toLowerCase()).join(', ')}`,
+      await forsok(`Oppdaterte ${pp.person.navn}: ${[...new Set(linjer.map((l) => l.etikett.toLowerCase()))].join(', ')}`,
         () => app.api.lagrePerson({ id: pp.person.id, ...data }), pp.person.id);
     }
   }

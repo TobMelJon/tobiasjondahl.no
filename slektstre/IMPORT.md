@@ -49,6 +49,7 @@ Alle som nevnes i en kobling, må være med i `personer`, også de som allerede 
 | `kilder` | Liste med kilder, én per opplysning eller dokument. Nye kilder **legges til**. | `["Folketellingen 1910"]` |
 | `finn` | Hjelp til å finne personen i treet når navnet i funnet er et annet: navn og gjerne fødselsår. | `"Kari Hansen f. 1945"` |
 | `id` | Personens id i treet, hvis den er kjent (fra adressen til personsiden). | |
+| `rett` | Bytt ut eller fjern tekst som allerede står på personen i treet (se under). Bare for personer som finnes. | |
 
 Felt som ikke er kjent, utelates. Felt som ikke står i tabellen, blir ikke lagt inn (siden sier fra).
 
@@ -68,6 +69,31 @@ Skriv datoer som man ville skrevet dem på siden:
 - `mars 1952`, `1952`
 - `ca. 1850`, `1850?` (usikkert), `1880-årene`, `1800-tallet`
 - `før 1900`, `etter 1850`, `mellom 1850 og 1860`
+
+### Rette tekst som står i treet (`rett`)
+
+Med `rett` kan en blokk rydde i det som allerede står på en person: fjerne et arbeidsnotat fra
+historien, ta bort en forklaring i et stedsnavn eller rette en skrivefeil. Personen må finnes i
+treet, så bruk `finn` eller `id`. Hver retting sier hvilket felt, hvilken tekst som står der nå
+(`fra`, nøyaktig, med mellomrom), og hva den skal byttes med (`til`). Uten `til` fjernes teksten.
+
+```json
+{ "ref": "kari", "finn": "Kari Nordmann 1920",
+  "rett": [
+    { "felt": "historie", "fra": "Tillegg desember 2026: ", "til": "" },
+    { "felt": "historie", "fra": "lærer", "til": "lærerinne" },
+    { "felt": "dodssted", "fra": " (bosted ved dødsfall)" },
+    { "felt": "kilder", "fra": "Arbeidsnotat: sjekk bygdeboka" }
+  ] }
+```
+
+- Felt som kan rettes: `fornavn`, `mellomnavn`, `etternavn`, `fodenavn`, `andreNavn`, `fodested`,
+  `dodssted`, `bosted`, `yrke`, `hobbyer`, `historie` og `kilder`. Datoer rettes med de vanlige feltene.
+- Står teksten flere steder i feltet, byttes alle ut.
+- Etterpå ryddes doble mellomrom, mellomrom foran punktum og komma, tomme parenteser og tomme linjer.
+  Blir feltet tomt, tømmes det i treet. I `kilder` forsvinner en kilde som fjernes helt.
+- Rettingene gjøres først, så legges eventuell ny `historie` og nye `kilder` til etter.
+- En person med bare `rett` som ikke finnes i treet, hoppes over (den blir aldri en ny person).
 
 ## Koblinger
 
@@ -97,9 +123,10 @@ Skriv datoer som man ville skrevet dem på siden:
   etternavn, er det trolig to personer. Kari Olsdotter og Karin Hansdotter (begge f. 1850) blir aldri
   slått sammen av seg selv; admin blir spurt, og kortet sier at farsnavnet er ulikt.
 - **Alt kan rettes før det lagres:** «Rediger» på en person viser alle de vanlige feltene, også de
-  blokken ikke har med (for eksempel etternavn, bosted, «Personen er død», historie og kilder). Det som
-  rettes eller fylles ut, krysses av og merkes «Rettet av deg». Et felt som tømmes, blir ikke med.
-  Et tomt felt som allerede har en verdi i treet, beholder den verdien.
+  blokken ikke har med (for eksempel etternavn, bosted, historie og kilder). Det som rettes eller
+  fylles ut, krysses av og merkes «Rettet av deg». Et felt som tømmes, blir ikke med (boksen er låst
+  til noe er skrevet). Et tomt felt som allerede har en verdi i treet, beholder den verdien.
+  «Død» kan krysses av uten dato: da lagres det at personen er død, og datoen kan fylles inn senere.
 - **Farsnavn som mellomnavn:** har noen i blokken farsnavnet (for eksempel «Olsdotter») som mellomnavn
   og tomt etternavn, viser siden en melding med knappen «Flytt farsnavnet til etternavn». Den flytter
   det for alle disse på én gang, og kan angres. Hver enkelt kan også rettes med «Rediger».
@@ -107,6 +134,8 @@ Skriv datoer som man ville skrevet dem på siden:
 - **En mer nøyaktig dato** (1945 → 3. mai 1945) er krysset av.
 - **Felt som er annerledes enn i treet nå**, vises side om side og er *ikke* krysset av.
 - **Historie og kilder** legges til etter det som står der fra før. Det som allerede står der, legges ikke til igjen.
+- **Rettinger (`rett`)** vises med teksten rundt, det som strykes og det som kommer i stedet, og er
+  krysset av. Står teksten ikke der lenger (allerede rettet for hånd), vises det, og ingenting skjer.
 - **Koblinger som finnes**, legges ikke inn på nytt, men tomme felt (dato, kilde) fylles ut.
 - **«Ukjent»:** Har barnet allerede to foreldre, og den ene er «Ukjent» med samme kjønn som den nye forelderen,
   byttes «Ukjent» ut. Koblingene til «Ukjent» flyttes over, og «Ukjent» havner i papirkurven.
@@ -122,4 +151,8 @@ Skriv datoer som man ville skrevet dem på siden:
 - Bruk `finn` (navn og fødselsår) for personer som allerede står i treet. Da kobles de av seg selv;
   ellers blir admin spurt hvis navnet ligner, men ikke er helt likt.
 - Ett funn per blokk (en person eller en familie) er lettere å se gjennom enn alt på én gang.
+- `historie` er tekst til personsiden, om personen. Arbeidsnotater hører ikke hjemme der: hva som
+  ikke er funnet, når noe ble lagt til («Tillegg …:»), hvordan personen er i slekt med én bestemt
+  person (det regner siden ut selv), eller påminnelser om publisering og samtykke. Det samme gjelder
+  forklaringer i stedsfelt som «(bosted ved dødsfall)»; skriv det heller i historien hvis det trengs.
 - Om levende personer: ta bare med det familien selv ville ført inn.
