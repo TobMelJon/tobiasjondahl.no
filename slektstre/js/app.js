@@ -1,6 +1,6 @@
 // Hovedfilen: innlogging, ruting mellom sider og tegning av treet.
 import { lagApi } from './api.js';
-import { byggSlekt, relasjon, FARGER, TYPENAVN } from './relasjoner.js';
+import { byggSlekt, relasjon, FARGER, TYPENAVN, MENNINGER } from './relasjoner.js';
 import { fyllUt } from './person.js';
 import * as regler from './regler.js';
 import { Tre, synligeIder, slektssider, antallGenerasjonerOpp } from './tre.js';
@@ -463,7 +463,6 @@ function settVisning(endring) {
 }
 
 const GEN_NAVN = ['', 'Foreldre', 'Besteforeldre', 'Oldeforeldre', 'Tippoldeforeldre'];
-const MENNINGER = ['', 'søsken', 'søskenbarn', 'tremenninger', 'firmenninger', 'femmenninger', 'seksmenninger', 'sjumenninger'];
 const genNavn = (n) => GEN_NAVN[n] || 'Tipp-'.repeat(n - 4) + 'tippoldeforeldre';
 
 /** Menyen under «Visning»: hva treet viser, hvor langt opp og hvilken side av slekta */

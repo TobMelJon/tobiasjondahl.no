@@ -1,7 +1,7 @@
 // Kort info om en person (miniprofil), som dukker opp ved kortet: et sammendrag med
 // knapp videre til personsiden.
 import { $, h, initialer } from './hjelp.js';
-import { FARGER, partnerOrd, relasjon } from './relasjoner.js';
+import { FARGER, partnerOrd, relasjon, blodsband, aneavfallTekst } from './relasjoner.js';
 import { forMeg } from './tre.js';
 import { livTekst, erDod } from './person.js';
 import { renTekst } from './wiki.js';
@@ -31,9 +31,11 @@ export function visMini(app, id) {
     }
   }
   const fodt = livTekst(p);
-  // Partner(e) nå, og hvor mange barn
-  const partnere = s.partnere(id).filter((q) => !(s.partnerKant(id, q) || {}).avsluttet)
-    .map((q) => `${s.byId.get(q).navn} (${partnerOrd(s.partnerKant(id, q), s.byId.get(q))})`);
+  // Partner(e) nå (og om de var i slekt fra før), og hvor mange barn
+  const partnere = s.partnere(id).filter((q) => !(s.partnerKant(id, q) || {}).avsluttet).map((q) => {
+    const band = blodsband(s, id, q);
+    return `${s.byId.get(q).navn} (${partnerOrd(s.partnerKant(id, q), s.byId.get(q))}${band ? `, ${band.entall}` : ''})`;
+  });
   const barn = s.barn(id);
   const barneTekst = barn.length
     ? (barn.length <= 3 ? barn.map((b) => s.byId.get(b).kortnavn).join(', ') : `${barn.length} barn`) : '';
@@ -45,6 +47,8 @@ export function visMini(app, id) {
   ].filter(([, v]) => v);
   // Utdrag: begynnelsen av teksten om personen
   const historie = renTekst(p.historie).find((x) => x.trim()) || '';
+  // Felles ane: med i flere linjer til den i midten
+  const felles = midt && s.byId.has(midt) && id !== midt ? aneavfallTekst(s, midt, id) : '';
   const utdrag = historie.length > 180 ? historie.slice(0, 170).replace(/\s+\S*$/, '') + ' …' : historie;
 
   boks.replaceChildren(...[
@@ -55,6 +59,7 @@ export function visMini(app, id) {
         h('p', { class: 'mini-rel' }, relTekst),
         h('h2', { id: 'miniTittel' }, p.navn),
         fodt ? h('p', { class: 'mini-fodt' }, fodt) : null)),
+    felles ? h('p', { class: 'mini-felles' }, h('strong', {}, 'Felles ane. '), felles) : null,
     fakta.length ? h('dl', { class: 'mini-fakta' }, fakta.map(([k, v]) => [h('dt', {}, k), h('dd', {}, v)])) : null,
     utdrag ? h('p', { class: 'mini-historie' }, utdrag) : null,
     h('div', { class: 'mini-knapper' },

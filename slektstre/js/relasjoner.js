@@ -1,7 +1,7 @@
 // Slekta som en graf: personene er noder, og koblingene (forelder → barn, partner ↔ partner)
 // er kanter med egne opplysninger. Her finner vi også ut hva folk heter for hverandre på norsk.
 import { stor } from './hjelp.js';
-import { sorterEtterAlder } from './person.js';
+import { sorterEtterAlder, erDod } from './person.js';
 import { sorteringsverdi, erEksakt } from './dato.js';
 
 export const FORELDERTYPER = {
@@ -405,6 +405,183 @@ function navngi(slekt, fra, til, vei) {
     svar.tekst = 'Tidligere ' + svar.tekst[0].toLowerCase() + svar.tekst.slice(1);
   }
   return svar;
+}
+
+// ---------------- Aneavfall: samme forfar gjennom flere linjer ----------------
+
+/** «søsken», «søskenbarn», «tremenninger» … etter hvor mange generasjoner opp den felles forfaren er */
+export const MENNINGER = ['', 'søsken', 'søskenbarn', 'tremenninger', 'firmenninger', 'femmenninger', 'seksmenninger', 'sjumenninger'];
+const MENNING = ['', 'søsken', 'søskenbarn', 'tremenning', 'firmenning', 'femmenning', 'seksmenning', 'sjumenning'];
+
+/** Forfedrene til `id` (og `id` selv) langs foreldrene i treet */
+function alleAner(slekt, id) {
+  const aner = new Set([id]);
+  const ko = [id];
+  while (ko.length) {
+    for (const f of slekt.foreldre(ko.pop())) {
+      if (!aner.has(f)) {
+        aner.add(f);
+        ko.push(f);
+      }
+    }
+  }
+  return aner;
+}
+
+/**
+ * Hvor mange linjer hver forfar har ned til `fra` i treet. Var foreldre (eller forfedre)
+ * i slekt med hverandre, har de felles forfedrene mer enn én linje (aneavfall).
+ */
+export function antallLinjer(slekt, fra) {
+  const aner = alleAner(slekt, fra);
+  const inn = new Map([...aner].map((id) => [id, 0]));
+  for (const id of aner) for (const f of slekt.foreldre(id)) inn.set(f, inn.get(f) + 1);
+  const antall = new Map([[fra, 1]]);
+  const klar = [fra];
+  while (klar.length) {
+    const id = klar.pop();
+    for (const f of slekt.foreldre(id)) {
+      antall.set(f, (antall.get(f) || 0) + antall.get(id));
+      inn.set(f, inn.get(f) - 1);
+      if (!inn.get(f)) klar.push(f);
+    }
+  }
+  return antall;
+}
+
+/** Alle som står i en linje mellom `fra` og forfaren `til` (begge med) */
+export function aneVei(slekt, fra, til) {
+  const svar = new Map([[til, true]]);
+  const naar = (id) => {
+    if (!svar.has(id)) {
+      svar.set(id, false);
+      svar.set(id, slekt.foreldre(id).map(naar).some(Boolean));
+    }
+    return svar.get(id);
+  };
+  naar(fra);
+  return new Set([...svar].filter(([, ja]) => ja).map(([id]) => id));
+}
+
+// Generasjoner opp til hver forfar (den korteste veien), langs biologiske og adoptive foreldre
+function aneAvstand(slekt, id) {
+  const avstand = new Map([[id, 0]]);
+  let ko = [id];
+  for (let n = 1; ko.length && n < 40; n++) {
+    const neste = [];
+    for (const x of ko) {
+      for (const k of slekt.foreldreKanter(x)) {
+        if (!vanligKant({ kant: k }) || avstand.has(k.fra)) continue;
+        avstand.set(k.fra, n);
+        neste.push(k.fra);
+      }
+    }
+    ko = neste;
+  }
+  return avstand;
+}
+
+/**
+ * Hvordan to personer er i slekt gjennom felles forfedre (ikke gjennom partnere), eller null:
+ * { flertall: 'tremenninger', entall: 'tremenning', forfar, opp: [3, 3] }
+ */
+export function blodsband(slekt, a, b) {
+  if (a === b || !slekt.byId.has(a) || !slekt.byId.has(b)) return null;
+  const da = aneAvstand(slekt, a);
+  const db = aneAvstand(slekt, b);
+  if (da.has(b) || db.has(a)) return null;
+  let best = null;
+  for (const [id, x] of da) {
+    const y = db.get(id);
+    if (y === undefined || x === 0 || y === 0) continue;
+    if (!best || x + y < best.opp[0] + best.opp[1]) best = { forfar: id, opp: [x, y] };
+  }
+  if (!best) return null;
+  const [x, y] = best.opp;
+  const lik = x === y && MENNINGER[x];
+  const entall = x === 1 && y === 1 ? kjonnOrd(slekt.byId.get(b), 'bror', 'søster', 'søsken') : lik ? MENNING[x] : 'slektning';
+  return { ...best, flertall: lik ? MENNINGER[x] : 'i slekt', entall };
+}
+
+/** Linjene fra `fra` opp til forfaren `til`, som lister med id-er (nederst først), høyst `maks` */
+export function aneLinjer(slekt, fra, til, maks = 6) {
+  const linjer = [];
+  const nede = aneVei(slekt, fra, til);
+  const gaa = (id, sti) => {
+    if (linjer.length >= maks) return;
+    if (id === til) linjer.push(sti);
+    else for (const f of slekt.foreldre(id)) if (nede.has(f)) gaa(f, [...sti, f]);
+  };
+  if (nede.has(fra)) gaa(fra, [fra]);
+  return linjer;
+}
+
+/** «farfars fars mor» for en linje fra `aneLinjer` */
+export function linjeNavn(slekt, linje) {
+  const steg = linje.slice(1).map((id) => {
+    const p = slekt.byId.get(id);
+    return p.kjonn === 'm' ? 'f' : p.kjonn === 'k' ? 'm' : 'x';
+  });
+  const { ord, detalj } = forfarNavn(steg);
+  return detalj || ord;
+}
+
+/**
+ * Når `til` er en forfar til `fra` gjennom flere linjer: linjene, og paret der linjene møtes
+ * (foreldrene som var i slekt med hverandre) med slektskapet deres. Ellers null.
+ */
+export function aneavfall(slekt, fra, til) {
+  const linjer = aneLinjer(slekt, fra, til);
+  if (linjer.length < 2) return null;
+  const vei = aneVei(slekt, fra, til);
+  // Der linjene deler seg: den nærmeste som har begge foreldrene sine i linjene
+  let par = null;
+  let ko = [fra];
+  const sett = new Set(ko);
+  while (ko.length && !par) {
+    const neste = [];
+    for (const id of ko) {
+      const fs = slekt.foreldre(id).filter((f) => vei.has(f));
+      if (fs.length === 2) {
+        par = fs;
+        break;
+      }
+      for (const f of fs) {
+        if (sett.has(f)) continue;
+        sett.add(f);
+        neste.push(f);
+      }
+    }
+    ko = neste;
+  }
+  return {
+    linjer,
+    antall: antallLinjer(slekt, fra).get(til) || linjer.length,
+    par,
+    band: par ? blodsband(slekt, par[0], par[1]) : null
+  };
+}
+
+const ANTALL = ['', 'én', 'to', 'tre', 'fire', 'fem', 'seks'];
+
+/**
+ * Forklaring på en felles ane, sett fra `fra`: «Med i to linjer: farfars fars far og
+ * farmors far. Kari Hansen og Ola Hansen var søskenbarn.» Tom tekst når det bare er én linje.
+ */
+export function aneavfallTekst(slekt, fra, til) {
+  const av = aneavfall(slekt, fra, til);
+  if (!av) return '';
+  const navn = av.linjer.slice(0, 3).map((l) => linjeNavn(slekt, l));
+  if (av.antall > navn.length) navn.push('flere');
+  const liste = navn.length > 1 ? `${navn.slice(0, -1).join(', ')} og ${navn[navn.length - 1]}` : navn[0];
+  let tekst = `Med i ${ANTALL[av.antall] || av.antall} linjer: ${liste}.`;
+  if (av.par && av.band) {
+    const [a, b] = av.par.map((id) => slekt.byId.get(id));
+    const verb = erDod(a) || erDod(b) ? 'var' : 'er';
+    const band = av.band.flertall === 'i slekt' ? 'i slekt med hverandre' : av.band.flertall;
+    tekst += ` ${a.navn} og ${b.navn} ${verb} ${band}.`;
+  }
+  return tekst;
 }
 
 /** Farger for hver type slektskap */

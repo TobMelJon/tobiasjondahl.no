@@ -47,6 +47,13 @@ får en invitasjonslenke, logger inn med e-posten sin og tar over sin egen karak
     eller partnerens farsside eller morsside (svigerfamilien). Sidene heter etter slektsnavnet, for
     eksempel «Berg (Farssiden)» og «Lie (Morssiden)». *Begge sider* viser alt igjen. Trykk på noen for
     kort info; overskriften sier hvor mange som vises og hvor mange generasjoner.
+  - **Felles aner (aneavfall):** var to forfedre i slekt med hverandre, for eksempel tremenninger som
+    giftet seg, er de felles forfedrene deres med i treet gjennom to (eller flere) linjer. De står
+    bare én gang, mellom linjene, med et lite merke *2 linjer* på kortet. Holder du musen over (eller
+    trykker på) en felles ane, lyser alle linjene ned til den i midten. Kort info og faktaboksen på
+    personsiden forklarer det: «Med i to linjer: farfars fars fars far og farmors mors mors far. Nils
+    Nordmann og Lisa Berg var tremenninger.» Partneren står med slektskapet sitt, for eksempel
+    «Lisa Berg (kone, tremenning)».
 - **Personside:** hver person har sin egen side, bygd opp som en artikkel i et oppslagsverk: en
   innledning som skrives ut fra opplysningene, en faktaboks med bilde, født, død, foreldre, partnere,
   barn og søsken, innholdsliste og seksjoner for historie, familie, bilder, interesser og kilder.

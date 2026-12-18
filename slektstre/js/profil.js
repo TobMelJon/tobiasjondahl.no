@@ -1,7 +1,7 @@
 // Personsiden: hver person har sin egen side, bygd opp som en artikkel i et oppslagsverk,
 // med fanene Les, Rediger og (for admin) Historikk.
 import { h, initialer, feilmelding, melding } from './hjelp.js';
-import { FARGER, PARTNERFORMER, AVSLUTNING, FORELDERTYPER } from './relasjoner.js';
+import { FARGER, PARTNERFORMER, AVSLUTNING, FORELDERTYPER, blodsband, aneavfallTekst } from './relasjoner.js';
 import { erDod, aarKort, iSted, stedUten } from './person.js';
 import { visDato, visDatoISetning, alderTekst } from './dato.js';
 import { finnAvvik } from './regler.js';
@@ -41,6 +41,12 @@ export function partnerDetalj(k) {
   const deler = [[form, tid].filter(Boolean).join(' '), k.avsluttet ? AVSLUTNING[k.avsluttet].toLowerCase() : ''];
   if (k.sikkerhet === 'usikker') deler.push('usikkert');
   return deler.filter(Boolean).join(', ');
+}
+
+/** Partnerdetaljen, og om de var i slekt fra før: «Gift 1890, tremenning» */
+function partnerMedBand(s, id, q) {
+  const band = blodsband(s, id, q);
+  return [partnerDetalj(s.partnerKant(id, q)), band ? band.entall : ''].filter(Boolean).join(', ');
 }
 
 function kantDetalj(k) {
@@ -163,11 +169,13 @@ export function infoboks(app, p, r, erMeg) {
       .filter(Boolean).join(', ');
   }));
   const partnere = s.partnere(p.id);
-  rad(partnere.length === 1 ? 'Partner' : 'Partnere', linjer(partnere, (q) => partnerDetalj(s.partnerKant(p.id, q))));
+  rad(partnere.length === 1 ? 'Partner' : 'Partnere', linjer(partnere, (q) => partnerMedBand(s, p.id, q)));
   rad('Barn', linjer(s.barn(p.id)));
   const sosken = s.sosken(p.id);
   rad('Søsken', sosken.length > 8 ? `${sosken.length} søsken` : linjer(sosken));
   if (!erMeg && r.tekst && r.type !== 'ukjent') rad('Slektskap', r.tekst);
+  const fra = app.meg.personId && s.byId.has(app.meg.personId) ? app.meg.personId : app.treRot;
+  if (fra && s.byId.has(fra) && fra !== p.id) rad('Felles ane', aneavfallTekst(s, fra, p.id) || null);
   if (!p.ukjent) rad('Bruker', p.brukerId ? h('span', { class: 'wiki-bruker aktiv' }, 'Har egen bruker') : h('span', { class: 'wiki-bruker' }, 'Ingen bruker ennå'));
 
   const navn = p.ukjent ? 'Ukjent person' : p.navn;
@@ -293,7 +301,7 @@ export function visProfil(app, side, id) {
   const brikker = (liste) => h('div', { class: 'brikker' }, liste.map(([x, detalj]) => personBrikke(app, x, detalj)));
   const gruppe = (tittel, liste) => (liste.length ? h('div', { class: 'familie-gruppe' }, h('h3', {}, tittel), brikker(liste)) : null);
   const foreldre = s.foreldreKanter(id).map((k) => [k.fra, kantDetalj(k)]);
-  const partnere = s.partnere(id).map((q) => [q, partnerDetalj(s.partnerKant(id, q))]);
+  const partnere = s.partnere(id).map((q) => [q, partnerMedBand(s, id, q)]);
   const sosken = s.sosken(id).map((x) => [x, '']);
   const rekkefolge = s.barn(id);
   const barneGrupper = new Map();
