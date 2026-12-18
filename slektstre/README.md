@@ -288,6 +288,13 @@ bildelagring. Du trenger ingen egen server.
     foreldre, søsken og så videre.
 11. **Inviter familien:** åpne menyen (bildet ditt øverst til høyre), velg *Admin og invitasjoner*,
     trykk *Lag lenke* ved for eksempel søsteren din, og send lenken til henne på SMS eller e-post.
+    - Hun åpner lenken, skriver e-posten sin og får en kode. Når hun er logget inn, blir hun koblet til
+      karakteren sin og kommer rett til sin egen side.
+    - Invitasjonen følger med i e-posten. Trykker hun på en lenke i e-posten i stedet for å skrive koden,
+      virker det derfor også når lenken åpnes i en annen nettleser (for eksempel inne i e-postappen).
+    - Havner hun likevel på *Ikke tilgang ennå*, står det der hvorfor invitasjonen ikke virket, og hun kan
+      lime inn invitasjonslenken fra SMS-en rett på den siden.
+    - Under *Invitasjoner* på Admin-siden ser du om lenken er *Brukt* eller fortsatt *Venter*.
 
 ## Legg siden ut på tobiasjondahl.no
 

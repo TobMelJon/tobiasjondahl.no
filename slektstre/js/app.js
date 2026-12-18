@@ -4,7 +4,7 @@ import { byggSlekt, relasjon, FARGER, TYPENAVN, MENNINGER } from './relasjoner.j
 import { fyllUt } from './person.js';
 import * as regler from './regler.js';
 import { Tre, synligeIder, slektssider, antallGenerasjonerOpp, blodslekt, sammenhengende } from './tre.js';
-import { $, h, initialer, feilmelding, melding } from './hjelp.js';
+import { $, h, initialer, feilmelding, feiltekst, melding } from './hjelp.js';
 import { visInnlogging, visIngenTilgang } from './innlogging.js';
 import { visProfil } from './profil.js';
 import { visRedigering } from './rediger.js';
@@ -179,17 +179,18 @@ async function gjorOppfrisk() {
       visKunInnlogging(true);
       const kode = localStorage.getItem(INVITASJON);
       const invitasjon = kode ? await app.api.lesInvitasjon(kode).catch(() => null) : null;
-      visInnlogging(app, $('#innlogging'), { invitasjon, onFerdig: oppfrisk });
+      visInnlogging(app, $('#innlogging'), { invitasjon, kode, onFerdig: oppfrisk });
       return;
     }
 
     let nyKarakter = null;
+    let invitasjonsfeil = null;
     const kode = localStorage.getItem(INVITASJON);
     if (kode) {
       try {
         nyKarakter = await app.api.brukInvitasjon(kode);
       } catch (e) {
-        feilmelding(e);
+        invitasjonsfeil = e;
       } finally {
         localStorage.removeItem(INVITASJON);
       }
@@ -197,10 +198,18 @@ async function gjorOppfrisk() {
 
     app.meg = await app.api.hentMeg();
     if (!app.meg.medlem) {
+      // Ikke med ennå: vis hvorfor invitasjonen ikke virket, og la dem lime inn lenken her
       visKunInnlogging(true);
-      visIngenTilgang(app, $('#innlogging'));
+      visIngenTilgang(app, $('#innlogging'), {
+        feil: invitasjonsfeil ? feiltekst(invitasjonsfeil) : null,
+        onInvitasjon: (k) => {
+          localStorage.setItem(INVITASJON, k);
+          return oppfrisk();
+        }
+      });
       return;
     }
+    if (invitasjonsfeil) feilmelding(invitasjonsfeil);
 
     await app.lastPersoner();
     visKunInnlogging(false);

@@ -1,7 +1,7 @@
 // Innlogging med e-post: du får en kode på e-post og skriver den inn her.
 import { h, feilmelding } from './hjelp.js';
 
-export function visInnlogging(app, rot, { invitasjon, onFerdig }) {
+export function visInnlogging(app, rot, { invitasjon, kode = null, onFerdig }) {
   let epost = '';
   const erDemo = app.api.erDemo;
   const gyldigInvitasjon = invitasjon && invitasjon.gyldig;
@@ -35,7 +35,7 @@ export function visInnlogging(app, rot, { invitasjon, onFerdig }) {
       knapp.disabled = true;
       knapp.textContent = 'Sender …';
       try {
-        await app.api.sendKode(epost, { nyBruker: !!gyldigInvitasjon });
+        await app.api.sendKode(epost, { nyBruker: !!gyldigInvitasjon, invitasjon: gyldigInvitasjon ? kode : null });
         stegKode();
       } catch (err) {
         feilmelding(err);
@@ -82,15 +82,67 @@ export function visInnlogging(app, rot, { invitasjon, onFerdig }) {
   stegEpost();
 }
 
-export function visIngenTilgang(app, rot) {
+/** Finner invitasjonskoden i en innlimt lenke (…?invitasjon=KODE) eller i en kode alene */
+export function lesInvitasjonskode(tekst) {
+  const t = String(tekst || '').trim();
+  if (!t) return null;
+  const treff = t.match(/[?&#]invitasjon=([^&#\s]+)/);
+  if (treff) {
+    try {
+      return decodeURIComponent(treff[1]);
+    } catch {
+      return treff[1];
+    }
+  }
+  return /^[A-Za-z0-9_-]{8,}$/.test(t) ? t : null;
+}
+
+export function visIngenTilgang(app, rot, { feil = null, onInvitasjon = null } = {}) {
+  const input = h('input', {
+    type: 'text', id: 'invitasjonslenke', autocomplete: 'off', autocapitalize: 'off',
+    autocorrect: 'off', spellcheck: 'false', placeholder: 'Lim inn lenken her'
+  });
+  const knapp = h('button', { type: 'submit', class: 'knapp primar' }, 'Bruk invitasjonen');
+  const svar = h('p', { class: 'invitasjon-info ugyldig', role: 'alert', hidden: true });
+  const skjema = h('form', { class: 'skjema' },
+    h('label', { for: 'invitasjonslenke' }, 'Invitasjonslenke'),
+    input,
+    svar,
+    knapp);
+  skjema.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const kode = lesInvitasjonskode(input.value);
+    if (!kode) {
+      svar.textContent = 'Fant ingen invitasjon i det du limte inn. Kopier hele lenken fra meldingen du fikk.';
+      svar.hidden = false;
+      input.focus();
+      return;
+    }
+    knapp.disabled = true;
+    knapp.textContent = 'Kobler deg til …';
+    await onInvitasjon(kode);
+  });
+
   rot.replaceChildren(h('div', { class: 'innlogging-kort' },
     h('div', { class: 'innlogging-logo', 'aria-hidden': 'true' }, '🔒'),
     h('h1', {}, 'Ikke tilgang ennå'),
     h('p', {}, 'Du er logget inn som ', h('strong', {}, app.bruker.epost), ', men er ikke med i slektstreet ennå.'),
-    h('p', {}, 'Be den som styrer treet om en invitasjonslenke, og åpne den på denne enheten.'),
+    feil
+      ? h('p', { class: 'invitasjon-info ugyldig', role: 'alert' },
+        'Invitasjonen kunne ikke brukes: ', h('strong', {}, /[.!?]$/.test(feil) ? feil : feil + '.'),
+        /brukt|utløpt|Ugyldig/i.test(feil) ? ' Be den som styrer treet om en ny lenke.' : '')
+      : null,
+    onInvitasjon
+      ? [
+        h('p', {}, 'Har du fått en invitasjonslenke? Lim den inn her, så blir du koblet til karakteren din.'),
+        skjema,
+        h('p', { class: 'hint' }, 'Har du ingen lenke? Be den som styrer treet om en.')
+      ]
+      : h('p', {}, 'Be den som styrer treet om en invitasjonslenke, og åpne den på denne enheten.'),
     h('button', {
       type: 'button',
       class: 'knapp',
+      style: { marginTop: '18px' },
       onclick: async () => {
         await app.api.loggUt();
         location.reload();
