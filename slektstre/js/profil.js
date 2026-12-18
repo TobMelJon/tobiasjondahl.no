@@ -77,16 +77,23 @@ function lenkeMd(app, id) {
  * Lages som tekst i samme format som resten av artikkelen, så den kan tas med inn i redigeringen
  * og skrives om for hånd. Slektskapet («er mor til …») regnes fra den som er logget inn.
  */
+/** «Voss (Vossestrand), Hordaland» → «Voss, Hordaland» */
+const utenParentes = (sted) => String(sted || '').replace(/\s*\([^()]*\)/g, '').replace(/\s+,/g, ',').replace(/\s{2,}/g, ' ').trim();
+
 export function ingressMd(app, p, r) {
   const s = app.slekt;
   const dod = erDod(p);
   const pron = p.kjonn === 'm' ? 'Han' : p.kjonn === 'k' ? 'Hun' : 'Hen';
   if (p.ukjent) return 'Vi vet ikke hvem dette er ennå. Fyll inn navnet når dere finner ut av det.';
   const parentes = [];
-  if (p.fodt) parentes.push(`født ${visDatoISetning(p.fodt)}${p.fodested ? ` ${iSted(p.fodested)}` : ''}`);
-  else if (p.fodested) parentes.push(`født ${iSted(p.fodested)}`);
-  if (p.dod) parentes.push(`død ${visDatoISetning(p.dod)}${p.dodssted ? ` ${iSted(p.dodssted)}` : ''}`);
-  else if (p.dodssted) parentes.push(`død ${iSted(p.dodssted)}`);
+  // Innledningen står selv i parentes, så forklaringer i stedsnavnet («Voss (Vossestrand)») tas bort her.
+  // Faktaboksen viser hele stedsnavnet.
+  const fodested = utenParentes(p.fodested);
+  const dodssted = utenParentes(p.dodssted);
+  if (p.fodt) parentes.push(`født ${visDatoISetning(p.fodt)}${fodested ? ` ${iSted(fodested)}` : ''}`);
+  else if (fodested) parentes.push(`født ${iSted(fodested)}`);
+  if (p.dod) parentes.push(`død ${visDatoISetning(p.dod)}${dodssted ? ` ${iSted(dodssted)}` : ''}`);
+  else if (dodssted) parentes.push(`død ${iSted(dodssted)}`);
   else if (p.erDod) parentes.push('død');
 
   let forste = `**${escMd(p.navn)}**`;

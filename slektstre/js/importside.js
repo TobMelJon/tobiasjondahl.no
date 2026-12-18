@@ -26,6 +26,8 @@ const EKSEMPEL = `{
 
 /** «A», «A og B», «A, B og C» */
 const ogListe = (navn) => (navn.length > 1 ? `${navn.slice(0, -1).join(', ')} og ${navn[navn.length - 1]}` : navn[0] || '');
+const erTom = (v) => v == null || v === '' || (Array.isArray(v) && !v.length);
+const TOM_TITTEL = 'Skriv noe i feltet for å ta det med';
 /** replaceChildren som tåler lister og tomme verdier */
 const fyll = (el, ...deler) => el.replaceChildren(...deler.flat(Infinity).filter((x) => x != null && x !== false));
 
@@ -39,11 +41,28 @@ const STATUS = {
   finnes: ['Finnes allerede', ''],
   feil: ['Kan ikke legges inn', 'feil'],
   hopp: ['Hoppes over', ''],
-  endret: ['Rettet av deg', 'endret']
+  endret: ['Rettet av deg', 'endret'],
+  rett: ['Rettes', 'ok'],
+  borte: ['Står ikke der lenger', '']
 };
 const merke = (status) => {
   const [tekst, klasse] = STATUS[status] || [status, ''];
   return h('span', { class: `merke ${klasse}` }, tekst);
+};
+
+/** Én retting: litt tekst rundt, det som fjernes, og det som kommer i stedet */
+const rettTekst = (l) => {
+  const { fra, til } = l.rett;
+  if (l.status === 'borte') {
+    return [h('strong', {}, `${l.etikett}: `), merke('borte'),
+      h('span', { class: 'import-rett' }, 'Skulle bytte ut «', fra.trim(), '», men det står ikke der lenger. Ingenting å gjøre.')];
+  }
+  return [h('strong', {}, `${l.etikett}: `), merke('rett'),
+    h('span', { class: 'import-rett' },
+      l.foran ? h('span', { class: 'dempet' }, l.foran) : null,
+      h('del', {}, fra), til ? h('ins', {}, til) : null,
+      l.bak ? h('span', { class: 'dempet' }, l.bak) : null,
+      til ? null : h('span', { class: 'hint blokk' }, 'Det overstrøkne fjernes.'))];
 };
 
 const KOBLINGSFELT = { variant: 'type', sikkerhet: 'sikkerhet', start: 'fra', slutt: 'til', avsluttet: 'status', kilde: 'kilde', merknad: 'merknad' };
@@ -133,9 +152,20 @@ export function visImport(app, side) {
   /** Lagrer en rettet verdi. Tom verdi tar linjen ut, noe skrevet tar den med. */
   function settVerdi(l, verdi, boks) {
     valg.endret.set(l.nokkel, verdi);
-    const med = !(verdi == null || verdi === '' || (Array.isArray(verdi) && !verdi.length));
+    const med = !erTom(verdi);
     valg.av.set(l.nokkel, med);
-    boks.checked = med;
+    const erDod = boks.dataset.erdod;
+    if (erDod) {
+      // «Død» med og uten dato: står personen som død fra før, blir hen det fortsatt når datoen viskes ut
+      const dod = valg.av.has(erDod) ? valg.av.get(erDod) : boks.dataset.erdodStandard === '1';
+      boks.checked = med || dod;
+      const hint = boks.closest('li')?.querySelector('.dod-uten-dato');
+      if (hint) hint.hidden = !(dod && !med);
+    } else {
+      boks.checked = med;
+      boks.disabled = !med;
+      boks.title = med ? '' : TOM_TITTEL;
+    }
     etterRetting();
   }
 
@@ -153,6 +183,10 @@ export function visImport(app, side) {
       if (valg.raa.has(l.nokkel)) d.input.value = valg.raa.get(l.nokkel);
       d.felt.querySelector('label').replaceWith(etikett);
       if (naa) d.input.before(naa);
+      if (boks.dataset.erdod) {
+        d.felt.append(h('p', { class: 'hint dod-uten-dato', hidden: !(boks.checked && erTom(l.verdi)) },
+          'Personen er død. Skriv datoen hvis du vet den.'));
+      }
       const sjekk = () => {
         valg.raa.set(l.nokkel, d.input.value);
         const r = tolkDato(d.input.value);
@@ -236,13 +270,41 @@ export function visImport(app, side) {
             h('dt', {}, 'I treet: ', h('a', { href: `#/person/${k.person.id}`, target: '_blank', rel: 'noopener' }, navnMedAar(k.person))),
             h('dd', {}, om(omITreet(app.slekt, k.person))))));
       } else if (pp.dobbel) info = h('p', { class: 'hint varsel' }, `${pp.navn} peker på samme person som ${pp.dobbel} lenger opp.`);
+      else if (pp.maal === 'hopp' && pp.bareRett && !valg.maal.has(pp.ref)) info = h('p', { class: 'hint varsel' }, 'Finner ikke personen i treet, så rettingene hoppes over. Velg personen over hvis hen finnes likevel.');
       else if (pp.maal === 'ny' && lignende.length) info = h('p', { class: 'hint' }, `Legges til som ny person. Ligner på ${lignerPaa}.`);
 
       const apen = redigerer.has(pp.ref) && pp.linjer.length > 0;
       const synlige = apen ? pp.linjer : pp.linjer.filter((l) => !l.ekstra || valgt(l));
       const linjer = synlige.map((l) => {
+        if (l.rett) {
+          return h('li', {}, h('label', { class: `import-linje${l.laast ? ' laast' : ''}` },
+            lagBoks(l, `Rett ${l.etikett.toLowerCase()}`), h('span', { class: 'import-linje-tekst' }, rettTekst(l))));
+        }
         if (apen) {
-          const boks = lagBoks(l, `Ta med ${l.etikett.toLowerCase()}`);
+          // «Personen er død» hører til «Død»-raden når den finnes
+          const erDodL = l.felt === 'dod' ? pp.linjer.find((x) => x.felt === 'erDod') : null;
+          if (l.felt === 'erDod' && pp.linjer.some((x) => x.felt === 'dod')) return null;
+          let boks;
+          if (erDodL) {
+            boks = h('input', {
+              type: 'checkbox', checked: valgt(l) || valgt(erDodL), dataset: { nokkel: l.nokkel, erdod: erDodL.nokkel, erdodStandard: erDodL.standard ? '1' : '0' },
+              'aria-label': 'Personen er død',
+              onchange: (e) => {
+                if (e.target.checked) valg.av.set(erTom(l.verdi) ? erDodL.nokkel : l.nokkel, true);
+                else {
+                  valg.av.set(l.nokkel, false);
+                  valg.av.set(erDodL.nokkel, false);
+                }
+                tegn({ nokkel: l.nokkel });
+              }
+            });
+          } else {
+            boks = lagBoks(l, `Ta med ${l.etikett.toLowerCase()}`);
+            if (l.felt !== 'erDod' && erTom(l.verdi)) {
+              boks.disabled = true;
+              boks.title = TOM_TITTEL;
+            }
+          }
           if (l.felt === 'erDod') {
             return h('li', {}, h('label', { class: 'import-linje' }, boks,
               h('span', { class: 'import-linje-tekst' }, h('strong', {}, 'Personen er død'), l.ekstra ? null : [' ', merke(l.status)])));
@@ -256,7 +318,7 @@ export function visImport(app, side) {
         else if (l.status === 'konflikt' || l.status === 'presis') tekst = [h('strong', {}, `${l.etikett}: `), h('s', { class: 'dempet' }, l.naa), ' → ', l.ny, ' ', merke(l.status), status ? [' ', status] : null];
         else tekst = [h('strong', {}, `${l.etikett}: `), l.ny, ' ', status || (pp.maal === 'ny' ? null : merke(l.status))];
         return h('li', {}, h('label', { class: 'import-linje' }, lagBoks(l), h('span', { class: 'import-linje-tekst' }, tekst)));
-      });
+      }).filter(Boolean);
       const tomt = pp.person && !linjer.length ? h('p', { class: 'hint' }, 'Ingenting nytt om denne personen.') : null;
       const lenke = pp.person ? h('a', { href: `#/person/${pp.person.id}`, target: '_blank', rel: 'noopener', class: 'hint' }, 'Åpne siden') : null;
       const rettKnapp = pp.linjer.length ? h('button', {
