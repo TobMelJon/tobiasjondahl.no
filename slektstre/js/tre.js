@@ -1,6 +1,6 @@
 // Slektstreet: karakterkort koblet med ryddige vinkellinjer, med flytting og zoom.
 import { h, initialer } from './hjelp.js';
-import { relasjon, FARGER } from './relasjoner.js';
+import { relasjon, antallLinjer, aneVei, FARGER } from './relasjoner.js';
 import { aarKort, erDod } from './person.js';
 import { sorteringsverdi } from './dato.js';
 
@@ -286,13 +286,26 @@ export function beregnOppsett(slekt, rotId, synlig, forrige = null) {
     for (const b of synligeBarn(id)) for (const f of synligeForeldre(b)) if (f !== id) ut.add(f);
     return [...ut].sort((a, b) => slekt.partnerStart(id, a) - slekt.partnerStart(id, b));
   };
+  // Forfedrene til den i midten (og til partnerne). Er foreldre i slekt med hverandre (aneavfall),
+  // er en forfar også søsken av en annen forfar. Hen skal likevel stå i sin egen linje, over
+  // sine egne etterkommere, og ikke dras inn i søskenflokken til den andre.
+  const aneSett = new Set();
+  const samleAner = (id) => {
+    for (const f of synligeForeldre(id)) {
+      if (aneSett.has(f)) continue;
+      aneSett.add(f);
+      samleAner(f);
+    }
+  };
+  samleAner(rotId);
+  for (const q of partnereAv(rotId)) samleAner(q);
 
   // En person med partner(e) og alle synlige etterkommere.
   // Med flere partnere står den første til venstre og de neste til høyre,
   // og barna står under foreldreparet sitt.
   function ned(id, partnerVenstre, gen) {
     brukt.add(id);
-    const partnere = partnereAv(id).filter((q) => !brukt.has(q));
+    const partnere = partnereAv(id).filter((q) => !brukt.has(q) && !aneSett.has(q));
     partnere.forEach((q) => brukt.add(q));
     let enhet;
     if (partnere.length >= 2) enhet = [partnere[0], id, ...partnere.slice(1)];
@@ -352,7 +365,7 @@ export function beregnOppsett(slekt, rotId, synlig, forrige = null) {
       if (slekt.forelderSide(id, foreldre[0]) === 'h') R = foreldre[0];
       else L = foreldre[0];
     }
-    const flokk = [...new Set([...foreldre.flatMap(synligeBarn), id])].filter((s) => s === id || !brukt.has(s));
+    const flokk = [...new Set([...foreldre.flatMap(synligeBarn), id])].filter((s) => s === id || (!brukt.has(s) && !aneSett.has(s)));
     const har = (s, f) => !!f && synligeForeldre(s).includes(f);
     const gruppe = (s) => (har(s, L) && har(s, R) ? 'b' : har(s, L) ? 'l' : har(s, R) ? 'r' : 'b');
     const del = (g) => flokk.filter((s) => gruppe(s) === g).sort(etterAlder);
@@ -464,6 +477,38 @@ export function beregnOppsett(slekt, rotId, synlig, forrige = null) {
       endret = true;
     }
     if (!endret) break;
+  }
+
+  // Aneavfall: et forfarpar med barn i to (eller flere) linjer flyttes mot midten mellom barna,
+  // så langt det er plass i radene, sammen med alle forfedrene sine. Bare når alle barna deres
+  // som vises, er forfedre (i «Bare aner»), så søsken som står under paret ikke blir hengende igjen.
+  const ferdig = new Set();
+  for (const id of aneSett) {
+    if (ferdig.has(id) || !alt.noder.has(id)) continue;
+    const barn = synligeBarn(id).filter((b) => alt.noder.has(b));
+    if (barn.length < 2 || !barn.every((b) => aneSett.has(b))) continue;
+    const par = [...new Set(barn.flatMap(synligeForeldre))].filter((f) => alt.noder.has(f));
+    par.forEach((f) => ferdig.add(f));
+    const blokk = new Set();
+    const leggTil = (x) => {
+      if (blokk.has(x) || !alt.noder.has(x)) return;
+      blokk.add(x);
+      synligeForeldre(x).forEach(leggTil);
+    };
+    par.forEach(leggTil);
+    const xs = barn.map((b) => alt.x(b));
+    const onsket = (Math.min(...xs) + Math.max(...xs)) / 2 - snitt(par.map((f) => alt.x(f)));
+    let dx = onsket;
+    // Ikke forbi eller helt inntil andre kort i de samme radene
+    for (const n of alt.noder.values()) {
+      if (!blokk.has(n.id)) continue;
+      for (const m of alt.noder.values()) {
+        if (blokk.has(m.id) || m.gen !== n.gen) continue;
+        if (dx > 0 && m.x > n.x) dx = Math.min(dx, m.x - n.x - SLOT - FAMILIE_LUFT);
+        if (dx < 0 && m.x < n.x) dx = Math.max(dx, m.x - n.x + SLOT + FAMILIE_LUFT);
+      }
+    }
+    if (Math.sign(dx) === Math.sign(onsket) && Math.abs(dx) >= 1) for (const x of blokk) alt.noder.get(x).x += dx;
   }
 
   const x0 = alt.x(rotId);
@@ -597,6 +642,8 @@ export class Tre {
     this.rel = new Map();
     for (const id of pos.keys()) this.rel.set(id, relasjon(slekt, rotId, id));
     this.veier = null;
+    // Felles aner: forfedre som er med i flere linjer (foreldre eller forfedre som var i slekt)
+    this.linjeAntall = antallLinjer(slekt, rotId);
 
     const glir = animer && !this.redusert && gammelPos.size > 0;
     for (const e of [...this.verden.querySelectorAll('.gen-navn, .pluss, .fest-kort')]) e.remove();
@@ -711,12 +758,13 @@ export class Tre {
     const erMidt = id === this.rotId;
     const tekst = this.tittel(id);
     const aar = aarKort(p);
+    const linjer = this.linjerTil(id);
     const kort = h('button', {
       type: 'button',
       class: `kort${erMidt ? ' er-rot' : ''}${id === this.valgt ? ' valgt' : ''}${p.ukjent ? ' ukjent-person' : ''}${erDod(p) ? ' dod' : ''}`,
       dataset: { id },
       title: this.kortHint(id),
-      'aria-label': `${p.navn}, ${tekst}. ${this.kortHint(id)}`
+      'aria-label': `${p.navn}, ${tekst}.${linjer > 1 ? ` Felles ane, med i ${linjer} linjer.` : ''} ${this.kortHint(id)}`
     },
     h('span', { class: 'kort-bilde' },
       p.bilde ? h('img', { src: p.bilde, alt: '', loading: 'lazy', draggable: 'false' }) : (p.ukjent ? '?' : initialer(p.navn))),
@@ -724,6 +772,7 @@ export class Tre {
     h('span', { class: 'kort-navn' }, p.navn),
     aar ? h('span', { class: 'kort-aar' }, aar) : null,
     p.brukerId ? h('span', { class: 'kort-bruker', title: 'Har egen bruker' }) : null,
+    linjer > 1 ? h('span', { class: 'kort-linjer', title: `Felles ane: med i treet gjennom ${linjer} linjer` }, `${linjer} linjer`) : null,
     erMidt ? h('span', { class: 'kort-mer', 'aria-hidden': 'true' }, 'Les mer') : null);
     kort.style.setProperty('--farge', FARGER[erMidt ? 'rot' : r.type] || FARGER.ukjent);
     kort.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') this.marker(id); });
@@ -1007,12 +1056,24 @@ export class Tre {
     return this.veier.kart.get(id);
   }
 
-  /** Lyser opp veien fra den i midten til `id`, ellers til den valgte */
+  /** Hvor mange linjer forfaren `id` har ned til den i midten (0 for andre enn forfedre) */
+  linjerTil(id) {
+    return (this.linjeAntall && this.linjeAntall.get(id)) || 0;
+  }
+
+  /**
+   * Lyser opp veien fra den i midten til `id`, ellers til den valgte.
+   * En felles ane (med i flere linjer) får alle linjene sine lyst opp.
+   */
   marker(id) {
     if (!this.linjer) return;
     if (!id) id = this.valgt;
-    const rel = id && id !== this.rotId ? this.veiTil(id) : null;
-    const sett = new Set(rel && rel.vei ? [this.rotId, ...rel.vei.map((s) => s.id)] : []);
+    let sett;
+    if (id && id !== this.rotId && this.linjerTil(id) > 1) sett = aneVei(this.slekt, this.rotId, id);
+    else {
+      const rel = id && id !== this.rotId ? this.veiTil(id) : null;
+      sett = new Set(rel && rel.vei ? [this.rotId, ...rel.vei.map((s) => s.id)] : []);
+    }
     const lyse = [];
     for (const l of this.linjer) {
       let lys = false;
