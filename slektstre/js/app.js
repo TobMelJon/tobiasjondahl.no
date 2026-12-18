@@ -1,9 +1,9 @@
 // Hovedfilen: innlogging, ruting mellom sider og tegning av treet.
 import { lagApi } from './api.js';
 import { byggSlekt, relasjon, FARGER, TYPENAVN } from './relasjoner.js';
-import { fyllUt, alleNavn } from './person.js';
+import { fyllUt } from './person.js';
 import * as regler from './regler.js';
-import { Tre } from './tre.js';
+import { Tre, synligeIder, slektssider, antallGenerasjonerOpp } from './tre.js';
 import { $, h, initialer, feilmelding, melding } from './hjelp.js';
 import { visInnlogging, visIngenTilgang } from './innlogging.js';
 import { visProfil } from './profil.js';
@@ -13,6 +13,7 @@ import { visHistorikk } from './historikk.js';
 import { visAdmin } from './admin.js';
 import { visImport } from './importside.js';
 import { visMini, lukkMini, miniApen } from './mini.js';
+import { kobleSok } from './sok.js';
 
 const INVITASJON = 'slekt.invitasjon';
 const FESTET = 'slekt.festet';
@@ -34,9 +35,12 @@ const app = {
   utvidVersjon: 0,
   tegnetUtvid: -1,
   festet: localStorage.getItem(FESTET) === '1',
-  // Hele slekta: alle i blodslekt med den i midten, uten inngiftede
-  hele: false,
-  tegnetHele: false,
+  // Hva treet viser: 'naer' (de nærmeste, med + og −), 'aner' (bare forfedre) eller 'hele' (blodslekta).
+  // `opp`: hvor mange generasjoner opp (null: alle). `via`: bare den siden (en av foreldrene til den i midten).
+  visning: 'naer',
+  opp: null,
+  via: null,
+  tegnetVisning: '',
 
   utvidelseFor(id) {
     if (!this.utvidelser.has(id)) this.utvidelser.set(id, { opp: new Set(), ned: new Set() });
@@ -100,7 +104,6 @@ const app = {
     this.slekt = byggSlekt(this.personer, relasjoner);
     this.versjon++;
     this.sistLastet = Date.now();
-    oppdaterSokeliste();
   },
 
   async lastPaaNytt() {
@@ -399,59 +402,126 @@ function tegnTre({ anker = null } = {}) {
     });
     app.tre.settFestet(app.festet);
   }
+  // En valgt side (farssiden, morssiden) hører til den i midten
+  if (app.via && !app.slekt.foreldre(app.treRot).includes(app.via)) app.via = null;
+  const modus = `${app.visning}|${app.opp}|${app.via}`;
   if (app.tegnetRot === app.treRot && app.tegnetVersjon === app.versjon && app.tegnetUtvid === app.utvidVersjon &&
-      app.tegnetHele === app.hele) return;
+      app.tegnetVisning === modus) return;
   lukkMini(app);
   const forste = app.tegnetRot === null;
   const nyRot = app.tegnetRot !== app.treRot;
-  const nyModus = app.tegnetHele !== app.hele;
+  const nyModus = app.tegnetVisning !== modus;
+  const oversikt = app.visning !== 'naer';
   const megId = app.slekt.byId.has(app.meg.personId) ? app.meg.personId : null;
   app.tre.tegn(app.slekt, app.treRot, {
     megId,
     animer: !forste,
     utvid: app.utvidelseFor(app.treRot),
-    hele: app.hele,
+    visning: app.visning,
+    opp: app.opp,
+    via: app.via,
     anker
   });
   oppdaterSti();
   if (forste) app.tre.startvisning();
-  else if (app.hele && (nyModus || nyRot)) app.tre.tilpass();
+  else if (oversikt && (nyModus || nyRot)) app.tre.tilpass();
   else if (nyRot || nyModus) app.tre.fokuser(app.treRot);
   else if (anker) app.tre.visNye();
   app.tegnetRot = app.treRot;
   app.tegnetVersjon = app.versjon;
   app.tegnetUtvid = app.utvidVersjon;
-  app.tegnetHele = app.hele;
+  app.tegnetVisning = modus;
   oppdaterUndertittel();
+  oppdaterVisningsvalg();
   oppdaterForklaring();
 }
 
 /**
  * Trykk på en person: sett dem i midten. Trykk på den i midten, eller på hvem som helst når
- * midtpunktet er festet eller hele slekta vises: kort info, med knapp til personsiden.
+ * midtpunktet er festet, eller aner eller hele slekta vises: kort info, med knapp til personsiden.
  * Trykk på tom flate: lukk kort info.
  */
 function velgKort(id) {
   if (!id) lukkMini(app);
-  else if (id === app.treRot || app.festet || app.hele) visMini(app, id);
+  else if (id === app.treRot || app.festet || app.visning !== 'naer') visMini(app, id);
   else app.settIMidten(id);
 }
 
-/** Hele slekta av og på */
-function settHele(hele) {
+/**
+ * Bytt visning: { visning, opp, via, rot }. `rot` setter en annen i midten samtidig
+ * (en side av partnerens slekt hører til partneren).
+ */
+function settVisning(endring) {
   if (!slippUlagret()) return;
-  app.hele = hele;
-  $('#hele').setAttribute('aria-pressed', String(hele));
-  $('#flate').classList.toggle('hele-slekta', hele);
+  for (const k of ['visning', 'opp', 'via']) if (k in endring) app[k] = endring[k];
+  if (app.visning === 'naer') app.via = null;
+  $('#flate').classList.toggle('hele-slekta', app.visning !== 'naer');
   lukkMini(app);
-  if (!$('#side').hidden) app.ga(app.treRute());
+  if (endring.rot && endring.rot !== app.treRot) app.settIMidten(endring.rot);
+  else if (!$('#side').hidden) app.ga(app.treRute());
   else tegnTre();
 }
 
-/** Pluss-knappene: hent inn foreldrene (opp) eller resten av barna (ned) */
+const GEN_NAVN = ['', 'Foreldre', 'Besteforeldre', 'Oldeforeldre', 'Tippoldeforeldre'];
+const MENNINGER = ['', 'søsken', 'søskenbarn', 'tremenninger', 'firmenninger', 'femmenninger', 'seksmenninger', 'sjumenninger'];
+const genNavn = (n) => GEN_NAVN[n] || 'Tipp-'.repeat(n - 4) + 'tippoldeforeldre';
+
+/** Menyen under «Visning»: hva treet viser, hvor langt opp og hvilken side av slekta */
+function oppdaterVisningsvalg() {
+  const panel = $('#visningPanel');
+  if (!panel || !app.slekt || !app.slekt.byId.has(app.treRot)) return;
+  const rot = app.slekt.byId.get(app.treRot);
+  const sider = slektssider(app.slekt, app.treRot);
+  const valgtSide = sider.find((sd) => sd.rot === app.treRot && sd.via === app.via);
+  const navn = { naer: 'Nærmeste', aner: 'Bare aner', hele: 'Hele slekta' };
+  $('#visningTekst').textContent = navn[app.visning] + (valgtSide ? ` · ${valgtSide.navn}` : '');
+  $('#visning').dataset.modus = app.visning;
+
+  const radio = (gruppe, valgt, tittel, hint, ved) => h('label', { class: 'visning-valg' },
+    h('input', { type: 'radio', name: gruppe, checked: valgt, onchange: ved }),
+    h('span', {}, h('strong', {}, tittel), hint ? h('small', {}, hint) : null));
+
+  const vis = h('fieldset', {}, h('legend', {}, 'Vis'),
+    radio('vis', app.visning === 'naer', 'Nærmeste', 'Foreldre, besteforeldre, søsken og barn. Hent inn flere med +, skjul dem igjen med −.',
+      () => settVisning({ visning: 'naer' })),
+    radio('vis', app.visning === 'aner', 'Bare aner', 'Foreldre, besteforeldre og videre opp: bare de rene mors- og farslinjene.',
+      () => settVisning({ visning: 'aner' })),
+    radio('vis', app.visning === 'hele', 'Hele slekta', 'Alle i blodslekt, uten inngiftede.',
+      () => settVisning({ visning: 'hele' })));
+
+  let opp = null;
+  if (app.visning !== 'naer') {
+    const maks = antallGenerasjonerOpp(app.slekt, app.treRot, app.via);
+    const tekst = (n) => (app.visning === 'hele' && MENNINGER[n] ? `${genNavn(n)} (${MENNINGER[n]})` : genNavn(n));
+    const valg = [h('option', { value: '', selected: app.opp == null }, `Alle generasjoner (${maks})`)];
+    for (let n = 1; n <= Math.max(maks, app.opp || 0); n++) valg.push(h('option', { value: String(n), selected: app.opp === n }, tekst(n)));
+    opp = h('div', { class: 'visning-opp' },
+      h('label', { for: 'visOpp' }, 'Hvor langt opp'),
+      h('select', { id: 'visOpp', onchange: (e) => settVisning({ opp: e.target.value ? Number(e.target.value) : null }) }, valg),
+      app.visning === 'hele' ? h('small', {}, 'Med oldeforeldre ser du alle tremenningene, med tippoldeforeldre alle firmenningene.') : null);
+  }
+
+  let slekt = null;
+  if (sider.length) {
+    const hvem = app.treRot === app.meg.personId ? 'deg' : rot.kortnavn;
+    slekt = h('fieldset', {}, h('legend', {}, 'Slekt'),
+      radio('side', !valgtSide, 'Begge sider', `All slekt til ${hvem}.`, () => settVisning({ via: null })),
+      sider.map((sd) => radio('side', sd === valgtSide, sd.navn, sd.side,
+        () => settVisning({ via: sd.via, rot: sd.rot, visning: app.visning === 'naer' ? 'hele' : app.visning }))));
+  }
+  panel.replaceChildren(...[vis, opp, slekt].filter(Boolean));
+}
+
+/** Pluss-knappene: hent inn foreldrene (opp) eller resten av barna (ned). Minus (skjul-opp, skjul-ned) skjuler dem igjen. */
 function utvid(type, ider) {
   const u = app.utvidelseFor(app.treRot);
-  ider.forEach((id) => u[type].add(id));
+  if (type.startsWith('skjul-')) {
+    ider.forEach((id) => u[type.slice(6)].delete(id));
+    // Det som bygde på det som nå skjules (+ over oldemor etter + over mormor), glemmes også
+    const { synlig, linje } = synligeIder(app.slekt, app.treRot, u);
+    for (const id of [...u.opp]) if (!linje.has(id)) u.opp.delete(id);
+    for (const id of [...u.ned]) if (!synlig.has(id)) u.ned.delete(id);
+  } else ider.forEach((id) => u[type].add(id));
   app.utvidVersjon++;
   tegnTre({ anker: ider[0] });
 }
@@ -481,10 +551,18 @@ function oppdaterUndertittel() {
   };
   const megId = app.slekt.byId.has(app.meg.personId) ? app.meg.personId : null;
   const rot = app.slekt.byId.get(app.treRot);
-  if (app.hele && rot) {
+  if (app.visning !== 'naer' && rot) {
     const antall = app.tre && app.tre.pos ? app.tre.pos.size : 0;
-    leggTil(`Hele slekta til ${app.treRot === megId ? 'deg' : rot.navn}: ${antall} i blodslekt`);
-    leggTil('inngiftede er skjult');
+    const side = slektssider(app.slekt, app.treRot).find((sd) => sd.via === app.via);
+    const hvem = [app.treRot === megId ? 'deg' : rot.navn, side ? `${side.side.toLowerCase()} (${side.navn})` : null,
+      app.opp ? `opp til ${genNavn(app.opp).toLowerCase()}` : null].filter(Boolean).join(', ');
+    if (app.visning === 'aner') {
+      const gener = app.tre && app.tre.pos ? Math.max(0, ...[...app.tre.pos.values()].map((n) => n.gen)) : 0;
+      leggTil(`Aner til ${hvem}: ${antall - 1} i ${gener} ${gener === 1 ? 'generasjon' : 'generasjoner'}`);
+    } else {
+      leggTil(`Hele slekta til ${hvem}: ${antall} i blodslekt`);
+      leggTil('inngiftede er skjult');
+    }
     leggTil('trykk på noen for kort info');
     return;
   }
@@ -500,7 +578,7 @@ function oppdaterUndertittel() {
     leggTil(`${antall} ${antall === 1 ? 'person' : 'personer'} · trykk på noen for å sette dem i midten, eller fest den i midten med nålen`);
   }
   const u = app.utvidelser.get(app.treRot);
-  if (u && (u.opp.size || u.ned.size) && !app.hele) {
+  if (u && (u.opp.size || u.ned.size) && app.visning === 'naer') {
     leggTil(h('a', { href: '#', onclick: (e) => { e.preventDefault(); nullstillUtvidelser(); } }, 'vis bare nærmeste'));
   }
 }
@@ -525,12 +603,6 @@ function oppdaterForklaring() {
   if (klasser.has('tidligere')) liste.appendChild(h('li', { class: 'strek strek-tidligere' }, 'Tidligere partner'));
 }
 
-function oppdaterSokeliste() {
-  const liste = $('#navneliste');
-  const navn = [...new Set(app.personer.filter((p) => !p.ukjent).map((p) => p.navn))];
-  liste.replaceChildren(...navn.map((n) => h('option', { value: n })));
-}
-
 function oppdaterMeny() {
   const megPerson = app.slekt.byId.get(app.meg.personId);
   const bilde = $('#menyBilde');
@@ -549,7 +621,6 @@ function koblGrensesnitt() {
   $('#tilpass').addEventListener('click', () => app.tre && app.tre.tilpass());
   $('#fest').addEventListener('click', () => settFestet(!app.festet));
   settFestetKnapp();
-  $('#hele').addEventListener('click', () => settHele(!app.hele));
   $('#loggUt').addEventListener('click', async () => {
     $('#meny').open = false;
     if (!slippUlagret()) return;
@@ -561,31 +632,28 @@ function koblGrensesnitt() {
     oppfrisk();
   });
   for (const a of document.querySelectorAll('[data-lukk]')) a.addEventListener('click', () => { $('#meny').open = false; });
+  // Menyene i toppfeltet lukkes ved trykk utenfor og med Esc
+  const menyer = [$('#meny'), $('#visning')];
   document.addEventListener('click', (e) => {
-    const meny = $('#meny');
-    if (meny.open && !meny.contains(e.target)) meny.open = false;
+    for (const meny of menyer) if (meny.open && !meny.contains(e.target)) meny.open = false;
+  });
+  document.addEventListener('keydown', (e) => {
+    const apen = menyer.find((m) => m.open);
+    if (e.key === 'Escape' && apen) {
+      apen.open = false;
+      apen.querySelector('summary').focus();
+    }
   });
 
-  const sok = $('#sok');
-  const finn = () => {
-    const q = sok.value.trim().toLowerCase();
-    if (!q || !app.slekt) return;
-    const treff = app.personer.find((p) => p.navn.toLowerCase() === q) ||
-      app.personer.find((p) => alleNavn(p).includes(q)) ||
-      app.personer.find((p) => q.split(/\s+/).every((del) => alleNavn(p).includes(del)));
-    if (!treff) {
-      sok.classList.add('ingen-treff');
-      setTimeout(() => sok.classList.remove('ingen-treff'), 900);
-      return;
+  // Søk: treff mens man skriver. Fra en personside går søket til personsiden, ellers settes personen i midten av treet.
+  kobleSok($('#sok'), $('#sokListe'), {
+    personer: () => app.personer,
+    relasjon: (id) => (app.slekt ? app.relasjonTilMeg(id) : null),
+    velg: (p) => {
+      if (document.body.classList.contains('personside')) app.ga(`#/person/${p.id}`);
+      else app.settIMidten(p.id);
     }
-    sok.value = '';
-    sok.blur();
-    // Fra en personside går søket til personsiden, ellers settes personen i midten av treet
-    if (document.body.classList.contains('personside')) app.ga(`#/person/${treff.id}`);
-    else app.settIMidten(treff.id);
-  };
-  sok.addEventListener('change', finn);
-  sok.addEventListener('keydown', (e) => { if (e.key === 'Enter') finn(); });
+  });
 
   document.addEventListener('keydown', (e) => {
     if (e.target.closest('input, textarea, select, [contenteditable="true"]')) return;

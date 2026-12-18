@@ -3,7 +3,7 @@
 import { byggSlekt } from './relasjoner.js';
 import { fyllUt, fulltNavn, navnMedAar, alleNavn, iSted } from './person.js';
 import { tolkDato, spenn, visDato, visDatoISetning } from './dato.js';
-import { sjekkRelasjon, kanVaereSamme, ulikeFarsnavn, ER_FARSNAVN } from './regler.js';
+import { sjekkRelasjon, kanVaereSamme, ulikeFarsnavn, ER_FARSNAVN, fodselsrom, fodselsromITreet, romOverlapper, ulikeForeldre } from './regler.js';
 
 export const FORMAT = 'slektsimport';
 
@@ -249,23 +249,41 @@ function finnTreff(finn, p) {
   return true;
 }
 
+/** Foreldre og barn til `ref` i blokken (feltene deres) */
+function familieIBlokken(blokk, ref) {
+  const felt = (r) => (blokk.personer.find((x) => x.ref === r) || {}).felt;
+  const forelder = blokk.koblinger.filter((k) => k.type === 'forelder' && (!k.variant || k.variant === 'biologisk' || k.variant === 'adoptiv'));
+  return {
+    foreldre: forelder.filter((k) => k.til === ref).map((k) => felt(k.fra)).filter(Boolean),
+    barn: forelder.filter((k) => k.fra === ref).map((k) => felt(k.til)).filter(Boolean)
+  };
+}
+
 /**
  * Personer i treet som kan være den samme, best først: [{ person, poeng, sikker, svak }].
  * `sikker`: «finn» peker på personen, fullt navn og fødselsår er like, eller fødselsdatoen er
  * lik helt ned på dagen. Bare et sikkert treff kan velges av seg selv.
  * `svak`: ulike farsnavn og ingen felles etternavn, så det er trolig en annen person.
+ * Med hele blokken (`blokk`) regnes også familien med: er personen født på en helt annen tid
+ * (ut fra datoer, foreldre og barn), eller har tydelig en annen far eller mor, er det ikke et treff.
  */
-export function kandidater(slekt, imp) {
+export function kandidater(slekt, imp, blokk = null) {
   if (imp.id) return slekt.byId.has(imp.id) ? [{ person: slekt.byId.get(imp.id), poeng: 100, sikker: true, svak: false }] : [];
   const utkast = imp.felt;
+  const familie = blokk ? familieIBlokken(blokk, imp.ref) : { foreldre: [], barn: [] };
+  const rom = fodselsrom({ ...utkast, foreldre: familie.foreldre.map((f) => f.fodt), barn: familie.barn.map((b) => b.fodt) });
   const ut = [];
   for (const p of slekt.personer) {
     if (p.ukjent) continue;
-    const ligner = utkast.fornavn && kanVaereSamme(utkast, p);
-    const finn = finnTreff(imp.finn, p);
-    if (!ligner && !finn) continue;
     const navnLikt = !!norm(fulltNavn(utkast)) && norm(fulltNavn(utkast)) === norm(fulltNavn(p));
     const sammeDato = !!(utkast.fodt && p.fodt && utkast.fodt === p.fodt);
+    // Familien: født på en helt annen tid, eller tydelig en annen far eller mor? Ikke ved lik fødselsdag.
+    const familieOk = () => romOverlapper(rom, fodselsromITreet(slekt, p.id)) &&
+      ((sammeDato && /^\d{4}-\d{2}-\d{2}$/.test(utkast.fodt)) ||
+        !ulikeForeldre(familie.foreldre, slekt.foreldre(p.id).map((f) => slekt.byId.get(f))));
+    const ligner = utkast.fornavn && kanVaereSamme(utkast, p) && familieOk();
+    const finn = finnTreff(imp.finn, p);
+    if (!ligner && !finn) continue;
     const sammeAar = !sammeDato && !!(utkast.fodt && p.fodt && String(utkast.fodt).slice(0, 4) === String(p.fodt).slice(0, 4));
     let poeng = finn ? 3 : 1;
     if (finn && finnOrd(imp.finn).join(' ') === norm(p.navn)) poeng += 3;
@@ -438,7 +456,7 @@ export function byggPlan(slekt, imp, valg = {}) {
     (av.has(l.nokkel) ? av.get(l.nokkel) : l.standard);
 
   const personer = imp.personer.map((ip) => {
-    const liste = kandidater(slekt, ip);
+    const liste = kandidater(slekt, ip, imp);
     const maal = maalValg.get(ip.ref) || standardMaal(liste, ip);
     const p = maal !== 'ny' && maal !== 'hopp' && maal !== 'velg' ? slekt.byId.get(maal) : null;
     const linjer = maal === 'hopp' || maal === 'velg' ? [] : personLinjer(ip, p, endret);
