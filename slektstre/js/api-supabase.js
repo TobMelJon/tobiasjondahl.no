@@ -96,8 +96,11 @@ export class SupabaseApi {
     });
   }
 
-  async sendKode(epost, { nyBruker = false } = {}) {
-    const omdirigering = location.origin + location.pathname;
+  async sendKode(epost, { nyBruker = false, invitasjon = null } = {}) {
+    // Invitasjonen følger med i lenken i e-posten. Da virker den selv om lenken åpnes i en annen
+    // nettleser enn den invitasjonen ble åpnet i (for eksempel nettleseren inne i e-postappen).
+    const omdirigering = location.origin + location.pathname +
+      (invitasjon ? '?invitasjon=' + encodeURIComponent(invitasjon) : '');
     feilVed(await this.sb.auth.signInWithOtp({
       email: epost,
       options: { shouldCreateUser: nyBruker, emailRedirectTo: omdirigering }

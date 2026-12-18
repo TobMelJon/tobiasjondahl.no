@@ -82,9 +82,13 @@ export function melding(tekst, type = 'info', { knapp = null, varighet = null } 
   setTimeout(fjern, varighet || (knapp ? 9000 : type === 'feil' ? 6000 : 3500));
 }
 
+/** Teksten i en feil, uansett om den kommer fra Supabase, nettleseren eller koden vår */
+export function feiltekst(e) {
+  return (e && (e.message || e.error_description || e.msg)) || String(e);
+}
+
 export function feilmelding(e) {
-  const tekst = (e && (e.message || e.error_description || e.msg)) || String(e);
   console.error(e);
-  melding(tekst, 'feil');
+  melding(feiltekst(e), 'feil');
 }
 
