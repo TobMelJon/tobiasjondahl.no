@@ -40,10 +40,18 @@ får en invitasjonslenke, logger inn med e-posten sin og tar over sin egen karak
       opp, uten tanter, onkler og søskenbarn.
     - *Hele slekta*: hele blodslekta på én gang: alle forfedre og alle etterkommerne deres, men ikke de
       som er giftet inn.
+    - *Alle*: absolutt alle i treet. Også de som har giftet seg inn, med familiene sine: er fetteren
+      Per Nordmann gift med Lisa Berg, står Lisas foreldre over henne og søsknene hennes ved siden av,
+      på samme side av treet som Lisa. De som ikke er koblet til noen ennå (for eksempel Siri Voss, som
+      er lagt inn uten foreldre eller partner), står grå, merket *Ikke koblet*, helt til høyre, hver
+      gruppe for seg og omtrent i riktig generasjon etter fødselsåret. Overskriften teller opp: «Alle
+      i treet: 312 personer · 150 i blodslekt med deg · 140 inngiftet og familiene deres · 22 ikke
+      koblet ennå». Er treet veldig stort, kan du zoome så langt ut at alt får plass på skjermen.
 
     I *Bare aner* og *Hele slekta* velger du **hvor langt opp** det skal gå. I *Hele slekta* står det
     hvem du da får med: med oldeforeldre ser du alle tremenningene, med tippoldeforeldre alle
-    firmenningene, og så videre. **Slekt** velger én side: farssiden eller morssiden til den i midten,
+    firmenningene, og så videre. **Slekt** velger én side (fra *Nærmeste* og *Alle* går treet da over
+    til *Hele slekta*): farssiden eller morssiden til den i midten,
     eller partnerens farsside eller morsside (svigerfamilien). Sidene heter etter slektsnavnet, for
     eksempel «Berg (Farssiden)» og «Lie (Morssiden)». *Begge sider* viser alt igjen. Trykk på noen for
     kort info; overskriften sier hvor mange som vises og hvor mange generasjoner.

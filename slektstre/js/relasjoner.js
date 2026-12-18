@@ -599,5 +599,5 @@ export const FARGER = {
 
 export const TYPENAVN = {
   rot: 'Meg', far: 'Farsiden', mor: 'Morsiden', sosken: 'Søsken',
-  partner: 'Partner', etterkommer: 'Etterkommere', inngiftet: 'Inngiftet'
+  partner: 'Partner', etterkommer: 'Etterkommere', inngiftet: 'Inngiftet', ukjent: 'Ikke koblet'
 };

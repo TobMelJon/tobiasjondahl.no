@@ -143,6 +143,40 @@ export function blodslekt(slekt, rotId, valg = {}) {
   return { synlig, linje };
 }
 
+/** Alle som henger sammen med `id` gjennom foreldre, barn og partnere (alle slags koblinger) */
+export function sammenhengende(slekt, id) {
+  const sett = new Set();
+  if (!slekt.byId.has(id)) return sett;
+  const ko = [id];
+  sett.add(id);
+  while (ko.length) {
+    const x = ko.pop();
+    const naboer = [
+      ...slekt.foreldreKanter(x).map((k) => k.fra),
+      ...slekt.barneKanter(x).map((k) => k.til),
+      ...slekt.partnerKanter(x).map((k) => (k.fra === x ? k.til : k.fra))
+    ];
+    for (const n of naboer) {
+      if (sett.has(n)) continue;
+      sett.add(n);
+      ko.push(n);
+    }
+  }
+  return sett;
+}
+
+/**
+ * Alle i treet: blodslekta, de som har giftet seg inn og familiene deres, og de som ikke er
+ * koblet til `rotId` ennå. `koblet` er de som henger sammen med `rotId`.
+ */
+export function alleITreet(slekt, rotId) {
+  return {
+    synlig: new Set(slekt.byId.keys()),
+    linje: new Set(forfedre(slekt, rotId).keys()),
+    koblet: sammenhengende(slekt, rotId)
+  };
+}
+
 /** Etternavnet en side av slekta går under: fødenavnet, farens etternavn eller eget etternavn */
 export function slektsnavn(slekt, id) {
   const p = slekt.byId.get(id);
@@ -260,7 +294,7 @@ function pakk(biter, tettRad) {
  * `forrige` er plassene fra forrige tegning: søsken med lik eller ukjent alder beholder
  * rekkefølgen de hadde, så ingen bytter plass bare fordi noen andre settes i midten.
  */
-export function beregnOppsett(slekt, rotId, synlig, forrige = null) {
+export function beregnOppsett(slekt, rotId, synlig, forrige = null, { innGiftet = false } = {}) {
   const pos = new Map();
   if (!slekt.byId.has(rotId) || !synlig.has(rotId)) return pos;
   const vis = (id) => synlig.has(id);
@@ -462,8 +496,33 @@ export function beregnOppsett(slekt, rotId, synlig, forrige = null) {
     alt.slaSammen(uten);
   }
 
-  // Reserve: synlige personer som ikke fant plass
-  for (let runde = 0; runde < 4; runde++) {
+  // «Alle»: familien til andre som har giftet seg inn (en fetters kone med foreldre og søsken)
+  // settes inn som en egen bit på samme side som den inngiftede står, utenfor det som er plassert.
+  // De nærmeste midten tas først, så familiene ligger i samme rekkefølge som de inngiftede.
+  const provd = new Set();
+  const leggInnFamilier = () => {
+    let endret = false;
+    const harFamilie = (n) => !provd.has(n.id) && synligeForeldre(n.id).some((f) => !brukt.has(f) && !alt.noder.has(f));
+    for (;;) {
+      const x0 = alt.x(rotId);
+      const q = [...alt.noder.values()].filter(harFamilie).sort((a, b) => Math.abs(a.x - x0) - Math.abs(b.x - x0))[0];
+      if (!q) return endret;
+      provd.add(q.id);
+      const side = q.x < x0 ? 'v' : 'h';
+      const over = opp(q.id, new Bit().sett(q.id, 0, q.gen), side, q.gen);
+      over.flytt(q.x - over.x(q.id));
+      const uten = new Bit();
+      for (const n of over.noder.values()) if (n.id !== q.id) uten.sett(n.id, n.x, n.gen);
+      if (!uten.noder.size) continue;
+      if (side === 'v') uten.flytt(-Math.max(0, avstand(uten, alt)));
+      else uten.flytt(Math.max(0, avstand(alt, uten)));
+      alt.slaSammen(uten);
+      endret = true;
+    }
+  };
+
+  // Reserve: synlige personer som ikke fant plass, ytterst i raden til en forelder, et barn eller en partner
+  const reserve = () => {
     let endret = false;
     for (const id of synlig) {
       if (alt.noder.has(id)) continue;
@@ -474,10 +533,13 @@ export function beregnOppsett(slekt, rotId, synlig, forrige = null) {
       if (gen === null) continue;
       const k = alt.kontur.get(gen);
       alt.sett(id, k ? k[1] + SLOT + FAMILIE_LUFT : 0, gen);
+      brukt.add(id);
       endret = true;
     }
-    if (!endret) break;
-  }
+    return endret;
+  };
+  if (innGiftet) for (let runde = 0; runde < synlig.size && (leggInnFamilier() | reserve()); runde++);
+  else for (let runde = 0; runde < 4 && reserve(); runde++);
 
   // Aneavfall: et forfarpar med barn i to (eller flere) linjer flyttes mot midten mellom barna,
   // så langt det er plass i radene, sammen med alle forfedrene sine. Bare når alle barna deres
@@ -513,6 +575,57 @@ export function beregnOppsett(slekt, rotId, synlig, forrige = null) {
 
   const x0 = alt.x(rotId);
   for (const n of alt.noder.values()) pos.set(n.id, { id: n.id, gen: n.gen, x: n.x - x0, y: -n.gen * GEN_H });
+  return pos;
+}
+
+/**
+ * «Alle»: treet rundt `rotId` med de inngiftede og familiene deres. De som ikke er koblet til
+ * `rotId`, står gruppe for gruppe til høyre for hele treet, med en tom plass imellom. Hver gruppe
+ * står rundt den som har flest forfedre i gruppa, omtrent i riktig generasjon etter fødselsåret
+ * (30 år per generasjon).
+ */
+export function alleOppsett(slekt, rotId, synlig, forrige = null) {
+  const pos = beregnOppsett(slekt, rotId, synlig, forrige, { innGiftet: true });
+  if (!pos.size) return pos;
+  const aar = (id) => sorteringsverdi(slekt.byId.get(id).fodt);
+  const grense = Math.max(...[...pos.values()].map((n) => n.x)) + 2 * SLOT;
+  const utenfor = new Bit();
+  const rest = new Set([...synlig].filter((id) => !pos.has(id)));
+  while (rest.size) {
+    // Én gruppe: de som henger sammen med den første som er igjen
+    const forste = rest.values().next().value;
+    const gruppe = new Set([forste]);
+    const ko = [forste];
+    while (ko.length) {
+      const x = ko.pop();
+      for (const y of [...slekt.foreldre(x), ...slekt.barn(x), ...slekt.partnere(x)]) {
+        if (rest.has(y) && !gruppe.has(y)) {
+          gruppe.add(y);
+          ko.push(y);
+        }
+      }
+    }
+    const verdi = (id) => [forfedre(slekt, id).size, aar(id) ?? -Infinity];
+    const midt = [...gruppe].sort((a, b) => {
+      const [va, vb] = [verdi(a), verdi(b)];
+      return vb[0] - va[0] || vb[1] - va[1] || (a < b ? -1 : 1);
+    })[0];
+    const del = beregnOppsett(slekt, midt, gruppe, forrige, { innGiftet: true });
+    const [a0, a1] = [aar(rotId), aar(midt)];
+    const dg = a0 != null && a1 != null ? Math.round((a0 - a1) / 30) : 0;
+    const bit = new Bit();
+    for (const n of del.values()) bit.sett(n.id, n.x, n.gen + dg);
+    // Til høyre for hele treet, og for de andre gruppene i de samme radene, med en ledig plass imellom
+    bit.flytt(grense - Math.min(...[...bit.noder.values()].map((n) => n.x)));
+    const dx = avstand(utenfor, bit);
+    if (dx > -Infinity) bit.flytt(Math.max(0, dx + SLOT));
+    utenfor.slaSammen(bit);
+    for (const n of bit.noder.values()) {
+      pos.set(n.id, { id: n.id, gen: n.gen, x: n.x, y: -n.gen * GEN_H });
+      rest.delete(n.id);
+    }
+    rest.delete(midt);
+  }
   return pos;
 }
 
@@ -596,9 +709,9 @@ export class Tre {
    * personen er for meg (`megId`, den som er logget inn): «Meg», «Din far» …
    * Med `animer` glir kortene fra gammel til ny plass, og `anker` blir stående i ro.
    * `utvid` er det som er hentet inn med pluss-knappene ({ opp, ned }).
-   * `visning`: 'naer' (de nærmeste, med pluss og minus), 'aner' (bare forfedre) eller 'hele'
-   * (hele blodslekta). `opp` begrenser hvor mange generasjoner opp, og `via` velger én side
-   * (en av foreldrene til den i midten), i 'aner' og 'hele'.
+   * `visning`: 'naer' (de nærmeste, med pluss og minus), 'aner' (bare forfedre), 'hele'
+   * (hele blodslekta) eller 'alle' (alle i treet). `opp` begrenser hvor mange generasjoner opp,
+   * og `via` velger én side (en av foreldrene til den i midten), i 'aner' og 'hele'.
    */
   tegn(slekt, rotId, { megId = null, animer = false, utvid = {}, visning = 'naer', opp = null, via = null, anker = null } = {}) {
     const gammelPos = this.pos || new Map();
@@ -612,10 +725,12 @@ export class Tre {
     this.oversikt = visning !== 'naer';
     this.utvid = utvid;
     const valg = { opp, via };
-    const { synlig, linje } = visning === 'hele' ? blodslekt(slekt, rotId, valg)
-      : visning === 'aner' ? aner(slekt, rotId, valg) : synligeIder(slekt, rotId, utvid);
+    const { synlig, linje } = visning === 'alle' ? alleITreet(slekt, rotId)
+      : visning === 'hele' ? blodslekt(slekt, rotId, valg)
+        : visning === 'aner' ? aner(slekt, rotId, valg) : synligeIder(slekt, rotId, utvid);
     this.linje = linje;
-    const pos = beregnOppsett(slekt, rotId, synlig, gammelPos.size ? gammelPos : null);
+    const forrige = gammelPos.size ? gammelPos : null;
+    const pos = visning === 'alle' ? alleOppsett(slekt, rotId, synlig, forrige) : beregnOppsett(slekt, rotId, synlig, forrige);
 
     // Hold kortene i ro: flest mulig av dem som var med, blir stående der de var,
     // og så flyttes visningen over til den nye i midten
@@ -923,7 +1038,7 @@ export class Tre {
     const passer = Math.min(o.bredde / (boks.maxX - boks.minX), o.hoyde / (boks.maxY - boks.minY));
     if (passer < k) {
       // Zoom ut rundt midten av skjermen til de nye får plass
-      const k2 = Math.max(MIN_K, passer);
+      const k2 = Math.max(this.minK(), passer);
       const cx = o.venstre + o.bredde / 2;
       const cy = o.topp + o.hoyde / 2;
       x = cx - (cx - x) * (k2 / k);
@@ -1119,7 +1234,7 @@ export class Tre {
   }
 
   zoomRundt(px, py, faktor) {
-    const k2 = Math.min(MAKS_K, Math.max(MIN_K, this.vis.k * faktor));
+    const k2 = Math.min(MAKS_K, Math.max(this.minK(), this.vis.k * faktor));
     const f = k2 / this.vis.k;
     this.vis.x = px - (px - this.vis.x) * f;
     this.vis.y = py - (py - this.vis.y) * f;
@@ -1135,11 +1250,20 @@ export class Tre {
   zoom(faktor) {
     this.flyttes();
     const o = this.synligOmrade();
-    const k2 = Math.min(MAKS_K, Math.max(MIN_K, this.vis.k * faktor));
+    const k2 = Math.min(MAKS_K, Math.max(this.minK(), this.vis.k * faktor));
     const px = o.venstre + o.bredde / 2;
     const py = o.topp + o.hoyde / 2;
     const f = k2 / this.vis.k;
     this.animerTil({ k: k2, x: px - (px - this.vis.x) * f, y: py - (py - this.vis.y) * f }, 280);
+  }
+
+  /** Minste zoom: 0,12, eller så langt ut at hele treet får plass når det er veldig stort («Alle») */
+  minK() {
+    if (!this.grenser) return MIN_K;
+    const g = this.grenser;
+    const o = this.synligOmrade();
+    const passer = Math.min(o.bredde / (g.maxX - g.minX + 240), o.hoyde / (g.maxY - g.minY + 104));
+    return Math.max(0.02, Math.min(MIN_K, passer));
   }
 
   tilpass(animer = true) {
@@ -1149,7 +1273,7 @@ export class Tre {
     const g = this.grenser;
     const boks = { x: g.minX - 180, y: g.minY - 64, b: g.maxX - g.minX + 240, h: g.maxY - g.minY + 104 };
     const o = this.synligOmrade();
-    const k = Math.min(1, Math.max(MIN_K, Math.min(o.bredde / boks.b, o.hoyde / boks.h)));
+    const k = Math.min(1, Math.max(this.minK(), Math.min(o.bredde / boks.b, o.hoyde / boks.h)));
     const mal = {
       k,
       x: o.venstre + o.bredde / 2 - (boks.x + boks.b / 2) * k,

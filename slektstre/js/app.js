@@ -3,7 +3,7 @@ import { lagApi } from './api.js';
 import { byggSlekt, relasjon, FARGER, TYPENAVN, MENNINGER } from './relasjoner.js';
 import { fyllUt } from './person.js';
 import * as regler from './regler.js';
-import { Tre, synligeIder, slektssider, antallGenerasjonerOpp } from './tre.js';
+import { Tre, synligeIder, slektssider, antallGenerasjonerOpp, blodslekt, sammenhengende } from './tre.js';
 import { $, h, initialer, feilmelding, melding } from './hjelp.js';
 import { visInnlogging, visIngenTilgang } from './innlogging.js';
 import { visProfil } from './profil.js';
@@ -35,8 +35,10 @@ const app = {
   utvidVersjon: 0,
   tegnetUtvid: -1,
   festet: localStorage.getItem(FESTET) === '1',
-  // Hva treet viser: 'naer' (de nærmeste, med + og −), 'aner' (bare forfedre) eller 'hele' (blodslekta).
+  // Hva treet viser: 'naer' (de nærmeste, med + og −), 'aner' (bare forfedre), 'hele' (blodslekta)
+  // eller 'alle' (alle i treet, også inngiftede og de som ikke er koblet ennå).
   // `opp`: hvor mange generasjoner opp (null: alle). `via`: bare den siden (en av foreldrene til den i midten).
+  // `opp` og `via` gjelder bare 'aner' og 'hele'.
   visning: 'naer',
   opp: null,
   via: null,
@@ -454,7 +456,7 @@ function velgKort(id) {
 function settVisning(endring) {
   if (!slippUlagret()) return;
   for (const k of ['visning', 'opp', 'via']) if (k in endring) app[k] = endring[k];
-  if (app.visning === 'naer') app.via = null;
+  if (app.visning === 'naer' || app.visning === 'alle') app.via = null;
   $('#flate').classList.toggle('hele-slekta', app.visning !== 'naer');
   lukkMini(app);
   if (endring.rot && endring.rot !== app.treRot) app.settIMidten(endring.rot);
@@ -472,7 +474,7 @@ function oppdaterVisningsvalg() {
   const rot = app.slekt.byId.get(app.treRot);
   const sider = slektssider(app.slekt, app.treRot);
   const valgtSide = sider.find((sd) => sd.rot === app.treRot && sd.via === app.via);
-  const navn = { naer: 'Nærmeste', aner: 'Bare aner', hele: 'Hele slekta' };
+  const navn = { naer: 'Nærmeste', aner: 'Bare aner', hele: 'Hele slekta', alle: 'Alle' };
   $('#visningTekst').textContent = navn[app.visning] + (valgtSide ? ` · ${valgtSide.navn}` : '');
   $('#visning').dataset.modus = app.visning;
 
@@ -486,10 +488,12 @@ function oppdaterVisningsvalg() {
     radio('vis', app.visning === 'aner', 'Bare aner', 'Foreldre, besteforeldre og videre opp: bare de rene mors- og farslinjene.',
       () => settVisning({ visning: 'aner' })),
     radio('vis', app.visning === 'hele', 'Hele slekta', 'Alle i blodslekt, uten inngiftede.',
-      () => settVisning({ visning: 'hele' })));
+      () => settVisning({ visning: 'hele' })),
+    radio('vis', app.visning === 'alle', 'Alle', 'Alle i treet: også de som har giftet seg inn, familiene deres og de som ikke er koblet til noen ennå.',
+      () => settVisning({ visning: 'alle' })));
 
   let opp = null;
-  if (app.visning !== 'naer') {
+  if (app.visning === 'aner' || app.visning === 'hele') {
     const maks = antallGenerasjonerOpp(app.slekt, app.treRot, app.via);
     const tekst = (n) => (app.visning === 'hele' && MENNINGER[n] ? `${genNavn(n)} (${MENNINGER[n]})` : genNavn(n));
     const valg = [h('option', { value: '', selected: app.opp == null }, `Alle generasjoner (${maks})`)];
@@ -506,7 +510,7 @@ function oppdaterVisningsvalg() {
     slekt = h('fieldset', {}, h('legend', {}, 'Slekt'),
       radio('side', !valgtSide, 'Begge sider', `All slekt til ${hvem}.`, () => settVisning({ via: null })),
       sider.map((sd) => radio('side', sd === valgtSide, sd.navn, sd.side,
-        () => settVisning({ via: sd.via, rot: sd.rot, visning: app.visning === 'naer' ? 'hele' : app.visning }))));
+        () => settVisning({ via: sd.via, rot: sd.rot, visning: app.visning === 'aner' ? 'aner' : 'hele' }))));
   }
   panel.replaceChildren(...[vis, opp, slekt].filter(Boolean));
 }
@@ -550,6 +554,19 @@ function oppdaterUndertittel() {
   };
   const megId = app.slekt.byId.has(app.meg.personId) ? app.meg.personId : null;
   const rot = app.slekt.byId.get(app.treRot);
+  if (app.visning === 'alle' && rot) {
+    // Bare ekte personer telles (ikke «Ukjent»-plassholdere)
+    const ekte = (ider) => [...ider].filter((id) => !app.slekt.byId.get(id).ukjent).length;
+    const alle = ekte(app.slekt.byId.keys());
+    const koblet = ekte(sammenhengende(app.slekt, app.treRot));
+    const blod = ekte(blodslekt(app.slekt, app.treRot).synlig);
+    leggTil(`Alle i treet: ${alle} ${alle === 1 ? 'person' : 'personer'}`);
+    leggTil(`${blod} i blodslekt med ${app.treRot === megId ? 'deg' : rot.navn}`);
+    if (koblet - blod) leggTil(`${koblet - blod} inngiftet og familiene deres`);
+    if (alle - koblet) leggTil(`${alle - koblet} ikke koblet ennå (helt til høyre)`);
+    leggTil('trykk på noen for kort info');
+    return;
+  }
   if (app.visning !== 'naer' && rot) {
     const antall = app.tre && app.tre.pos ? app.tre.pos.size : 0;
     const side = slektssider(app.slekt, app.treRot).find((sd) => sd.via === app.via);
@@ -560,7 +577,7 @@ function oppdaterUndertittel() {
       leggTil(`Aner til ${hvem}: ${antall - 1} i ${gener} ${gener === 1 ? 'generasjon' : 'generasjoner'}`);
     } else {
       leggTil(`Hele slekta til ${hvem}: ${antall} i blodslekt`);
-      leggTil('inngiftede er skjult');
+      leggTil('inngiftede vises i «Alle»');
     }
     leggTil('trykk på noen for kort info');
     return;
