@@ -782,6 +782,11 @@ button.galleri-bilde:hover img { transform: scale(1.04); }
 .invitasjon-boks p { margin: 0 0 10px; }
 .kopier-rad { display: flex; gap: 8px; }
 .kopier-rad input { flex: 1; font-size: 0.85rem; }
+.koble-epost label { display: block; margin-bottom: 6px; font-weight: 600; font-size: 0.9rem; }
+.koble-epost .kopier-rad { flex-wrap: wrap; }
+.koble-epost .kopier-rad input { min-width: 200px; font-size: 1rem; }
+.koble-epost .hint { margin-top: 10px; }
+.invitasjon-epost { display: block; font-size: 0.85rem; }
 
 /* Redigering */
 .rediger-bilde { display: flex; align-items: center; gap: 18px; }

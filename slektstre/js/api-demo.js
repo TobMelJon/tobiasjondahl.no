@@ -116,8 +116,8 @@ export class DemoApi {
     epost = epost.toLowerCase();
     let id = this.db.brukere[epost];
     if (!id) {
-      // Med en ventende invitasjon blir du en ny bruker, ellers logger du inn som admin
-      id = localStorage.getItem('slekt.invitasjon') ? 'demo:' + epost : ADMIN;
+      // Med en ventende invitasjon (lenke eller e-post) blir du en ny bruker, ellers logger du inn som admin
+      id = localStorage.getItem('slekt.invitasjon') || (await this.epostErInvitert(epost)) ? 'demo:' + epost : ADMIN;
       this.db.brukere[epost] = id;
       this.skriv();
     }
@@ -396,6 +396,50 @@ export class DemoApi {
   async slettInvitasjon(kode) {
     this.db.invitasjoner = this.db.invitasjoner.filter((i) => i.kode !== kode);
     this.skriv();
+  }
+
+  async koblEpost(personId, epost) {
+    await vent();
+    if (!this.er_admin()) throw new Error('Bare admin kan koble e-post.');
+    const e = String(epost || '').trim().toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) throw new Error('Skriv en gyldig e-postadresse.');
+    const p = this.db.personer.find((x) => x.id === personId && !x.slettet);
+    if (!p) throw new Error('Fant ikke personen.');
+    const navn = (id) => fulltNavn(this.db.personer.find((x) => x.id === id) || {}) || 'Ukjent';
+    const uid = this.db.brukere[e];
+    if (uid && p.brukerId === uid) return 'koblet';
+    if (p.brukerId) throw new Error(`${navn(p.id)} er allerede koblet til en annen e-post.`);
+    const naa = Date.now();
+    if (uid) {
+      const annen = this.db.personer.find((x) => x.brukerId === uid);
+      if (annen) throw new Error(`E-posten ${e} er allerede koblet til ${navn(annen.id)}.`);
+      p.brukerId = uid;
+      if (!this.db.medlemmer.some((m) => m.brukerId === uid)) this.db.medlemmer.push({ brukerId: uid, rolle: 'medlem' });
+      for (const i of this.db.invitasjoner) if (i.personId === p.id && !i.brukt) { i.brukt = new Date().toISOString(); i.bruktAv = uid; }
+      this.skriv();
+      return 'koblet';
+    }
+    const venter = this.db.invitasjoner.find((i) => i.epost === e && !i.brukt && new Date(i.utloper) > naa && i.personId !== p.id);
+    if (venter) throw new Error(`E-posten ${e} venter allerede på å bli koblet til ${navn(venter.personId)}.`);
+    this.db.invitasjoner = this.db.invitasjoner.filter((i) => !(i.personId === p.id && i.epost && !i.brukt));
+    this.db.invitasjoner.unshift({
+      kode: nyId().replace(/-/g, ''), personId: p.id, epost: e, opprettet: new Date().toISOString(),
+      utloper: new Date(naa + 365 * 864e5).toISOString(), brukt: null
+    });
+    this.skriv();
+    return 'venter';
+  }
+
+  async brukEpostInvitasjon() {
+    const bruker = await this.hentBruker();
+    if (!bruker) return null;
+    const inv = this.db.invitasjoner.find((i) => i.epost && i.epost === bruker.epost.toLowerCase() && !i.brukt && new Date(i.utloper) > Date.now());
+    return inv ? this.brukInvitasjon(inv.kode) : null;
+  }
+
+  async epostErInvitert(epost) {
+    const e = String(epost || '').trim().toLowerCase();
+    return this.db.invitasjoner.some((i) => i.epost === e && !i.brukt && new Date(i.utloper) > Date.now());
   }
 
   async hentMedlemmer() {

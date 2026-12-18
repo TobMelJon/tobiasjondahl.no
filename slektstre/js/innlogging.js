@@ -35,7 +35,9 @@ export function visInnlogging(app, rot, { invitasjon, kode = null, onFerdig }) {
       knapp.disabled = true;
       knapp.textContent = 'Sender …';
       try {
-        await app.api.sendKode(epost, { nyBruker: !!gyldigInvitasjon, invitasjon: gyldigInvitasjon ? kode : null });
+        // Ny bruker er lov med en gyldig invitasjonslenke, eller når admin har koblet e-posten til noen
+        const nyBruker = !!gyldigInvitasjon || await app.api.epostErInvitert(epost).catch(() => false);
+        await app.api.sendKode(epost, { nyBruker, invitasjon: gyldigInvitasjon ? kode : null });
         stegKode();
       } catch (err) {
         feilmelding(err);

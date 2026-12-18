@@ -135,6 +135,10 @@ create table if not exists public.invitasjoner (
   brukt_av      uuid references auth.users on delete set null,
   brukt         timestamptz
 );
+-- En invitasjon kan også gå til en e-post (Koble e-post i Admin). Den brukes av seg selv
+-- første gang den e-posten logger inn, uansett nettleser.
+alter table public.invitasjoner add column if not exists epost text;
+create index if not exists invitasjoner_epost_idx on public.invitasjoner (lower(epost)) where epost is not null;
 
 -- Endringslogg: hvem endret hva og når, med verdiene før og etter
 create table if not exists public.endringer (
@@ -683,10 +687,91 @@ begin
   return pid;
 end $$;
 
+-- Admin kobler en e-post til en karakter. Har e-posten logget inn før, kobles den med en gang.
+-- Ellers venter koblingen (i ett år) til første gang den e-posten logger inn.
+create or replace function public.koble_epost(p_person uuid, p_epost text) returns text
+language plpgsql security definer set search_path = public as $$
+declare
+  e text := lower(trim(p_epost));
+  p personer;
+  uid uuid;
+  annen uuid;
+begin
+  if not er_admin() then
+    raise exception 'Bare admin kan koble e-post.';
+  end if;
+  if e is null or e !~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$' then
+    raise exception 'Skriv en gyldig e-postadresse.';
+  end if;
+  select * into p from personer where id = p_person and slettet is null for update;
+  if not found then
+    raise exception 'Fant ikke personen.';
+  end if;
+
+  select id into uid from auth.users where lower(email) = e;
+  if uid is not null and p.bruker_id = uid then
+    return 'koblet';
+  end if;
+  if p.bruker_id is not null then
+    raise exception '% er allerede koblet til en annen e-post.', navn_paa(p_person);
+  end if;
+
+  if uid is not null then
+    select id into annen from personer where bruker_id = uid;
+    if annen is not null then
+      raise exception 'E-posten % er allerede koblet til %.', e, navn_paa(annen);
+    end if;
+    update personer set bruker_id = uid where id = p_person;
+    insert into medlemmer (bruker_id) values (uid) on conflict (bruker_id) do nothing;
+    update invitasjoner set brukt = now(), brukt_av = uid where person_id = p_person and brukt is null;
+    return 'koblet';
+  end if;
+
+  select person_id into annen from invitasjoner
+  where lower(epost) = e and brukt is null and utloper > now() and person_id <> p_person
+  limit 1;
+  if annen is not null then
+    raise exception 'E-posten % venter allerede på å bli koblet til %.', e, navn_paa(annen);
+  end if;
+  delete from invitasjoner where person_id = p_person and epost is not null and brukt is null;
+  insert into invitasjoner (person_id, epost, utloper) values (p_person, e, now() + interval '1 year');
+  return 'venter';
+end $$;
+
+-- Kalles etter innlogging: venter det en kobling til e-posten du logget inn med, brukes den
+create or replace function public.bruk_epost_invitasjon() returns uuid
+language plpgsql security definer set search_path = public as $$
+declare
+  e text;
+  k text;
+begin
+  if auth.uid() is null then
+    return null;
+  end if;
+  select lower(email) into e from auth.users where id = auth.uid();
+  select kode into k from invitasjoner
+  where e is not null and lower(epost) = e and brukt is null and utloper > now()
+  order by opprettet desc limit 1;
+  if k is null then
+    return null;
+  end if;
+  return bruk_invitasjon(k);
+end $$;
+
+-- Innloggingssiden spør om en ny e-post er ventet, så den får lov til å lage brukeren
+create or replace function public.epost_er_invitert(p_epost text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from invitasjoner
+                 where lower(epost) = lower(trim(p_epost)) and brukt is null and utloper > now());
+$$;
+
 revoke execute on function public.les_invitasjon(text) from public;
 revoke execute on function public.bruk_invitasjon(text) from public, anon;
-grant execute on function public.les_invitasjon(text) to anon, authenticated;
-grant execute on function public.bruk_invitasjon(text) to authenticated;
+revoke execute on function public.koble_epost(uuid, text), public.bruk_epost_invitasjon() from public, anon;
+revoke execute on function public.epost_er_invitert(text) from public;
+grant execute on function public.les_invitasjon(text), public.epost_er_invitert(text) to anon, authenticated;
+grant execute on function public.bruk_invitasjon(text), public.koble_epost(uuid, text),
+  public.bruk_epost_invitasjon() to authenticated;
 
 -- ---------- Bildelagring ----------
 
