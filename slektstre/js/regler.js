@@ -211,13 +211,126 @@ export function lignende(personer, utkast) {
   return personer.filter((p) => !p.ukjent && kanVaereSamme(utkast, p)).slice(0, 5);
 }
 
+// Hvor gamle foreldre kan være når de får barn (romslig, så omtrentlige datoer ikke slår feil)
+const YNGST_FORELDER = 12;
+const ELDST_FORELDER = 70;
+const ELDST = 110;
+
+/**
+ * Når personen kan være født, ut fra egne datoer og familien: { min, max } i år, eller null.
+ * Dødsåret, foreldrenes og barnas fødselsår gir grenser selv når fødselsåret mangler.
+ * `fodt`, `dod`, `foreldre` og `barn` kan gis direkte (en person i en importblokk).
+ */
+export function fodselsrom({ fodt, dod, foreldre = [], barn = [] }) {
+  let min = -Infinity;
+  let max = Infinity;
+  const begrens = (lo, hi) => {
+    min = Math.max(min, lo);
+    max = Math.min(max, hi);
+  };
+  const f = s(fodt);
+  if (f) begrens(f.min, f.max);
+  const d = s(dod);
+  if (d) begrens(d.min - ELDST, d.max);
+  for (const kode of foreldre) {
+    const x = s(kode);
+    if (x) begrens(x.min + YNGST_FORELDER, x.max + ELDST_FORELDER);
+  }
+  for (const kode of barn) {
+    const x = s(kode);
+    if (x) begrens(x.min - ELDST_FORELDER, x.max - YNGST_FORELDER);
+  }
+  // Datoer som ikke går i hop (feil et sted), sier ingenting sikkert
+  if (min > max) return null;
+  return Number.isFinite(min) || Number.isFinite(max) ? { min, max } : null;
+}
+
+/** Biologiske og adopterte foreldre og barn (ikke ste- og fosterforeldre) */
+const ekte = (slekt, f, b) => {
+  const k = slekt.kant(f, b);
+  return !k || k.variant === 'biologisk' || k.variant === 'adoptiv';
+};
+
+/** Fødselsrommet til en person i treet */
+export function fodselsromITreet(slekt, id) {
+  const p = slekt.byId.get(id);
+  if (!p) return null;
+  const fodt = (q) => (slekt.byId.get(q) || {}).fodt;
+  return fodselsrom({
+    fodt: p.fodt,
+    dod: p.dod,
+    foreldre: slekt.foreldre(id).filter((f) => ekte(slekt, f, id)).map(fodt),
+    barn: slekt.barn(id).filter((b) => ekte(slekt, id, b)).map(fodt)
+  });
+}
+
+/** Kan to fødselsrom gjelde samme person? (2 års slingring) */
+export const romOverlapper = (a, b) => !a || !b || (a.max + 2 >= b.min && b.max + 2 >= a.min);
+
+/**
+ * Har de to hver sin far (eller mor) som tydelig er en annen person? Da er de ikke samme person.
+ * `fa` og `fb` er lister med foreldre (personer eller felt fra en importblokk).
+ */
+export function ulikeForeldre(fa, fb) {
+  for (const kjonn of ['m', 'k']) {
+    const a = fa.filter((p) => p && p.kjonn === kjonn && normaliser(p.fornavn));
+    const b = fb.filter((p) => p && p.kjonn === kjonn && normaliser(p.fornavn));
+    if (a.length !== 1 || b.length !== 1) continue;
+    if (a[0].id && a[0].id === b[0].id) continue;
+    if (!kanVaereSamme({ ...a[0], id: null }, { ...b[0], id: null })) return true;
+  }
+  return false;
+}
+
+/** Likt fullt navn og lik fødselsdato helt ned på dagen: så like at familien ikke skal skille dem */
+export function heltLike(a, b) {
+  const navn = (p) => normaliser([p.fornavn, p.mellomnavn, p.etternavn].filter(Boolean).join(' '));
+  return !!navn(a) && navn(a) === navn(b) && /^\d{4}-\d{2}-\d{2}$/.test(a.fodt || '') && a.fodt === b.fodt;
+}
+
+/** Er `forfar` en forfar (forelder, besteforelder …) til `id`? */
+export function erForfar(slekt, forfar, id) {
+  const sett = new Set([id]);
+  const ko = [id];
+  while (ko.length) {
+    for (const f of slekt.foreldre(ko.pop())) {
+      if (f === forfar) return true;
+      if (!sett.has(f)) {
+        sett.add(f);
+        ko.push(f);
+      }
+    }
+  }
+  return false;
+}
+
+/**
+ * Kan `a` og `b` i treet være samme person? Navn, kjønn og fødselsår (kanVaereSamme), og i tillegg
+ * det familien forteller: levetid ut fra foreldre, barn og dødsår (ikke 100 år fra hverandre),
+ * at farene eller mødrene ikke er tydelig forskjellige, og at den ene ikke er forfar til den andre.
+ */
+export function kanVaereSammeITreet(slekt, a, b, rom = (id) => fodselsromITreet(slekt, id)) {
+  if (!kanVaereSamme(a, b) || ulikeFarsnavn(a, b)) return false;
+  if (!romOverlapper(rom(a.id), rom(b.id))) return false;
+  const foreldre = (p) => slekt.foreldre(p.id).filter((f) => ekte(slekt, f, p.id)).map((f) => slekt.byId.get(f));
+  if (!heltLike(a, b) && ulikeForeldre(foreldre(a), foreldre(b))) return false;
+  if (erForfar(slekt, a.id, b.id) || erForfar(slekt, b.id, a.id)) return false;
+  return true;
+}
+
 /**
  * Par av personer som kanskje er samme person. To som er direkte koblet
- * (forelder/barn eller partnere) er ikke samme person.
+ * (forelder/barn eller partnere) er ikke samme person, og heller ikke to som er født
+ * langt fra hverandre (også regnet ut fra familien) eller har tydelig ulike foreldre.
  */
 export function finnDuplikater(personer, slekt = null) {
   const koblet = new Set();
   if (slekt) for (const r of slekt.relasjoner) koblet.add(`${r.fra}|${r.til}`).add(`${r.til}|${r.fra}`);
+  const romKart = new Map();
+  const rom = (id) => {
+    if (!romKart.has(id)) romKart.set(id, fodselsromITreet(slekt, id));
+    return romKart.get(id);
+  };
   const ut = [];
   const kjente = personer.filter((p) => !p.ukjent);
   for (let i = 0; i < kjente.length; i++) {
@@ -225,6 +338,7 @@ export function finnDuplikater(personer, slekt = null) {
       const [a, b] = [kjente[i], kjente[j]];
       if (koblet.has(`${a.id}|${b.id}`)) continue;
       if (!kanVaereSamme(a, b) || ulikeFarsnavn(a, b)) continue;
+      if (slekt && !kanVaereSammeITreet(slekt, a, b, rom)) continue;
       // Søsken har ofte navn som ligner (Anne og Anna): da må fornavnet være helt likt
       const fellesForelder = slekt && slekt.foreldre(a.id).some((f) => slekt.foreldre(b.id).includes(f));
       if (fellesForelder && normaliser(a.fornavn) !== normaliser(b.fornavn)) continue;

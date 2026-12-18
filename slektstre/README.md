@@ -25,16 +25,28 @@ får en invitasjonslenke, logger inn med e-posten sin og tar over sin egen karak
     Trykk på et steg for å gå dit, eller på *Tilbake til meg*.
   - **«+» over et kort** henter inn foreldrene til den personen, for eksempel mormors mor og far.
     **«+» under** et par henter inn resten av barna deres, for eksempel mormors søsken.
-    *Vis bare nærmeste* (øverst) fjerner det du har hentet inn.
+    **«−»** dukker opp der du har hentet inn noe, og skjuler akkurat det igjen (og det du har hentet
+    inn videre derfra), så du slipper å starte på nytt. *Vis bare nærmeste* (øverst) fjerner alt du
+    har hentet inn.
   - **Nålen** på kortet i midten (eller *Fest* i verktøylinja) fester personen. Da åpner et trykk på
     en annen person et lite infokort med lenke til personsiden, og midtpunktet blir stående.
   - Trykk på personen i midten for et lite infokort (miniprofil) med bosted, yrke, partner, barn og
     starten på teksten. *Åpne personsiden →* går videre til hele siden. Hold musen over et kort for å
     se veien fra den i midten (festet eller ikke) til kortet. Dra for å flytte, scroll eller knip for
     å zoome.
-  - **Hele slekta** (i verktøylinja) laster inn hele blodslekta på én gang: alle forfedre og alle
-    etterkommerne deres, men ikke de som er giftet inn. Trykk på noen for kort info, og trykk på
-    knappen igjen for å gå tilbake til vanlig visning.
+  - **Visning** (i verktøylinja) velger hva treet viser:
+    - *Nærmeste*: vanlig visning rundt den i midten, med «+» og «−».
+    - *Bare aner*: bare de rene mors- og farslinjene: foreldre, besteforeldre, oldeforeldre og videre
+      opp, uten tanter, onkler og søskenbarn.
+    - *Hele slekta*: hele blodslekta på én gang: alle forfedre og alle etterkommerne deres, men ikke de
+      som er giftet inn.
+
+    I *Bare aner* og *Hele slekta* velger du **hvor langt opp** det skal gå. I *Hele slekta* står det
+    hvem du da får med: med oldeforeldre ser du alle tremenningene, med tippoldeforeldre alle
+    firmenningene, og så videre. **Slekt** velger én side: farssiden eller morssiden til den i midten,
+    eller partnerens farsside eller morsside (svigerfamilien). Sidene heter etter slektsnavnet, for
+    eksempel «Berg (Farssiden)» og «Lie (Morssiden)». *Begge sider* viser alt igjen. Trykk på noen for
+    kort info; overskriften sier hvor mange som vises og hvor mange generasjoner.
 - **Personside:** hver person har sin egen side, bygd opp som en artikkel i et oppslagsverk: en
   innledning som skrives ut fra opplysningene, en faktaboks med bilde, født, død, foreldre, partnere,
   barn og søsken, innholdsliste og seksjoner for historie, familie, bilder, interesser og kilder.
@@ -123,10 +135,18 @@ får en invitasjonslenke, logger inn med e-posten sin og tar over sin egen karak
   Personer har eget felt for kilder.
 - **Flere navn.** Fornavn, mellomnavn og etternavn hver for seg, pluss «født som» (pikenavn) og andre
   navn eller stavemåter. Søket finner alle.
+- **Søk etter navn** (i verktøylinja) viser treff mens du skriver, med bilde, årstall, hva personen er
+  for deg og hvor de bodde. Det holder å skrive starten av ordene («ola nor»), i hvilken som helst
+  rekkefølge, og årstall virker også («kari 1850»). Søket bryr seg ikke om store bokstaver, aksenter
+  eller å/aa og ø/o. Piltastene flytter, Enter velger, og Esc lukker.
 - **Ting som ikke går opp.** Profilen og admin viser «Verdt å sjekke»: død før født, mor under 12 eller
   over 55 ved fødselen, barn født etter at mor døde, personer uten koblinger, og lignende.
 - **Duplikater.** Når du legger til noen, sjekkes det om personen kanskje finnes fra før (navn som
-  ligner og fødselsår som passer). Da kan du koble til den som finnes i stedet. Admin kan slå sammen
+  ligner og fødselsår som passer). Da kan du koble til den som finnes i stedet. «Kanskje samme
+  person» (i admin og i importen) regner også med familien: mangler fødselsåret, anslås det ut fra
+  foreldre og barn (en forelder er mellom 12 og 70 år eldre enn barnet). To som må være født med
+  100 års mellomrom, to med hver sin navngitte far eller mor, eller en som er forfar til den andre,
+  regnes ikke som samme person. Admin kan slå sammen
   to personer som er den samme: koblinger, bilder og bruker flyttes over, og tomme felt fylles ut.
 - **Sperrer mot umulige ting.** Ingen kan bli sin egen forfar, ingen kan ha mer enn to biologiske
   foreldre, og to personer kan ikke både være partnere og forelder og barn. Reglene sjekkes både i
@@ -295,7 +315,8 @@ Den gamle forsiden ligger på `https://tobiasjondahl.no/`, og slektstreet på
 | `index.html`, `style.css` | Siden og utseendet |
 | `config.js` | Supabase-nøkler (tom = demo-modus) |
 | `js/app.js` | Oppstart, innlogging og navigering mellom sidene |
-| `js/tre.js` | Plassering og tegning av treet, flytt og zoom |
+| `js/tre.js` | Plassering og tegning av treet, flytt og zoom, visningene (aner, hele slekta, sider) |
+| `js/sok.js` | Søk etter navn med treffliste |
 | `js/relasjoner.js` | Grafen (foreldre, barn, partnere) og norske navn på slektskap (farmor, halvsøster, stemor …) |
 | `js/regler.js` | Hvem som kan endre hva, lovlige koblinger, ting som ikke går opp, duplikater |
 | `js/dato.js` | Uskarpe datoer: tolking, visning og alder |

@@ -77,41 +77,110 @@ export function synligeIder(slekt, rotId, utvid = {}) {
   return { synlig, linje };
 }
 
+/** Biologisk eller adoptert (ikke ste- eller fosterforelder): regnes som slekt */
+function ekteKant(slekt, f, b) {
+  const k = slekt.kant(f, b);
+  return !k || k.variant === 'biologisk' || k.variant === 'adoptiv';
+}
+
+/**
+ * Forfedrene til `rotId` med generasjonen deres (rot-personen er 0, foreldrene 1 …).
+ * `opp` er hvor mange generasjoner opp (null: alle). `via` er en av foreldrene til `rotId`:
+ * da er bare den siden med (farssiden eller morssiden).
+ */
+export function forfedre(slekt, rotId, { opp = null, via = null } = {}) {
+  const gen = new Map();
+  if (!slekt.byId.has(rotId)) return gen;
+  gen.set(rotId, 0);
+  const ko = [rotId];
+  for (let i = 0; i < ko.length; i++) {
+    const x = ko[i];
+    const g = gen.get(x);
+    if (opp != null && g >= opp) continue;
+    for (const f of slekt.foreldre(x)) {
+      if (x === rotId && via && f !== via) continue;
+      if (gen.has(f) || !ekteKant(slekt, f, x)) continue;
+      gen.set(f, g + 1);
+      ko.push(f);
+    }
+  }
+  return gen;
+}
+
+/** Hvor mange generasjoner opp treet går fra `rotId` (på én side hvis `via` er gitt) */
+export function antallGenerasjonerOpp(slekt, rotId, via = null) {
+  return Math.max(0, ...forfedre(slekt, rotId, { via }).values());
+}
+
+/**
+ * Bare aner: foreldre, besteforeldre og videre opp, uten søsken, partnere og barn.
+ * `opp` og `via` som i `forfedre`.
+ */
+export function aner(slekt, rotId, valg = {}) {
+  const linje = new Set(forfedre(slekt, rotId, valg).keys());
+  return { synlig: new Set(linje), linje };
+}
+
 /**
  * Hele slekta: alle i blodslekt med `rotId`, det vil si forfedrene og alle etterkommerne deres.
  * Inngiftede (partnere, svigerfamilie, steforeldre) er ikke med. Adopterte regnes med.
+ * Med `opp` er bare forfedre så langt opp med (3: oldeforeldrene, så tremenninger er de fjerneste),
+ * og med `via` bare den ene siden.
  */
-export function blodslekt(slekt, rotId) {
-  const synlig = new Set();
-  const linje = new Set();
-  if (!slekt.byId.has(rotId)) return { synlig, linje };
-  const ekte = (f, b) => {
-    const k = slekt.kant(f, b);
-    return !k || k.variant === 'biologisk' || k.variant === 'adoptiv';
-  };
-  const ko = [rotId];
-  linje.add(rotId);
-  while (ko.length) {
-    const x = ko.pop();
-    for (const f of slekt.foreldre(x)) {
-      if (ekte(f, x) && !linje.has(f)) {
-        linje.add(f);
-        ko.push(f);
-      }
-    }
-  }
+export function blodslekt(slekt, rotId, valg = {}) {
+  const linje = new Set(forfedre(slekt, rotId, valg).keys());
+  const synlig = new Set(linje);
   const ned = [...linje];
-  linje.forEach((id) => synlig.add(id));
   while (ned.length) {
     const x = ned.pop();
     for (const b of slekt.barn(x)) {
-      if (ekte(x, b) && !synlig.has(b)) {
+      if (ekteKant(slekt, x, b) && !synlig.has(b)) {
         synlig.add(b);
         ned.push(b);
       }
     }
   }
   return { synlig, linje };
+}
+
+/** Etternavnet en side av slekta går under: fødenavnet, farens etternavn eller eget etternavn */
+export function slektsnavn(slekt, id) {
+  const p = slekt.byId.get(id);
+  if (!p || p.ukjent) return null;
+  const rydd = (t) => String(t || '').trim();
+  if (rydd(p.fodenavn)) return rydd(p.fodenavn);
+  const far = slekt.foreldre(id).map((f) => slekt.byId.get(f)).find((f) => f && !f.ukjent && f.kjonn === 'm' && rydd(f.etternavn));
+  if (far) return rydd(far.etternavn);
+  return rydd(p.etternavn) || null;
+}
+
+/**
+ * Sidene av slekta som kan velges for `rotId`: farssiden og morssiden, og de samme for
+ * nåværende partnere. [{ rot, via, navn, side }], for eksempel
+ * { rot: 'meg', via: 'mor', navn: 'Hansen', side: 'Morssiden' }.
+ */
+export function slektssider(slekt, rotId) {
+  const ut = [];
+  const leggTil = (rot, eier) => {
+    const foreldre = slekt.foreldre(rot).filter((f) => {
+      const p = slekt.byId.get(f);
+      return p && !p.ukjent && ekteKant(slekt, f, rot);
+    });
+    if (foreldre.length < 2) return;
+    for (const f of foreldre) {
+      const p = slekt.byId.get(f);
+      const hva = p.kjonn === 'm' ? 'farsside' : p.kjonn === 'k' ? 'morsside' : `${genitiv(p)} side`;
+      const side = eier ? `${genitiv(eier)} ${hva}` : hva === 'farsside' ? 'Farssiden' : hva === 'morsside' ? 'Morssiden' : hva;
+      ut.push({ rot, via: f, navn: slektsnavn(slekt, f) || p.kortnavn, side });
+    }
+  };
+  leggTil(rotId, null);
+  const naa = slekt.partnere(rotId).filter((q) => !(slekt.partnerKant(rotId, q) || {}).avsluttet);
+  for (const q of naa) {
+    const p = slekt.byId.get(q);
+    if (p && !p.ukjent) leggTil(q, p);
+  }
+  return ut;
 }
 
 // ---------------- Plassering ----------------
@@ -482,16 +551,24 @@ export class Tre {
    * personen er for meg (`megId`, den som er logget inn): «Meg», «Din far» …
    * Med `animer` glir kortene fra gammel til ny plass, og `anker` blir stående i ro.
    * `utvid` er det som er hentet inn med pluss-knappene ({ opp, ned }).
+   * `visning`: 'naer' (de nærmeste, med pluss og minus), 'aner' (bare forfedre) eller 'hele'
+   * (hele blodslekta). `opp` begrenser hvor mange generasjoner opp, og `via` velger én side
+   * (en av foreldrene til den i midten), i 'aner' og 'hele'.
    */
-  tegn(slekt, rotId, { megId = null, animer = false, utvid = {}, hele = false, anker = null } = {}) {
+  tegn(slekt, rotId, { megId = null, animer = false, utvid = {}, visning = 'naer', opp = null, via = null, anker = null } = {}) {
     const gammelPos = this.pos || new Map();
     const gamleKort = this.kort || new Map();
     const forrigeRot = this.rotId;
     this.slekt = slekt;
     this.rotId = rotId;
     this.megId = megId && slekt.byId.has(megId) ? megId : null;
-    this.hele = hele;
-    const { synlig, linje } = hele ? blodslekt(slekt, rotId) : synligeIder(slekt, rotId, utvid);
+    this.visning = visning;
+    // Oversikt (aner eller hele slekta): ingen pluss, og trykk på et kort gir kort info
+    this.oversikt = visning !== 'naer';
+    this.utvid = utvid;
+    const valg = { opp, via };
+    const { synlig, linje } = visning === 'hele' ? blodslekt(slekt, rotId, valg)
+      : visning === 'aner' ? aner(slekt, rotId, valg) : synligeIder(slekt, rotId, utvid);
     this.linje = linje;
     const pos = beregnOppsett(slekt, rotId, synlig, gammelPos.size ? gammelPos : null);
 
@@ -566,7 +643,7 @@ export class Tre {
     }
 
     this.tegnLinjer();
-    if (!hele) this.tegnPluss();
+    if (!this.oversikt) this.tegnPluss();
 
     const flytt = [];
     for (const [id, n] of pos) {
@@ -683,7 +760,7 @@ export class Tre {
   kortHint(id) {
     const fornavn = this.slekt.byId.get(id).kortnavn;
     if (id === this.rotId) return `Les mer om ${fornavn}`;
-    return this.festet || this.hele ? `Kort info om ${fornavn}` : `Sett ${fornavn} i midten`;
+    return this.festet || this.oversikt ? `Kort info om ${fornavn}` : `Sett ${fornavn} i midten`;
   }
 
   /** Når midtpunktet er festet, åpner et trykk kort info i stedet for å bytte midtpunkt */
@@ -707,18 +784,22 @@ export class Tre {
     this.marker(null);
   }
 
-  /** Pluss-knapper: «+» over forfedre med skjulte foreldre, «+» under foreldre med skjulte barn */
+  /**
+   * Pluss-knapper: «+» over forfedre med skjulte foreldre, «+» under foreldre med skjulte barn.
+   * Minus-knapper: «−» der et pluss har hentet inn noen, for å skjule dem igjen.
+   */
   tegnPluss() {
     const { slekt, pos } = this;
     const lagKnapp = (x, y, type, ider, tekst) => {
+      const minus = type.startsWith('skjul-');
       const knapp = h('button', {
         type: 'button',
-        class: `pluss pluss-${type}`,
+        class: `pluss pluss-${type}${minus ? ' minus' : ''}`,
         style: { left: `${x}px`, top: `${y}px` },
         dataset: { utvid: type, ider: ider.join(',') },
         title: tekst,
         'aria-label': tekst
-      }, '+');
+      }, minus ? '−' : '+');
       this.verden.appendChild(knapp);
     };
     const navn = (ider) => ider.map((id) => slekt.byId.get(id).kortnavn).join(' og ');
@@ -749,6 +830,31 @@ export class Tre {
         }
       }
       lagKnapp(xm, y1, 'ned', foreldre, `Vis flere barn til ${navn(foreldre)}`);
+    }
+
+    // «−»: bare der det å skjule utvidelsen faktisk fjerner noen fra treet
+    const u = this.utvid || {};
+    const fjernerNoen = (type, ider) => {
+      const uten = { opp: new Set(u.opp || []), ned: new Set(u.ned || []) };
+      ider.forEach((id) => uten[type].delete(id));
+      const igjen = synligeIder(slekt, this.rotId, uten).synlig;
+      return [...pos.keys()].some((id) => !igjen.has(id));
+    };
+    for (const id of u.opp || []) {
+      const n = pos.get(id);
+      if (!n || !this.linje.has(id) || !slekt.foreldre(id).some((f) => pos.has(f)) || !fjernerNoen('opp', [id])) continue;
+      lagKnapp(n.x, n.y - KORT_H / 2 - 15, 'skjul-opp', [id], `Skjul foreldrene til ${navn([id])} igjen`);
+    }
+    const sett = new Set();
+    for (const l of this.linjer) {
+      if (l.type !== 'forelder' || sett.has(l.gruppe.nokkel)) continue;
+      const g = l.gruppe;
+      sett.add(g.nokkel);
+      const ider = g.foreldre.filter((f) => (u.ned || new Set()).has(f));
+      if (!ider.length || !fjernerNoen('ned', ider)) continue;
+      const fp = g.foreldre.map((f) => pos.get(f));
+      const bunn = Math.max(...fp.map((f) => f.y)) + KORT_H / 2;
+      lagKnapp(snitt(fp.map((f) => f.x)), bunn + this.feltY1(g.nokkel), 'skjul-ned', ider, `Skjul barna til ${navn(g.foreldre)} igjen`);
     }
   }
 
@@ -790,7 +896,7 @@ export class Tre {
   skjulteBarnGrupper() {
     const { slekt, pos } = this;
     const grupper = new Map();
-    if (this.hele) return grupper;
+    if (this.oversikt) return grupper;
     for (const id of pos.keys()) {
       for (const b of slekt.barn(id)) {
         if (pos.has(b)) continue;
