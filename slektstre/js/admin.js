@@ -37,8 +37,47 @@ export async function visAdmin(app, side, { slaa = null } = {}) {
 
   // ----- Inviter -----
   const utenBruker = app.personer.filter((p) => !p.brukerId && !p.ukjent && !erDod(p)).sort((a, b) => a.navn.localeCompare(b.navn, 'no'));
-  const ventende = new Set(invitasjoner.filter((i) => !i.brukt && new Date(i.utloper) > naa).map((i) => i.personId));
+  const aktive = invitasjoner.filter((i) => !i.brukt && new Date(i.utloper) > naa);
+  const ventende = new Set(aktive.map((i) => i.personId));
+  const ventendeEpost = new Map(aktive.filter((i) => i.epost).map((i) => [i.personId, i.epost]));
   const invitasjonBoks = h('div', { class: 'invitasjon-boks', hidden: true });
+
+  // «Koble e-post»: admin skriver e-posten personen logger inn med
+  const visKobleEpost = (p) => {
+    const input = h('input', {
+      type: 'email', id: 'kobleEpost', required: true, autocomplete: 'off', placeholder: 'navn@eksempel.no',
+      value: ventendeEpost.get(p.id) || ''
+    });
+    const knapp = h('button', { type: 'submit', class: 'knapp primar' }, 'Koble');
+    const skjema = h('form', { class: 'koble-epost' },
+      h('p', {}, h('strong', {}, `Koble e-post til ${p.navn}`)),
+      h('label', { for: 'kobleEpost' }, 'E-posten personen logger inn med'),
+      h('div', { class: 'kopier-rad' }, input, knapp,
+        h('button', { type: 'button', class: 'knapp', onclick: () => { invitasjonBoks.hidden = true; } }, 'Avbryt')),
+      h('p', { class: 'hint' }, 'Har personen logget inn før, blir de koblet med en gang. Ellers blir de koblet første gang de logger inn med denne e-posten, uansett telefon eller nettleser. Da trenger de ingen lenke, bare adressen til slektstreet.'));
+    skjema.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const epost = input.value.trim();
+      knapp.disabled = true;
+      try {
+        const svar = await app.api.koblEpost(p.id, epost);
+        if (svar === 'koblet') {
+          melding(`${p.navn} er koblet til ${epost.toLowerCase()} og kan bruke slektstreet nå.`, 'ok', { varighet: 10000 });
+          await app.lastPersoner();
+        } else {
+          melding(`Klart. Når ${epost.toLowerCase()} logger inn på slektstreet, blir de koblet til ${p.navn}. Send dem adressen ${location.origin}${location.pathname}`, 'ok', { varighet: 15000 });
+        }
+        tegnPaaNytt();
+      } catch (err) {
+        feilmelding(err);
+        knapp.disabled = false;
+      }
+    });
+    invitasjonBoks.hidden = false;
+    invitasjonBoks.replaceChildren(skjema);
+    invitasjonBoks.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    input.focus();
+  };
 
   // Lang liste i en stor familie: vis de første og la resten finnes med søk
   const forsteAntall = 6;
@@ -60,7 +99,10 @@ export async function visAdmin(app, side, { slaa = null } = {}) {
   }, `Vis alle ${utenBruker.length}`);
   const inviterListe = h('ul', { class: 'admin-liste' }, utenBruker.map((p) => h('li', { dataset: { navn: p.navn.toLowerCase() } },
         personBrikke(app, p.id),
-        ventende.has(p.id) ? h('span', { class: 'merke' }, 'Invitert') : null,
+        ventendeEpost.has(p.id)
+          ? h('span', { class: 'merke', title: ventendeEpost.get(p.id) }, 'Venter på e-post')
+          : ventende.has(p.id) ? h('span', { class: 'merke' }, 'Invitert') : null,
+        h('button', { type: 'button', class: 'knapp liten', onclick: () => visKobleEpost(p) }, 'Koble e-post'),
         h('button', {
           type: 'button', class: 'knapp liten',
           onclick: async () => {
@@ -75,7 +117,7 @@ export async function visAdmin(app, side, { slaa = null } = {}) {
         }, 'Lag lenke'))));
   const inviter = h('section', {},
     h('h2', {}, 'Inviter familien'),
-    h('p', {}, 'Lag en invitasjonslenke og send den til personen. Når de åpner lenken og logger inn med e-posten sin, tar de over karakteren sin og kan fylle ut sin egen profil.'),
+    h('p', {}, 'Lag en invitasjonslenke og send den til personen, eller koble e-posten deres direkte med «Koble e-post». Når de logger inn, tar de over karakteren sin og kan fylle ut sin egen profil.'),
     invitasjonBoks,
     utenBruker.length
       ? [utenBruker.length > forsteAntall ? inviterSok : null, inviterListe, flereInviter]
@@ -220,14 +262,15 @@ export async function visAdmin(app, side, { slaa = null } = {}) {
       : h('p', { class: 'dempet' }, 'Ingen endringer ennå.'));
 
   // ----- Invitasjoner -----
-  const status = (i) => (i.brukt ? `Brukt ${dato(i.brukt)}` : new Date(i.utloper) < naa ? 'Utløpt' : `Venter, gjelder til ${dato(i.utloper)}`);
+  const status = (i) => (i.brukt ? `Brukt ${dato(i.brukt)}` : new Date(i.utloper) < naa ? 'Utløpt'
+    : i.epost ? 'Venter på innlogging' : `Venter, gjelder til ${dato(i.utloper)}`);
   const invListe = h('section', {},
     h('h2', {}, 'Invitasjoner'),
     invitasjoner.length
       ? h('ul', { class: 'admin-liste' }, invitasjoner.map((i) => h('li', {},
-        h('span', { class: 'admin-navn' }, navnPaa(i.personId)),
+        h('span', {}, h('span', { class: 'admin-navn' }, navnPaa(i.personId)), i.epost ? h('span', { class: 'dempet invitasjon-epost' }, i.epost) : null),
         h('span', { class: `merke${i.brukt ? ' ok' : ''}` }, status(i)),
-        !i.brukt && new Date(i.utloper) > naa ? h('button', {
+        !i.brukt && !i.epost && new Date(i.utloper) > naa ? h('button', {
           type: 'button', class: 'knapp liten',
           onclick: async () => {
             try {

@@ -198,6 +198,19 @@ async function gjorOppfrisk() {
 
     app.meg = await app.api.hentMeg();
     if (!app.meg.medlem) {
+      // Har admin koblet e-posten din til noen i treet («Koble e-post»), blir du koblet nå
+      try {
+        const id = await app.api.brukEpostInvitasjon();
+        if (id) {
+          nyKarakter = id;
+          invitasjonsfeil = null;
+          app.meg = await app.api.hentMeg();
+        }
+      } catch (e) {
+        invitasjonsfeil = invitasjonsfeil || e;
+      }
+    }
+    if (!app.meg.medlem) {
       // Ikke med ennå: vis hvorfor invitasjonen ikke virket, og la dem lime inn lenken her
       visKunInnlogging(true);
       visIngenTilgang(app, $('#innlogging'), {

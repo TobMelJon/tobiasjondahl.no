@@ -22,6 +22,7 @@ function oversett(tekst) {
   if (/relasjoner_ikke_seg_selv/.test(t)) return 'En person kan ikke kobles til seg selv.';
   if (/relasjoner_gyldig_variant/.test(t)) return 'Ugyldig type kobling.';
   if (/relasjoner_(forelder|partner)_unik/.test(t)) return 'Den koblingen finnes allerede.';
+  if (/could not find the function/i.test(t)) return 'Databasen mangler en oppdatering. Kjør supabase/oppsett.sql på nytt i Supabase (SQL Editor).';
   if (/row-level security|permission denied/i.test(t)) return IKKE_LOV;
   if (/failed to fetch|networkerror/i.test(t)) return 'Får ikke kontakt med serveren. Sjekk nettet og prøv igjen.';
   return t;
@@ -267,7 +268,29 @@ export class SupabaseApi {
 
   async hentInvitasjoner() {
     const rader = feilVed(await this.sb.from('invitasjoner').select('*').order('opprettet', { ascending: false }));
-    return rader.map((r) => ({ kode: r.kode, personId: r.person_id, opprettet: r.opprettet, utloper: r.utloper, brukt: r.brukt }));
+    return rader.map((r) => ({ kode: r.kode, personId: r.person_id, opprettet: r.opprettet, utloper: r.utloper, brukt: r.brukt, epost: r.epost || null }));
+  }
+
+  /** Admin kobler en e-post til en person. Svarer 'koblet' (med en gang) eller 'venter' (til første innlogging). */
+  async koblEpost(personId, epost) {
+    return feilVed(await this.sb.rpc('koble_epost', { p_person: personId, p_epost: epost }));
+  }
+
+  /** Etter innlogging: venter det en kobling til e-posten, brukes den. Gir person-id eller null. */
+  async brukEpostInvitasjon() {
+    const { data, error } = await this.sb.rpc('bruk_epost_invitasjon');
+    if (error) {
+      // Er ikke oppsett.sql kjørt på nytt ennå, finnes ikke funksjonen: da er det bare ingenting å bruke
+      if (error.code === 'PGRST202' || /could not find the function/i.test(error.message)) return null;
+      throw new Error(oversett(error.message));
+    }
+    return data || null;
+  }
+
+  /** Innloggingssiden: er denne e-posten ventet? Da får den lov til å lage en ny bruker. */
+  async epostErInvitert(epost) {
+    const { data, error } = await this.sb.rpc('epost_er_invitert', { p_epost: epost });
+    return !error && data === true;
   }
 
   async slettInvitasjon(kode) {

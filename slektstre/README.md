@@ -1,7 +1,8 @@
 # Slekta vår – interaktivt slektstre
 
 Et privat slektstre der hver person er en karakter med egen profilside. Familiemedlemmer
-får en invitasjonslenke, logger inn med e-posten sin og tar over sin egen karakter.
+får en invitasjonslenke (eller admin kobler e-posten deres), logger inn med e-posten sin og tar
+over sin egen karakter.
 
 - **Treet:** karakterkort koblet med linjer. Treet viser nærmeste familie rundt personen i midten:
   foreldre og besteforeldre over, søsken og partner ved siden av, og barn under. Partnerens foreldre
@@ -294,7 +295,16 @@ bildelagring. Du trenger ingen egen server.
       virker det derfor også når lenken åpnes i en annen nettleser (for eksempel inne i e-postappen).
     - Havner hun likevel på *Ikke tilgang ennå*, står det der hvorfor invitasjonen ikke virket, og hun kan
       lime inn invitasjonslenken fra SMS-en rett på den siden.
-    - Under *Invitasjoner* på Admin-siden ser du om lenken er *Brukt* eller fortsatt *Venter*.
+    - **Uten lenke:** trykk *Koble e-post* ved personen og skriv e-posten de logger inn med. Har de
+      logget inn før, er de koblet med en gang. Ellers blir de koblet første gang de logger inn med den
+      e-posten, på hvilken som helst telefon eller nettleser. Da holder det å sende dem adressen
+      `https://tobiasjondahl.no/slektstre/`. Til de har logget inn, står det *Venter på e-post* ved
+      personen.
+    - *Koble e-post* trenger den nyeste `supabase/oppsett.sql`. Har du kjørt en eldre versjon, kjør
+      filen på nytt (steg 2). Til da sier knappen fra om at databasen mangler en oppdatering, og alt
+      annet virker som før.
+    - Under *Invitasjoner* på Admin-siden ser du om lenken er *Brukt* eller fortsatt *Venter*, og hvem
+      som venter på å logge inn med e-posten sin.
 
 ## Legg siden ut på tobiasjondahl.no
 
@@ -332,6 +342,9 @@ Den gamle forsiden ligger på `https://tobiasjondahl.no/`, og slektstreet på
   jobber hvis det ikke har skjedd noe i repoet på 60 dager; da får du en e-post og kan skru den på igjen
   med ett trykk. Er prosjektet likevel satt på pause, logger du inn på supabase.com og trykker *Restore*.
 - Bildene lagres privat og vises bare for innloggede medlemmer. De gjøres mindre før opplasting.
+- Innloggingssiden spør databasen om e-posten som skrives inn er koblet til noen i treet (bare ja eller
+  nei), så de får lage bruker. Den som gjetter en e-post, kan altså finne ut om den er invitert, men
+  ikke til hvem, og ser ingenting i treet.
 
 ## Filer
 
