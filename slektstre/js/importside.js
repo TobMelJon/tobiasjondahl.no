@@ -4,7 +4,7 @@ import { h, feilmelding, melding } from './hjelp.js';
 import { lukkKnapp } from './profil.js';
 import { navnMedAar } from './person.js';
 import { visDato, tolkDato } from './dato.js';
-import { lesImport, byggPlan, utforImport, omImportert, omITreet } from './import.js';
+import { lesImport, byggPlan, utforImport, omImportert, omITreet, farsnavnSomMellomnavn, flyttFarsnavn } from './import.js';
 import { erstattUkjent, datofelt } from './rediger.js';
 
 const FORMAT_LENKE = 'https://github.com/TobMelJon/tobiasjondahl.no/blob/main/slektstre/IMPORT.md';
@@ -58,6 +58,8 @@ export function visImport(app, side) {
     return;
   }
   let imp = null;
+  let raa = null; // importen slik den ble lest, før farsnavn eventuelt er flyttet
+  let flyttet = false;
   // maal: ref → hvem, av: linje → krysset av, endret: linje → rettet verdi, raa: datotekst som skrevet
   let valg = null;
   let redigerer = new Set(); // personer (ref) som er åpnet for retting
@@ -99,12 +101,21 @@ export function visImport(app, side) {
       fyll(forhand, h('p', { class: 'import-feil', role: 'alert' }, r.feil));
       return;
     }
+    raa = r;
     imp = r;
+    flyttet = false;
     valg = nyttValg();
     redigerer = new Set();
     ugyldige = new Map();
     tegn();
     forhand.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  /** Flytter farsnavnet fra mellomnavn til etternavn (eller tilbake) for alle som har det slik */
+  function byttFarsnavn(paa) {
+    flyttet = paa;
+    imp = paa ? flyttFarsnavn(raa) : raa;
+    tegn();
   }
 
   // ---------- Retting av verdier ----------
@@ -131,9 +142,12 @@ export function visImport(app, side) {
   /** Feltet for å rette én linje */
   function retter(pp, l, boks) {
     const id = `imp-${pp.ref}-${l.felt}`.replace(/[^\w-]/g, '_');
-    const status = l.endret ? 'endret' : pp.maal === 'ny' ? null : l.status;
+    const tom = l.verdi == null || l.verdi === '' || (Array.isArray(l.verdi) && !l.verdi.length);
+    const status = l.endret ? 'endret' : pp.maal === 'ny' || (l.ekstra && tom) ? null : l.status;
     const etikett = h('label', { for: id }, l.etikett, status ? [' ', merke(status)] : null);
-    const naa = l.status === 'konflikt' || l.status === 'presis' ? h('p', { class: 'hint' }, 'Nå i treet: ', l.naa) : null;
+    let naa = null;
+    if (l.naa && l.ekstra && tom) naa = h('p', { class: 'hint' }, 'Nå i treet: ', l.naa, '. La feltet stå tomt for å beholde det.');
+    else if (l.naa && (l.status === 'konflikt' || l.status === 'presis')) naa = h('p', { class: 'hint' }, 'Nå i treet: ', l.naa);
     if (l.felt === 'fodt' || l.felt === 'dod') {
       const d = datofelt(id, l.etikett, l.verdi);
       if (valg.raa.has(l.nokkel)) d.input.value = valg.raa.get(l.nokkel);
@@ -159,7 +173,7 @@ export function visImport(app, side) {
     let kontroll;
     if (l.felt === 'kjonn') {
       kontroll = h('select', { id, onchange: (e) => settVerdi(l, e.target.value, boks) },
-        [['m', 'Mann'], ['k', 'Kvinne'], ['a', 'Annet']].map(([v, t]) => h('option', { value: v, selected: l.verdi === v }, t)));
+        [['', 'Ikke oppgitt'], ['m', 'Mann'], ['k', 'Kvinne'], ['a', 'Annet']].map(([v, t]) => h('option', { value: v, selected: (l.verdi || '') === v }, t)));
     } else if (l.felt === 'historie' || l.felt === 'kilder') {
       const tekst = l.felt === 'kilder' ? l.verdi.join('\n') : l.verdi;
       kontroll = h('textarea', {
@@ -225,10 +239,14 @@ export function visImport(app, side) {
       else if (pp.maal === 'ny' && lignende.length) info = h('p', { class: 'hint' }, `Legges til som ny person. Ligner på ${lignerPaa}.`);
 
       const apen = redigerer.has(pp.ref) && pp.linjer.length > 0;
-      const linjer = pp.linjer.map((l) => {
+      const synlige = apen ? pp.linjer : pp.linjer.filter((l) => !l.ekstra || valgt(l));
+      const linjer = synlige.map((l) => {
         if (apen) {
           const boks = lagBoks(l, `Ta med ${l.etikett.toLowerCase()}`);
-          if (l.felt === 'erDod') return h('li', {}, h('label', { class: 'import-linje' }, boks, h('span', { class: 'import-linje-tekst' }, h('strong', {}, 'Død: '), 'ja ', merke(l.status))));
+          if (l.felt === 'erDod') {
+            return h('li', {}, h('label', { class: 'import-linje' }, boks,
+              h('span', { class: 'import-linje-tekst' }, h('strong', {}, 'Personen er død'), l.ekstra ? null : [' ', merke(l.status)])));
+          }
           return h('li', { class: 'import-linje rediger' }, boks, h('div', { class: 'import-linje-felt' }, retter(pp, l, boks)));
         }
         const status = l.endret ? merke('endret') : null;
@@ -239,7 +257,7 @@ export function visImport(app, side) {
         else tekst = [h('strong', {}, `${l.etikett}: `), l.ny, ' ', status || (pp.maal === 'ny' ? null : merke(l.status))];
         return h('li', {}, h('label', { class: 'import-linje' }, lagBoks(l), h('span', { class: 'import-linje-tekst' }, tekst)));
       });
-      const tomt = pp.person && !pp.linjer.length ? h('p', { class: 'hint' }, 'Ingenting nytt om denne personen.') : null;
+      const tomt = pp.person && !linjer.length ? h('p', { class: 'hint' }, 'Ingenting nytt om denne personen.') : null;
       const lenke = pp.person ? h('a', { href: `#/person/${pp.person.id}`, target: '_blank', rel: 'noopener', class: 'hint' }, 'Åpne siden') : null;
       const rettKnapp = pp.linjer.length ? h('button', {
         type: 'button', class: 'knapp liten', dataset: { rediger: pp.ref }, 'aria-expanded': apen ? 'true' : 'false',
@@ -262,8 +280,9 @@ export function visImport(app, side) {
     fyll(forhand,
       h('h2', {}, 'Dette vil skje'),
       imp.merknad ? h('p', { class: 'import-merknad' }, imp.merknad) : null,
-      h('p', { class: 'hint import-forklaring' }, 'Bare det som er krysset av, lagres. Det som er annerledes enn i treet nå, er ikke krysset av. Trykk «Rediger» på en person for å rette tekst, datoer eller kilder før du legger inn.'),
+      h('p', { class: 'hint import-forklaring' }, 'Bare det som er krysset av, lagres. Det som er annerledes enn i treet nå, er ikke krysset av. Trykk «Rediger» på en person for å rette eller fylle ut navn, datoer, steder, historie eller kilder før du legger inn.'),
       advarsler,
+      farsnavnVarsel(),
       h('h3', {}, `Personer (${plan.personer.length})`),
       h('ul', { class: 'import-personer' }, personer),
       koblingsdel,
@@ -278,6 +297,22 @@ export function visImport(app, side) {
       else if (fokus.forsteFelt) el = forhand.querySelector(`.import-person[data-ref="${CSS.escape(fokus.forsteFelt)}"] .import-linje-felt :is(input, select, textarea)`);
       if (el) el.focus({ preventScroll: true });
     }
+  }
+
+  /** «N personer har farsnavnet som mellomnavn …» med knapp for å flytte det til etternavn */
+  function farsnavnVarsel() {
+    const n = farsnavnSomMellomnavn(raa).length;
+    if (!n) return null;
+    const hvem = n === 1 ? '1 person' : `${n} personer`;
+    const eksempel = farsnavnSomMellomnavn(raa)[0].felt;
+    if (flyttet) {
+      return h('div', { class: 'import-farsnavn', role: 'note' },
+        h('p', {}, `Farsnavnet er flyttet til etternavn for ${hvem}. Det står «Rettet av deg» ved etternavnet.`),
+        h('button', { type: 'button', class: 'knapp liten', onclick: () => byttFarsnavn(false) }, 'Angre'));
+    }
+    return h('div', { class: 'import-farsnavn', role: 'note' },
+      h('p', {}, `${hvem} har farsnavnet som mellomnavn og tomt etternavn (for eksempel ${eksempel.fornavn || ''} ${eksempel.mellomnavn}).`.replace(/\( /, '(')),
+      h('button', { type: 'button', class: 'knapp liten', onclick: () => byttFarsnavn(true) }, 'Flytt farsnavnet til etternavn'));
   }
 
   function tegnKoblinger() {

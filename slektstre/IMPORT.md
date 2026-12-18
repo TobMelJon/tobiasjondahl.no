@@ -52,6 +52,14 @@ Alle som nevnes i en kobling, må være med i `personer`, også de som allerede 
 
 Felt som ikke er kjent, utelates. Felt som ikke står i tabellen, blir ikke lagt inn (siden sier fra).
 
+### Farsnavn og gårdsnavn
+
+- **Bare farsnavn:** farsnavnet er etternavnet. `"fornavn": "Kari", "etternavn": "Olsdotter"`.
+- **Farsnavn og gårdsnavn:** farsnavnet er mellomnavn og gårdsnavnet etternavn.
+  `"fornavn": "Ola", "mellomnavn": "Hansen", "etternavn": "Nordmann"`.
+- Står farsnavnet som mellomnavn og etternavnet er tomt, tilbyr importsiden å flytte det
+  (se under). Det er lett å rette, men best å skrive det riktig fra start.
+
 ### Datoer
 
 Skriv datoer som man ville skrevet dem på siden:
@@ -85,11 +93,16 @@ Skriv datoer som man ville skrevet dem på siden:
   fødselsår, eller to like sikre treff), blir kortet merket og «Legg inn» er låst til admin har valgt
   personen, «Legg til som ny person» eller «Hopp over». Kortet viser det importen vet om personen
   (født, død, foreldre, partner) ved siden av den eller de som ligner i treet.
-  Har begge et mellomnavn (ofte farsnavn) som ikke ligner, og ingen felles etternavn, er det trolig to
-  personer. Kari Olsdotter og Karin Hansdotter (begge f. 1850) blir aldri slått sammen av seg selv;
-  admin blir spurt, og kortet sier at farsnavnet er ulikt.
-- **Alt kan rettes før det lagres:** «Rediger» på en person gjør feltene, datoene, historien og kildene
-  redigerbare. Det som rettes, krysses av og merkes «Rettet av deg». Et felt som tømmes, blir ikke med.
+  Har begge et farsnavn (som mellomnavn eller etternavn) som ikke ligner, og ingen annet felles
+  etternavn, er det trolig to personer. Kari Olsdotter og Karin Hansdotter (begge f. 1850) blir aldri
+  slått sammen av seg selv; admin blir spurt, og kortet sier at farsnavnet er ulikt.
+- **Alt kan rettes før det lagres:** «Rediger» på en person viser alle de vanlige feltene, også de
+  blokken ikke har med (for eksempel etternavn, bosted, «Personen er død», historie og kilder). Det som
+  rettes eller fylles ut, krysses av og merkes «Rettet av deg». Et felt som tømmes, blir ikke med.
+  Et tomt felt som allerede har en verdi i treet, beholder den verdien.
+- **Farsnavn som mellomnavn:** har noen i blokken farsnavnet (for eksempel «Olsdotter») som mellomnavn
+  og tomt etternavn, viser siden en melding med knappen «Flytt farsnavnet til etternavn». Den flytter
+  det for alle disse på én gang, og kan angres. Hver enkelt kan også rettes med «Rediger».
 - **Tomme felt fylles ut** og er krysset av.
 - **En mer nøyaktig dato** (1945 → 3. mai 1945) er krysset av.
 - **Felt som er annerledes enn i treet nå**, vises side om side og er *ikke* krysset av.
@@ -105,6 +118,7 @@ Skriv datoer som man ville skrevet dem på siden:
 - Ta bare med det som har en kilde, og skriv kilden i `kilder` (gjerne med lenke).
 - Bruk `"sikkerhet": "usikker"` på koblinger som er sannsynlige, men ikke bevist, og skriv hvorfor i `merknad`.
 - Ta med fødselsår når det er kjent. Det gjør det mye lettere å kjenne igjen personen i treet.
+- Står personen bare med farsnavn (Kari Olsdotter), skriv det i `etternavn`, ikke `mellomnavn`.
 - Bruk `finn` (navn og fødselsår) for personer som allerede står i treet. Da kobles de av seg selv;
   ellers blir admin spurt hvis navnet ligner, men ikke er helt likt.
 - Ett funn per blokk (en person eller en familie) er lettere å se gjennom enn alt på én gang.

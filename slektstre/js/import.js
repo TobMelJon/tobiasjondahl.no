@@ -3,7 +3,7 @@
 import { byggSlekt } from './relasjoner.js';
 import { fyllUt, fulltNavn, navnMedAar, alleNavn, iSted } from './person.js';
 import { tolkDato, spenn, visDato, visDatoISetning } from './dato.js';
-import { sjekkRelasjon, kanVaereSamme, ulikeFarsnavn } from './regler.js';
+import { sjekkRelasjon, kanVaereSamme, ulikeFarsnavn, ER_FARSNAVN } from './regler.js';
 
 export const FORMAT = 'slektsimport';
 
@@ -149,6 +149,34 @@ export function lesImport(t) {
     koblinger.push(k);
   });
   return { personer, koblinger, merknad: tekst(data.merknad) || null, advarsler };
+}
+
+// ---------------- Farsnavn som mellomnavn ----------------
+
+const sisteOrd = (t) => tekst(t).split(/\s+/).pop() || '';
+
+/** Personer der farsnavnet står som mellomnavn og etternavnet er tomt («Ola» «Hansen» «») */
+export function farsnavnSomMellomnavn(imp) {
+  return imp.personer.filter((ip) => !tekst(ip.felt.etternavn) && ER_FARSNAVN.test(sisteOrd(ip.felt.mellomnavn)));
+}
+
+/**
+ * Samme import, men med farsnavnet flyttet fra mellomnavn til etternavn for de personene
+ * `farsnavnSomMellomnavn` finner. Resten av mellomnavnet blir stående («Marie Olsdotter» → «Marie» + «Olsdotter»).
+ */
+export function flyttFarsnavn(imp) {
+  const refs = new Set(farsnavnSomMellomnavn(imp).map((ip) => ip.ref));
+  return {
+    ...imp,
+    personer: imp.personer.map((ip) => {
+      if (!refs.has(ip.ref)) return ip;
+      const ord = tekst(ip.felt.mellomnavn).split(/\s+/);
+      const felt = { ...ip.felt, etternavn: ord.pop() };
+      if (ord.length) felt.mellomnavn = ord.join(' ');
+      else delete felt.mellomnavn;
+      return { ...ip, felt, flyttet: true };
+    })
+  };
 }
 
 // ---------------- Finne personen i treet ----------------
@@ -312,47 +340,58 @@ function personLinjer(imp, p, endret = new Map()) {
     const verdi = har ? endret.get(nokkel) : original;
     return { verdi, original, endret: har && JSON.stringify(verdi) !== JSON.stringify(original) };
   };
+  const statusFor = (felt, naa, verdi) => {
+    if (ny) return 'ny';
+    if (felt === 'erDod') return p.erDod || p.dod ? 'lik' : 'tom';
+    if (DATOFELT.includes(felt)) return sammenlignDato(naa, verdi);
+    if (!tekst(naa)) return 'tom';
+    return norm(naa) === norm(verdi) ? 'lik' : 'konflikt';
+  };
   for (const felt of IMPORTFELT) {
-    if (!(felt in imp.felt)) continue;
-    const original = imp.felt[felt];
-    const naa = p ? p[felt] : null;
-    let status;
-    if (ny) status = 'ny';
-    else if (felt === 'erDod') status = p.erDod || p.dod ? 'lik' : 'tom';
-    else if (DATOFELT.includes(felt)) status = sammenlignDato(naa, original);
-    else if (!tekst(naa)) status = 'tom';
-    else status = norm(naa) === norm(original) ? 'lik' : 'konflikt';
-    if (status === 'lik') continue;
     const nokkel = `${imp.ref}|${felt}`;
+    const naa = p ? p[felt] : null;
+    if (!(felt in imp.felt)) {
+      // Felt som ikke er med i blokken, kan fylles ut under «Rediger» (som i det vanlige skjemaet)
+      if (felt === 'erDod' && (imp.felt.dod || (p && (p.erDod || p.dod)))) continue;
+      const v = verdiFor(nokkel, felt === 'erDod' ? null : '');
+      const verdi = felt === 'erDod' ? true : v.verdi;
+      const status = tomVerdi(v.verdi) && felt !== 'erDod' ? (ny ? 'ny' : tekst(naa) ? 'konflikt' : 'tom') : statusFor(felt, naa, verdi);
+      linjer.push({
+        nokkel, felt, etikett: FELTNAVN[felt], status, ekstra: true,
+        naa: visVerdi(felt, naa), ...v, verdi, ny: visVerdi(felt, verdi), naaVerdi: naa ?? null,
+        standard: felt !== 'erDod' && !tomVerdi(verdi) && status !== 'konflikt' && status !== 'lik'
+      });
+      continue;
+    }
+    const original = imp.felt[felt];
+    const status = statusFor(felt, naa, original);
+    if (status === 'lik') continue;
     const v = verdiFor(nokkel, original);
     linjer.push({
       nokkel, felt, etikett: FELTNAVN[felt], status,
       naa: visVerdi(felt, naa), ny: visVerdi(felt, v.verdi), ...v, naaVerdi: naa ?? null,
+      endret: v.endret || (!!imp.flyttet && felt === 'etternavn' && !endret.has(nokkel)),
       standard: status !== 'konflikt'
     });
   }
-  if (imp.historie) {
-    const finnes = p && norm(p.historie).includes(norm(imp.historie));
-    if (!finnes) {
-      const nokkel = `${imp.ref}|historie`;
-      const v = verdiFor(nokkel, imp.historie);
-      linjer.push({
-        nokkel, felt: 'historie', etikett: 'Historie', status: ny || !tekst(p.historie) ? 'ny' : 'tillegg',
-        ny: v.verdi, ...v, standard: true
-      });
-    }
+  const historieFinnes = imp.historie && p && norm(p.historie).includes(norm(imp.historie));
+  if (!historieFinnes) {
+    const nokkel = `${imp.ref}|historie`;
+    const v = verdiFor(nokkel, imp.historie || '');
+    linjer.push({
+      nokkel, felt: 'historie', etikett: 'Historie', status: ny || !tekst(p.historie) ? 'ny' : 'tillegg',
+      ny: v.verdi, ...v, ekstra: !imp.historie, standard: !tomVerdi(v.verdi)
+    });
   }
-  if (imp.kilder.length) {
-    const har = new Set(String((p && p.kilder) || '').split('\n').map(norm).filter(Boolean));
-    const nye = imp.kilder.filter((k) => !har.has(norm(k)));
-    if (nye.length) {
-      const nokkel = `${imp.ref}|kilder`;
-      const v = verdiFor(nokkel, nye);
-      linjer.push({
-        nokkel, felt: 'kilder', etikett: 'Kilder', status: har.size ? 'tillegg' : 'ny',
-        ny: v.verdi.join('\n'), ...v, standard: true
-      });
-    }
+  const har = new Set(String((p && p.kilder) || '').split('\n').map(norm).filter(Boolean));
+  const nye = imp.kilder.filter((k) => !har.has(norm(k)));
+  if (nye.length || !imp.kilder.length) {
+    const nokkel = `${imp.ref}|kilder`;
+    const v = verdiFor(nokkel, nye);
+    linjer.push({
+      nokkel, felt: 'kilder', etikett: 'Kilder', status: har.size ? 'tillegg' : 'ny',
+      ny: v.verdi.join('\n'), ...v, ekstra: !imp.kilder.length, standard: !tomVerdi(v.verdi)
+    });
   }
   return linjer;
 }
@@ -395,7 +434,8 @@ export function byggPlan(slekt, imp, valg = {}) {
   const maalValg = valg.maal || new Map();
   const av = valg.av || new Map();
   const endret = valg.endret || new Map();
-  const valgt = (l) => !l.laast && !(l.felt && tomVerdi(l.verdi)) && (av.has(l.nokkel) ? av.get(l.nokkel) : l.standard);
+  const valgt = (l) => !l.laast && !(l.felt && tomVerdi(l.verdi)) && l.status !== 'lik' &&
+    (av.has(l.nokkel) ? av.get(l.nokkel) : l.standard);
 
   const personer = imp.personer.map((ip) => {
     const liste = kandidater(slekt, ip);
@@ -424,7 +464,7 @@ export function byggPlan(slekt, imp, valg = {}) {
     } else if (pp.person) idFor.set(pp.ref, pp.person.id);
   }
   // Feltene fra blokken med det brukeren har rettet
-  const feltFor = (pp) => ({ ...pp.imp.felt, ...Object.fromEntries(pp.linjer.filter((l) => IMPORTFELT.includes(l.felt)).map((l) => [l.felt, l.verdi])) });
+  const feltFor = (pp) => ({ ...pp.imp.felt, ...Object.fromEntries(pp.linjer.filter((l) => IMPORTFELT.includes(l.felt) && (!l.ekstra || valgt(l))).map((l) => [l.felt, l.verdi])) });
   const navnPaa = (ref) => {
     const pp = personer.find((x) => x.ref === ref);
     return pp.person ? pp.person.navn : (fulltNavn(feltFor(pp)) || pp.ref);
