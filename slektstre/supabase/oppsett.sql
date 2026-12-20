@@ -281,6 +281,10 @@ language sql stable security definer set search_path = public as $$
   select coalesce((select navn from personer where id = p), 'Ukjent person');
 $$;
 
+-- Bare til feilmeldinger inne i databasen. Stengt utenfra, så ingen kan slå opp
+-- et navn ut fra en id (id-en står i adressen til personsidene).
+revoke execute on function public.navn_paa(uuid) from public, anon, authenticated;
+
 -- Admin kan endre alt. Andre kan endre sin egen karakter, og personer de selv
 -- har lagt til (f.eks. egne barn) så lenge disse ikke har egen bruker.
 -- Samme regel som kanRedigere i js/regler.js.
