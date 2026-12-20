@@ -5,6 +5,7 @@ import { FORELDERTYPER, PARTNERFORMER, AVSLUTNING, byggSlekt } from './relasjone
 import { tolkDato, visDato } from './dato.js';
 import { navnMedAar, fulltNavn, fyllUt } from './person.js';
 import { sjekkRelasjon, lignende, frakobletVed } from './regler.js';
+import { lagVedleggRedigering } from './vedlegg.js';
 
 const REL_TITTEL = {
   barn: 'Legg til barn',
@@ -1033,59 +1034,8 @@ export function lagFamilieRedigering(app, p, { medTittel = true } = {}) {
   };
 }
 
-// ---------------- Bildegalleri ----------------
+// ---------------- Bilder og dokumenter ----------------
 
-export function lagGalleriRedigering(app, p, { medTittel = true } = {}) {
-  const rutenett = h('div', { class: 'galleri-rutenett' });
-  const tekst = h('input', { type: 'text', id: 'g-tekst', placeholder: 'Bildetekst (valgfritt)' });
-  const filer = h('input', { type: 'file', accept: 'image/*', multiple: true, id: 'g-filer', class: 'skjult' });
-  const status = h('p', { class: 'hint' });
-
-  async function last() {
-    const bilder = await app.api.hentBilder(p.id);
-    rutenett.replaceChildren(...bilder.map((b) => h('figure', { class: 'galleri-bilde' },
-      h('img', { src: b.url, alt: b.tekst || '' }),
-      b.tekst ? h('figcaption', {}, b.tekst) : null,
-      h('button', {
-        type: 'button', class: 'slett-bilde', 'aria-label': 'Slett bildet',
-        onclick: async () => {
-          if (!confirm('Slette dette bildet?')) return;
-          try {
-            await app.api.slettBilde(b);
-            await last();
-          } catch (e) {
-            feilmelding(e);
-          }
-        }
-      }, '×'))));
-    if (!bilder.length) rutenett.replaceChildren(h('p', { class: 'dempet' }, 'Ingen bilder ennå.'));
-  }
-
-  filer.addEventListener('change', async () => {
-    const valgt = [...filer.files];
-    if (!valgt.length) return;
-    try {
-      for (let i = 0; i < valgt.length; i++) {
-        status.textContent = `Laster opp ${i + 1} av ${valgt.length} …`;
-        const blob = await skalerBilde(valgt[i]);
-        await app.api.leggTilBilde(p.id, blob, tekst.value.trim());
-      }
-      tekst.value = '';
-      status.textContent = '';
-      melding('Bildene er lastet opp.', 'ok');
-      await last();
-    } catch (e) {
-      status.textContent = '';
-      feilmelding(e);
-    } finally {
-      filer.value = '';
-    }
-  });
-
-  last().catch(feilmelding);
-  return h('section', { class: 'galleri rediger-galleri' },
-    medTittel ? h('h2', {}, 'Bildegalleri') : null,
-    rutenett,
-    h('div', { class: 'galleri-last-opp' }, tekst, h('label', { for: 'g-filer', class: 'knapp' }, 'Last opp bilder'), filer),
-    status);
+export function lagGalleriRedigering(app, p, opts = {}) {
+  return lagVedleggRedigering(app, p, opts);
 }

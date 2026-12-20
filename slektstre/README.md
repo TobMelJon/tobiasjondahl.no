@@ -65,15 +65,23 @@ over sin egen karakter.
     «Lisa Berg (kone, tremenning)».
 - **Personside:** hver person har sin egen side, bygd opp som en artikkel i et oppslagsverk: en
   innledning som skrives ut fra opplysningene, en faktaboks med bilde, født, død, foreldre, partnere,
-  barn og søsken, innholdsliste og seksjoner for historie, familie, bilder, interesser og kilder.
+  barn og søsken, innholdsliste og seksjoner for historie, familie, bilder og dokumenter, interesser og kilder.
   Navnene er lenker, så du kan bla fra person til person. Siden er en egen side (ikke et vindu oppå
   treet) med fanene *Les*, *Rediger* og, for admin, *Historikk*. *← Tilbake til treet* tar deg tilbake.
 - **Redigering som i Wikipedia:** *Rediger* (eller *Rediger min side* på din egen) gjør hele siden
   redigerbar. Du skriver rett i teksten, og verktøylinja har avsnitt og overskrifter, fet og kursiv,
   punkt- og nummerlister, lenke til en person i treet, lenke til en nettside og *+ Ny del*. Hver del
   har en `[ rediger ]`-lenke som hopper rett dit. Faktaboksen ved siden av har navn, kjønn, født, død,
-  bosted, yrke og bilde, og under teksten ligger familie og koblinger (også søsken), bilder,
-  interesser og kilder. Forlater du siden med ulagrede endringer (også i koblingene), spør den først.
+  bosted, yrke og bilde, og under teksten ligger familie og koblinger (også søsken), bilder og
+  dokumenter, interesser og kilder. Forlater du siden med ulagrede endringer (også i koblingene), spør den først.
+- **Bilder og dokumenter:** i redigeringen kan du legge til bilder, avisutklipp og dokumenter (et
+  bilde eller en PDF), eller bare en lenke, for eksempel til en side i Nettbiblioteket. Hvert vedlegg
+  kan ha tekst, dato, kilde og lenke, og kan gjelde flere personer (*Også om*): en bryllupsannonse
+  vises da hos begge, men lagres bare én gang. På personsiden står bildene i et rutenett og
+  avisutklipp og dokumenter i egne lister, med dato og kilde. Trykk på et bilde eller et utklipp for
+  å se det stort. Vedleggene lagres med en gang, uavhengig av *Lagre* nederst, og kan endres av den
+  som kan redigere personen de ligger hos. Importblokker kan også ha med vedlegg (se
+  [IMPORT.md](IMPORT.md)).
 - **Innledningen** lages av faktaboksen og familien («Tove (født på Haukeland) er mor til Tobias. Hun
   var gift med Jan Erik (skilt). Hun har tre barn: …»), og oppdaterer seg selv når opplysningene endres.
   I redigeringen står den som første avsnitt i teksten, markert med en gul strek. Skriver du den om,
@@ -166,7 +174,7 @@ over sin egen karakter.
   foreldre og barn (en forelder er mellom 12 og 70 år eldre enn barnet). To som må være født med
   100 års mellomrom, to med hver sin navngitte far eller mor, eller en som er forfar til den andre,
   regnes ikke som samme person. Admin kan slå sammen
-  to personer som er den samme: koblinger, bilder og bruker flyttes over, og tomme felt fylles ut.
+  to personer som er den samme: koblinger, bilder og dokumenter og bruker flyttes over, og tomme felt fylles ut.
 - **Sperrer mot umulige ting.** Ingen kan bli sin egen forfar, ingen kan ha mer enn to biologiske
   foreldre, og to personer kan ikke både være partnere og forelder og barn. Reglene sjekkes både i
   nettleseren og i databasen.
@@ -341,7 +349,11 @@ Den gamle forsiden ligger på `https://tobiasjondahl.no/`, og slektstreet på
   så det skal ikke skje. Du ser kjøringene under *Actions* på GitHub. GitHub skrur av slike planlagte
   jobber hvis det ikke har skjedd noe i repoet på 60 dager; da får du en e-post og kan skru den på igjen
   med ett trykk. Er prosjektet likevel satt på pause, logger du inn på supabase.com og trykker *Restore*.
-- Bildene lagres privat og vises bare for innloggede medlemmer. De gjøres mindre før opplasting.
+- Bilder, avisutklipp og dokumenter lagres privat og vises bare for innloggede medlemmer. Bilder gjøres
+  mindre før opplasting. PDF-er lagres som de er (opptil 20 MB).
+- Avisutklipp, dokumenter, lenker og *Også om* trenger den nyeste `supabase/oppsett.sql`. Har du kjørt
+  en eldre versjon, kjør filen på nytt (steg 2). Til da virker vanlige bilder som før, og resten sier
+  fra om at databasen mangler en oppdatering.
 - Innloggingssiden spør databasen om e-posten som skrives inn er koblet til noen i treet (bare ja eller
   nei), så de får lage bruker. Den som gjetter en e-post, kan altså finne ut om den er invitert, men
   ikke til hvem, og ser ingenting i treet.
@@ -361,9 +373,10 @@ Den gamle forsiden ligger på `https://tobiasjondahl.no/`, og slektstreet på
 | `js/person.js` | Navn, levetid og sortering av personer |
 | `js/profil.js`, `js/mini.js`, `js/rediger.js`, `js/admin.js`, `js/innlogging.js` | De ulike sidene |
 | `js/redigerside.js`, `js/historikk.js` | Redigering av personsiden og historikken |
+| `js/vedlegg.js` | Bilder, avisutklipp og dokumenter: visning, stor visning og redigering |
 | `js/wiki.js` | Tekstformatet: tolking, visning og omgjøring fra redigeringsfeltet |
 | `js/import.js`, `js/importside.js` | Importblokker: tolking, plan og siden *Importer funn* (format i [IMPORT.md](IMPORT.md)) |
 | `js/api-supabase.js`, `js/api-demo.js`, `js/felt.js` | Lagring i Supabase eller i nettleseren |
 | `js/demo-data.js` | Familien i demo-modus |
-| `supabase/oppsett.sql` | Tabeller, koblingsregler, tilgang, logg, papirkurv og sammenslåing i databasen |
+| `supabase/oppsett.sql` | Tabeller, koblingsregler, tilgang, logg, papirkurv, sammenslåing og vedlegg i databasen |
 | `vendor/supabase.js` | Supabase sitt JavaScript-bibliotek (versjon 2.120.0) |

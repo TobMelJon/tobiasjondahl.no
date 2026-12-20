@@ -27,6 +27,14 @@ const VARIANTER = {
   partner: { gift: 'gift', samboer: 'samboer', samboere: 'samboer', kjaerester: 'kjaerester', kjærester: 'kjaerester', partner: 'partner', forlovet: 'kjaerester' }
 };
 const AVSLUTTET = { skilt: 'skilt', skilsmisse: 'skilt', separert: 'separert', brudd: 'brudd', 'slo opp': 'brudd' };
+/** Vedlegg: bilde, avisutklipp eller dokument */
+const VEDLEGGTYPER = {
+  bilde: 'bilde', foto: 'bilde', fotografi: 'bilde', portrett: 'bilde',
+  avis: 'avis', avisutklipp: 'avis', utklipp: 'avis', annonse: 'avis', artikkel: 'avis',
+  dokument: 'dokument', brev: 'dokument', attest: 'dokument', kirkebok: 'dokument', protokoll: 'dokument'
+};
+export const VEDLEGGNAVN = { bilde: 'Bilde', avis: 'Avisutklipp', dokument: 'Dokument' };
+const erUrl = (s) => /^https?:\/\/\S+$/i.test(s);
 
 const norm = (s) => String(s ?? '').toLowerCase().normalize('NFC').replace(/\s+/g, ' ').trim();
 const tekst = (v) => (v == null ? '' : String(v).trim());
@@ -86,7 +94,7 @@ function lesRett(v, navn, advarsler) {
 
 /**
  * Leser og rydder blokken. Gir { feil } hvis den ikke kan brukes, ellers
- * { personer, koblinger, merknad, advarsler }.
+ * { personer, koblinger, vedlegg, merknad, advarsler }.
  */
 export function lesImport(t) {
   const { data, feil } = finnJson(t);
@@ -174,7 +182,50 @@ export function lesImport(t) {
     if (tekst(rå.merknad)) k.merknad = tekst(rå.merknad);
     koblinger.push(k);
   });
-  return { personer, koblinger, merknad: tekst(data.merknad) || null, advarsler };
+
+  const vedlegg = [];
+  (Array.isArray(data.vedlegg) ? data.vedlegg : []).forEach((rå, i) => {
+    if (!rå || typeof rå !== 'object') return;
+    const nr = `Vedlegg ${i + 1}`;
+    const person = tekst(rå.person);
+    if (!refs.has(person)) {
+      advarsler.push(`${nr}: finner ingen person med ref «${person || '(mangler)'}».`);
+      return;
+    }
+    const ogsa = [];
+    for (const r of (Array.isArray(rå.ogsa) ? rå.ogsa : rå.ogsa ? [rå.ogsa] : []).map(tekst).filter(Boolean)) {
+      if (!refs.has(r)) advarsler.push(`${nr}: finner ingen person med ref «${r}» (i «ogsa»).`);
+      else if (r !== person && !ogsa.includes(r)) ogsa.push(r);
+    }
+    let type = 'dokument';
+    if (tekst(rå.type)) {
+      type = VEDLEGGTYPER[norm(rå.type)];
+      if (!type) {
+        advarsler.push(`${nr}: ukjent type «${rå.type}» (bruk bilde, avis eller dokument). Det blir et dokument.`);
+        type = 'dokument';
+      }
+    }
+    const url = (felt) => {
+      const v = tekst(rå[felt]);
+      if (v && !erUrl(v)) {
+        advarsler.push(`${nr}: «${felt}» må være en adresse som begynner med https://.`);
+        return null;
+      }
+      return v || null;
+    };
+    const lenke = url('lenke');
+    const fil = url('fil');
+    if (!lenke && !fil) {
+      advarsler.push(`${nr}: trenger «lenke» eller «fil».`);
+      return;
+    }
+    const dato = lesDato(rå.dato, `${nr}, dato`, advarsler) || null;
+    const kjente = new Set(['person', 'ogsa', 'type', 'tekst', 'tittel', 'dato', 'kilde', 'lenke', 'fil']);
+    const ukjente = Object.keys(rå).filter((k) => !kjente.has(k));
+    if (ukjente.length) advarsler.push(`${nr}: ukjente felt blir ikke lagt inn: ${ukjente.join(', ')}.`);
+    vedlegg.push({ nr: i + 1, person, ogsa, type, tekst: tekst(rå.tekst ?? rå.tittel) || null, dato, kilde: tekst(rå.kilde) || null, lenke, fil });
+  });
+  return { personer, koblinger, vedlegg, merknad: tekst(data.merknad) || null, advarsler };
 }
 
 // ---------------- Farsnavn som mellomnavn ----------------
@@ -502,12 +553,20 @@ function koblingTekst(k, navn, kjonn) {
   return `${navn(k.fra)} og ${navn(k.til)}: ${deler.join(', ')}`;
 }
 
+/** «Avisutklipp «Bryllupsannonse» (20. september 1960) hos Kari Nordmann, også Ola Nordmann» */
+function vedleggLinje(v, navnPaa) {
+  const hva = `${VEDLEGGNAVN[v.type]}${v.tekst ? ` «${v.tekst}»` : ''}${v.dato ? ` (${visDato(v.dato)})` : ''}`;
+  const hvem = `hos ${navnPaa(v.person)}${v.ogsa.length ? `, også ${v.ogsa.map(navnPaa).join(' og ')}` : ''}`;
+  return `${hva} ${hvem}`;
+}
+
 const KOBLINGSFELT = { forelder: ['variant', 'sikkerhet', 'kilde', 'merknad'], partner: ['variant', 'sikkerhet', 'start', 'slutt', 'avsluttet', 'kilde', 'merknad'] };
 
 /**
  * Lager planen. `valg.maal` (Map ref → id | 'ny' | 'hopp' | 'velg'), `valg.av` (Map nøkkel → bool)
  * og `valg.endret` (Map nøkkel → rettet verdi) er det brukeren har valgt.
- * Gir { personer, koblinger, antall, uklare, valgt }.
+ * `valg.vedlegg` er vedleggene som finnes i treet (så det som er lagt inn før, ikke kommer igjen).
+ * Gir { personer, koblinger, vedlegg, antall, uklare, valgt }.
  */
 export function byggPlan(slekt, imp, valg = {}) {
   const maalValg = valg.maal || new Map();
@@ -628,6 +687,23 @@ export function byggPlan(slekt, imp, valg = {}) {
     return ut;
   });
 
+  // Vedlegg. Samme adresse hos samme person er allerede lagt inn (valg.vedlegg er det som finnes).
+  const finnesVedlegg = valg.vedlegg || [];
+  const vedlegg = (imp.vedlegg || []).map((v) => {
+    const adresse = v.lenke || v.fil;
+    const linje = { nokkel: `v${v.nr}|${v.person}|${adresse}`, v, tekst: vedleggLinje(v, navnPaa) };
+    const id = idFor.get(v.person);
+    if (!id) {
+      const pp = personer.find((x) => x.ref === v.person);
+      if (pp.maal === 'velg') return { ...linje, status: 'hopp', laast: true, grunn: `Venter på at du velger hvem ${pp.navn} er.` };
+      return { ...linje, status: 'hopp', laast: true, grunn: `${pp.navn} legges ikke inn.` };
+    }
+    const borte = v.ogsa.filter((r) => !idFor.has(r)).map((r) => personer.find((x) => x.ref === r).navn);
+    const finnes = !id.startsWith('__imp-') && finnesVedlegg.some((e) => e.lenke === adresse && (e.personId === id || (e.ogsa || []).includes(id)));
+    if (finnes) return { ...linje, status: 'finnes', laast: true, standard: false };
+    return { ...linje, status: 'ny', standard: true, grunn: borte.length ? `Gjelder ikke ${borte.join(' og ')}, som ikke legges inn.` : null };
+  });
+
   // Tallene til knappen
   let antall = 0;
   for (const pp of personer) {
@@ -639,15 +715,17 @@ export function byggPlan(slekt, imp, valg = {}) {
     if (k.deler) antall += k.deler.filter(valgt).length;
     else if (valgt(k)) antall++;
   }
+  for (const l of vedlegg) if (valgt(l)) antall++;
   const uklare = personer.filter((pp) => pp.maal === 'velg');
-  return { personer, koblinger, antall, uklare, valgt };
+  return { personer, koblinger, vedlegg, antall, uklare, valgt };
 }
 
 /**
- * Legger inn det som er krysset av. `erstattUkjent(app, ukjentId, personId)` kommer fra redigeringen.
+ * Legger inn det som er krysset av. `erstattUkjent(app, ukjentId, personId)` kommer fra redigeringen,
+ * `hentFil(adresse, type)` (valgfri) henter en fil til et vedlegg og gir { fil, filtype }.
  * Fortsetter selv om noe feiler, og gir { gjort: [tekst], feil: [tekst], ider: Map(ref → id), berort: Set(id) }.
  */
-export async function utforImport(app, plan, { erstattUkjent }) {
+export async function utforImport(app, plan, { erstattUkjent, hentFil = null }) {
   const { valgt } = plan;
   const gjort = [];
   const feil = [];
@@ -717,6 +795,29 @@ export async function utforImport(app, plan, { erstattUkjent }) {
     for (const f of KOBLINGSFELT[k.k.type]) if (f in k.k) data[f] = k.k[f];
     const ok = await forsok(k.tekst, () => app.api.lagreRelasjon(data), a, b);
     if (ok) laget.add(n);
+  }
+
+  // Vedlegg: med «fil» hentes fila (hentFil). Går ikke det, lagres adressen som lenke.
+  for (const l of plan.vedlegg || []) {
+    if (!valgt(l)) continue;
+    const v = l.v;
+    const pid = ider.get(v.person);
+    if (!pid) {
+      feil.push(`${l.tekst}: personen ble ikke lagt inn.`);
+      continue;
+    }
+    const ogsa = [...new Set(v.ogsa.map((r) => ider.get(r)).filter((x) => x && x !== pid))];
+    let fil = {};
+    let merk = '';
+    if (v.fil && hentFil) {
+      try {
+        fil = await hentFil(v.fil, v.type);
+      } catch (e) {
+        merk = ' – fila kunne ikke hentes automatisk, så adressen er lagret som lenke';
+      }
+    } else if (v.fil) merk = ' – adressen er lagret som lenke';
+    const felt = { type: v.type, tekst: v.tekst, dato: v.dato, kilde: v.kilde, lenke: v.lenke || v.fil, ogsa };
+    await forsok(`${l.tekst}${merk}`, () => app.api.leggTilVedlegg(pid, { ...felt, ...fil }), pid, ...ogsa);
   }
   return { gjort, feil, ider, berort };
 }

@@ -208,6 +208,11 @@ export class DemoApi {
     for (const r of this.db.relasjoner.filter((x) => x.fra === id || x.til === id)) this.logg('relasjoner', r.id, [r.fra, r.til], 'delete', r, null);
     this.db.relasjoner = this.db.relasjoner.filter((x) => x.fra !== id && x.til !== id);
     this.db.personer = this.db.personer.filter((x) => x.id !== id);
+    // Som i databasen: vedlegg som også gjelder andre, blir liggende hos den første av dem
+    for (const b of this.db.bilder) {
+      if (b.personId === id && (b.ogsa || []).length) [b.personId, ...b.ogsa] = b.ogsa;
+      else if ((b.ogsa || []).includes(id)) b.ogsa = b.ogsa.filter((x) => x !== id);
+    }
     this.db.bilder = this.db.bilder.filter((b) => b.personId !== id);
     this.db.invitasjoner = this.db.invitasjoner.filter((i) => i.personId !== id);
     this.logg('personer', id, [id], 'delete', p, null);
@@ -309,7 +314,10 @@ export class DemoApi {
     for (const [gammel, ny] of flyttet) {
       this.logg('relasjoner', gammel.id, [gammel.fra, gammel.til], ny ? 'update' : 'delete', gammel, ny);
     }
-    for (const b of this.db.bilder) if (b.personId === fjernId) b.personId = beholdId;
+    for (const b of this.db.bilder) {
+      if (b.personId === fjernId) b.personId = beholdId;
+      if ((b.ogsa || []).length) b.ogsa = [...new Set(b.ogsa.map((x) => (x === fjernId ? beholdId : x)))].filter((x) => x !== b.personId);
+    }
     this.db.invitasjoner = this.db.invitasjoner.filter((i) => i.personId !== fjernId || i.brukt);
     const gammelFjern = { ...fjern };
     fjern.slettet = new Date().toISOString();
@@ -326,26 +334,78 @@ export class DemoApi {
     return kopi(alle.slice(0, grense));
   }
 
-  // ---------- Bilder ----------
+  // ---------- Bilder og vedlegg ----------
   async lastOppProfilbilde(person, blob) {
     const url = await blobTilDataUrl(blob);
     await this.lagrePerson({ id: person.id, bildeSti: url });
     return url;
   }
 
-  async hentBilder(personId) {
-    return this.db.bilder.filter((b) => b.personId === personId).map((b) => ({ ...b, url: b.sti }));
+  vedleggUt(b) {
+    return { type: 'bilde', tekst: null, dato: null, kilde: null, lenke: null, ogsa: [], opprettet: null, ...kopi(b), sti: b.sti || null, url: b.sti || null };
+  }
+
+  /** Samme regler som i databasen */
+  sjekkVedlegg(v) {
+    const p = this.db.personer.find((x) => x.id === v.personId && !x.slettet);
+    if (!p || !kanRedigere(this.meg(), p)) throw new Error('Du har ikke lov til å endre denne personen.');
+    if (!['bilde', 'avis', 'dokument'].includes(v.type)) throw new Error('Ugyldig type vedlegg.');
+    if (v.dato && !erDatokode(v.dato)) throw new Error(`Ugyldig dato: ${v.dato}`);
+    if (v.lenke && !/^https?:\/\//i.test(v.lenke)) throw new Error('Lenken må begynne med https:// eller http://.');
+    if (!v.sti && !v.lenke) throw new Error('Et vedlegg trenger en fil eller en lenke.');
+  }
+
+  async hentVedlegg(personId) {
+    return this.db.bilder.filter((b) => b.personId === personId || (b.ogsa || []).includes(personId)).map((b) => this.vedleggUt(b));
+  }
+
+  hentBilder(personId) {
+    return this.hentVedlegg(personId);
+  }
+
+  async hentAlleVedlegg() {
+    return this.db.bilder.map((b) => ({ ...this.vedleggUt(b), url: null }));
+  }
+
+  async leggTilVedlegg(personId, { fil = null, filtype = 'jpg', ...felt } = {}) {
+    const v = { id: nyId(), personId, sti: fil ? await blobTilDataUrl(fil) : null, type: 'bilde', ogsa: [], opprettet: new Date().toISOString() };
+    for (const k of ['type', 'tekst', 'dato', 'kilde', 'lenke']) if (k in felt) v[k] = (typeof felt[k] === 'string' ? felt[k].trim() : felt[k]) || (k === 'type' ? 'bilde' : null);
+    if (felt.ogsa) v.ogsa = [...new Set(felt.ogsa)];
+    this.sjekkVedlegg(v);
+    this.db.bilder.push(v);
+    this.skriv();
+    return this.vedleggUt(v);
   }
 
   async leggTilBilde(personId, blob, tekst) {
-    const sti = await blobTilDataUrl(blob);
-    this.db.bilder.push({ id: nyId(), personId, sti, tekst: tekst || null });
+    return this.leggTilVedlegg(personId, { fil: blob, tekst });
+  }
+
+  async endreVedlegg(gammel, { fil = null, filtype = 'jpg', ...felt } = {}) {
+    const b = this.db.bilder.find((x) => x.id === gammel.id);
+    if (!b) throw new Error('Fant ikke vedlegget.');
+    const v = { ...b };
+    for (const k of ['type', 'tekst', 'dato', 'kilde', 'lenke']) if (k in felt) v[k] = (typeof felt[k] === 'string' ? felt[k].trim() : felt[k]) || (k === 'type' ? 'bilde' : null);
+    if ('ogsa' in felt) v.ogsa = [...new Set(felt.ogsa || [])];
+    if (fil) v.sti = await blobTilDataUrl(fil);
+    this.sjekkVedlegg(v);
+    Object.assign(b, v);
+    this.skriv();
+    return this.vedleggUt(b);
+  }
+
+  async slettVedlegg(v) {
+    const b = this.db.bilder.find((x) => x.id === v.id);
+    if (b) {
+      const p = this.db.personer.find((x) => x.id === b.personId);
+      if (!p || !kanRedigere(this.meg(), p)) throw new Error('Du har ikke lov til å endre denne personen.');
+    }
+    this.db.bilder = this.db.bilder.filter((x) => x.id !== v.id);
     this.skriv();
   }
 
-  async slettBilde(bilde) {
-    this.db.bilder = this.db.bilder.filter((b) => b.id !== bilde.id);
-    this.skriv();
+  slettBilde(v) {
+    return this.slettVedlegg(v);
   }
 
   // ---------- Invitasjoner ----------
