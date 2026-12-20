@@ -22,7 +22,11 @@ function oversett(tekst) {
   if (/relasjoner_ikke_seg_selv/.test(t)) return 'En person kan ikke kobles til seg selv.';
   if (/relasjoner_gyldig_variant/.test(t)) return 'Ugyldig type kobling.';
   if (/relasjoner_(forelder|partner)_unik/.test(t)) return 'Den koblingen finnes allerede.';
-  if (/could not find the function/i.test(t)) return 'Databasen mangler en oppdatering. Kjør supabase/oppsett.sql på nytt i Supabase (SQL Editor).';
+  if (/person_bilder_dato_check/.test(t)) return 'Ugyldig dato. Skriv for eksempel 1952, 14.03.1952 eller ca. 1850.';
+  if (/person_bilder_type_check/.test(t)) return 'Ugyldig type vedlegg.';
+  if (/person_bilder_lenke_check/.test(t)) return 'Lenken må begynne med https:// eller http://.';
+  if (/person_bilder_fil_eller_lenke/.test(t)) return 'Et vedlegg trenger en fil eller en lenke.';
+  if (/could not find the function|could not find the '[^']+' column|column \S+ does not exist/i.test(t)) return 'Databasen mangler en oppdatering. Kjør supabase/oppsett.sql på nytt i Supabase (SQL Editor).';
   if (/row-level security|permission denied/i.test(t)) return IKKE_LOV;
   if (/failed to fetch|networkerror/i.test(t)) return 'Får ikke kontakt med serveren. Sjekk nettet og prøv igjen.';
   return t;
@@ -50,6 +54,29 @@ function tilRad(p) {
     rad[kolonne] = typeof v === 'string' ? (v.trim() || null) : (v ?? null);
   }
   if ('er_dod' in rad) rad.er_dod = !!rad.er_dod;
+  return rad;
+}
+
+/** Vedlegg (tabellen person_bilder) ↔ appen. Gamle rader uten de nye kolonnene får standardverdier. */
+function vedleggFraRad(r, url) {
+  return {
+    id: r.id, personId: r.person_id, sti: r.sti || null, type: r.type || 'bilde', tekst: r.tekst || null,
+    dato: r.dato || null, kilde: r.kilde || null, lenke: r.lenke || null, ogsa: r.ogsa || [],
+    opprettet: r.opprettet || null, url: url || null
+  };
+}
+
+/** Ved ny rad tas bare det som er fylt ut med, så vanlige bilder kan lagres før databasen er oppdatert */
+function vedleggTilRad(felt, alle = false) {
+  const rad = {};
+  for (const k of ['type', 'tekst', 'dato', 'kilde', 'lenke']) {
+    if (!(k in felt)) continue;
+    const v = typeof felt[k] === 'string' ? felt[k].trim() : felt[k];
+    if (v || alle) rad[k] = v || null;
+  }
+  if (rad.type === 'bilde' && !alle) delete rad.type;
+  if (alle && 'type' in rad && !rad.type) rad.type = 'bilde';
+  if ('ogsa' in felt && (alle || (felt.ogsa || []).length)) rad.ogsa = [...new Set(felt.ogsa || [])];
   return rad;
 }
 
@@ -161,7 +188,9 @@ export class SupabaseApi {
   /** Bare admin, og bare for personer i papirkurven. Bildene slettes også fra lagringen. */
   async slettForGodt(id) {
     const person = feilVed(await this.sb.from('personer').select('bilde_sti').eq('id', id).maybeSingle());
-    const bilder = feilVed(await this.sb.from('person_bilder').select('sti').eq('person_id', id));
+    // Vedlegg som også gjelder andre, flytter databasen til dem; de filene skal ikke slettes
+    const bilder = feilVed(await this.sb.from('person_bilder').select('*').eq('person_id', id))
+      .filter((b) => !(b.ogsa || []).length);
     const slettet = feilVed(await this.sb.from('personer').delete().eq('id', id).not('slettet', 'is', null).select('id'));
     if (!slettet.length) throw new Error('Bare admin kan slette for godt, og bare personer som ligger i papirkurven.');
     const stier = [person && person.bilde_sti, ...bilder.map((b) => b.sti)].filter(Boolean);
@@ -217,11 +246,11 @@ export class SupabaseApi {
     });
   }
 
-  // ---------- Bilder ----------
+  // ---------- Bilder og vedlegg ----------
 
-  async lastOpp(personId, blob) {
-    const sti = `${personId}/${crypto.randomUUID()}.jpg`;
-    feilVed(await this.sb.storage.from(BOTTE).upload(sti, blob, { contentType: 'image/jpeg' }));
+  async lastOpp(personId, blob, filtype = 'jpg') {
+    const sti = `${personId}/${crypto.randomUUID()}.${filtype}`;
+    feilVed(await this.sb.storage.from(BOTTE).upload(sti, blob, { contentType: filtype === 'pdf' ? 'application/pdf' : 'image/jpeg' }));
     return sti;
   }
 
@@ -232,22 +261,61 @@ export class SupabaseApi {
     return sti;
   }
 
-  async hentBilder(personId) {
-    const rader = feilVed(await this.sb.from('person_bilder').select('*').eq('person_id', personId).order('opprettet'));
-    if (!rader.length) return [];
-    const urler = feilVed(await this.sb.storage.from(BOTTE).createSignedUrls(rader.map((r) => r.sti), URL_GYLDIG_SEK));
+  /** Vedleggene til en person: de som ligger hos personen, og de som også gjelder personen */
+  async hentVedlegg(personId) {
+    let svar = await this.sb.from('person_bilder').select('*').or(`person_id.eq.${personId},ogsa.cs.{${personId}}`).order('opprettet');
+    // Databasen er ikke oppdatert ennå (ingen «ogsa»): vis bildene som før
+    if (svar.error && /ogsa/.test(svar.error.message)) svar = await this.sb.from('person_bilder').select('*').eq('person_id', personId).order('opprettet');
+    const rader = feilVed(svar);
+    const stier = rader.map((r) => r.sti).filter(Boolean);
+    const urler = stier.length ? feilVed(await this.sb.storage.from(BOTTE).createSignedUrls(stier, URL_GYLDIG_SEK)) : [];
     const etterSti = new Map(urler.map((u) => [u.path, u.signedUrl]));
-    return rader.map((r) => ({ id: r.id, sti: r.sti, tekst: r.tekst, url: etterSti.get(r.sti) }));
+    return rader.map((r) => vedleggFraRad(r, r.sti ? etterSti.get(r.sti) : null));
+  }
+
+  hentBilder(personId) {
+    return this.hentVedlegg(personId);
+  }
+
+  /** Alle vedlegg uten filadresser (importen bruker det for å se hva som finnes) */
+  async hentAlleVedlegg() {
+    const svar = await this.sb.from('person_bilder').select('*');
+    if (svar.error && /ogsa|column/i.test(svar.error.message)) return [];
+    return feilVed(svar).map((r) => vedleggFraRad(r, null));
+  }
+
+  /** `fil` er en Blob (JPEG eller PDF, se `filtype`). Uten fil må `lenke` være med. */
+  async leggTilVedlegg(personId, { fil = null, filtype = 'jpg', ...felt } = {}) {
+    const sti = fil ? await this.lastOpp(personId, fil, filtype) : null;
+    const svar = await this.sb.from('person_bilder').insert({ person_id: personId, sti, ...vedleggTilRad(felt) }).select().single();
+    if (svar.error && sti) await this.sb.storage.from(BOTTE).remove([sti]);
+    return vedleggFraRad(feilVed(svar), null);
   }
 
   async leggTilBilde(personId, blob, tekst) {
-    const sti = await this.lastOpp(personId, blob);
-    feilVed(await this.sb.from('person_bilder').insert({ person_id: personId, sti, tekst: tekst || null }));
+    return this.leggTilVedlegg(personId, { fil: blob, tekst });
   }
 
-  async slettBilde(bilde) {
-    feilVed(await this.sb.from('person_bilder').delete().eq('id', bilde.id));
-    await this.sb.storage.from(BOTTE).remove([bilde.sti]);
+  /** Endrer tekst, dato, kilde, lenke, type og hvem det også gjelder. `fil` legger til eller bytter fila. */
+  async endreVedlegg(v, { fil = null, filtype = 'jpg', ...felt } = {}) {
+    const sti = fil ? await this.lastOpp(v.personId, fil, filtype) : null;
+    const rad = vedleggTilRad(felt, true);
+    if (sti) rad.sti = sti;
+    const svar = await this.sb.from('person_bilder').update(rad).eq('id', v.id).select().single();
+    if (svar.error && sti) await this.sb.storage.from(BOTTE).remove([sti]);
+    if (ingenRader(svar)) throw new Error('Du har ikke lov til å endre dette vedlegget.');
+    const ny = feilVed(svar);
+    if (sti && v.sti) await this.sb.storage.from(BOTTE).remove([v.sti]);
+    return vedleggFraRad(ny, null);
+  }
+
+  async slettVedlegg(v) {
+    feilVed(await this.sb.from('person_bilder').delete().eq('id', v.id));
+    if (v.sti) await this.sb.storage.from(BOTTE).remove([v.sti]);
+  }
+
+  slettBilde(v) {
+    return this.slettVedlegg(v);
   }
 
   // ---------- Invitasjoner og medlemmer ----------

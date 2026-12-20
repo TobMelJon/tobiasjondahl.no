@@ -362,7 +362,7 @@ export function visRedigerSide(app, side, id, del = null) {
     del_('familie', 'Familie',
       h('p', { class: 'hint' }, 'Endringene her lagres sammen med resten når du trykker «Lagre». En person kan ha flere partnere, og barn med flere.'),
       familie.felt),
-    del_('bilder', 'Bilder', h('p', { class: 'hint' }, 'Bilder lastes opp med en gang.'), galleri),
+    del_('bilder', 'Bilder og dokumenter', h('p', { class: 'hint' }, 'Bilder, avisutklipp og dokumenter lagres med en gang, uavhengig av «Lagre» nederst.'), galleri),
     del_('interesser', 'Hobbyer og interesser', felt.hobbyer),
     del_('kilder', 'Kilder', felt.kilder, h('p', { class: 'hint' }, 'Hvor kommer opplysningene fra? Lenker blir klikkbare.')),
     h('div', { class: 'rediger-bunn' },

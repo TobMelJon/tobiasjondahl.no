@@ -826,9 +826,77 @@ button.galleri-bilde:hover img { transform: scale(1.04); }
     animation: tone-inn 0.2s;
 }
 .lysbilde figure { margin: 0; text-align: center; }
-.lysbilde img { max-width: 92vw; max-height: 84vh; border-radius: 8px; }
+.lysbilde img { max-width: 92vw; max-height: 78vh; border-radius: 8px; }
 .lysbilde figcaption { margin-top: 12px; color: #eee; }
 .lysbilde .lukk { position: fixed; background: rgba(255, 255, 255, 0.15); color: #fff; }
+.lysbilde figcaption { display: flex; flex-direction: column; align-items: center; gap: 4px; max-width: 92vw; margin-inline: auto; }
+.lysbilde-meta { color: #cfc8bb; font-size: 0.92rem; }
+.lysbilde-lenker:empty { display: none; }
+.lysbilde-lenker { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; font-size: 0.92rem; }
+.lysbilde a { color: #f2d48a; }
+
+/* ---------- Vedlegg: bilder, avisutklipp og dokumenter ---------- */
+.vedlegg-visning > * + * { margin-top: 20px; }
+.vedlegg-gruppe h3 { margin: 0 0 8px; font-size: 1.02rem; }
+.vedlegg-liste { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.vedlegg-kort {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 10px;
+    background: var(--kort);
+    border: 1px solid var(--strek);
+    border-radius: 12px;
+}
+.vedlegg-kort.apen { display: block; }
+.vedlegg-forhand {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 84px; height: 84px;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    border-radius: 8px;
+    background: var(--papir-mork);
+    cursor: zoom-in;
+    text-decoration: none;
+}
+.vedlegg-forhand img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.vedlegg-forhand.ikon { font-size: 2rem; cursor: pointer; }
+span.vedlegg-forhand.ikon { cursor: default; }
+.vedlegg-tekst { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.vedlegg-tittel { font-family: var(--serif); font-size: 1.02rem; }
+.vedlegg-type { font-size: 0.78rem; color: var(--dempet); }
+.vedlegg-meta, .vedlegg-ogsa { font-size: 0.88rem; color: var(--dempet); }
+.vedlegg-lenker { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 2px; font-size: 0.9rem; }
+.vedlegg-knapper { display: flex; flex: none; align-items: center; gap: 6px; }
+.slett-vedlegg {
+    width: 30px; height: 30px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--papir-mork);
+    color: var(--blekk);
+    font-size: 1.1rem;
+    line-height: 1;
+    cursor: pointer;
+}
+.slett-vedlegg:hover { background: #f3d9d6; color: var(--rod); }
+.vedlegg-ny-tittel { margin: 22px 0 8px; font-size: 1.02rem; }
+.vedlegg-skjema { display: grid; gap: 10px; }
+.vedlegg-skjema.nytt { padding: 14px; border: 1px dashed var(--linje); border-radius: 12px; }
+.vedlegg-felt { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0 14px; }
+.vedlegg-felt .felt.bred { grid-column: 1 / -1; }
+.vedlegg-sok { position: relative; }
+.vedlegg-ogsa-valgt { margin-bottom: 6px; }
+.vedlegg-ogsa-valgt:empty { display: none; }
+.fjern-merkelapp { margin-left: 4px; padding: 0 3px; border: 0; background: none; color: var(--dempet); font-size: 1rem; line-height: 1; cursor: pointer; }
+.vedlegg-handlinger { display: flex; flex-wrap: wrap; justify-content: flex-start; align-items: center; gap: 8px; margin-top: 4px; }
+@media (max-width: 560px) {
+    .vedlegg-forhand { width: 64px; height: 64px; }
+    .vedlegg-kort { flex-wrap: wrap; }
+    .vedlegg-knapper { justify-content: flex-end; width: 100%; }
+}
 
 /* ---------- Innlogging ---------- */
 .innlogging {

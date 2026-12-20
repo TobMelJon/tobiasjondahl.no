@@ -6,6 +6,7 @@ import { navnMedAar } from './person.js';
 import { visDato, tolkDato } from './dato.js';
 import { lesImport, byggPlan, utforImport, omImportert, omITreet, farsnavnSomMellomnavn, flyttFarsnavn } from './import.js';
 import { erstattUkjent, datofelt } from './rediger.js';
+import { forberedFil } from './vedlegg.js';
 
 const FORMAT_LENKE = 'https://github.com/TobMelJon/tobiasjondahl.no/blob/main/slektstre/IMPORT.md';
 
@@ -21,6 +22,10 @@ const EKSEMPEL = `{
   ],
   "koblinger": [
     { "type": "forelder", "forelder": "oldefar", "barn": "farmor" }
+  ],
+  "vedlegg": [
+    { "person": "farmor", "type": "avis", "tekst": "Konfirmasjonsannonse", "dato": "20.09.1960",
+      "kilde": "Lokalavisa 20.09.1960, s. 4", "lenke": "https://www.nb.no/items/..." }
   ]
 }`;
 
@@ -88,7 +93,14 @@ export function visImport(app, side) {
   let koblingsdel = null;
   let bunn = null;
   let vent = null;
-  const nyttValg = () => ({ maal: new Map(), av: new Map(), endret: new Map(), raa: new Map() });
+  // Vedleggene som finnes i treet, så det som er lagt inn før, ikke kommer igjen
+  const finnesVedlegg = [];
+  let vedleggsdel = null;
+  const nyttValg = () => ({ maal: new Map(), av: new Map(), endret: new Map(), raa: new Map(), vedlegg: finnesVedlegg });
+  const hentFinnes = () => app.api.hentAlleVedlegg().then((liste) => {
+    finnesVedlegg.splice(0, finnesVedlegg.length, ...liste);
+  }).catch(() => {});
+  hentFinnes().then(() => { if (imp && !ferdig) tegn(); });
 
   const tekstfelt = h('textarea', {
     id: 'import-tekst', class: 'import-tekst', rows: 10, spellcheck: 'false',
@@ -336,6 +348,7 @@ export function visImport(app, side) {
     });
 
     koblingsdel = h('div', { class: 'import-koblingsdel' });
+    vedleggsdel = h('div', { class: 'import-vedleggsdel' });
     tegnKoblinger();
     bunn = lagBunn();
 
@@ -348,6 +361,7 @@ export function visImport(app, side) {
       h('h3', {}, `Personer (${plan.personer.length})`),
       h('ul', { class: 'import-personer' }, personer),
       koblingsdel,
+      vedleggsdel,
       bunn.el);
     oppdaterBunn();
 
@@ -398,6 +412,21 @@ export function visImport(app, side) {
     fyll(koblingsdel, plan.koblinger.length
       ? [h('h3', {}, `Koblinger (${plan.koblinger.length})`), h('ul', { class: 'import-koblinger' }, koblinger)]
       : null);
+
+    // Vedlegg: bilder, avisutklipp og dokumenter
+    const vedlegg = plan.vedlegg.map((l) => {
+      const om = [
+        l.v.kilde,
+        l.v.fil ? `fila hentes fra ${vert(l.v.fil)}` : 'bare lenke, uten fil',
+        l.v.lenke ? h('a', { href: l.v.lenke, target: '_blank', rel: 'noopener noreferrer' }, 'åpne lenken') : null
+      ].filter(Boolean).flatMap((x, i) => (i ? [' · ', x] : [x]));
+      return h('li', {}, boks(l, [l.tekst, ' ', merke(l.status),
+        h('span', { class: 'hint blokk' }, om),
+        l.grunn ? h('span', { class: 'hint blokk' }, l.grunn) : null]));
+    });
+    fyll(vedleggsdel, plan.vedlegg.length
+      ? [h('h3', {}, `Bilder og dokumenter (${plan.vedlegg.length})`), h('ul', { class: 'import-koblinger import-vedlegg' }, vedlegg)]
+      : null);
   }
 
   /** Bunnlinja lages én gang per tegning og oppdateres på stedet, så et klikk på knappen aldri bommer */
@@ -446,7 +475,8 @@ export function visImport(app, side) {
     knapp.textContent = 'Legger inn …';
     let svar;
     try {
-      svar = await utforImport(app, plan, { erstattUkjent });
+      svar = await utforImport(app, plan, { erstattUkjent, hentFil });
+      await hentFinnes();
       await app.lastPersoner();
     } catch (e) {
       feilmelding(e);
@@ -472,4 +502,26 @@ export function visImport(app, side) {
     melding(svar.feil.length ? `Lagt inn ${svar.gjort.length}, ${svar.feil.length} feilet.` : `Lagt inn ${svar.gjort.length} ${svar.gjort.length === 1 ? 'endring' : 'endringer'}.`,
       svar.feil.length ? 'feil' : 'ok');
   }
+}
+
+const vert = (adresse) => {
+  try {
+    return new URL(adresse).hostname.replace(/^www\./, '');
+  } catch {
+    return adresse;
+  }
+};
+
+/**
+ * Henter fila til et vedlegg fra adressen i blokken. Mange nettsteder slipper ikke filene sine ut til
+ * andre sider; da feiler dette, og importen lagrer adressen som lenke i stedet.
+ */
+async function hentFil(adresse, type) {
+  const svar = await fetch(adresse, { credentials: 'omit', referrerPolicy: 'no-referrer' });
+  if (!svar.ok) throw new Error(`svarte ${svar.status}`);
+  const blob = await svar.blob();
+  const ct = (blob.type || svar.headers.get('content-type') || '').toLowerCase();
+  if (ct.includes('pdf') || (!ct && /\.pdf(\?|#|$)/i.test(adresse))) return forberedFil(new File([blob], 'fil.pdf', { type: 'application/pdf' }), type);
+  if (ct.startsWith('image/')) return forberedFil(new File([blob], 'bilde', { type: ct }), type);
+  throw new Error('er verken et bilde eller en PDF');
 }

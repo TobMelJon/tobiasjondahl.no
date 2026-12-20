@@ -125,6 +125,25 @@ create table if not exists public.person_bilder (
 );
 create index if not exists person_bilder_person_idx on public.person_bilder (person_id);
 
+-- Vedlegg: bilder, avisutklipp og dokumenter (bilde eller PDF), med dato, kilde og lenke.
+-- Et vedlegg kan være bare en lenke (uten fil), og kan gjelde flere personer (ogsa).
+alter table public.person_bilder
+  add column if not exists type   text not null default 'bilde',
+  add column if not exists dato   text,
+  add column if not exists kilde  text,
+  add column if not exists lenke  text,
+  add column if not exists ogsa   uuid[] not null default '{}';
+alter table public.person_bilder alter column sti drop not null;
+alter table public.person_bilder drop constraint if exists person_bilder_type_check;
+alter table public.person_bilder add constraint person_bilder_type_check check (type in ('bilde', 'avis', 'dokument'));
+alter table public.person_bilder drop constraint if exists person_bilder_dato_check;
+alter table public.person_bilder add constraint person_bilder_dato_check check (public.er_datokode(dato));
+alter table public.person_bilder drop constraint if exists person_bilder_lenke_check;
+alter table public.person_bilder add constraint person_bilder_lenke_check check (lenke is null or lenke ~* '^https?://');
+alter table public.person_bilder drop constraint if exists person_bilder_fil_eller_lenke;
+alter table public.person_bilder add constraint person_bilder_fil_eller_lenke check (sti is not null or lenke is not null);
+create index if not exists person_bilder_ogsa_idx on public.person_bilder using gin (ogsa);
+
 -- Invitasjonslenker: én lenke gir én bruker tilgang og kobler den til en karakter
 create table if not exists public.invitasjoner (
   kode          text primary key default replace(gen_random_uuid()::text, '-', ''),
@@ -440,6 +459,20 @@ create trigger logg_personer after insert or update or delete on public.personer
 create trigger logg_relasjoner after insert or update or delete on public.relasjoner
   for each row execute function public.logg_endring();
 
+-- Slettes en person for godt, blir vedlegg som også gjelder andre, liggende hos den første av dem
+create or replace function public.behold_delte_vedlegg() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  update person_bilder set person_id = ogsa[1], ogsa = ogsa[2:]
+  where person_id = old.id and cardinality(ogsa) > 0;
+  update person_bilder set ogsa = array_remove(ogsa, old.id) where old.id = any(ogsa);
+  return old;
+end $$;
+revoke execute on function public.behold_delte_vedlegg() from public, anon, authenticated;
+drop trigger if exists behold_delte_vedlegg on public.personer;
+create trigger behold_delte_vedlegg before delete on public.personer
+  for each row execute function public.behold_delte_vedlegg();
+
 -- ---------- Tilgang (Row Level Security) ----------
 
 alter table public.medlemmer     enable row level security;
@@ -523,6 +556,9 @@ create policy "legg til bilder" on public.person_bilder
 drop policy if exists "slette bilder" on public.person_bilder;
 create policy "slette bilder" on public.person_bilder
   for delete to authenticated using (public.kan_redigere(person_id));
+drop policy if exists "endre bilder" on public.person_bilder;
+create policy "endre bilder" on public.person_bilder
+  for update to authenticated using (public.kan_redigere(person_id)) with check (public.kan_redigere(person_id));
 
 drop policy if exists "admin styrer invitasjoner" on public.invitasjoner;
 create policy "admin styrer invitasjoner" on public.invitasjoner
@@ -626,6 +662,9 @@ begin
     update personer set bruker_id = f.bruker_id where id = p_behold;
   end if;
   update person_bilder set person_id = p_behold where person_id = p_fjern;
+  -- Vedlegg som også gjaldt den som slås inn, gjelder nå den som beholdes (og aldri eieren selv)
+  update person_bilder set ogsa = array(select distinct x from unnest(array_replace(ogsa, p_fjern, p_behold)) x where x <> person_id)
+  where p_fjern = any(ogsa) or person_id = any(ogsa);
   delete from invitasjoner where person_id = p_fjern and brukt is null;
   update personer set
     slettet = now(), slettet_av = auth.uid(), slatt_inn_i = p_behold,

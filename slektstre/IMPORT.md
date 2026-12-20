@@ -23,6 +23,10 @@ gjennom de samme kontrollene som når man redigerer for hånd, og havner i endri
   "koblinger": [
     { "type": "forelder", "forelder": "ola", "barn": "kari", "kilde": "Folketellingen 1950" },
     { "type": "partner", "a": "per", "b": "kari", "variant": "gift", "start": "1965", "kilde": "Vigselsprotokoll" }
+  ],
+  "vedlegg": [
+    { "person": "kari", "ogsa": ["per"], "type": "avis", "tekst": "Bryllupsannonse", "dato": "1965",
+      "kilde": "Lokalavisa 12.06.1965, s. 7", "lenke": "https://www.nb.no/items/..." }
   ]
 }
 ```
@@ -107,6 +111,31 @@ treet, så bruk `finn` eller `id`. Hver retting sier hvilket felt, hvilken tekst
 | `avsluttet` | | `skilt`, `separert` eller `brudd` (ikke når en av dem døde) |
 | `kilde`, `merknad` | Fritekst | Fritekst |
 
+## Vedlegg
+
+Bilder, avisutklipp og dokumenter som hører til en person. De vises under *Bilder og dokumenter* på
+personsiden.
+
+| Felt | Hva | Eksempel |
+| --- | --- | --- |
+| `person` | Hvem vedlegget hører til (ref fra `personer`). | `"kari"` |
+| `ogsa` | Andre det også handler om (ref). Vedlegget vises hos dem også. Liste eller én ref. | `["per"]` |
+| `type` | `bilde`, `avis` (avisutklipp, annonse) eller `dokument` (brev, attest, protokoll). Standard er `bilde`. | `"avis"` |
+| `tekst` | Kort tekst: hva det er, hvem som er med. | `"Bryllupsannonse"` |
+| `dato` | Når bildet er tatt eller avisen kom ut. | `"20. september 1960"` |
+| `kilde` | Hvor det er funnet. | `"Lokalavisa 20.09.1960, s. 4"` |
+| `lenke` | Siden der det kan leses eller ses (`https://…`). | `"https://www.nb.no/items/..."` |
+| `fil` | Direkte adresse til selve bildet eller PDF-en (`https://…/bilde.jpg`). | |
+
+- Et vedlegg trenger `lenke` eller `fil` (eller begge).
+- `fil` må peke rett på et bilde (JPG, PNG …) eller en PDF, ikke på en nettside som viser det. Siden
+  prøver å hente fila og lagre en kopi. Går ikke det (mange nettsteder stenger for det), lagres
+  adressen som lenke i stedet, og det står i oppsummeringen. Da kan bildet lastes opp for hånd senere.
+- Uten `fil` lagres bare lenken. Det holder ofte for avisutklipp i Nettbiblioteket.
+- Et vedlegg med samme adresse (`lenke`, eller `fil` hvis det ikke er noen lenke) hos samme person
+  legges ikke inn på nytt.
+- Vedlegg hos en person som hoppes over eller ikke er valgt ennå, venter til personen er valgt.
+
 ## Hva som skjer når blokken limes inn
 
 - **Importen velger aldri selv når den er i tvil.** En person kobles til noen i treet av seg selv bare
@@ -137,6 +166,8 @@ treet, så bruk `finn` eller `id`. Hver retting sier hvilket felt, hvilken tekst
 - **Rettinger (`rett`)** vises med teksten rundt, det som strykes og det som kommer i stedet, og er
   krysset av. Står teksten ikke der lenger (allerede rettet for hånd), vises det, og ingenting skjer.
 - **Koblinger som finnes**, legges ikke inn på nytt, men tomme felt (dato, kilde) fylles ut.
+- **Vedlegg** står i en egen liste og er krysset av. Vedlegg som allerede ligger hos personen, står som
+  «Finnes allerede».
 - **«Ukjent»:** Har barnet allerede to foreldre, og den ene er «Ukjent» med samme kjønn som den nye forelderen,
   byttes «Ukjent» ut. Koblingene til «Ukjent» flyttes over, og «Ukjent» havner i papirkurven.
 - Koblinger som ikke kan stemme (tre biologiske foreldre, noen som blir sin egen forfar), vises med forklaring og legges ikke inn.
@@ -150,6 +181,8 @@ treet, så bruk `finn` eller `id`. Hver retting sier hvilket felt, hvilken tekst
 - Står personen bare med farsnavn (Kari Olsdotter), skriv det i `etternavn`, ikke `mellomnavn`.
 - Bruk `finn` (navn og fødselsår) for personer som allerede står i treet. Da kobles de av seg selv;
   ellers blir admin spurt hvis navnet ligner, men ikke er helt likt.
+- Har du funnet et bilde eller et avisutklipp, ta det med i `vedlegg` med `kilde` og `lenke`. Bruk
+  `fil` bare når du har en direkte adresse til bildet eller PDF-en.
 - Ett funn per blokk (en person eller en familie) er lettere å se gjennom enn alt på én gang.
 - `historie` er tekst til personsiden, om personen. Arbeidsnotater hører ikke hjemme der: hva som
   ikke er funnet, når noe ble lagt til («Tillegg …:»), hvordan personen er i slekt med én bestemt

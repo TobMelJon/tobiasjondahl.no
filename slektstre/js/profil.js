@@ -6,6 +6,7 @@ import { erDod, aarKort, iSted, stedUten } from './person.js';
 import { visDato, visDatoISetning, alderTekst } from './dato.js';
 import { finnAvvik } from './regler.js';
 import { delArtikkel, blokkNode, inlineNoder, tolkBlokker, escMd } from './wiki.js';
+import { visVedlegg, vedleggTittel } from './vedlegg.js';
 
 export function invitasjonsLenke(kode) {
   return `${location.origin}${location.pathname}?invitasjon=${encodeURIComponent(kode)}`;
@@ -355,9 +356,9 @@ export function visProfil(app, side, id) {
       kan ? h('p', { class: 'hint' }, 'Finnes personen allerede i treet? ',
         h('a', { href: `#/person/${id}/rediger?del=familie` }, 'Koble til en som finnes'), ' (også søsken).') : null) : null);
 
-  // Bilder: seksjonen og lenken i innholdslista dukker opp når bildene er hentet
-  const rutenett = h('div', { class: 'galleri-rutenett' });
-  const galleri = seksjon('bilder', 'Bilder', rutenett);
+  // Bilder og dokumenter: seksjonen og lenken i innholdslista dukker opp når vedleggene er hentet
+  const vedleggBoks = h('div', { class: 'vedlegg-visning' });
+  const galleri = seksjon('bilder', 'Bilder', vedleggBoks);
   galleri.classList.add('galleri');
   galleri.hidden = true;
 
@@ -379,13 +380,18 @@ export function visProfil(app, side, id) {
       return li;
     })));
 
-  app.api.hentBilder(id).then((bilder) => {
-    if (!bilder.length) return;
+  app.api.hentVedlegg(id).then((liste) => {
+    if (!liste.length) return;
+    const tittel = vedleggTittel(liste);
+    galleri.querySelector('h2 .overskrift-tekst').textContent = tittel;
+    const lenke = innholdLenker.get('bilder');
+    lenke.querySelector('button').textContent = tittel;
     galleri.hidden = false;
-    innholdLenker.get('bilder').hidden = false;
-    rutenett.replaceChildren(...bilder.map((b) => h('button', {
-      type: 'button', class: 'galleri-bilde', onclick: () => visLysbilde(b)
-    }, h('img', { src: b.url, alt: b.tekst || `Bilde av ${p.navn}`, loading: 'lazy' }))));
+    lenke.hidden = false;
+    visVedlegg(app, p, vedleggBoks, liste);
+    // Innholdslista vises når det er mer enn én seksjon, også når denne kom til etterpå
+    const forste = seksjoner.find((x) => !x.el.hidden);
+    if (!innhold.isConnected && forste && forste.el.isConnected && seksjoner.filter((x) => !x.el.hidden).length > 1) forste.el.before(innhold);
   }).catch(feilmelding);
 
   kropp.append(...[
@@ -419,17 +425,4 @@ export function visInvitasjon(boks, navn, kode) {
       }
     }, 'Kopier')));
   felt.addEventListener('focus', () => felt.select());
-}
-
-function visLysbilde(bilde) {
-  const lukk = () => {
-    boks.remove();
-    document.removeEventListener('keydown', tast);
-  };
-  const tast = (e) => { if (e.key === 'Escape') lukk(); };
-  const boks = h('div', { class: 'lysbilde', role: 'dialog', 'aria-label': 'Bilde', onclick: lukk },
-    h('figure', {}, h('img', { src: bilde.url, alt: bilde.tekst || '' }), bilde.tekst ? h('figcaption', {}, bilde.tekst) : null),
-    h('button', { type: 'button', class: 'lukk', 'aria-label': 'Lukk' }, '×'));
-  document.addEventListener('keydown', tast);
-  document.body.appendChild(boks);
 }
