@@ -103,8 +103,15 @@ over sin egen karakter.
   alle disse, og personer de selv har lagt inn. Familien til partnerne ser de ikke: kusina til Ola ser
   Olas kone Lisa, men ikke Lisas foreldre og søsken. Stefamilie og fosterfamilie regnes ikke som slekt.
   Dette gjelder treet, søket, personsidene, bildene og filene, og passes på i databasen, ikke bare på
-  siden. Under *Admin → Medlemmer* står det hvor mange hver ser (for eksempel «Ser 120 av 300»), og du kan krysse av
-  for *Ser hele treet*, for eksempel for en far som også vil se slekta til barnas mor.
+  siden. Under *Admin → Medlemmer* står det hvor mange hver ser (for eksempel «Ser 120 av 300»).
+- **Flere slekter for ett medlem:** under *Admin → Medlemmer → Ser også slekta til* kan du søke opp en
+  person og gi medlemmet slekta til den personen også, regnet på samme måte som medlemmets egen slekt:
+  forfedrene til personen, alle som stammer fra dem, og partnerne deres. Hvor mye det gir, avhenger av
+  hvem du velger. Velger du Lisas far Per Hansen, får Olas kusine Hansen-slekta (Per, foreldrene og
+  søsknene hans og slekta deres), men ikke Lisas mors side. Velger du Lisa selv, får hun begge sidene.
+  Velger du en Hansen langt oppe, får hun bare den grenen. Slik kan du gi akkurat det som trengs, i
+  stedet for hele treet. Tilgangen tas bort med ×. Bare admin kan se og endre dette.
+- **Ser hele treet:** kryss av for et medlem som skal se alt (men ikke private notater og vedlegg).
 - **Privat:** admin kan skrive private notater om en person (tekst og kilder) under *Privat* nederst i
   redigeringen. De vises bare for admin, i en egen del på personsiden, og ligger i en egen tabell som
   ingen andre kan lese. Bilder og dokumenter kan merkes *Bare for meg (privat)*; da ser bare admin
@@ -372,6 +379,8 @@ Den gamle forsiden ligger på `https://tobiasjondahl.no/`, og slektstreet på
 - *Hver ser sin slekt*, *Ser hele treet*, *Privat* og *Bare for meg* trenger den nyeste
   `supabase/oppsett.sql`. Kjør den før den nye koden legges ut. Til da ser alle medlemmer hele treet,
   og private notater og vedlegg kan ikke lagres.
+- *Ser også slekta til* trenger den nyeste `supabase/oppsett.sql` (tabellen `ekstra_slekt`). Til da
+  er lista tom, og å legge til en slekt sier fra om at databasen mangler en oppdatering.
 - Innloggingssiden spør databasen om e-posten som skrives inn er koblet til noen i treet (bare ja eller
   nei), så de får lage bruker. Den som gjetter en e-post, kan altså finne ut om den er invitert, men
   ikke til hvem, og ser ingenting i treet.

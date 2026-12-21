@@ -163,7 +163,7 @@ export function infoboks(app, p, r, erMeg) {
   rad('Også kjent som', p.andreNavn);
   rad(lever ? 'Bosted' : 'Bodde', p.bosted);
   rad('Yrke', p.yrke);
-  const foreldre = s.foreldreKanter(p.id).map((k) => k.fra);
+  const foreldre = s.foreldreSortert(p.id).map((k) => k.fra);
   rad(foreldre.length === 1 ? 'Forelder' : 'Foreldre', linjer(foreldre, (f) => {
     const k = s.kant(f, p.id);
     return [k && k.variant !== 'biologisk' ? FORELDERTYPER[k.variant].toLowerCase() : '', k && k.sikkerhet === 'usikker' ? 'usikker' : '']
@@ -301,7 +301,7 @@ export function visProfil(app, side, id) {
   // Familie, med barn gruppert etter hvem den andre forelderen er
   const brikker = (liste) => h('div', { class: 'brikker' }, liste.map(([x, detalj]) => personBrikke(app, x, detalj)));
   const gruppe = (tittel, liste) => (liste.length ? h('div', { class: 'familie-gruppe' }, h('h3', {}, tittel), brikker(liste)) : null);
-  const foreldre = s.foreldreKanter(id).map((k) => [k.fra, kantDetalj(k)]);
+  const foreldre = s.foreldreSortert(id).map((k) => [k.fra, kantDetalj(k)]);
   const partnere = s.partnere(id).map((q) => [q, partnerMedBand(s, id, q)]);
   const sosken = s.sosken(id).map((x) => [x, '']);
   const rekkefolge = s.barn(id);

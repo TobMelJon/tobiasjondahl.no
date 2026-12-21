@@ -30,6 +30,7 @@ const push = (kart, k, v) => {
 };
 
 const kjonnRang = (p) => (p.kjonn === 'm' ? 0 : p.kjonn === 'k' ? 2 : 1);
+const FORELDERREKKE = { biologisk: 0, adoptiv: 1, foster: 2, ste: 3 };
 
 /**
  * Bygger slekta fra personer og koblinger.
@@ -105,6 +106,17 @@ export function byggSlekt(personer, relasjoner = []) {
     partnerStart,
     /** Alle foreldrekoblinger (også de som ikke vises i treet) */
     foreldreKanter: (id) => opp.get(id) || [],
+    /**
+     * Foreldrekoblinger i fast rekkefølge, som i treet: de to i treet først (far til venstre),
+     * så resten med far før mor. `kanter` kan ha med koblinger som ikke er lagret ennå.
+     */
+    foreldreSortert: (id, kanter = opp.get(id) || []) => {
+      const hovedForeldre = foreldre(id);
+      const plass = (k) => { const i = hovedForeldre.indexOf(k.fra); return i < 0 ? 9 : i; };
+      const kjonn = (k) => (byId.has(k.fra) ? kjonnRang(byId.get(k.fra)) : 1);
+      return [...kanter].sort((a, b) => plass(a) - plass(b) || kjonn(a) - kjonn(b) ||
+        (FORELDERREKKE[a.variant] ?? 9) - (FORELDERREKKE[b.variant] ?? 9));
+    },
     barneKanter: (id) => ned.get(id) || [],
     partnerKanter: (id) => par.get(id) || [],
     kant: (f, b) => (opp.get(b) || []).find((k) => k.fra === f) || null,

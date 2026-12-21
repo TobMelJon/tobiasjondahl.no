@@ -323,9 +323,10 @@ export function kanVaereSammeITreet(slekt, a, b, rom = (id) => fodselsromITreet(
 /**
  * Hvem et medlem ser (samme regel som synlige_ider i supabase/oppsett.sql): forfedrene til `megId`
  * gjennom biologiske og adopterte foreldre, alle som stammer fra dem, partnerne til alle disse, og
- * personer `brukerId` selv har lagt inn. Partnernes familie er ikke med. Gir et Set med id-er.
+ * personer `brukerId` selv har lagt inn. Partnernes familie er ikke med. `ekstra` er personer admin
+ * har gitt medlemmet slekta til; de regnes med på samme måte som `megId`. Gir et Set med id-er.
  */
-export function synligeIder(personer, relasjoner, megId, brukerId = null) {
+export function synligeIder(personer, relasjoner, megId, brukerId = null, ekstra = []) {
   const blod = (r) => r.type === 'forelder' && (r.variant === 'biologisk' || r.variant === 'adoptiv');
   const opp = new Map();
   const ned = new Map();
@@ -348,7 +349,9 @@ export function synligeIder(personer, relasjoner, megId, brukerId = null) {
     }
     return sett;
   };
-  const slekt = gaa(gaa(megId ? [megId] : [], opp), ned);
+  const finnes = new Set(personer.filter((p) => !p.slettet).map((p) => p.id));
+  const start = [megId, ...ekstra].filter((id) => id && finnes.has(id));
+  const slekt = gaa(gaa(start, opp), ned);
   const ut = new Set(slekt);
   for (const r of relasjoner) {
     if (r.type !== 'partner') continue;
@@ -378,8 +381,28 @@ export function finnDuplikater(personer, slekt = null, avvist = null) {
   };
   const ut = [];
   const kjente = personer.filter((p) => !p.ukjent);
-  for (let i = 0; i < kjente.length; i++) {
-    for (let j = i + 1; j < kjente.length; j++) {
+  // Bare par med like (eller nesten like) fornavn kan være samme person, så vi grupperer på fornavnet
+  // først i stedet for å sammenligne alle med alle. Gir samme par, i samme rekkefølge, mye raskere.
+  const grupper = new Map();
+  kjente.forEach((p, i) => {
+    const fornavn = normaliser(p.fornavn).split(' ')[0];
+    if (!fornavn) return;
+    if (!grupper.has(fornavn)) grupper.set(fornavn, []);
+    grupper.get(fornavn).push(i);
+  });
+  const navn = [...grupper.keys()];
+  const kandidater = [];
+  for (let x = 0; x < navn.length; x++) {
+    for (let y = x; y < navn.length; y++) {
+      if (x !== y && !likeOrd(navn[x], navn[y])) continue;
+      const gx = grupper.get(navn[x]);
+      const gy = grupper.get(navn[y]);
+      for (const i of gx) for (const j of gy) if (x !== y ? i !== j : i < j) kandidater.push(i < j ? [i, j] : [j, i]);
+    }
+  }
+  kandidater.sort((p, q) => p[0] - q[0] || p[1] - q[1]);
+  for (const [i, j] of kandidater) {
+    {
       const [a, b] = [kjente[i], kjente[j]];
       if (koblet.has(`${a.id}|${b.id}`)) continue;
       if (avvist && avvist.has(parNokkel(a.id, b.id))) continue;

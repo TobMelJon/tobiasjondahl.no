@@ -14,6 +14,9 @@ const MAKS_K = 2.5;
 const NS = 'http://www.w3.org/2000/svg';
 const NAAL = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>';
 
+// Linjefarger for foreldrepar på samme rad (null: den vanlige linjefargen). Dempet, og ikke gull, som brukes til markering.
+const LINJEFARGER = [null, '#6d9bb0', '#c2866b', '#86a266', '#a28bbd', '#5fa596', '#c4889e'];
+
 const snitt = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
 
 function plasserKort(kort, n) {
@@ -35,11 +38,13 @@ export function naerePartnere(slekt, id) {
 /**
  * Hvem som vises rundt `rotId`: foreldre, besteforeldre, søsken, partner og barn,
  * partnerens foreldre, pluss det som er hentet inn med pluss-knappene (`utvid.opp` og `utvid.ned`).
+ * `utvid.skjul` er partnere der foreldrene er skjult med «−».
  * `linje` er rot-personen, forfedrene hennes og partnerens foreldre (de eneste som kan få «+» over seg).
  */
 export function synligeIder(slekt, rotId, utvid = {}) {
   const opp = utvid.opp || new Set();
   const ned = utvid.ned || new Set();
+  const skjul = utvid.skjul || new Set();
   const synlig = new Set();
   const linje = new Set();
   if (!slekt.byId.has(rotId)) return { synlig, linje };
@@ -50,7 +55,7 @@ export function synligeIder(slekt, rotId, utvid = {}) {
     leggTilLinje(f);
     for (const ff of slekt.foreldre(f)) leggTilLinje(ff);
   }
-  for (const q of naerePartnere(slekt, rotId)) for (const f of slekt.foreldre(q)) leggTilLinje(f);
+  for (const q of naerePartnere(slekt, rotId)) if (!skjul.has(q)) for (const f of slekt.foreldre(q)) leggTilLinje(f);
   for (const s of slekt.sosken(rotId)) synlig.add(s);
   for (const b of slekt.barn(rotId)) synlig.add(b);
 
@@ -999,11 +1004,30 @@ export class Tre {
     // «−»: bare der det å skjule utvidelsen faktisk fjerner noen fra treet
     const u = this.utvid || {};
     const fjernerNoen = (type, ider) => {
-      const uten = { opp: new Set(u.opp || []), ned: new Set(u.ned || []) };
-      ider.forEach((id) => uten[type].delete(id));
+      const uten = { opp: new Set(u.opp || []), ned: new Set(u.ned || []), skjul: new Set(u.skjul || []) };
+      if (type === 'skjul') ider.forEach((id) => uten.skjul.add(id));
+      else ider.forEach((id) => uten[type].delete(id));
       const igjen = synligeIder(slekt, this.rotId, uten).synlig;
       return [...pos.keys()].some((id) => !igjen.has(id));
     };
+
+    // Partnerens foreldre: «−» over partneren skjuler dem (så linjene ikke krysser fettere og kusiner), «+» henter dem igjen
+    for (const q of naerePartnere(slekt, this.rotId)) {
+      const n = pos.get(q);
+      const foreldre = slekt.foreldre(q);
+      if (!n || !foreldre.length) continue;
+      const topp = n.y - KORT_H / 2;
+      if ((u.skjul || new Set()).has(q)) {
+        if (foreldre.some((f) => pos.has(f))) continue;
+        const sti = document.createElementNS(NS, 'path');
+        sti.setAttribute('d', `M${n.x},${topp} L${n.x},${topp - 22}`);
+        sti.setAttribute('class', 'linje stubb');
+        this.svg.appendChild(sti);
+        lagKnapp(n.x, topp - 34, 'partner', [q], `Vis foreldrene til ${navn([q])}`);
+      } else if (foreldre.some((f) => pos.has(f)) && fjernerNoen('skjul', [q])) {
+        lagKnapp(n.x, topp - 15, 'skjul-partner', [q], `Skjul foreldrene til ${navn([q])}`);
+      }
+    }
     for (const id of u.opp || []) {
       const n = pos.get(id);
       if (!n || !this.linje.has(id) || !slekt.foreldre(id).some((f) => pos.has(f)) || !fjernerNoen('opp', [id])) continue;
@@ -1113,11 +1137,25 @@ export class Tre {
       .map(([nokkel, foreldre]) => ({ nokkel, foreldre }));
     this.fordelFelt([...grupper.values(), ...skjulte]);
 
+    // Hvert foreldrepar får sin linjefarge, så det er lett å se hvilke barn som hører til hvem.
+    // Parene på samme rad får ulike farger fra venstre mot høyre; det første beholder den vanlige fargen.
+    const rader = new Map();
+    for (const g of grupper.values()) {
+      const fp = g.foreldre.map((f) => pos.get(f));
+      const rad = Math.round(Math.max(...fp.map((f) => f.y)));
+      if (!rader.has(rad)) rader.set(rad, []);
+      rader.get(rad).push({ g, x: snitt(fp.map((f) => f.x)) });
+    }
+    for (const liste of rader.values()) {
+      liste.sort((a, b) => a.x - b.x).forEach(({ g }, i) => { g.farge = LINJEFARGER[i % LINJEFARGER.length]; });
+    }
+
     this.linjer = [];
-    const lagSti = (d, klasse, data) => {
+    const lagSti = (d, klasse, data, farge = null) => {
       const sti = document.createElementNS(NS, 'path');
       sti.setAttribute('d', d);
       sti.setAttribute('class', klasse);
+      if (farge) sti.style.setProperty('--gf', farge);
       this.svg.appendChild(sti);
       this.linjer.push({ sti, ...data });
     };
@@ -1137,12 +1175,12 @@ export class Tre {
       };
       for (const f of fp) {
         const klasse = 'linje' + stil(g.barn.map((b) => slekt.kant(f.id, b)));
-        lagSti(vinkelsti([[f.x, bunn], [f.x, y1], [xm, y1]]), klasse, { type: 'forelder', forelder: f.id, gruppe: g });
+        lagSti(vinkelsti([[f.x, bunn], [f.x, y1], [xm, y1]]), klasse, { type: 'forelder', forelder: f.id, gruppe: g }, g.farge);
       }
       for (const b of g.barn) {
         const n = pos.get(b);
         const klasse = 'linje' + stil(g.foreldre.map((f) => slekt.kant(f, b)));
-        lagSti(vinkelsti([[xm, y1], [xm, y2], [n.x, y2], [n.x, n.y - KORT_H / 2]]), klasse, { type: 'barn', barn: b, gruppe: g });
+        lagSti(vinkelsti([[xm, y1], [xm, y2], [n.x, y2], [n.x, n.y - KORT_H / 2]]), klasse, { type: 'barn', barn: b, gruppe: g }, g.farge);
       }
     }
 

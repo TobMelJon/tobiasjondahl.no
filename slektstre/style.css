@@ -341,7 +341,7 @@ fieldset.relasjoner legend { padding: 0 6px; font-size: 0.85rem; font-weight: 60
 
 .linje {
     fill: none;
-    stroke: var(--linje);
+    stroke: var(--gf, var(--linje));
     stroke-width: 2.5;
     stroke-linecap: round;
     stroke-linejoin: round;
@@ -739,6 +739,9 @@ button.galleri-bilde:hover img { transform: scale(1.04); }
 .galleri-last-opp input { flex: 1; }
 
 .brikker { display: flex; flex-wrap: wrap; gap: 8px; }
+/* Familie på personsiden: fast rutenett, så oppstillingen er lik uansett hvor lang teksten er */
+.familie-gruppe .brikker { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); }
+.familie-gruppe .brikke { display: flex; border-radius: 26px; min-height: 46px; }
 .brikke {
     display: inline-flex;
     align-items: center;
@@ -794,7 +797,7 @@ button.galleri-bilde:hover img { transform: scale(1.04); }
 
 /* Admin */
 .admin-liste { margin: 0; padding: 0; list-style: none; }
-.admin-liste li {
+.admin-liste > li {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -802,13 +805,13 @@ button.galleri-bilde:hover img { transform: scale(1.04); }
     padding: 10px 0;
     border-bottom: 1px solid var(--strek);
 }
-.admin-liste li > :first-child { margin-right: auto; }
+.admin-liste > li > :first-child { margin-right: auto; }
 .admin-navn { font-weight: 600; }
 .ser-alt { display: inline-flex; align-items: center; gap: 6px; font-size: 0.9rem; cursor: pointer; }
 .liten-tekst { font-size: 0.85rem; }
 .avviste-par { margin: 14px 0 18px; padding: 10px 14px; border: 1px solid var(--strek); border-radius: 12px; background: #fff; }
 .avviste-par summary { cursor: pointer; font-weight: 600; }
-.avviste-par .admin-liste li:last-child { border-bottom: 0; }
+.avviste-par .admin-liste > li:last-child { border-bottom: 0; }
 .merke {
     padding: 3px 10px;
     border-radius: 999px;
@@ -1098,6 +1101,7 @@ span.vedlegg-forhand.ikon { cursor: default; }
 }
 .forklaring .strek-usikker::before { border-top-style: dotted; border-top-width: 3px; }
 .forklaring .strek-tidligere::before { opacity: 0.6; }
+.forklaring .strek-farger::before { border-image: linear-gradient(90deg, #6d9bb0 0 33%, #c2866b 33% 66%, #86a266 66%) 1; }
 
 .brikke.ukjent-person { border-style: dashed; }
 .brikke-detalj { display: block; font-size: 0.72rem; color: var(--dempet); margin-top: 1px; }
@@ -1803,3 +1807,9 @@ a.sti-steg:hover { color: var(--blekk); text-decoration: underline; }
 .import-rett ins { background: #e6f2ea; color: #2e6b44; text-decoration: none; }
 .import-rett .hint.blokk { display: block; margin: 4px 0 0; }
 .import-linje-felt .dod-uten-dato { margin: 6px 0 0; }
+.ekstra-slekt { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex-basis: 100%; }
+.ekstra-slekt[hidden] { display: none; }
+.ekstra-slekt-tittel { font-size: 0.85rem; }
+.ekstra-slekt .merkelapper:empty { display: none; }
+.ekstra-slekt-sok { position: relative; flex: 1 1 220px; max-width: 320px; }
+.ekstra-slekt-sok input { width: 100%; }
