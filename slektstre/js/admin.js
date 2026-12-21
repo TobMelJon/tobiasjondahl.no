@@ -1,7 +1,7 @@
 // Adminsiden: invitasjoner, ting å sjekke, duplikater, papirkurv, endringslogg og medlemmer.
 import { h, feilmelding, melding } from './hjelp.js';
 import { lukkKnapp, personBrikke, visInvitasjon, invitasjonsLenke } from './profil.js';
-import { avvikIHeleTreet, finnDuplikater } from './regler.js';
+import { avvikIHeleTreet, finnDuplikater, parNokkel } from './regler.js';
 import { navnMedAar, livTekst, fulltNavn, erDod } from './person.js';
 import { visDato } from './dato.js';
 
@@ -23,9 +23,11 @@ export async function visAdmin(app, side, { slaa = null } = {}) {
   const innhold = h('article', { class: 'side-innhold admin' }, lukkKnapp(app), h('h1', {}, 'Admin'), h('p', { class: 'dempet' }, 'Laster …'));
   side.replaceChildren(innhold);
 
-  let invitasjoner, medlemmer, endringer;
+  let invitasjoner, medlemmer, endringer, ikkeSamme;
   try {
-    [invitasjoner, medlemmer, endringer] = await Promise.all([app.api.hentInvitasjoner(), app.api.hentMedlemmer(), app.api.hentEndringer(80)]);
+    [invitasjoner, medlemmer, endringer, ikkeSamme] = await Promise.all([app.api.hentInvitasjoner(), app.api.hentMedlemmer(), app.api.hentEndringer(80),
+      // Går det ikke å hente sjekkede par, virker resten av siden likevel (uten «Ikke samme person»)
+      app.api.hentIkkeSamme().catch((e) => { console.warn(e); return null; })]);
   } catch (e) {
     feilmelding(e);
     return;
@@ -189,24 +191,97 @@ export async function visAdmin(app, side, { slaa = null } = {}) {
     }
   });
 
-  const duplikater = finnDuplikater(app.personer, app.slekt);
+  // «Kanskje samme person»: hvert par sjekkes. Samme person slås sammen under; ikke samme person
+  // lagres, så paret ikke kommer opp igjen. Er en av dem senere slått inn i en annen, gjelder
+  // avgjørelsen den den ble slått inn i.
+  const kanAvvise = ikkeSamme !== null;
+  let avviste = ikkeSamme || [];
+  let avvisteApen = false;
+  const gjeldende = (id) => {
+    const sett = new Set();
+    let x = id;
+    while (alle.get(x) && alle.get(x).slattInnI && !sett.has(x)) {
+      sett.add(x);
+      x = alle.get(x).slattInnI;
+    }
+    return x;
+  };
+  const visNavn = (id) => {
+    const p = alle.get(gjeldende(id));
+    return p ? navnMedAar(p) : '(slettet for godt)';
+  };
+  const personLenke = (p) => h('a', { href: `#/person/${p.id}` }, navnMedAar(p));
+  const visDuplikater = 20;
+  const duplikatBoks = h('div', { 'aria-live': 'polite' });
+  const tegnDuplikater = () => {
+    const avvist = new Set(avviste.map((x) => parNokkel(gjeldende(x.a), gjeldende(x.b))));
+    const duplikater = finnDuplikater(app.personer, app.slekt, avvist);
+    const ikkeSammeKnapp = (a, b) => h('button', {
+      type: 'button', class: 'knapp liten',
+      onclick: async (e) => {
+        const knapp = e.currentTarget;
+        knapp.disabled = true;
+        try {
+          await app.api.markerIkkeSamme(a.id, b.id);
+          avviste = await app.api.hentIkkeSamme();
+          melding('Lagret: ikke samme person. Paret kommer ikke opp igjen.', 'ok');
+          tegnDuplikater();
+        } catch (feil) {
+          knapp.disabled = false;
+          feilmelding(feil);
+        }
+      }
+    }, 'Ikke samme person');
+    const sjekket = avviste.length ? h('details', {
+      class: 'avviste-par', open: avvisteApen || undefined,
+      ontoggle: (e) => { avvisteApen = e.currentTarget.open; }
+    },
+    h('summary', {}, `Sjekket, ikke samme person (${avviste.length})`),
+    h('ul', { class: 'admin-liste' }, [...avviste].sort((x, y) => String(y.avgjort).localeCompare(String(x.avgjort))).map((x) => h('li', {},
+      h('span', {}, `${visNavn(x.a)} og ${visNavn(x.b)}`, h('span', { class: 'hint' }, ` sjekket ${dato(x.avgjort)}`)),
+      h('button', {
+        type: 'button', class: 'knapp liten',
+        onclick: async (e) => {
+          const knapp = e.currentTarget;
+          knapp.disabled = true;
+          try {
+            await app.api.angreIkkeSamme(x.id);
+            avviste = avviste.filter((y) => y.id !== x.id);
+            melding('Paret kan komme opp i lista igjen.', 'ok');
+            tegnDuplikater();
+          } catch (feil) {
+            knapp.disabled = false;
+            feilmelding(feil);
+          }
+        }
+      }, 'Angre'))))) : null;
+    duplikatBoks.replaceChildren(
+      duplikater.length ? h('div', {},
+        h('h3', {}, 'Kanskje samme person'),
+        kanAvvise ? h('p', { class: 'hint' }, 'Sjekk hvert par. «Samme person» fyller ut sammenslåingen under, der du ser hva som skjer før noe lagres. «Ikke samme person» tar paret ut av lista for godt.') : null,
+        h('ul', { class: 'admin-liste' }, duplikater.slice(0, visDuplikater).map(([a, b]) => h('li', {},
+          h('span', { class: 'admin-navn' }, personLenke(a), ' og ', personLenke(b)),
+          h('button', {
+            type: 'button', class: 'knapp liten',
+            onclick: () => {
+              velgA.value = a.id;
+              velgB.value = b.id;
+              behold = null;
+              oppdaterSammenslaaing();
+              velgA.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+          }, kanAvvise ? 'Samme person' : 'Se på'),
+          kanAvvise ? ikkeSammeKnapp(a, b) : null))),
+        duplikater.length > visDuplikater ? h('p', { class: 'hint' }, `Viser ${visDuplikater} av ${duplikater.length}. Resten kommer fram etter hvert som du sjekker disse.`) : null)
+        : h('p', { class: 'dempet' }, avviste.length ? 'Ingen flere å sjekke.' : 'Fant ingen som ser like ut.'),
+      sjekket);
+  };
+  tegnDuplikater();
+
   const slaaSammen = h('section', { id: 'slaa-sammen' },
     h('h2', {}, 'Duplikater og sammenslåing'),
     h('p', {}, 'Har samme person blitt lagt inn to ganger? Slå dem sammen, så blir koblingene samlet på én.'),
-    duplikater.length ? h('div', {},
-      h('h3', {}, 'Kanskje samme person'),
-      h('ul', { class: 'admin-liste' }, duplikater.slice(0, 20).map(([a, b]) => h('li', {},
-        h('span', { class: 'admin-navn' }, `${navnMedAar(a)} og ${navnMedAar(b)}`),
-        h('button', {
-          type: 'button', class: 'knapp liten',
-          onclick: () => {
-            velgA.value = a.id;
-            velgB.value = b.id;
-            behold = null;
-            oppdaterSammenslaaing();
-            velgA.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          }
-        }, 'Se på'))))) : h('p', { class: 'dempet' }, 'Fant ingen som ser like ut.'),
+    duplikatBoks,
     h('div', { class: 'felt-rad' },
       h('div', { class: 'felt' }, h('label', { for: 'slaa-a' }, 'Person 1'), velgA),
       h('div', { class: 'felt' }, h('label', { for: 'slaa-b' }, 'Person 2'), velgB)),

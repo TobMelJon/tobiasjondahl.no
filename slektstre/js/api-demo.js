@@ -48,7 +48,8 @@ export class DemoApi {
       invitasjoner: [],
       medlemmer: [{ brukerId: ADMIN, rolle: 'admin' }],
       brukere: {},
-      endringer: []
+      endringer: [],
+      ikkeSamme: []
     };
   }
 
@@ -215,6 +216,7 @@ export class DemoApi {
     }
     this.db.bilder = this.db.bilder.filter((b) => b.personId !== id);
     this.db.invitasjoner = this.db.invitasjoner.filter((i) => i.personId !== id);
+    this.db.ikkeSamme = (this.db.ikkeSamme || []).filter((x) => x.a !== id && x.b !== id);
     this.logg('personer', id, [id], 'delete', p, null);
     this.skriv();
   }
@@ -325,6 +327,30 @@ export class DemoApi {
     fjern.slattInnI = beholdId;
     this.logg('personer', behold.id, [behold.id], 'update', gammelBehold, behold);
     this.logg('personer', fjern.id, [fjern.id], 'update', gammelFjern, fjern);
+    this.skriv();
+  }
+
+  /** Par fra «Kanskje samme person» som er sjekket og ikke er samme person */
+  async hentIkkeSamme() {
+    if (!this.er_admin()) return [];
+    return (this.db.ikkeSamme || []).map((x) => ({ ...x }));
+  }
+
+  async markerIkkeSamme(a, b) {
+    await vent(60);
+    if (!this.er_admin()) throw new Error('Bare admin kan gjøre dette.');
+    if (!a || !b || a === b) throw new Error('Velg to forskjellige personer.');
+    if (![a, b].every((id) => this.db.personer.some((p) => p.id === id))) throw new Error('Fant ikke personen.');
+    this.db.ikkeSamme = this.db.ikkeSamme || [];
+    if (this.db.ikkeSamme.some((x) => (x.a === a && x.b === b) || (x.a === b && x.b === a))) return;
+    this.db.ikkeSamme.push({ id: nyId(), a, b, avgjortAv: this.brukerId(), avgjort: new Date().toISOString() });
+    this.skriv();
+  }
+
+  async angreIkkeSamme(id) {
+    await vent(60);
+    if (!this.er_admin()) throw new Error('Bare admin kan gjøre dette.');
+    this.db.ikkeSamme = (this.db.ikkeSamme || []).filter((x) => x.id !== id);
     this.skriv();
   }
 

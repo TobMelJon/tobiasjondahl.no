@@ -220,6 +220,22 @@ export class SupabaseApi {
     feilVed(await this.sb.rpc('slaa_sammen', { p_behold: beholdId, p_fjern: fjernId }));
   }
 
+  /** Par fra «Kanskje samme person» som er sjekket og ikke er samme person */
+  async hentIkkeSamme() {
+    const rader = feilVed(await hentAlle(() => this.sb.from('ikke_samme').select('*', { count: 'exact' }).order('avgjort').order('id')));
+    return rader.map((r) => ({ id: r.id, a: r.person_a, b: r.person_b, avgjortAv: r.avgjort_av, avgjort: r.avgjort }));
+  }
+
+  async markerIkkeSamme(a, b) {
+    const { error } = await this.sb.from('ikke_samme').insert({ person_a: a, person_b: b });
+    // Allerede markert (23505: paret finnes) er greit
+    if (error && error.code !== '23505') throw new Error(oversett(error.message));
+  }
+
+  async angreIkkeSamme(id) {
+    feilVed(await this.sb.from('ikke_samme').delete().eq('id', id));
+  }
+
   // ---------- Koblinger ----------
 
   async hentRelasjoner() {

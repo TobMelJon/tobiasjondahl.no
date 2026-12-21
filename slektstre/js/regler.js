@@ -318,12 +318,16 @@ export function kanVaereSammeITreet(slekt, a, b, rom = (id) => fodselsromITreet(
   return true;
 }
 
+/** Nøkkel for et par av personer, lik uansett rekkefølge */
+export const parNokkel = (a, b) => (a < b ? `${a}|${b}` : `${b}|${a}`);
+
 /**
  * Par av personer som kanskje er samme person. To som er direkte koblet
  * (forelder/barn eller partnere) er ikke samme person, og heller ikke to som er født
  * langt fra hverandre (også regnet ut fra familien) eller har tydelig ulike foreldre.
+ * `avvist` er par (parNokkel) som allerede er sjekket og ikke er samme person.
  */
-export function finnDuplikater(personer, slekt = null) {
+export function finnDuplikater(personer, slekt = null, avvist = null) {
   const koblet = new Set();
   if (slekt) for (const r of slekt.relasjoner) koblet.add(`${r.fra}|${r.til}`).add(`${r.til}|${r.fra}`);
   const romKart = new Map();
@@ -337,6 +341,7 @@ export function finnDuplikater(personer, slekt = null) {
     for (let j = i + 1; j < kjente.length; j++) {
       const [a, b] = [kjente[i], kjente[j]];
       if (koblet.has(`${a.id}|${b.id}`)) continue;
+      if (avvist && avvist.has(parNokkel(a.id, b.id))) continue;
       if (!kanVaereSamme(a, b) || ulikeFarsnavn(a, b)) continue;
       if (slekt && !kanVaereSammeITreet(slekt, a, b, rom)) continue;
       // Søsken har ofte navn som ligner (Anne og Anna): da må fornavnet være helt likt
