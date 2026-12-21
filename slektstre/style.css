@@ -804,6 +804,9 @@ button.galleri-bilde:hover img { transform: scale(1.04); }
 }
 .admin-liste li > :first-child { margin-right: auto; }
 .admin-navn { font-weight: 600; }
+.avviste-par { margin: 14px 0 18px; padding: 10px 14px; border: 1px solid var(--strek); border-radius: 12px; background: #fff; }
+.avviste-par summary { cursor: pointer; font-weight: 600; }
+.avviste-par .admin-liste li:last-child { border-bottom: 0; }
 .merke {
     padding: 3px 10px;
     border-radius: 999px;

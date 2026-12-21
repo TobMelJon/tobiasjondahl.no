@@ -173,8 +173,10 @@ over sin egen karakter.
   person» (i admin og i importen) regner også med familien: mangler fødselsåret, anslås det ut fra
   foreldre og barn (en forelder er mellom 12 og 70 år eldre enn barnet). To som må være født med
   100 års mellomrom, to med hver sin navngitte far eller mor, eller en som er forfar til den andre,
-  regnes ikke som samme person. Admin kan slå sammen
-  to personer som er den samme: koblinger, bilder og dokumenter og bruker flyttes over, og tomme felt fylles ut.
+  regnes ikke som samme person. Admin sjekker hvert par: *Samme person* fyller ut sammenslåingen,
+  der koblinger, bilder og dokumenter og bruker flyttes over, og tomme felt fylles ut. *Ikke samme
+  person* lagrer at de er to forskjellige, så paret ikke kommer opp igjen (også etter at en av dem er
+  slått sammen med en tredje). Avgjørelsen kan angres under *Sjekket, ikke samme person*.
 - **Sperrer mot umulige ting.** Ingen kan bli sin egen forfar, ingen kan ha mer enn to biologiske
   foreldre, og to personer kan ikke både være partnere og forelder og barn. Reglene sjekkes både i
   nettleseren og i databasen.
@@ -354,6 +356,8 @@ Den gamle forsiden ligger på `https://tobiasjondahl.no/`, og slektstreet på
 - Avisutklipp, dokumenter, lenker og *Også om* trenger den nyeste `supabase/oppsett.sql`. Har du kjørt
   en eldre versjon, kjør filen på nytt (steg 2). Til da virker vanlige bilder som før, og resten sier
   fra om at databasen mangler en oppdatering.
+- *Ikke samme person* trenger den nyeste `supabase/oppsett.sql` (tabellen `ikke_samme`). Til da vises
+  «Kanskje samme person» som før, uten knappen.
 - Innloggingssiden spør databasen om e-posten som skrives inn er koblet til noen i treet (bare ja eller
   nei), så de får lage bruker. Den som gjetter en e-post, kan altså finne ut om den er invitert, men
   ikke til hvem, og ser ingenting i treet.

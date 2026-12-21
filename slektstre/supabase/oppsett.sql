@@ -174,6 +174,18 @@ create table if not exists public.endringer (
 create index if not exists endringer_tid_idx on public.endringer (tid desc);
 create index if not exists endringer_personer_idx on public.endringer using gin (person_ider);
 
+-- «Ikke samme person»: par fra «Kanskje samme person» i Admin som er sjekket og ikke er
+-- samme person. De kommer ikke opp i lista igjen. Rekkefølgen i paret spiller ingen rolle.
+create table if not exists public.ikke_samme (
+  id          uuid primary key default gen_random_uuid(),
+  person_a    uuid not null references public.personer on delete cascade,
+  person_b    uuid not null references public.personer on delete cascade,
+  avgjort_av  uuid default auth.uid() references auth.users on delete set null,
+  avgjort     timestamptz not null default now(),
+  constraint ikke_samme_to_personer check (person_a <> person_b)
+);
+create unique index if not exists ikke_samme_par on public.ikke_samme (least(person_a, person_b), greatest(person_a, person_b));
+
 -- ---------- Flytt over fra versjon 1 ----------
 
 -- Triggere og regler legges på igjen lenger ned
@@ -481,9 +493,10 @@ alter table public.relasjoner    enable row level security;
 alter table public.person_bilder enable row level security;
 alter table public.invitasjoner  enable row level security;
 alter table public.endringer     enable row level security;
+alter table public.ikke_samme    enable row level security;
 
 revoke all on public.medlemmer, public.personer, public.relasjoner, public.person_bilder,
-  public.invitasjoner, public.endringer from anon;
+  public.invitasjoner, public.endringer, public.ikke_samme from anon;
 
 -- Nye Supabase-prosjekter gir ikke lenger tabeller tilgang automatisk, så det gjøres her.
 -- Hvem som faktisk ser og endrer hva, styres av reglene (policies) lenger ned.
@@ -513,6 +526,11 @@ grant update (variant, sikkerhet, start_dato, slutt_dato, avsluttet, kilde, merk
 -- Loggen skrives bare av databasen selv
 revoke all on public.endringer from authenticated;
 grant select on public.endringer to authenticated;
+
+-- Hvem som avgjorde og når, settes av databasen
+revoke all on public.ikke_samme from authenticated;
+grant select, delete on public.ikke_samme to authenticated;
+grant insert (person_a, person_b) on public.ikke_samme to authenticated;
 
 drop policy if exists "medlemmer ser medlemmer" on public.medlemmer;
 create policy "medlemmer ser medlemmer" on public.medlemmer
@@ -567,6 +585,10 @@ create policy "admin styrer invitasjoner" on public.invitasjoner
 drop policy if exists "admin ser endringer" on public.endringer;
 create policy "admin ser endringer" on public.endringer
   for select to authenticated using (public.er_admin());
+
+drop policy if exists "admin styrer ikke samme" on public.ikke_samme;
+create policy "admin styrer ikke samme" on public.ikke_samme
+  for all to authenticated using (public.er_admin()) with check (public.er_admin());
 
 -- ---------- Papirkurv og sammenslåing ----------
 
