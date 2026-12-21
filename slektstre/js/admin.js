@@ -1,7 +1,7 @@
 // Adminsiden: invitasjoner, ting å sjekke, duplikater, papirkurv, endringslogg og medlemmer.
 import { h, feilmelding, melding } from './hjelp.js';
 import { lukkKnapp, personBrikke, visInvitasjon, invitasjonsLenke } from './profil.js';
-import { avvikIHeleTreet, finnDuplikater, parNokkel } from './regler.js';
+import { avvikIHeleTreet, finnDuplikater, parNokkel, synligeIder } from './regler.js';
 import { navnMedAar, livTekst, fulltNavn, erDod } from './person.js';
 import { visDato } from './dato.js';
 
@@ -370,14 +370,45 @@ export async function visAdmin(app, side, { slaa = null } = {}) {
       : h('p', { class: 'dempet' }, 'Ingen invitasjoner ennå.'));
 
   // ----- Medlemmer -----
+  // Medlemmer ser sin egen slekt: forfedre, alle som stammer fra dem, og partnerne deres.
+  // «Ser hele treet» gir et medlem innsyn i alt (men ikke i private notater og vedlegg).
+  const alleAntall = app.personer.length;
+  const synligTekst = (m, p) => {
+    if (m.rolle === 'admin' || m.serAlt) return `Ser alle ${alleAntall}`;
+    const ser = synligeIder(app.personer, app.relasjoner || [], p ? p.id : null, m.brukerId);
+    const n = app.personer.filter((x) => ser.has(x.id)).length;
+    return `Ser ${n} av ${alleAntall}`;
+  };
   const medListe = h('section', {},
     h('h2', {}, 'Medlemmer'),
+    h('p', { class: 'dempet' }, 'Medlemmer ser sin egen slekt: forfedrene sine, alle som stammer fra dem, og partnerne deres. Familien til partnerne ser de ikke. Kryss av for «Ser hele treet» for å vise alt. Private notater, og vedlegg merket «Bare for meg», ser bare admin.'),
     h('ul', { class: 'admin-liste' }, medlemmer.map((m) => {
       const p = app.personer.find((x) => x.brukerId === m.brukerId);
       const erMeg = m.brukerId === app.meg.brukerId;
+      const serAlt = m.rolle === 'medlem' ? h('label', { class: 'ser-alt', title: 'La medlemmet se hele treet, ikke bare sin egen slekt' },
+        h('input', {
+          type: 'checkbox', checked: !!m.serAlt,
+          onchange: async (e) => {
+            const boks = e.currentTarget;
+            boks.disabled = true;
+            try {
+              await app.api.settSerAlt(m.brukerId, boks.checked);
+              m.serAlt = boks.checked;
+              antall.textContent = synligTekst(m, p);
+            } catch (err) {
+              boks.checked = !boks.checked;
+              feilmelding(err);
+            } finally {
+              boks.disabled = false;
+            }
+          }
+        }), ' Ser hele treet') : null;
+      const antall = h('span', { class: 'dempet liten-tekst' }, synligTekst(m, p));
       return h('li', {},
         p ? personBrikke(app, p.id) : h('span', { class: 'admin-navn' }, 'Bruker uten karakter'),
         h('span', { class: `merke${m.rolle === 'admin' ? ' ok' : ''}` }, m.rolle === 'admin' ? 'Admin' : 'Medlem'),
+        antall,
+        serAlt,
         erMeg ? null : h('button', {
           type: 'button', class: 'knapp liten',
           onclick: async () => {

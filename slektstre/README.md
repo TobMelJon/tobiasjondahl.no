@@ -95,9 +95,20 @@ over sin egen karakter.
   treet sett fra deg, og setningen «er mor til …» i innledningen på personsiden er alltid sett fra den
   som er logget inn. Den er altså forskjellig for hver som logger inn. Søsken av foreldrene heter farbror, faster, morbror og moster; deres partnere heter
   onkel og tante.
-- **Tilgang:** bare innloggede medlemmer ser treet. Hver person kan redigere sin egen karakter og
-  personer de selv har lagt til (for eksempel egne barn og partner), og koble sammen disse.
-  Admin (deg) kan endre alt og sende invitasjoner.
+- **Tilgang:** bare innloggede medlemmer ser treet. Admin (deg) ser og kan endre alt, og sender
+  invitasjoner. Hver person kan redigere sin egen karakter og personer de selv har lagt til (for
+  eksempel egne barn og partner), og koble sammen disse.
+- **Hver ser sin slekt:** andre medlemmer ser bare sin egen slekt: forfedrene sine (gjennom biologiske
+  og adopterte foreldre), alle som stammer fra dem (søsken, søskenbarn, tremenninger …), partnerne til
+  alle disse, og personer de selv har lagt inn. Familien til partnerne ser de ikke: kusina til Ola ser
+  Olas kone Lisa, men ikke Lisas foreldre og søsken. Stefamilie og fosterfamilie regnes ikke som slekt.
+  Dette gjelder treet, søket, personsidene, bildene og filene, og passes på i databasen, ikke bare på
+  siden. Under *Admin → Medlemmer* står det hvor mange hver ser (for eksempel «Ser 120 av 300»), og du kan krysse av
+  for *Ser hele treet*, for eksempel for en far som også vil se slekta til barnas mor.
+- **Privat:** admin kan skrive private notater om en person (tekst og kilder) under *Privat* nederst i
+  redigeringen. De vises bare for admin, i en egen del på personsiden, og ligger i en egen tabell som
+  ingen andre kan lese. Bilder og dokumenter kan merkes *Bare for meg (privat)*; da ser bare admin
+  dem, også selve filen. Tanken er å skrive ned det som er sant, men som ikke skal deles ennå.
 - **Importer funn:** funn fra slektsgransking kan legges inn i én operasjon (*Admin → Importer funn*).
   Den som graver, lager en importblokk i et fast format ([IMPORT.md](IMPORT.md)). Når den limes inn,
   vises nøyaktig hva som vil skje: nye personer, felt som fylles ut, nye koblinger og hva som er
@@ -351,13 +362,16 @@ Den gamle forsiden ligger på `https://tobiasjondahl.no/`, og slektstreet på
   så det skal ikke skje. Du ser kjøringene under *Actions* på GitHub. GitHub skrur av slike planlagte
   jobber hvis det ikke har skjedd noe i repoet på 60 dager; da får du en e-post og kan skru den på igjen
   med ett trykk. Er prosjektet likevel satt på pause, logger du inn på supabase.com og trykker *Restore*.
-- Bilder, avisutklipp og dokumenter lagres privat og vises bare for innloggede medlemmer. Bilder gjøres
-  mindre før opplasting. PDF-er lagres som de er (opptil 20 MB).
+- Bilder, avisutklipp og dokumenter lagres privat og vises bare for medlemmer som ser personen de
+  gjelder (og ikke for andre enn admin når de er merket *Bare for meg*). Bilder gjøres mindre før opplasting. PDF-er lagres som de er (opptil 20 MB).
 - Avisutklipp, dokumenter, lenker og *Også om* trenger den nyeste `supabase/oppsett.sql`. Har du kjørt
   en eldre versjon, kjør filen på nytt (steg 2). Til da virker vanlige bilder som før, og resten sier
   fra om at databasen mangler en oppdatering.
 - *Ikke samme person* trenger den nyeste `supabase/oppsett.sql` (tabellen `ikke_samme`). Til da vises
   «Kanskje samme person» som før, uten knappen.
+- *Hver ser sin slekt*, *Ser hele treet*, *Privat* og *Bare for meg* trenger den nyeste
+  `supabase/oppsett.sql`. Kjør den før den nye koden legges ut. Til da ser alle medlemmer hele treet,
+  og private notater og vedlegg kan ikke lagres.
 - Innloggingssiden spør databasen om e-posten som skrives inn er koblet til noen i treet (bare ja eller
   nei), så de får lage bruker. Den som gjetter en e-post, kan altså finne ut om den er invitert, men
   ikke til hvem, og ser ingenting i treet.
@@ -382,5 +396,5 @@ Den gamle forsiden ligger på `https://tobiasjondahl.no/`, og slektstreet på
 | `js/import.js`, `js/importside.js` | Importblokker: tolking, plan og siden *Importer funn* (format i [IMPORT.md](IMPORT.md)) |
 | `js/api-supabase.js`, `js/api-demo.js`, `js/felt.js` | Lagring i Supabase eller i nettleseren |
 | `js/demo-data.js` | Familien i demo-modus |
-| `supabase/oppsett.sql` | Tabeller, koblingsregler, tilgang, logg, papirkurv, sammenslåing og vedlegg i databasen |
+| `supabase/oppsett.sql` | Tabeller, koblingsregler, tilgang (hvem ser hvem), private notater, logg, papirkurv, sammenslåing og vedlegg i databasen |
 | `vendor/supabase.js` | Supabase sitt JavaScript-bibliotek (versjon 2.120.0) |

@@ -804,6 +804,8 @@ button.galleri-bilde:hover img { transform: scale(1.04); }
 }
 .admin-liste li > :first-child { margin-right: auto; }
 .admin-navn { font-weight: 600; }
+.ser-alt { display: inline-flex; align-items: center; gap: 6px; font-size: 0.9rem; cursor: pointer; }
+.liten-tekst { font-size: 0.85rem; }
 .avviste-par { margin: 14px 0 18px; padding: 10px 14px; border: 1px solid var(--strek); border-radius: 12px; background: #fff; }
 .avviste-par summary { cursor: pointer; font-weight: 600; }
 .avviste-par .admin-liste li:last-child { border-bottom: 0; }
@@ -815,6 +817,11 @@ button.galleri-bilde:hover img { transform: scale(1.04); }
     color: var(--dempet);
 }
 .merke.ok { background: #e6f2ea; color: #2e6b44; }
+.privat-merke { background: #efe7f6; color: #5d3a86; font-weight: 600; }
+.vedlegg-tittel .privat-merke { margin-left: 8px; font-family: var(--sans, inherit); vertical-align: middle; }
+.galleri-merke { position: absolute; top: 6px; left: 6px; box-shadow: 0 1px 3px rgba(0,0,0,0.2); }
+.privat-hint .privat-merke { margin-right: 6px; }
+.wiki-seksjon.privat { border-left: 3px solid #b9a1d6; padding-left: 14px; }
 
 /* Lysbilde */
 .lysbilde {

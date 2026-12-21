@@ -352,6 +352,37 @@ export function visRedigerSide(app, side, id, del = null) {
   const del_ = (anker, tittel, ...innhold) => h('section', { class: `wiki-seksjon rediger-del ${anker}`, id: `seksjon-${anker}` },
     h('h2', {}, tittel), ...innhold);
 
+  // ---------------- Privat (bare admin) ----------------
+  // Hentes for seg; feltene er låst til notatet er hentet. Lagres med «Lagre» bare om noe er endret.
+  let privatStart = null;
+  let privatDel = null;
+  const privatFelt = {
+    tekst: h('textarea', { id: 'f-privat', rows: 6, disabled: true, placeholder: 'Henter …' }),
+    kilder: h('textarea', { id: 'f-privat-kilder', rows: 3, disabled: true, placeholder: 'Henter …' })
+  };
+  const privatVerdi = () => `${privatFelt.tekst.value.trim()}\u0001${privatFelt.kilder.value.trim()}`;
+  if (app.erAdmin() && app.api.hentPrivat) {
+    privatDel = del_('privat', 'Privat',
+      h('p', { class: 'hint privat-hint' }, h('span', { class: 'merke privat-merke' }, 'Privat'),
+        ' Bare synlig for deg som admin. Skriv det som er sant, men som ikke skal vises for andre ennå. Lagres sammen med resten når du trykker «Lagre».'),
+      h('div', { class: 'felt' }, h('label', { for: 'f-privat' }, 'Tekst'), privatFelt.tekst),
+      h('div', { class: 'felt' }, h('label', { for: 'f-privat-kilder' }, 'Kilder'), privatFelt.kilder));
+    privatDel.classList.add('privat');
+    app.api.hentPrivat(id).then((x) => {
+      privatFelt.tekst.value = (x && x.tekst) || '';
+      privatFelt.kilder.value = (x && x.kilder) || '';
+      privatFelt.tekst.placeholder = 'F.eks. ting om helse, konflikter eller hendelser som ikke skal ut ennå';
+      privatFelt.kilder.placeholder = 'Hvor kommer opplysningene fra?';
+      privatFelt.tekst.disabled = false;
+      privatFelt.kilder.disabled = false;
+      privatStart = privatVerdi();
+    }).catch((e) => {
+      // Uten tabellen for private notater (eldre database) skjules delen
+      console.warn('Private notater:', e);
+      privatDel.hidden = true;
+    });
+  }
+
   const kanSlette = app.kanSlette(p);
   oppdaterInnledningHint();
   const skjema = h('form', { class: 'skjema wiki-skjema', novalidate: false },
@@ -365,6 +396,7 @@ export function visRedigerSide(app, side, id, del = null) {
     del_('bilder', 'Bilder og dokumenter', h('p', { class: 'hint' }, 'Bilder, avisutklipp og dokumenter lagres med en gang, uavhengig av «Lagre» nederst.'), galleri),
     del_('interesser', 'Hobbyer og interesser', felt.hobbyer),
     del_('kilder', 'Kilder', felt.kilder, h('p', { class: 'hint' }, 'Hvor kommer opplysningene fra? Lenker blir klikkbare.')),
+    privatDel,
     h('div', { class: 'rediger-bunn' },
       h('button', { type: 'submit', class: 'knapp primar' }, 'Lagre'),
       h('a', { class: 'knapp', href: `#/person/${id}` }, 'Avbryt'),
@@ -385,7 +417,8 @@ export function visRedigerSide(app, side, id, del = null) {
     .map((el) => (el.type === 'checkbox' ? el.checked : el.type === 'file' ? '' : el.value))].join('\u0001');
   let utgangspunkt = null;
   let ferdig = false;
-  const harEndringer = () => nyttBilde !== null || familie.harEndringer() || (utgangspunkt !== null && verdier() !== utgangspunkt);
+  const privatEndret = () => privatStart !== null && privatVerdi() !== privatStart;
+  const harEndringer = () => nyttBilde !== null || familie.harEndringer() || privatEndret() || (utgangspunkt !== null && verdier() !== utgangspunkt);
   app.ulagret = () => !ferdig && skjema.isConnected && harEndringer();
   function etterEndring() {
     sjekkTom();
@@ -415,6 +448,10 @@ export function visRedigerSide(app, side, id, del = null) {
       const lagret = await app.api.lagrePerson(data);
       if (nyttBilde) await app.api.lastOppProfilbilde(lagret, nyttBilde);
       await familie.lagre();
+      if (privatEndret()) {
+        await app.api.lagrePrivat(p.id, { tekst: privatFelt.tekst.value, kilder: privatFelt.kilder.value });
+        privatStart = privatVerdi();
+      }
       ferdig = true;
       melding('Endringene er lagret.', 'ok');
       await app.lastPersoner();

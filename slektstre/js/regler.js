@@ -318,6 +318,47 @@ export function kanVaereSammeITreet(slekt, a, b, rom = (id) => fodselsromITreet(
   return true;
 }
 
+// ---------------- Hvem ser hvem ----------------
+
+/**
+ * Hvem et medlem ser (samme regel som synlige_ider i supabase/oppsett.sql): forfedrene til `megId`
+ * gjennom biologiske og adopterte foreldre, alle som stammer fra dem, partnerne til alle disse, og
+ * personer `brukerId` selv har lagt inn. Partnernes familie er ikke med. Gir et Set med id-er.
+ */
+export function synligeIder(personer, relasjoner, megId, brukerId = null) {
+  const blod = (r) => r.type === 'forelder' && (r.variant === 'biologisk' || r.variant === 'adoptiv');
+  const opp = new Map();
+  const ned = new Map();
+  const legg = (kart, a, b) => (kart.get(a) || kart.set(a, []).get(a)).push(b);
+  for (const r of relasjoner) {
+    if (!blod(r)) continue;
+    legg(opp, r.til, r.fra);
+    legg(ned, r.fra, r.til);
+  }
+  const gaa = (start, kart) => {
+    const sett = new Set(start);
+    const ko = [...start];
+    while (ko.length) {
+      for (const y of kart.get(ko.pop()) || []) {
+        if (!sett.has(y)) {
+          sett.add(y);
+          ko.push(y);
+        }
+      }
+    }
+    return sett;
+  };
+  const slekt = gaa(gaa(megId ? [megId] : [], opp), ned);
+  const ut = new Set(slekt);
+  for (const r of relasjoner) {
+    if (r.type !== 'partner') continue;
+    if (slekt.has(r.fra)) ut.add(r.til);
+    if (slekt.has(r.til)) ut.add(r.fra);
+  }
+  if (brukerId) for (const p of personer) if (p.opprettetAv === brukerId) ut.add(p.id);
+  return ut;
+}
+
 /** Nøkkel for et par av personer, lik uansett rekkefølge */
 export const parNokkel = (a, b) => (a < b ? `${a}|${b}` : `${b}|${a}`);
 
