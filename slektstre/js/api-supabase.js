@@ -34,6 +34,24 @@ function oversett(tekst) {
 
 const ingenRader = (svar) => svar.error && /0 rows/i.test(`${svar.error.message} ${svar.error.details || ''}`);
 
+/**
+ * Henter alle radene, side for side. Supabase sender høyst et visst antall rader per svar
+ * (1000 som standard), og resten blir bare borte uten feilmelding. `lag` gir en ny spørring
+ * hver gang, sortert så rekkefølgen er stabil (id til slutt, siden mange rader kan ha samme
+ * `opprettet`). Gir { data, error } som et vanlig svar.
+ */
+async function hentAlle(lag) {
+  const alle = [];
+  let totalt = null;
+  for (;;) {
+    const svar = await lag().range(alle.length, alle.length + 999);
+    if (svar.error) return svar;
+    if (totalt === null) totalt = svar.count;
+    alle.push(...svar.data);
+    if (!svar.data.length || (totalt != null ? alle.length >= totalt : svar.data.length < 1000)) return { data: alle, error: null };
+  }
+}
+
 // ---------- Rader ↔ appens objekter ----------
 
 function fraRad(r) {
@@ -156,7 +174,7 @@ export class SupabaseApi {
 
   /** Alle personer. Admin får også de som ligger i papirkurven (med `slettet` satt). */
   async hentPersoner() {
-    const rader = feilVed(await this.sb.from('personer').select('*').order('opprettet'));
+    const rader = feilVed(await hentAlle(() => this.sb.from('personer').select('*', { count: 'exact' }).order('opprettet').order('id')));
     const personer = rader.map(fraRad);
     const stier = personer.map((p) => p.bildeSti).filter(Boolean);
     if (stier.length) {
@@ -205,7 +223,7 @@ export class SupabaseApi {
   // ---------- Koblinger ----------
 
   async hentRelasjoner() {
-    const rader = feilVed(await this.sb.from('relasjoner').select('*').order('opprettet'));
+    const rader = feilVed(await hentAlle(() => this.sb.from('relasjoner').select('*', { count: 'exact' }).order('opprettet').order('id')));
     return rader.map(relFraRad);
   }
 
@@ -279,7 +297,7 @@ export class SupabaseApi {
 
   /** Alle vedlegg uten filadresser (importen bruker det for å se hva som finnes) */
   async hentAlleVedlegg() {
-    const svar = await this.sb.from('person_bilder').select('*');
+    const svar = await hentAlle(() => this.sb.from('person_bilder').select('*', { count: 'exact' }).order('opprettet').order('id'));
     if (svar.error && /ogsa|column/i.test(svar.error.message)) return [];
     return feilVed(svar).map((r) => vedleggFraRad(r, null));
   }
