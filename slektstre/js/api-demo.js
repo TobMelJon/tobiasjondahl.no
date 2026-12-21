@@ -144,7 +144,7 @@ export class DemoApi {
     if (!m) return new Set();
     if (m.rolle === 'admin' || m.serAlt) return null;
     const meg = this.db.personer.find((p) => p.brukerId === id && !p.slettet);
-    return synligeIder(this.db.personer, this.db.relasjoner, meg ? meg.id : null, id);
+    return synligeIder(this.db.personer, this.db.relasjoner, meg ? meg.id : null, id, m.ekstra || []);
   }
 
   // ---------- Personer ----------
@@ -337,6 +337,10 @@ export class DemoApi {
       const slaa = (x, y) => (!y || y === x ? x : !x ? y : `${x}\n\n${y}`);
       pr[beholdId] = { ...b, tekst: slaa(b.tekst, pr[fjernId].tekst), kilder: slaa(b.kilder, pr[fjernId].kilder), endret: new Date().toISOString() };
     }
+    // Tilgang til slekta til den som slås inn, gjelder nå den som beholdes
+    for (const m of this.db.medlemmer) {
+      if ((m.ekstra || []).includes(fjernId)) m.ekstra = [...new Set(m.ekstra.map((x) => (x === fjernId ? beholdId : x)))];
+    }
     for (const b of this.db.bilder) {
       if (b.personId === fjernId) b.personId = beholdId;
       if ((b.ogsa || []).length) b.ogsa = [...new Set(b.ogsa.map((x) => (x === fjernId ? beholdId : x)))].filter((x) => x !== b.personId);
@@ -375,10 +379,10 @@ export class DemoApi {
     this.skriv();
   }
 
-  async hentEndringer(grense = 60, personId = null) {
+  async hentEndringer(grense = 60, personId = null, fra = 0) {
     if (!this.er_admin()) return [];
     const alle = personId ? this.db.endringer.filter((e) => (e.personIder || []).includes(personId)) : this.db.endringer;
-    return kopi(alle.slice(0, grense));
+    return kopi(alle.slice(fra, fra + grense));
   }
 
   // ---------- Bilder og vedlegg ----------
@@ -564,7 +568,23 @@ export class DemoApi {
   }
 
   async hentMedlemmer() {
-    return this.db.medlemmer.map((m) => ({ serAlt: false, ...m }));
+    return this.db.medlemmer.map((m) => ({ serAlt: false, ...m, ekstra: [...(m.ekstra || [])] }));
+  }
+
+  /** La et medlem se slekta til en person til (bare admin) */
+  async leggTilSlekt(brukerId, personId) {
+    if (!this.er_admin()) throw new Error('Bare admin kan gjøre dette.');
+    const m = this.db.medlemmer.find((x) => x.brukerId === brukerId);
+    if (!m || !this.db.personer.some((p) => p.id === personId)) throw new Error('Fant ikke medlemmet eller personen.');
+    m.ekstra = [...new Set([...(m.ekstra || []), personId])];
+    this.skriv();
+  }
+
+  async fjernSlekt(brukerId, personId) {
+    if (!this.er_admin()) throw new Error('Bare admin kan gjøre dette.');
+    const m = this.db.medlemmer.find((x) => x.brukerId === brukerId);
+    if (m) m.ekstra = (m.ekstra || []).filter((x) => x !== personId);
+    this.skriv();
   }
 
   /** «Ser hele treet» for et medlem (bare admin) */

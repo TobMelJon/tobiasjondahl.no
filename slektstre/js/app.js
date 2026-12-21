@@ -45,7 +45,7 @@ const app = {
   tegnetVisning: '',
 
   utvidelseFor(id) {
-    if (!this.utvidelser.has(id)) this.utvidelser.set(id, { opp: new Set(), ned: new Set() });
+    if (!this.utvidelser.has(id)) this.utvidelser.set(id, { opp: new Set(), ned: new Set(), skjul: new Set() });
     return this.utvidelser.get(id);
   },
 
@@ -537,11 +537,16 @@ function oppdaterVisningsvalg() {
   panel.replaceChildren(...[vis, opp, slekt].filter(Boolean));
 }
 
-/** Pluss-knappene: hent inn foreldrene (opp) eller resten av barna (ned). Minus (skjul-opp, skjul-ned) skjuler dem igjen. */
+/**
+ * Pluss-knappene: hent inn foreldrene (opp) eller resten av barna (ned). Minus (skjul-opp, skjul-ned) skjuler dem igjen.
+ * Over partneren: «−» (skjul-partner) skjuler partnerens foreldre, «+» (partner) henter dem igjen.
+ */
 function utvid(type, ider) {
   const u = app.utvidelseFor(app.treRot);
-  if (type.startsWith('skjul-')) {
-    ider.forEach((id) => u[type.slice(6)].delete(id));
+  if (type === 'partner') ider.forEach((id) => u.skjul.delete(id));
+  else if (type.startsWith('skjul-')) {
+    if (type === 'skjul-partner') ider.forEach((id) => u.skjul.add(id));
+    else ider.forEach((id) => u[type.slice(6)].delete(id));
     // Det som bygde på det som nå skjules (+ over oldemor etter + over mormor), glemmes også
     const { synlig, linje } = synligeIder(app.slekt, app.treRot, u);
     for (const id of [...u.opp]) if (!linje.has(id)) u.opp.delete(id);
@@ -552,7 +557,10 @@ function utvid(type, ider) {
 }
 
 function nullstillUtvidelser() {
-  app.utvidelser.delete(app.treRot);
+  // Det du har skjult med «−» over partneren, forblir skjult
+  const u = app.utvidelseFor(app.treRot);
+  u.opp.clear();
+  u.ned.clear();
   app.utvidVersjon++;
   tegnTre({ anker: app.treRot });
   app.tre.fokuser(app.treRot);
@@ -639,6 +647,9 @@ function oppdaterForklaring() {
   if (klasser.has('ikke-bio')) liste.appendChild(h('li', { class: 'strek strek-ikke-bio' }, 'Adoptiv, ste eller foster'));
   if (klasser.has('usikker')) liste.appendChild(h('li', { class: 'strek strek-usikker' }, 'Usikker'));
   if (klasser.has('tidligere')) liste.appendChild(h('li', { class: 'strek strek-tidligere' }, 'Tidligere partner'));
+  if ((app.tre.linjer || []).some((l) => l.sti.style.getPropertyValue('--gf'))) {
+    liste.appendChild(h('li', { class: 'strek strek-farger' }, 'Egen linjefarge for hvert foreldrepar'));
+  }
 }
 
 function oppdaterMeny() {

@@ -200,6 +200,17 @@ create table if not exists public.person_privat (
   endret     timestamptz not null default now()
 );
 
+-- Flere slekter for et medlem: admin kan la et medlem se slekta til en annen person også
+-- (forfedrene hennes, alle som stammer fra dem, og partnerne deres), i tillegg til sin egen.
+-- Velger du en person langt oppe, får medlemmet bare den grenen; velger du en person nede, alle linjene hennes.
+create table if not exists public.ekstra_slekt (
+  bruker_id  uuid not null references public.medlemmer (bruker_id) on delete cascade,
+  person_id  uuid not null references public.personer on delete cascade,
+  gitt_av    uuid default auth.uid() references auth.users on delete set null,
+  opprettet  timestamptz not null default now(),
+  primary key (bruker_id, person_id)
+);
+
 -- ---------- Flytt over fra versjon 1 ----------
 
 -- Triggere og regler legges på igjen lenger ned
@@ -325,7 +336,9 @@ $$;
 -- Admin, og medlemmer admin har gitt «Ser hele treet», ser alle. Andre medlemmer ser sin egen
 -- slekt: forfedrene sine (gjennom biologiske og adopterte foreldre), alle som stammer fra dem,
 -- partnerne til alle disse, og personer de selv har lagt inn. Partnernes familie (svigerforeldre,
--- svogere og svigerinner og slekta deres) ser de ikke. Samme regel som synligeIder i js/regler.js.
+-- svogere og svigerinner og slekta deres) ser de ikke. Admin kan gi et medlem flere slekter
+-- (ekstra_slekt): da regnes slekta til de valgte personene med på samme måte.
+-- Samme regel som synligeIder i js/regler.js.
 create or replace function public.ser_alt() returns boolean
 language sql stable security definer set search_path = public as $$
   select exists (select 1 from medlemmer where bruker_id = auth.uid() and (rolle = 'admin' or ser_alt));
@@ -335,7 +348,10 @@ create or replace function public.synlige_ider() returns uuid[]
 language sql stable security definer set search_path = public as $$
   with recursive
   forfedre(id) as (
-    select id from personer where bruker_id = auth.uid() and slettet is null
+    -- Medlemmets egen karakter, og personene admin har gitt det slekta til (ekstra_slekt)
+    select id from personer
+    where slettet is null
+      and (bruker_id = auth.uid() or id in (select person_id from ekstra_slekt where bruker_id = auth.uid()))
     union
     select r.fra_id from relasjoner r join forfedre f on r.til_id = f.id
     where r.type = 'forelder' and r.variant in ('biologisk', 'adoptiv')
@@ -554,9 +570,10 @@ alter table public.invitasjoner  enable row level security;
 alter table public.endringer     enable row level security;
 alter table public.ikke_samme    enable row level security;
 alter table public.person_privat enable row level security;
+alter table public.ekstra_slekt  enable row level security;
 
 revoke all on public.medlemmer, public.personer, public.relasjoner, public.person_bilder,
-  public.invitasjoner, public.endringer, public.ikke_samme, public.person_privat from anon;
+  public.invitasjoner, public.endringer, public.ikke_samme, public.person_privat, public.ekstra_slekt from anon;
 
 -- Nye Supabase-prosjekter gir ikke lenger tabeller tilgang automatisk, så det gjøres her.
 -- Hvem som faktisk ser og endrer hva, styres av reglene (policies) lenger ned.
@@ -596,6 +613,11 @@ revoke all on public.person_privat from authenticated;
 grant select, delete on public.person_privat to authenticated;
 grant insert (person_id, tekst, kilder) on public.person_privat to authenticated;
 grant update (person_id, tekst, kilder) on public.person_privat to authenticated;
+
+-- Hvem som ga tilgangen og når, settes av databasen
+revoke all on public.ekstra_slekt from authenticated;
+grant select, delete on public.ekstra_slekt to authenticated;
+grant insert (bruker_id, person_id) on public.ekstra_slekt to authenticated;
 
 drop policy if exists "medlemmer ser medlemmer" on public.medlemmer;
 create policy "medlemmer ser medlemmer" on public.medlemmer
@@ -662,6 +684,10 @@ create policy "admin styrer ikke samme" on public.ikke_samme
 
 drop policy if exists "bare admin ser private notater" on public.person_privat;
 create policy "bare admin ser private notater" on public.person_privat
+  for all to authenticated using (public.er_admin()) with check (public.er_admin());
+
+drop policy if exists "admin styrer ekstra slekter" on public.ekstra_slekt;
+create policy "admin styrer ekstra slekter" on public.ekstra_slekt
   for all to authenticated using (public.er_admin()) with check (public.er_admin());
 
 -- ---------- Papirkurv og sammenslåing ----------
@@ -768,6 +794,11 @@ begin
     kilder = case when excluded.kilder is null or excluded.kilder = person_privat.kilder then person_privat.kilder
                   when person_privat.kilder is null then excluded.kilder
                   else person_privat.kilder || E'\n\n' || excluded.kilder end;
+  -- Tilgang til slekta til den som slås inn, gjelder nå den som beholdes
+  insert into ekstra_slekt (bruker_id, person_id, gitt_av, opprettet)
+    select bruker_id, p_behold, gitt_av, opprettet from ekstra_slekt where person_id = p_fjern
+  on conflict (bruker_id, person_id) do nothing;
+  delete from ekstra_slekt where person_id = p_fjern;
   -- Vedlegg som også gjaldt den som slås inn, gjelder nå den som beholdes (og aldri eieren selv)
   update person_bilder set ogsa = array(select distinct x from unnest(array_replace(ogsa, p_fjern, p_behold)) x where x <> person_id)
   where p_fjern = any(ogsa) or person_id = any(ogsa);

@@ -4,8 +4,12 @@ import { lukkKnapp, personBrikke, visInvitasjon, invitasjonsLenke } from './prof
 import { avvikIHeleTreet, finnDuplikater, parNokkel, synligeIder } from './regler.js';
 import { navnMedAar, livTekst, fulltNavn, erDod } from './person.js';
 import { visDato } from './dato.js';
+import { sokPersoner, kobleSok } from './sok.js';
 
 const dato = (iso) => (iso ? new Date(iso).toLocaleDateString('no-NO', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
+const LOGG_FORST = 15;
+const LOGG_FLERE = 40;
+
 export const tidspunkt = (iso) => (iso ? new Date(iso).toLocaleString('no-NO', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '');
 
 const FELTNAVN = {
@@ -25,7 +29,7 @@ export async function visAdmin(app, side, { slaa = null } = {}) {
 
   let invitasjoner, medlemmer, endringer, ikkeSamme;
   try {
-    [invitasjoner, medlemmer, endringer, ikkeSamme] = await Promise.all([app.api.hentInvitasjoner(), app.api.hentMedlemmer(), app.api.hentEndringer(80),
+    [invitasjoner, medlemmer, endringer, ikkeSamme] = await Promise.all([app.api.hentInvitasjoner(), app.api.hentMedlemmer(), app.api.hentEndringer(LOGG_FORST),
       // Går det ikke å hente sjekkede par, virker resten av siden likevel (uten «Ikke samme person»)
       app.api.hentIkkeSamme().catch((e) => { console.warn(e); return null; })]);
   } catch (e) {
@@ -81,25 +85,14 @@ export async function visAdmin(app, side, { slaa = null } = {}) {
     input.focus();
   };
 
-  // Lang liste i en stor familie: vis de første og la resten finnes med søk
+  // Lang liste i en stor familie: vis de første og finn resten med søket (samme søk som øverst på siden).
+  // Radene lages først når de skal vises, siden slektskapet til hver person tar litt tid å regne ut.
   const forsteAntall = 6;
   let visAlleInviter = false;
-  const filtrerInviter = () => {
-    const ord = inviterSok.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    let synlige = 0;
-    inviterListe.querySelectorAll('li').forEach((li) => {
-      const treff = ord.every((o) => li.dataset.navn.includes(o));
-      li.hidden = !treff || (!ord.length && !visAlleInviter && synlige >= forsteAntall);
-      if (!li.hidden) synlige++;
-    });
-    flereInviter.hidden = visAlleInviter || ord.length > 0 || utenBruker.length <= forsteAntall;
-  };
-  const inviterSok = h('input', { type: 'search', class: 'admin-sok', placeholder: 'Finn person …', 'aria-label': 'Finn person å invitere', oninput: filtrerInviter });
-  const flereInviter = h('button', {
-    type: 'button', class: 'knapp liten',
-    onclick: () => { visAlleInviter = true; filtrerInviter(); }
-  }, `Vis alle ${utenBruker.length}`);
-  const inviterListe = h('ul', { class: 'admin-liste' }, utenBruker.map((p) => h('li', { dataset: { navn: p.navn.toLowerCase() } },
+  const rader = new Map();
+  const inviterRad = (p) => {
+    if (!rader.has(p.id)) {
+      rader.set(p.id, h('li', { dataset: { navn: p.navn.toLowerCase() } },
         personBrikke(app, p.id),
         ventendeEpost.has(p.id)
           ? h('span', { class: 'merke', title: ventendeEpost.get(p.id) }, 'Venter på e-post')
@@ -116,13 +109,37 @@ export async function visAdmin(app, side, { slaa = null } = {}) {
               feilmelding(e);
             }
           }
-        }, 'Lag lenke'))));
+        }, 'Lag lenke')));
+    }
+    return rader.get(p.id);
+  };
+  const ingenInviter = h('p', { class: 'dempet', hidden: true });
+  const filtrerInviter = () => {
+    const q = inviterSok.value.trim();
+    const liste = q ? sokPersoner(utenBruker, q).map((t) => t.person) : visAlleInviter ? utenBruker : utenBruker.slice(0, forsteAntall);
+    inviterListe.replaceChildren(...liste.map(inviterRad));
+    flereInviter.hidden = visAlleInviter || Boolean(q) || utenBruker.length <= forsteAntall;
+    ingenInviter.hidden = !q || liste.length > 0;
+    if (q && !liste.length) {
+      // Si hvorfor: de som har bruker eller er døde, står ikke i lista
+      const andre = sokPersoner(app.personer.filter((p) => !p.ukjent), q).map((t) => t.person).slice(0, 3);
+      const grunn = (p) => (p.brukerId ? `${p.navn} har allerede egen bruker (se Medlemmer).` : erDod(p) ? `${p.navn} er død og kan ikke inviteres.` : '');
+      const forklart = andre.map(grunn).filter(Boolean);
+      ingenInviter.textContent = forklart.length ? forklart.join(' ') : `Ingen heter «${q}».`;
+    }
+  };
+  const inviterSok = h('input', { type: 'search', class: 'admin-sok', placeholder: 'Finn person …', 'aria-label': 'Finn person å invitere', oninput: filtrerInviter });
+  const flereInviter = h('button', {
+    type: 'button', class: 'knapp liten',
+    onclick: () => { visAlleInviter = true; filtrerInviter(); }
+  }, `Vis alle ${utenBruker.length}`);
+  const inviterListe = h('ul', { class: 'admin-liste' });
   const inviter = h('section', {},
     h('h2', {}, 'Inviter familien'),
     h('p', {}, 'Lag en invitasjonslenke og send den til personen, eller koble e-posten deres direkte med «Koble e-post». Når de logger inn, tar de over karakteren sin og kan fylle ut sin egen profil.'),
     invitasjonBoks,
     utenBruker.length
-      ? [utenBruker.length > forsteAntall ? inviterSok : null, inviterListe, flereInviter]
+      ? [utenBruker.length > forsteAntall ? inviterSok : null, inviterListe, ingenInviter, flereInviter]
       : h('p', { class: 'dempet' }, 'Alle levende personer i treet har egen bruker.'));
   filtrerInviter();
 
@@ -328,12 +345,33 @@ export async function visAdmin(app, side, { slaa = null } = {}) {
     const p = [...alle.values()].find((x) => x.brukerId && x.brukerId === brukerId);
     return p ? p.navn : (brukerId ? 'En bruker' : 'Systemet');
   };
+  // De nyeste først; «Vis flere» henter eldre endringer litt om gangen, så siden laster fort
+  const loggRad = (e) => h('li', {},
+    h('span', { class: 'logg-tid' }, tidspunkt(e.tid)),
+    h('span', {}, h('strong', {}, hvem(e.brukerId)), ' ', beskriv(e, navnPaa)));
+  const loggListe = h('ul', { class: 'logg' }, endringer.map(loggRad));
+  const sett = new Set(endringer.map((e) => e.id));
+  let hentet = endringer.length;
+  const flereLogg = h('button', {
+    type: 'button', class: 'knapp liten', hidden: endringer.length < LOGG_FORST,
+    onclick: async () => {
+      flereLogg.disabled = true;
+      try {
+        const eldre = await app.api.hentEndringer(LOGG_FLERE, null, hentet);
+        hentet += eldre.length;
+        // Nye endringer kan ha kommet til i mellomtiden; de som alt vises, hoppes over
+        loggListe.append(...eldre.filter((e) => !sett.has(e.id)).map((e) => { sett.add(e.id); return loggRad(e); }));
+        flereLogg.hidden = eldre.length < LOGG_FLERE;
+      } catch (e) {
+        feilmelding(e);
+      }
+      flereLogg.disabled = false;
+    }
+  }, 'Vis flere');
   const logg = h('section', {},
     h('h2', {}, 'Siste endringer'),
     endringer.length
-      ? h('ul', { class: 'logg' }, endringer.map((e) => h('li', {},
-        h('span', { class: 'logg-tid' }, tidspunkt(e.tid)),
-        h('span', {}, h('strong', {}, hvem(e.brukerId)), ' ', beskriv(e, navnPaa)))))
+      ? [loggListe, h('p', { class: 'logg-mer' }, flereLogg)]
       : h('p', { class: 'dempet' }, 'Ingen endringer ennå.'));
 
   // ----- Invitasjoner -----
@@ -371,17 +409,67 @@ export async function visAdmin(app, side, { slaa = null } = {}) {
 
   // ----- Medlemmer -----
   // Medlemmer ser sin egen slekt: forfedre, alle som stammer fra dem, og partnerne deres.
-  // «Ser hele treet» gir et medlem innsyn i alt (men ikke i private notater og vedlegg).
+  // Admin kan gi et medlem slekta til flere personer (samme regel, regnet fra hver av dem),
+  // eller «Ser hele treet» (alt, men ikke private notater og vedlegg).
   const alleAntall = app.personer.length;
   const synligTekst = (m, p) => {
     if (m.rolle === 'admin' || m.serAlt) return `Ser alle ${alleAntall}`;
-    const ser = synligeIder(app.personer, app.relasjoner || [], p ? p.id : null, m.brukerId);
+    const ser = synligeIder(app.personer, app.relasjoner || [], p ? p.id : null, m.brukerId, m.ekstra || []);
     const n = app.personer.filter((x) => ser.has(x.id)).length;
     return `Ser ${n} av ${alleAntall}`;
   };
+  // «Ser også slekta til»: personer medlemmet får slekta til, med søk for å legge til flere
+  const ekstraSlekter = (m, p, oppdater) => {
+    m.ekstra = m.ekstra || [];
+    const kort = m.brukerId.slice(0, 8);
+    const valgte = h('ul', { class: 'merkelapper' });
+    const felt = h('input', {
+      type: 'text', id: `slekt-${kort}`, placeholder: 'Legg til slekta til …', autocomplete: 'off',
+      'aria-label': `Gi ${p ? p.navn : 'medlemmet'} tilgang til slekta til en person`
+    });
+    const liste = h('ul', { class: 'sok-liste', id: `slekt-${kort}-treff`, hidden: true });
+    const tegn = () => valgte.replaceChildren(...m.ekstra.map((id) => {
+      const x = app.slekt.byId.get(id);
+      const navn = x ? navnMedAar(x) : 'Slettet person';
+      return h('li', {}, navn, h('button', {
+        type: 'button', class: 'fjern-merkelapp', 'aria-label': `Fjern slekta til ${navn}`,
+        onclick: async (e) => {
+          e.currentTarget.disabled = true;
+          try {
+            await app.api.fjernSlekt(m.brukerId, id);
+            m.ekstra = m.ekstra.filter((y) => y !== id);
+            tegn();
+            oppdater();
+          } catch (err) {
+            feilmelding(err);
+            tegn();
+          }
+        }
+      }, '×'));
+    }));
+    kobleSok(felt, liste, {
+      personer: () => app.personer.filter((x) => !x.ukjent && !m.ekstra.includes(x.id) && (!p || x.id !== p.id)),
+      relasjon: (id) => app.relasjonTilMeg(id),
+      velg: async (x) => {
+        try {
+          await app.api.leggTilSlekt(m.brukerId, x.id);
+          m.ekstra = [...m.ekstra, x.id];
+          tegn();
+          oppdater();
+        } catch (err) {
+          feilmelding(err);
+        }
+      }
+    });
+    tegn();
+    return h('div', { class: 'ekstra-slekt', hidden: !!m.serAlt },
+      h('span', { class: 'dempet ekstra-slekt-tittel' }, 'Ser også slekta til:'),
+      valgte,
+      h('div', { class: 'ekstra-slekt-sok' }, felt, liste));
+  };
   const medListe = h('section', {},
     h('h2', {}, 'Medlemmer'),
-    h('p', { class: 'dempet' }, 'Medlemmer ser sin egen slekt: forfedrene sine, alle som stammer fra dem, og partnerne deres. Familien til partnerne ser de ikke. Kryss av for «Ser hele treet» for å vise alt. Private notater, og vedlegg merket «Bare for meg», ser bare admin.'),
+    h('p', { class: 'dempet' }, 'Medlemmer ser sin egen slekt: forfedrene sine, alle som stammer fra dem, og partnerne deres. Familien til partnerne ser de ikke. Under «Ser også slekta til» kan du gi et medlem slekta til en person til, regnet på samme måte: velger du en person langt oppe, får medlemmet bare den grenen; velger du en som står lenger ned, får det alle linjene til den personen. Kryss av for «Ser hele treet» for å vise alt. Private notater, og vedlegg merket «Bare for meg», ser bare admin.'),
     h('ul', { class: 'admin-liste' }, medlemmer.map((m) => {
       const p = app.personer.find((x) => x.brukerId === m.brukerId);
       const erMeg = m.brukerId === app.meg.brukerId;
@@ -395,6 +483,7 @@ export async function visAdmin(app, side, { slaa = null } = {}) {
               await app.api.settSerAlt(m.brukerId, boks.checked);
               m.serAlt = boks.checked;
               antall.textContent = synligTekst(m, p);
+              if (slekter) slekter.hidden = m.serAlt;
             } catch (err) {
               boks.checked = !boks.checked;
               feilmelding(err);
@@ -404,6 +493,7 @@ export async function visAdmin(app, side, { slaa = null } = {}) {
           }
         }), ' Ser hele treet') : null;
       const antall = h('span', { class: 'dempet liten-tekst' }, synligTekst(m, p));
+      const slekter = m.rolle === 'medlem' ? ekstraSlekter(m, p, () => { antall.textContent = synligTekst(m, p); }) : null;
       return h('li', {},
         p ? personBrikke(app, p.id) : h('span', { class: 'admin-navn' }, 'Bruker uten karakter'),
         h('span', { class: `merke${m.rolle === 'admin' ? ' ok' : ''}` }, m.rolle === 'admin' ? 'Admin' : 'Medlem'),
@@ -421,7 +511,8 @@ export async function visAdmin(app, side, { slaa = null } = {}) {
               feilmelding(e);
             }
           }
-        }, m.rolle === 'admin' ? 'Fjern admin' : 'Gjør til admin'));
+        }, m.rolle === 'admin' ? 'Fjern admin' : 'Gjør til admin'),
+        slekter);
     })));
 
   const demo = app.api.erDemo ? h('section', {},

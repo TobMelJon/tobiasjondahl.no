@@ -26,7 +26,7 @@ function oversett(tekst) {
   if (/person_bilder_type_check/.test(t)) return 'Ugyldig type vedlegg.';
   if (/person_bilder_lenke_check/.test(t)) return 'Lenken må begynne med https:// eller http://.';
   if (/person_bilder_fil_eller_lenke/.test(t)) return 'Et vedlegg trenger en fil eller en lenke.';
-  if (/could not find the function|could not find the '[^']+' column|column \S+ does not exist/i.test(t)) return 'Databasen mangler en oppdatering. Kjør supabase/oppsett.sql på nytt i Supabase (SQL Editor).';
+  if (/could not find the function|could not find the table|could not find the '[^']+' column|column \S+ does not exist/i.test(t)) return 'Databasen mangler en oppdatering. Kjør supabase/oppsett.sql på nytt i Supabase (SQL Editor).';
   if (/row-level security|permission denied/i.test(t)) return IKKE_LOV;
   if (/failed to fetch|networkerror/i.test(t)) return 'Får ikke kontakt med serveren. Sjekk nettet og prøv igjen.';
   return t;
@@ -285,8 +285,9 @@ export class SupabaseApi {
 
   // ---------- Endringslogg (bare admin) ----------
 
-  async hentEndringer(grense = 60, personId = null) {
-    let sporring = this.sb.from('endringer').select('*').order('id', { ascending: false }).limit(grense);
+  /** De nyeste endringene, `grense` om gangen; `fra` hopper over så mange (for «Vis flere») */
+  async hentEndringer(grense = 60, personId = null, fra = 0) {
+    let sporring = this.sb.from('endringer').select('*').order('id', { ascending: false }).range(fra, fra + grense - 1);
     if (personId) sporring = sporring.contains('person_ider', [personId]);
     const rader = feilVed(await sporring);
     return rader.map((e) => {
@@ -420,8 +421,25 @@ export class SupabaseApi {
   }
 
   async hentMedlemmer() {
-    const rader = feilVed(await this.sb.from('medlemmer').select('*'));
-    return rader.map((r) => ({ brukerId: r.bruker_id, rolle: r.rolle, serAlt: !!r.ser_alt }));
+    const [rader, ekstra] = await Promise.all([
+      this.sb.from('medlemmer').select('*').then(feilVed),
+      // Tåler at tabellen ikke finnes ennå (eldre database): da har ingen ekstra slekter
+      this.sb.from('ekstra_slekt').select('bruker_id, person_id').then(({ data, error }) => (error ? [] : data || [])),
+    ]);
+    return rader.map((r) => ({
+      brukerId: r.bruker_id, rolle: r.rolle, serAlt: !!r.ser_alt,
+      ekstra: ekstra.filter((e) => e.bruker_id === r.bruker_id).map((e) => e.person_id),
+    }));
+  }
+
+  /** La et medlem se slekta til en person til (bare admin) */
+  async leggTilSlekt(brukerId, personId) {
+    const { error } = await this.sb.from('ekstra_slekt').insert({ bruker_id: brukerId, person_id: personId });
+    if (error && error.code !== '23505') feilVed({ error });
+  }
+
+  async fjernSlekt(brukerId, personId) {
+    feilVed(await this.sb.from('ekstra_slekt').delete().eq('bruker_id', brukerId).eq('person_id', personId));
   }
 
   /** «Ser hele treet» for et medlem (bare admin) */

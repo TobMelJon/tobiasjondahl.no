@@ -899,7 +899,7 @@ export function lagFamilieRedigering(app, p, { medTittel = true } = {}) {
   }
 
   function tegn() {
-    const foreldre = [...s.foreldreKanter(p.id), ...nye.filter((k) => k.type === 'forelder' && k.til === p.id)];
+    const foreldre = s.foreldreSortert(p.id, [...s.foreldreKanter(p.id), ...nye.filter((k) => k.type === 'forelder' && k.til === p.id)]);
     const partnere = [...s.partnerKanter(p.id), ...nye.filter((k) => k.type === 'partner')];
     const barn = [...s.barneKanter(p.id), ...nye.filter((k) => k.type === 'forelder' && k.fra === p.id)];
     const annen = (k) => (k.fra === p.id ? k.til : k.fra);
