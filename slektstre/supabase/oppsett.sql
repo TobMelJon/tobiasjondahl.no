@@ -51,6 +51,8 @@ create table if not exists public.medlemmer (
   rolle      text not null default 'medlem' check (rolle in ('admin', 'medlem')),
   opprettet  timestamptz not null default now()
 );
+-- Admin kan la et medlem se hele treet. Ellers ser medlemmer bare sin egen slekt (se synlige_ider).
+alter table public.medlemmer add column if not exists ser_alt boolean not null default false;
 
 -- Personene ("karakterene") i treet: nodene i grafen
 create table if not exists public.personer (
@@ -143,6 +145,8 @@ alter table public.person_bilder add constraint person_bilder_lenke_check check 
 alter table public.person_bilder drop constraint if exists person_bilder_fil_eller_lenke;
 alter table public.person_bilder add constraint person_bilder_fil_eller_lenke check (sti is not null or lenke is not null);
 create index if not exists person_bilder_ogsa_idx on public.person_bilder using gin (ogsa);
+-- «Bare for meg»: vedlegg som bare admin ser
+alter table public.person_bilder add column if not exists privat boolean not null default false;
 
 -- Invitasjonslenker: én lenke gir én bruker tilgang og kobler den til en karakter
 create table if not exists public.invitasjoner (
@@ -185,6 +189,16 @@ create table if not exists public.ikke_samme (
   constraint ikke_samme_to_personer check (person_a <> person_b)
 );
 create unique index if not exists ikke_samme_par on public.ikke_samme (least(person_a, person_b), greatest(person_a, person_b));
+
+-- Private notater: tekst og kilder om en person som bare admin ser. De ligger i en egen tabell,
+-- så de aldri kommer med når andre henter personer, søker eller ser i loggen.
+create table if not exists public.person_privat (
+  person_id  uuid primary key references public.personer on delete cascade,
+  tekst      text,
+  kilder     text,
+  endret_av  uuid default auth.uid() references auth.users on delete set null,
+  endret     timestamptz not null default now()
+);
 
 -- ---------- Flytt over fra versjon 1 ----------
 
@@ -305,6 +319,48 @@ $$;
 create or replace function public.min_person() returns uuid
 language sql stable security definer set search_path = public as $$
   select id from personer where bruker_id = auth.uid() and slettet is null;
+$$;
+
+-- ---------- Hvem ser hvem ----------
+-- Admin, og medlemmer admin har gitt «Ser hele treet», ser alle. Andre medlemmer ser sin egen
+-- slekt: forfedrene sine (gjennom biologiske og adopterte foreldre), alle som stammer fra dem,
+-- partnerne til alle disse, og personer de selv har lagt inn. Partnernes familie (svigerforeldre,
+-- svogere og svigerinner og slekta deres) ser de ikke. Samme regel som synligeIder i js/regler.js.
+create or replace function public.ser_alt() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from medlemmer where bruker_id = auth.uid() and (rolle = 'admin' or ser_alt));
+$$;
+
+create or replace function public.synlige_ider() returns uuid[]
+language sql stable security definer set search_path = public as $$
+  with recursive
+  forfedre(id) as (
+    select id from personer where bruker_id = auth.uid() and slettet is null
+    union
+    select r.fra_id from relasjoner r join forfedre f on r.til_id = f.id
+    where r.type = 'forelder' and r.variant in ('biologisk', 'adoptiv')
+  ),
+  slekt(id) as (
+    select id from forfedre
+    union
+    select r.til_id from relasjoner r join slekt s on r.fra_id = s.id
+    where r.type = 'forelder' and r.variant in ('biologisk', 'adoptiv')
+  )
+  select coalesce(array_agg(distinct x.id), '{}') from (
+    select id from slekt
+    union
+    select r.til_id from relasjoner r join slekt s on r.fra_id = s.id where r.type = 'partner'
+    union
+    select r.fra_id from relasjoner r join slekt s on r.til_id = s.id where r.type = 'partner'
+    union
+    select id from personer where opprettet_av = auth.uid()
+  ) x;
+$$;
+
+-- Er fila et vedlegg merket «Bare for meg»? (Brukes av lagringsreglene nederst.)
+create or replace function public.fil_er_privat(p_sti text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from person_bilder where sti = p_sti and privat);
 $$;
 
 create or replace function public.navn_paa(p uuid) returns text
@@ -432,7 +488,7 @@ create or replace function public.stemple() returns trigger
 language plpgsql as $$
 begin
   new.endret := now();
-  if tg_table_name = 'personer' then
+  if tg_table_name in ('personer', 'person_privat') then
     new.endret_av := auth.uid();
   end if;
   return new;
@@ -443,6 +499,9 @@ create trigger stemple_personer before update on public.personer
   for each row execute function public.stemple();
 drop trigger if exists stemple_relasjoner on public.relasjoner;
 create trigger stemple_relasjoner before update on public.relasjoner
+  for each row execute function public.stemple();
+drop trigger if exists stemple_person_privat on public.person_privat;
+create trigger stemple_person_privat before update on public.person_privat
   for each row execute function public.stemple();
 
 create or replace function public.logg_endring() returns trigger
@@ -494,9 +553,10 @@ alter table public.person_bilder enable row level security;
 alter table public.invitasjoner  enable row level security;
 alter table public.endringer     enable row level security;
 alter table public.ikke_samme    enable row level security;
+alter table public.person_privat enable row level security;
 
 revoke all on public.medlemmer, public.personer, public.relasjoner, public.person_bilder,
-  public.invitasjoner, public.endringer, public.ikke_samme from anon;
+  public.invitasjoner, public.endringer, public.ikke_samme, public.person_privat from anon;
 
 -- Nye Supabase-prosjekter gir ikke lenger tabeller tilgang automatisk, så det gjøres her.
 -- Hvem som faktisk ser og endrer hva, styres av reglene (policies) lenger ned.
@@ -532,6 +592,11 @@ revoke all on public.ikke_samme from authenticated;
 grant select, delete on public.ikke_samme to authenticated;
 grant insert (person_a, person_b) on public.ikke_samme to authenticated;
 
+revoke all on public.person_privat from authenticated;
+grant select, delete on public.person_privat to authenticated;
+grant insert (person_id, tekst, kilder) on public.person_privat to authenticated;
+grant update (person_id, tekst, kilder) on public.person_privat to authenticated;
+
 drop policy if exists "medlemmer ser medlemmer" on public.medlemmer;
 create policy "medlemmer ser medlemmer" on public.medlemmer
   for select to authenticated using (public.er_medlem());
@@ -539,9 +604,11 @@ drop policy if exists "admin styrer medlemmer" on public.medlemmer;
 create policy "admin styrer medlemmer" on public.medlemmer
   for all to authenticated using (public.er_admin()) with check (public.er_admin());
 
--- Det som ligger i papirkurven, ser bare admin
+-- Det som ligger i papirkurven, ser bare admin. Andre medlemmer ser sin egen slekt (synlige_ider).
+-- Egne personer sjekkes også direkte, så en ny person kan vises med en gang den er lagt inn.
 create policy "medlemmer ser personer" on public.personer
-  for select to authenticated using (public.er_medlem() and (slettet is null or public.er_admin()));
+  for select to authenticated using (public.er_medlem() and (slettet is null or public.er_admin())
+    and ((select public.ser_alt()) or opprettet_av = (select auth.uid()) or id = any ((select public.synlige_ider())::uuid[])));
 create policy "legg til personer" on public.personer
   for insert to authenticated with check (public.er_medlem());
 create policy "endre personer" on public.personer
@@ -552,7 +619,8 @@ create policy "slette personer" on public.personer
 
 drop policy if exists "medlemmer ser koblinger" on public.relasjoner;
 create policy "medlemmer ser koblinger" on public.relasjoner
-  for select to authenticated using (public.er_medlem());
+  for select to authenticated using (public.er_medlem() and ((select public.ser_alt())
+    or (fra_id = any ((select public.synlige_ider())::uuid[]) and til_id = any ((select public.synlige_ider())::uuid[]))));
 drop policy if exists "legg til koblinger" on public.relasjoner;
 create policy "legg til koblinger" on public.relasjoner
   for insert to authenticated with check (public.er_medlem() and public.kan_endre_relasjon(type, fra_id, til_id));
@@ -567,16 +635,18 @@ create policy "fjerne koblinger" on public.relasjoner
 
 drop policy if exists "medlemmer ser bilder" on public.person_bilder;
 create policy "medlemmer ser bilder" on public.person_bilder
-  for select to authenticated using (public.er_medlem());
+  for select to authenticated using (public.er_medlem() and (not privat or public.er_admin())
+    and ((select public.ser_alt()) or person_id = any ((select public.synlige_ider())::uuid[]) or ogsa && (select public.synlige_ider())));
 drop policy if exists "legg til bilder" on public.person_bilder;
 create policy "legg til bilder" on public.person_bilder
-  for insert to authenticated with check (public.kan_redigere(person_id));
+  for insert to authenticated with check (public.kan_redigere(person_id) and (not privat or public.er_admin()));
 drop policy if exists "slette bilder" on public.person_bilder;
 create policy "slette bilder" on public.person_bilder
-  for delete to authenticated using (public.kan_redigere(person_id));
+  for delete to authenticated using (public.kan_redigere(person_id) and (not privat or public.er_admin()));
 drop policy if exists "endre bilder" on public.person_bilder;
 create policy "endre bilder" on public.person_bilder
-  for update to authenticated using (public.kan_redigere(person_id)) with check (public.kan_redigere(person_id));
+  for update to authenticated using (public.kan_redigere(person_id) and (not privat or public.er_admin()))
+  with check (public.kan_redigere(person_id) and (not privat or public.er_admin()));
 
 drop policy if exists "admin styrer invitasjoner" on public.invitasjoner;
 create policy "admin styrer invitasjoner" on public.invitasjoner
@@ -588,6 +658,10 @@ create policy "admin ser endringer" on public.endringer
 
 drop policy if exists "admin styrer ikke samme" on public.ikke_samme;
 create policy "admin styrer ikke samme" on public.ikke_samme
+  for all to authenticated using (public.er_admin()) with check (public.er_admin());
+
+drop policy if exists "bare admin ser private notater" on public.person_privat;
+create policy "bare admin ser private notater" on public.person_privat
   for all to authenticated using (public.er_admin()) with check (public.er_admin());
 
 -- ---------- Papirkurv og sammenslåing ----------
@@ -684,6 +758,16 @@ begin
     update personer set bruker_id = f.bruker_id where id = p_behold;
   end if;
   update person_bilder set person_id = p_behold where person_id = p_fjern;
+  -- Private notater legges sammen som historie og kilder
+  insert into person_privat (person_id, tekst, kilder)
+    select p_behold, tekst, kilder from person_privat where person_id = p_fjern
+  on conflict (person_id) do update set
+    tekst  = case when excluded.tekst is null or excluded.tekst = person_privat.tekst then person_privat.tekst
+                  when person_privat.tekst is null then excluded.tekst
+                  else person_privat.tekst || E'\n\n' || excluded.tekst end,
+    kilder = case when excluded.kilder is null or excluded.kilder = person_privat.kilder then person_privat.kilder
+                  when person_privat.kilder is null then excluded.kilder
+                  else person_privat.kilder || E'\n\n' || excluded.kilder end;
   -- Vedlegg som også gjaldt den som slås inn, gjelder nå den som beholdes (og aldri eieren selv)
   update person_bilder set ogsa = array(select distinct x from unnest(array_replace(ogsa, p_fjern, p_behold)) x where x <> person_id)
   where p_fjern = any(ogsa) or person_id = any(ogsa);
@@ -844,9 +928,16 @@ insert into storage.buckets (id, name, public)
 values ('bilder', 'bilder', false)
 on conflict (id) do nothing;
 
+-- En fil kan ses av den som ser vedlegget (person_bilder) eller personen som har den som
+-- profilbilde. Oppslagene går gjennom radreglene til brukeren selv, så filene følger nøyaktig
+-- samme regler som radene, og slekta regnes ut én gang per spørring i stedet for per fil.
+-- Den som kan endre personen, ser også fila (f.eks. rett etter opplasting), men ikke private vedlegg.
 drop policy if exists "slekt: medlemmer ser bilder" on storage.objects;
 create policy "slekt: medlemmer ser bilder" on storage.objects
-  for select to authenticated using (bucket_id = 'bilder' and public.er_medlem());
+  for select to authenticated using (bucket_id = 'bilder' and (
+    exists (select 1 from public.person_bilder b where b.sti = objects.name)
+    or exists (select 1 from public.personer p where p.bilde_sti = objects.name)
+    or (public.kan_redigere_sti(objects.name) and (public.er_admin() or not public.fil_er_privat(objects.name)))));
 
 drop policy if exists "slekt: last opp bilder" on storage.objects;
 create policy "slekt: last opp bilder" on storage.objects

@@ -366,6 +366,16 @@ export function visProfil(app, side, id) {
   if (hobbyer.length) seksjon('interesser', 'Hobbyer og interesser', h('ul', { class: 'merkelapper' }, hobbyer.map((x) => h('li', {}, x))));
   if (p.kilder) seksjon('kilder', 'Kilder', h('div', { class: 'kilder' }, mdNoder(app, p.kilder)));
 
+  // Privat: notater bare admin ser. Seksjonen dukker opp når notatet er hentet og ikke er tomt.
+  const privatBoks = h('div', { class: 'privat-innhold' });
+  const privat = app.erAdmin() && app.api.hentPrivat
+    ? seksjon('privat', 'Privat', h('p', { class: 'hint privat-hint' }, h('span', { class: 'merke privat-merke' }, 'Privat'), ' Bare synlig for deg som admin.'), privatBoks)
+    : null;
+  if (privat) {
+    privat.classList.add('privat');
+    privat.hidden = true;
+  }
+
   // ----- Innholdsliste -----
   const innholdLenker = new Map();
   const innhold = h('nav', { class: 'wiki-innhold', 'aria-label': 'Innhold' },
@@ -380,19 +390,35 @@ export function visProfil(app, side, id) {
       return li;
     })));
 
+  // Seksjoner som hentes etterpå: vis seksjonen og lenken i innholdslista
+  const visSeksjon = (el, anker) => {
+    el.hidden = false;
+    innholdLenker.get(anker).hidden = false;
+    // Innholdslista vises når det er mer enn én seksjon, også når denne kom til etterpå
+    const forste = seksjoner.find((x) => !x.el.hidden);
+    if (!innhold.isConnected && forste && forste.el.isConnected && seksjoner.filter((x) => !x.el.hidden).length > 1) forste.el.before(innhold);
+  };
+
   app.api.hentVedlegg(id).then((liste) => {
     if (!liste.length) return;
     const tittel = vedleggTittel(liste);
     galleri.querySelector('h2 .overskrift-tekst').textContent = tittel;
-    const lenke = innholdLenker.get('bilder');
-    lenke.querySelector('button').textContent = tittel;
-    galleri.hidden = false;
-    lenke.hidden = false;
+    innholdLenker.get('bilder').querySelector('button').textContent = tittel;
     visVedlegg(app, p, vedleggBoks, liste);
-    // Innholdslista vises når det er mer enn én seksjon, også når denne kom til etterpå
-    const forste = seksjoner.find((x) => !x.el.hidden);
-    if (!innhold.isConnected && forste && forste.el.isConnected && seksjoner.filter((x) => !x.el.hidden).length > 1) forste.el.before(innhold);
+    visSeksjon(galleri, 'bilder');
   }).catch(feilmelding);
+
+  if (privat) {
+    app.api.hentPrivat(id).then((x) => {
+      if (!x || (!x.tekst && !x.kilder)) return;
+      privatBoks.replaceChildren(...[
+        ...(x.tekst ? mdNoder(app, x.tekst) : []),
+        x.kilder ? h('div', { class: 'kilder' }, h('h3', {}, 'Kilder'), mdNoder(app, x.kilder)) : null
+      ].filter(Boolean));
+      visSeksjon(privat, 'privat');
+    // Uten tabellen for private notater (eldre database) vises bare ingenting
+    }).catch((e) => console.warn('Private notater:', e));
+  }
 
   kropp.append(...[
     sjekkBoks,

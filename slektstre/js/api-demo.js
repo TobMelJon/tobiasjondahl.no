@@ -5,7 +5,7 @@ import { DEMO_PERSONER, DEMO_RELASJONER } from './demo-data.js';
 import { byggSlekt } from './relasjoner.js';
 import { fyllUt, fulltNavn } from './person.js';
 import { erDatokode } from './dato.js';
-import { kanRedigere, kanSlette, kanEndreRelasjon, sjekkRelasjon } from './regler.js';
+import { kanRedigere, kanSlette, kanEndreRelasjon, sjekkRelasjon, synligeIder } from './regler.js';
 
 const NOKKEL = 'slekt.demo.v5';
 const OKT = 'slekt.demo.okt';
@@ -49,7 +49,8 @@ export class DemoApi {
       medlemmer: [{ brukerId: ADMIN, rolle: 'admin' }],
       brukere: {},
       endringer: [],
-      ikkeSamme: []
+      ikkeSamme: [],
+      privat: {}
     };
   }
 
@@ -136,11 +137,22 @@ export class DemoApi {
     return { medlem: true, ...meg };
   }
 
+  /** Som i databasen: null betyr at brukeren ser alle, ellers et Set med dem brukeren ser */
+  synlige() {
+    const id = this.brukerId();
+    const m = this.db.medlemmer.find((x) => x.brukerId === id);
+    if (!m) return new Set();
+    if (m.rolle === 'admin' || m.serAlt) return null;
+    const meg = this.db.personer.find((p) => p.brukerId === id && !p.slettet);
+    return synligeIder(this.db.personer, this.db.relasjoner, meg ? meg.id : null, id);
+  }
+
   // ---------- Personer ----------
   async hentPersoner() {
     await vent(60);
     const admin = this.er_admin();
-    return this.db.personer.filter((p) => admin || !p.slettet).map((p) => ({ ...p, bilde: p.bildeSti || null }));
+    const ser = this.synlige();
+    return this.db.personer.filter((p) => (admin || !p.slettet) && (!ser || ser.has(p.id))).map((p) => ({ ...p, bilde: p.bildeSti || null }));
   }
 
   async lagrePerson(data) {
@@ -217,13 +229,15 @@ export class DemoApi {
     this.db.bilder = this.db.bilder.filter((b) => b.personId !== id);
     this.db.invitasjoner = this.db.invitasjoner.filter((i) => i.personId !== id);
     this.db.ikkeSamme = (this.db.ikkeSamme || []).filter((x) => x.a !== id && x.b !== id);
+    if (this.db.privat) delete this.db.privat[id];
     this.logg('personer', id, [id], 'delete', p, null);
     this.skriv();
   }
 
   // ---------- Koblinger ----------
   async hentRelasjoner() {
-    return this.db.relasjoner.map((r) => ({ ...r }));
+    const ser = this.synlige();
+    return this.db.relasjoner.filter((r) => !ser || (ser.has(r.fra) && ser.has(r.til))).map((r) => ({ ...r }));
   }
 
   async lagreRelasjon(data) {
@@ -316,6 +330,13 @@ export class DemoApi {
     for (const [gammel, ny] of flyttet) {
       this.logg('relasjoner', gammel.id, [gammel.fra, gammel.til], ny ? 'update' : 'delete', gammel, ny);
     }
+    // Private notater legges sammen som historie og kilder
+    const pr = this.db.privat || (this.db.privat = {});
+    if (pr[fjernId]) {
+      const b = pr[beholdId] || {};
+      const slaa = (x, y) => (!y || y === x ? x : !x ? y : `${x}\n\n${y}`);
+      pr[beholdId] = { ...b, tekst: slaa(b.tekst, pr[fjernId].tekst), kilder: slaa(b.kilder, pr[fjernId].kilder), endret: new Date().toISOString() };
+    }
     for (const b of this.db.bilder) {
       if (b.personId === fjernId) b.personId = beholdId;
       if ((b.ogsa || []).length) b.ogsa = [...new Set(b.ogsa.map((x) => (x === fjernId ? beholdId : x)))].filter((x) => x !== b.personId);
@@ -368,7 +389,13 @@ export class DemoApi {
   }
 
   vedleggUt(b) {
-    return { type: 'bilde', tekst: null, dato: null, kilde: null, lenke: null, ogsa: [], opprettet: null, ...kopi(b), sti: b.sti || null, url: b.sti || null };
+    return { type: 'bilde', tekst: null, dato: null, kilde: null, lenke: null, ogsa: [], opprettet: null, privat: false, ...kopi(b), sti: b.sti || null, url: b.sti || null };
+  }
+
+  /** Som i databasen: private vedlegg ser bare admin, og andre ser bare vedlegg om noen de ser */
+  kanSeVedlegg(b, ser = this.synlige()) {
+    if (b.privat && !this.er_admin()) return false;
+    return !ser || ser.has(b.personId) || (b.ogsa || []).some((x) => ser.has(x));
   }
 
   /** Samme regler som i databasen */
@@ -379,10 +406,13 @@ export class DemoApi {
     if (v.dato && !erDatokode(v.dato)) throw new Error(`Ugyldig dato: ${v.dato}`);
     if (v.lenke && !/^https?:\/\//i.test(v.lenke)) throw new Error('Lenken må begynne med https:// eller http://.');
     if (!v.sti && !v.lenke) throw new Error('Et vedlegg trenger en fil eller en lenke.');
+    if (v.privat && !this.er_admin()) throw new Error('Bare admin kan lage private vedlegg.');
   }
 
   async hentVedlegg(personId) {
-    return this.db.bilder.filter((b) => b.personId === personId || (b.ogsa || []).includes(personId)).map((b) => this.vedleggUt(b));
+    const ser = this.synlige();
+    return this.db.bilder.filter((b) => (b.personId === personId || (b.ogsa || []).includes(personId)) && this.kanSeVedlegg(b, ser))
+      .map((b) => this.vedleggUt(b));
   }
 
   hentBilder(personId) {
@@ -390,13 +420,15 @@ export class DemoApi {
   }
 
   async hentAlleVedlegg() {
-    return this.db.bilder.map((b) => ({ ...this.vedleggUt(b), url: null }));
+    const ser = this.synlige();
+    return this.db.bilder.filter((b) => this.kanSeVedlegg(b, ser)).map((b) => ({ ...this.vedleggUt(b), url: null }));
   }
 
   async leggTilVedlegg(personId, { fil = null, filtype = 'jpg', ...felt } = {}) {
-    const v = { id: nyId(), personId, sti: fil ? await blobTilDataUrl(fil) : null, type: 'bilde', ogsa: [], opprettet: new Date().toISOString() };
+    const v = { id: nyId(), personId, sti: fil ? await blobTilDataUrl(fil) : null, type: 'bilde', ogsa: [], privat: false, opprettet: new Date().toISOString() };
     for (const k of ['type', 'tekst', 'dato', 'kilde', 'lenke']) if (k in felt) v[k] = (typeof felt[k] === 'string' ? felt[k].trim() : felt[k]) || (k === 'type' ? 'bilde' : null);
     if (felt.ogsa) v.ogsa = [...new Set(felt.ogsa)];
+    if ('privat' in felt) v.privat = !!felt.privat;
     this.sjekkVedlegg(v);
     this.db.bilder.push(v);
     this.skriv();
@@ -413,6 +445,8 @@ export class DemoApi {
     const v = { ...b };
     for (const k of ['type', 'tekst', 'dato', 'kilde', 'lenke']) if (k in felt) v[k] = (typeof felt[k] === 'string' ? felt[k].trim() : felt[k]) || (k === 'type' ? 'bilde' : null);
     if ('ogsa' in felt) v.ogsa = [...new Set(felt.ogsa || [])];
+    if ('privat' in felt) v.privat = !!felt.privat;
+    if (b.privat && !this.er_admin()) throw new Error('Fant ikke vedlegget.');
     if (fil) v.sti = await blobTilDataUrl(fil);
     this.sjekkVedlegg(v);
     Object.assign(b, v);
@@ -422,6 +456,7 @@ export class DemoApi {
 
   async slettVedlegg(v) {
     const b = this.db.bilder.find((x) => x.id === v.id);
+    if (b && b.privat && !this.er_admin()) throw new Error('Fant ikke vedlegget.');
     if (b) {
       const p = this.db.personer.find((x) => x.id === b.personId);
       if (!p || !kanRedigere(this.meg(), p)) throw new Error('Du har ikke lov til å endre denne personen.');
@@ -529,7 +564,34 @@ export class DemoApi {
   }
 
   async hentMedlemmer() {
-    return this.db.medlemmer.map((m) => ({ ...m }));
+    return this.db.medlemmer.map((m) => ({ serAlt: false, ...m }));
+  }
+
+  /** «Ser hele treet» for et medlem (bare admin) */
+  async settSerAlt(brukerId, serAlt) {
+    if (!this.er_admin()) throw new Error('Bare admin kan gjøre dette.');
+    const m = this.db.medlemmer.find((x) => x.brukerId === brukerId);
+    if (m) m.serAlt = !!serAlt;
+    this.skriv();
+  }
+
+  // ---------- Private notater (bare admin) ----------
+  async hentPrivat(personId) {
+    if (!this.er_admin()) return null;
+    const x = (this.db.privat || {})[personId];
+    return x ? { tekst: x.tekst || null, kilder: x.kilder || null, endret: x.endret || null } : null;
+  }
+
+  async lagrePrivat(personId, { tekst = '', kilder = '' } = {}) {
+    await vent(60);
+    if (!this.er_admin()) throw new Error('Bare admin kan skrive private notater.');
+    if (!this.db.personer.some((p) => p.id === personId)) throw new Error('Fant ikke personen.');
+    const pr = this.db.privat || (this.db.privat = {});
+    const t = String(tekst || '').trim();
+    const k = String(kilder || '').trim();
+    if (!t && !k) delete pr[personId];
+    else pr[personId] = { tekst: t || null, kilder: k || null, endret: new Date().toISOString() };
+    this.skriv();
   }
 
   async settRolle(brukerId, rolle) {

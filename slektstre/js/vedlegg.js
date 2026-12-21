@@ -79,7 +79,7 @@ function vedleggTekst(app, p, v, ...ekstra) {
     v.lenke ? utLenke(v.lenke, 'Åpne kilden ↗') : null
   ].filter(Boolean);
   return h('div', { class: 'vedlegg-tekst' },
-    h('strong', { class: 'vedlegg-tittel' }, navnPaVedlegg(v)),
+    h('strong', { class: 'vedlegg-tittel' }, navnPaVedlegg(v), v.privat ? h('span', { class: 'merke privat-merke', title: 'Bare synlig for admin' }, 'Privat') : null),
     v.type !== 'bilde' || !erBildefil(v) ? h('span', { class: 'vedlegg-type' }, `${TYPER[v.type]}${erPdf(v) ? ' (PDF)' : !v.sti ? ' (lenke)' : ''}`) : null,
     meta ? h('span', { class: 'vedlegg-meta' }, meta) : null,
     andre.length ? h('span', { class: 'vedlegg-ogsa' }, 'Også om: ', ...personLenker(andre)) : null,
@@ -105,7 +105,8 @@ export function visVedlegg(app, p, boks, liste) {
   boks.replaceChildren(...[
     bilder.length ? h('div', { class: 'galleri-rutenett' }, bilder.map((v) => h('button', {
       type: 'button', class: 'galleri-bilde', onclick: () => visLysbilde(app, p, v)
-    }, h('img', { src: v.url, alt: v.tekst || `Bilde av ${p.navn}`, loading: 'lazy' })))) : null,
+    }, h('img', { src: v.url, alt: v.tekst || `Bilde av ${p.navn}`, loading: 'lazy' }),
+    v.privat ? h('span', { class: 'merke privat-merke galleri-merke', title: 'Bare synlig for admin' }, 'Privat') : null))) : null,
     gruppe('Avisutklipp', avis),
     gruppe('Dokumenter', andre)
   ].filter(Boolean));
@@ -121,6 +122,7 @@ export function visLysbilde(app, p, v) {
   const andre = andrePersoner(app, p, v);
   const tekst = [
     v.tekst ? h('strong', {}, v.tekst) : null,
+    v.privat ? h('span', { class: 'lysbilde-meta' }, 'Privat: bare synlig for admin') : null,
     meta ? h('span', { class: 'lysbilde-meta' }, meta) : null,
     andre.length ? h('span', { class: 'lysbilde-meta' }, 'Også om: ', ...personLenker(andre)) : null,
     h('span', { class: 'lysbilde-lenker' },
@@ -156,6 +158,8 @@ function vedleggSkjema(app, p, v, { ferdig, avbryt }) {
   ingenEnter(dato.input);
   const kilde = ingenEnter(h('input', { type: 'text', id: `${pre}-kilde`, value: (v && v.kilde) || '', placeholder: 'f.eks. Lokalavisa 20.09.1960, s. 4' }));
   const lenke = ingenEnter(h('input', { type: 'text', inputmode: 'url', id: `${pre}-lenke`, value: (v && v.lenke) || '', placeholder: 'https://… (der det ble funnet)', autocomplete: 'off' }));
+  // «Bare for meg»: bare admin ser vedlegget. Andre ser ikke valget.
+  const privat = app.erAdmin() ? h('input', { type: 'checkbox', id: `${pre}-privat`, checked: !!(v && v.privat) }) : null;
 
   // Gjelder også
   let ogsa = ny ? [] : [...(v.ogsa || [])];
@@ -178,7 +182,10 @@ function vedleggSkjema(app, p, v, { ferdig, avbryt }) {
   tegnValgte();
 
   const status = h('p', { class: 'hint', 'aria-live': 'polite' });
-  const felt = () => ({ type: type.value, tekst: tekst.value, dato: dato.kode(), kilde: kilde.value, lenke: lenke.value.trim(), ogsa });
+  const felt = () => ({
+    type: type.value, tekst: tekst.value, dato: dato.kode(), kilde: kilde.value, lenke: lenke.value.trim(), ogsa,
+    ...(privat ? { privat: privat.checked } : {})
+  });
   const sjekk = () => {
     const l = lenke.value.trim();
     if (dato.input.value.trim() && !dato.kode()) throw new Rett('Rett datoen først.');
@@ -276,7 +283,9 @@ function vedleggSkjema(app, p, v, { ferdig, avbryt }) {
       h('div', { class: 'felt' }, h('label', { for: `${pre}-kilde` }, 'Kilde'), kilde),
       h('div', { class: 'felt bred' }, h('label', { for: `${pre}-lenke` }, 'Lenke'), lenke),
       h('div', { class: 'felt bred' }, h('label', { for: `${pre}-ogsa` }, 'Gjelder også'), valgte,
-        h('div', { class: 'vedlegg-sok' }, sokFelt, sokListe))),
+        h('div', { class: 'vedlegg-sok' }, sokFelt, sokListe)),
+      privat ? h('div', { class: 'felt bred avkryssing' }, privat, h('label', { for: `${pre}-privat` }, 'Bare for meg (privat)'),
+        h('span', { class: 'hint' }, 'Bare admin ser det.')) : null),
     h('div', { class: 'handlinger vedlegg-handlinger' }, ...knapper, filer),
     ny ? h('p', { class: 'hint' }, 'Bilder og PDF. Fyll ut feltene først; de gjelder alle filene du velger. Uten fil kan du lagre bare lenken (for eksempel til en avisside på nb.no).') : null,
     status);

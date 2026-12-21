@@ -80,7 +80,7 @@ function vedleggFraRad(r, url) {
   return {
     id: r.id, personId: r.person_id, sti: r.sti || null, type: r.type || 'bilde', tekst: r.tekst || null,
     dato: r.dato || null, kilde: r.kilde || null, lenke: r.lenke || null, ogsa: r.ogsa || [],
-    opprettet: r.opprettet || null, url: url || null
+    opprettet: r.opprettet || null, privat: !!r.privat, url: url || null
   };
 }
 
@@ -95,6 +95,8 @@ function vedleggTilRad(felt, alle = false) {
   if (rad.type === 'bilde' && !alle) delete rad.type;
   if (alle && 'type' in rad && !rad.type) rad.type = 'bilde';
   if ('ogsa' in felt && (alle || (felt.ogsa || []).length)) rad.ogsa = [...new Set(felt.ogsa || [])];
+  // «Bare for meg»: sendes bare når admin har tatt stilling til det
+  if ('privat' in felt && (alle || felt.privat)) rad.privat = !!felt.privat;
   return rad;
 }
 
@@ -234,6 +236,24 @@ export class SupabaseApi {
 
   async angreIkkeSamme(id) {
     feilVed(await this.sb.from('ikke_samme').delete().eq('id', id));
+  }
+
+  // ---------- Private notater (bare admin) ----------
+
+  async hentPrivat(personId) {
+    const rad = feilVed(await this.sb.from('person_privat').select('tekst, kilder, endret').eq('person_id', personId).maybeSingle());
+    return rad ? { tekst: rad.tekst || null, kilder: rad.kilder || null, endret: rad.endret || null } : null;
+  }
+
+  /** Lagrer privat tekst og kilder. Tomt i begge fjerner notatet. */
+  async lagrePrivat(personId, { tekst = '', kilder = '' } = {}) {
+    const t = String(tekst || '').trim() || null;
+    const k = String(kilder || '').trim() || null;
+    if (!t && !k) {
+      feilVed(await this.sb.from('person_privat').delete().eq('person_id', personId));
+      return;
+    }
+    feilVed(await this.sb.from('person_privat').upsert({ person_id: personId, tekst: t, kilder: k }, { onConflict: 'person_id' }));
   }
 
   // ---------- Koblinger ----------
@@ -401,7 +421,12 @@ export class SupabaseApi {
 
   async hentMedlemmer() {
     const rader = feilVed(await this.sb.from('medlemmer').select('*'));
-    return rader.map((r) => ({ brukerId: r.bruker_id, rolle: r.rolle }));
+    return rader.map((r) => ({ brukerId: r.bruker_id, rolle: r.rolle, serAlt: !!r.ser_alt }));
+  }
+
+  /** «Ser hele treet» for et medlem (bare admin) */
+  async settSerAlt(brukerId, serAlt) {
+    feilVed(await this.sb.from('medlemmer').update({ ser_alt: !!serAlt }).eq('bruker_id', brukerId));
   }
 
   async settRolle(brukerId, rolle) {
