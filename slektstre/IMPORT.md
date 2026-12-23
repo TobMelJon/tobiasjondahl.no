@@ -105,7 +105,7 @@ treet, så bruk `finn` eller `id`. Hver retting sier hvilket felt, hvilken tekst
 | --- | --- | --- |
 | `type` | `"forelder"` | `"partner"` |
 | hvem | `forelder` og `barn` (ref) | `a` og `b` (ref) |
-| `variant` | `biologisk` (standard), `adoptiv`, `ste`, `foster` | `gift` (standard), `samboer`, `kjaerester`, `partner` |
+| `variant` | `biologisk` (standard), `adoptiv`, `ste`, `foster` | `gift` (standard), `forlovet`, `samboer`, `kjaerester`, `partner` |
 | `sikkerhet` | `sikker` (standard) eller `usikker` | `sikker` eller `usikker` |
 | `start`, `slutt` | | Dato |
 | `avsluttet` | | `skilt`, `separert` eller `brudd` (ikke når en av dem døde) |

@@ -132,8 +132,8 @@ over sin egen karakter.
 
 ## Ekte familier er rotete, og det er lov
 
-- **Flere partnere og barn med flere.** En person kan ha så mange partnere de vil: gift, samboere,
-  kjærester eller ukjent form, med år fra og til og om det endte (skilt, separert, slått opp).
+- **Flere partnere og barn med flere.** En person kan ha så mange partnere de vil: gift, forlovet,
+  samboere, kjærester eller ukjent form, med år fra og til og om det endte (skilt, separert, slått opp).
   Barna grupperes etter hvem de har med hvem («Barn med Fars eks»), og treet tegner hvert foreldrepar
   med sine egne streker, så halvsøsken ikke blandes sammen.
 - **Halvsøsken, steforeldre, adopsjon og fosterforeldre.** En foreldrekobling kan være biologisk,
