@@ -1,7 +1,7 @@
 // Kort info om en person (miniprofil), som dukker opp ved kortet: et sammendrag med
 // knapp videre til personsiden.
 import { $, h, initialer } from './hjelp.js';
-import { FARGER, partnerOrd, relasjon, blodsband, aneavfallTekst } from './relasjoner.js';
+import { FARGER, partnerOrd, relasjon, blodsband, aneavfallTekst, foranTil } from './relasjoner.js';
 import { forMeg } from './tre.js';
 import { livTekst, erDod } from './person.js';
 import { renTekst } from './wiki.js';
@@ -25,7 +25,7 @@ export function visMini(app, id) {
     } else {
       const fraMidten = relasjon(s, midt, id);
       const m = s.byId.get(midt);
-      relTekst = `${fraMidten.tekst} til ${(m.fornavn || m.kortnavn).trim()}` +
+      relTekst = `${foranTil(fraMidten.tekst)} til ${(m.fornavn || m.kortnavn).trim()}` +
         (erMeg ? ' · deg' : r.type !== 'ukjent' ? ` · ${forMeg(r).toLowerCase()}` : '');
       farge = fraMidten.type;
     }

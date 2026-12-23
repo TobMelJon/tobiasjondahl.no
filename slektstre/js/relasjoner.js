@@ -13,6 +13,7 @@ export const FORELDERTYPER = {
 
 export const PARTNERFORMER = {
   gift: 'Gift',
+  forlovet: 'Forlovet',
   samboer: 'Samboere',
   kjaerester: 'Kjærester',
   partner: 'Ukjent form'
@@ -208,11 +209,17 @@ export function partnerOrd(kant, p) {
     case 'gift':
       if (slutt === 'separert') return kjonnOrd(p, 'ektemann (separert)', 'kone (separert)', 'ektefelle (separert)');
       return slutt ? kjonnOrd(p, 'eksmann', 'ekskone', 'tidligere ektefelle') : kjonnOrd(p, 'ektemann', 'kone', 'ektefelle');
+    case 'forlovet': return slutt ? 'tidligere forlovede' : 'forlovede';
     case 'samboer': return slutt ? 'tidligere samboer' : 'samboer';
     case 'kjaerester': return slutt ? 'tidligere kjæreste' : 'kjæreste';
     default: return slutt ? 'tidligere partner' : 'partner';
   }
 }
+
+/** «Forlovede» blir «forloveden» foran «til»: «Kari er forloveden til Ola» */
+export const foranTil = (tekst) => tekst
+  .replace(/^(t)idligere forlovede\b/i, (_, t) => `${t === 'T' ? 'Den' : 'den'} tidligere forloveden`)
+  .replace(/^(f)orlovede\b/i, '$1orloveden');
 
 /** Ett steg som ord: «far», «stemor», «datter», «samboer» … */
 function stegOrd(slekt, s) {
@@ -224,13 +231,16 @@ function stegOrd(slekt, s) {
   return partnerOrd(s.kant, p);
 }
 
+/** Fars kjæreste eller forlovede kalles det, ikke «Stemor» */
+const loseBand = (k) => k.variant === 'kjaerester' || k.variant === 'forlovet';
+
 const eieform = (ord) => (/s$/.test(ord) ? ord : ord + 's');
 const vanligKant = (s) => !s.kant || s.kant.variant === 'biologisk' || s.kant.variant === 'adoptiv';
 
 /** «Stefars mor», «Stemors bror», «Fars samboers datter»: når ingen vanlig betegnelse passer */
 function kjede(slekt, vei) {
   const ord = [];
-  const naa = (k) => k && !k.avsluttet && k.variant !== 'kjaerester';
+  const naa = (k) => k && !k.avsluttet && !loseBand(k);
   for (let i = 0; i < vei.length; i++) {
     const s = vei[i];
     const n = vei[i + 1];
@@ -372,7 +382,7 @@ function navngi(slekt, fra, til, vei) {
     case 'up': {
       const k = vei[1].kant;
       const forelder = eieform(kjonnOrd(slekt.byId.get(vei[0].id), 'far', 'mor', 'forelder'));
-      if (k && (k.avsluttet || k.variant === 'kjaerester')) return { tekst: stor(`${forelder} ${partnerOrd(k, mal)}`), type: 'inngiftet' };
+      if (k && (k.avsluttet || loseBand(k))) return { tekst: stor(`${forelder} ${partnerOrd(k, mal)}`), type: 'inngiftet' };
       svar = { tekst: g('Stefar', 'Stemor', 'Steforelder'), type: 'inngiftet' };
       break;
     }
@@ -383,7 +393,7 @@ function navngi(slekt, fra, til, vei) {
     case 'pupd': {
       // Partnerens mor/far sin partner (som ikke er partnerens forelder), og deres barn:
       // «Svigerfar (kones stefar)», «Kones stesøster». Er noe slutt, sier vi det som en kjede.
-      const naa = (k) => k && !k.avsluttet && k.variant !== 'kjaerester';
+      const naa = (k) => k && !k.avsluttet && !loseBand(k);
       if (!naa(vei[0].kant) || !naa(vei[2].kant) || !vanligKant(vei[1]) || (vei[3] && !vanligKant(vei[3]))) {
         return { tekst: kjede(slekt, vei), type: 'inngiftet' };
       }

@@ -1,7 +1,7 @@
 // Personsiden: hver person har sin egen side, bygd opp som en artikkel i et oppslagsverk,
 // med fanene Les, Rediger og (for admin) Historikk.
 import { h, initialer, feilmelding, melding } from './hjelp.js';
-import { FARGER, PARTNERFORMER, AVSLUTNING, FORELDERTYPER, blodsband, aneavfallTekst } from './relasjoner.js';
+import { FARGER, PARTNERFORMER, AVSLUTNING, FORELDERTYPER, blodsband, aneavfallTekst, foranTil } from './relasjoner.js';
 import { erDod, aarKort, iSted, stedUten } from './person.js';
 import { visDato, visDatoISetning, alderTekst } from './dato.js';
 import { finnAvvik } from './regler.js';
@@ -31,13 +31,13 @@ export function personBrikke(app, id, detalj = '') {
   return lenke;
 }
 
-/** «Gift 1992», «Samboere 1983–1987, slått opp» */
+/** «Gift 1992», «Forlovet 1950», «Samboere 1983–1987, slått opp» */
 export function partnerDetalj(k) {
   if (!k) return '';
   const form = k.variant === 'partner' ? '' : PARTNERFORMER[k.variant];
   let tid = '';
   if (k.start && k.slutt) tid = `${visDato(k.start, { kort: true })}–${visDato(k.slutt, { kort: true })}`;
-  else if (k.start) tid = k.variant === 'gift' ? visDato(k.start) : `fra ${visDato(k.start)}`;
+  else if (k.start) tid = k.variant === 'gift' || k.variant === 'forlovet' ? visDato(k.start) : `fra ${visDato(k.start)}`;
   else if (k.slutt) tid = `til ${visDato(k.slutt)}`;
   const deler = [[form, tid].filter(Boolean).join(' '), k.avsluttet ? AVSLUTNING[k.avsluttet].toLowerCase() : ''];
   if (k.sikkerhet === 'usikker') deler.push('usikkert');
@@ -56,7 +56,7 @@ function kantDetalj(k) {
 }
 
 const TALLORD = ['null', 'ett', 'to', 'tre', 'fire', 'fem', 'seks', 'sju', 'åtte', 'ni', 'ti', 'elleve', 'tolv'];
-const PARFORM = { gift: 'gift med', samboer: 'samboer med', kjaerester: 'kjæreste med', partner: 'sammen med' };
+const PARFORM = { gift: 'gift med', forlovet: 'forlovet med', samboer: 'samboer med', kjaerester: 'kjæreste med', partner: 'sammen med' };
 
 /** «A», «A og B», «A, B og C» med lenker */
 function oppramsing(deler) {
@@ -107,7 +107,7 @@ export function ingressMd(app, p, r) {
   if (parentes.length) forste += ` (${escMd(parentes.join(', '))})`;
   const fraId = app.meg.personId && s.byId.has(app.meg.personId) ? app.meg.personId : app.treRot;
   const rel = ((r && r.tekst) || '').replace(/\s*\(.*\)$/, '').toLowerCase();
-  if (rel && r.type !== 'ukjent' && fraId && fraId !== p.id) forste += ` ${dod ? 'var' : 'er'} ${escMd(rel)} til ${lenkeMd(app, fraId)}.`;
+  if (rel && r.type !== 'ukjent' && fraId && fraId !== p.id) forste += ` ${dod ? 'var' : 'er'} ${escMd(foranTil(rel))} til ${lenkeMd(app, fraId)}.`;
   else forste += '.';
 
   const setninger = [forste];

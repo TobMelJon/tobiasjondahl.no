@@ -88,7 +88,7 @@ alter table public.personer
 
 -- Koblingene mellom personene: kantene i grafen.
 --   forelder: fra = forelderen, til = barnet (biologisk, adoptiv, ste eller foster)
---   partner:  fra og til i vilkårlig rekkefølge (gift, samboer, kjærester eller ukjent form)
+--   partner:  fra og til i vilkårlig rekkefølge (gift, forlovet, samboer, kjærester eller ukjent form)
 create table if not exists public.relasjoner (
   id            uuid primary key default gen_random_uuid(),
   type          text not null check (type in ('forelder', 'partner')),
@@ -107,8 +107,13 @@ create table if not exists public.relasjoner (
   constraint relasjoner_ikke_seg_selv check (fra_id <> til_id),
   constraint relasjoner_gyldig_variant check (
     (type = 'forelder' and variant in ('biologisk', 'adoptiv', 'ste', 'foster') and avsluttet is null)
-    or (type = 'partner' and variant in ('gift', 'samboer', 'kjaerester', 'partner')))
+    or (type = 'partner' and variant in ('gift', 'forlovet', 'samboer', 'kjaerester', 'partner')))
 );
+-- «Forlovet» kom til senere: gir databaser som fantes fra før, den samme regelen
+alter table public.relasjoner drop constraint if exists relasjoner_gyldig_variant;
+alter table public.relasjoner add constraint relasjoner_gyldig_variant check (
+  (type = 'forelder' and variant in ('biologisk', 'adoptiv', 'ste', 'foster') and avsluttet is null)
+  or (type = 'partner' and variant in ('gift', 'forlovet', 'samboer', 'kjaerester', 'partner')));
 
 -- Én foreldrekobling per par, og ett partnerskap per par (uansett rekkefølge)
 create unique index if not exists relasjoner_forelder_unik on public.relasjoner (fra_id, til_id) where type = 'forelder';

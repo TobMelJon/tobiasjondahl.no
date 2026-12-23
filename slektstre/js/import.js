@@ -24,7 +24,7 @@ const KJONN = { m: 'm', mann: 'm', gutt: 'm', k: 'k', kvinne: 'k', jente: 'k', a
 const KJONN_TEKST = { m: 'mann', k: 'kvinne', a: 'annet' };
 const VARIANTER = {
   forelder: { biologisk: 'biologisk', bio: 'biologisk', adoptiv: 'adoptiv', adoptert: 'adoptiv', ste: 'ste', steforelder: 'ste', foster: 'foster' },
-  partner: { gift: 'gift', samboer: 'samboer', samboere: 'samboer', kjaerester: 'kjaerester', kjærester: 'kjaerester', partner: 'partner', forlovet: 'kjaerester' }
+  partner: { gift: 'gift', samboer: 'samboer', samboere: 'samboer', kjaerester: 'kjaerester', kjærester: 'kjaerester', partner: 'partner', forlovet: 'forlovet', forlovede: 'forlovet' }
 };
 const AVSLUTTET = { skilt: 'skilt', skilsmisse: 'skilt', separert: 'separert', brudd: 'brudd', 'slo opp': 'brudd' };
 /** Vedlegg: bilde, avisutklipp eller dokument */
@@ -539,7 +539,7 @@ export function endringFor(p, linjer, valgt) {
 }
 
 const rolle = (kjonn) => (kjonn === 'm' ? 'far' : kjonn === 'k' ? 'mor' : 'forelder');
-const PARTNERORD = { gift: 'gift', samboer: 'samboere', kjaerester: 'kjærester', partner: 'partnere' };
+const PARTNERORD = { gift: 'gift', forlovet: 'forlovet', samboer: 'samboere', kjaerester: 'kjærester', partner: 'partnere' };
 
 function koblingTekst(k, navn, kjonn) {
   if (k.type === 'forelder') {

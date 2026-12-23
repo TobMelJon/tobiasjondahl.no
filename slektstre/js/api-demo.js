@@ -17,7 +17,7 @@ const kopi = (x) => JSON.parse(JSON.stringify(x));
 
 const TYPER = {
   forelder: ['biologisk', 'adoptiv', 'ste', 'foster'],
-  partner: ['gift', 'samboer', 'kjaerester', 'partner']
+  partner: ['gift', 'forlovet', 'samboer', 'kjaerester', 'partner']
 };
 
 function blobTilDataUrl(blob) {
