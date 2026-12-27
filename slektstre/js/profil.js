@@ -264,7 +264,8 @@ function redigerLenke(app, p, del) {
     h('a', { href: `#/person/${p.id}/rediger?del=${encodeURIComponent(del)}`, 'aria-label': `Rediger ${del === 'innledning' ? 'innledningen' : 'denne delen'}` }, 'rediger'));
 }
 
-export function visProfil(app, side, id) {
+/** `til`: ankeret til seksjonen siden skal åpne på, f.eks. «tekst-oppvekst» */
+export function visProfil(app, side, id, til = null) {
   const p = app.slekt.byId.get(id);
   if (!p) return ikkeFunnet(app, side, id);
   const { artikkel, kropp, r, erMeg } = sideSkall(app, p, 'les');
@@ -430,6 +431,8 @@ export function visProfil(app, side, id) {
     ...seksjoner.map((x) => x.el)
   ].filter(Boolean));
   side.replaceChildren(artikkel);
+  const mal = til && seksjoner.find((x) => x.anker === til);
+  if (mal) mal.el.scrollIntoView({ block: 'start' });
 }
 
 export function visInvitasjon(boks, navn, kode) {

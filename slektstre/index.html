@@ -48,12 +48,20 @@
                 <button id="zoomUt" type="button" aria-label="Zoom ut">−</button>
                 <button id="tilpass" type="button" aria-label="Vis hele treet">⤢</button>
             </div>
+            <a class="historier-lenke" href="#/historier" title="Historier fra slekta">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 7v14"/>
+                    <path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>
+                </svg>
+                <span class="historier-tekst">Historier</span>
+            </a>
             <details class="meny" id="meny">
                 <summary aria-label="Meny"><span id="menyBilde" class="meny-bilde"></span></summary>
                 <div class="meny-innhold">
                     <p class="meny-epost" id="menyEpost"></p>
                     <a href="#/" data-lukk>Treet sett fra meg</a>
                     <a href="#/" id="menyMeg" data-lukk>Min karakter</a>
+                    <a href="#/historier" data-lukk>Historier fra slekta</a>
                     <a href="#/admin" id="menyAdmin" data-lukk hidden>Admin og invitasjoner</a>
                     <button type="button" id="loggUt">Logg ut</button>
                 </div>

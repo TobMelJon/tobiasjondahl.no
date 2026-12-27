@@ -44,7 +44,12 @@ export const DEMO_PERSONER = [
   p('fasterskone', 'Fasters kone', 'k'),
   p('adoptertkusine', 'Adoptert kusine', 'k', { fodt: '2014', fodested: 'Bogotá, Colombia', historie: 'Adoptert av faster og kona hennes som baby.' }),
   p('morbror', 'Morbror', 'm'),
-  p('farfar', 'Farfar', 'm', { fodt: '1938', dod: '2015-11-03', fodested: 'Voss' }),
+  p('farfar', 'Farfar', 'm', {
+    fodt: '1938',
+    dod: '2015-11-03',
+    fodested: 'Voss',
+    historie: 'Vokste opp på en liten gård på Voss.\n\n## Bussen til Bergen\n\nHver mandag i elleve år kjørte han melkebussen over fjellet til Bergen. Vinteren 1966 sto bussen fast i to døgn, og passasjerene spiste opp hele lasten med brunost.\n\n## Snekkerboden\n\nSom pensjonist bygde han fuglekasser i kjelleren. Det henger fortsatt 40 av dem rundt i nabolaget.'
+  }),
   p('farmor', 'Farmor', 'k', { fodt: '1941-05-02' }),
   p('morfar', 'Morfar', 'm', { fodt: '194X', erDod: true }),
   p('mormor', 'Mormor', 'k', { fodt: '1945~' }),
@@ -55,7 +60,11 @@ export const DEMO_PERSONER = [
   p('morfarsfar', 'Morfars far', 'm', { fodt: '<1920', erDod: true }),
   p('morfarsmor', 'Morfars mor', 'k', { fodt: '1915..1920', erDod: true }),
   p('mormorsfar', 'Mormors far', 'm', { fodt: '1915', dod: '1980~' }),
-  p('mormorsmor', 'Mormors mor', 'k', { fodt: '1918~', dod: '2001' }),
+  p('mormorsmor', 'Mormors mor', 'k', {
+    fodt: '1918~',
+    dod: '2001',
+    historie: 'Hun drev landhandelen i bygda i over tretti år. Butikken hadde alt fra parafin til hatter, og en telefon som hele grenda brukte. Ringte noen fra Amerika, sendte hun et av barna av gårde på sykkel for å hente den det gjaldt.\n\nI krigsårene førte hun regnskapet i to bøker: én til kontrollen og én som stemte. Den andre boka lå i melbingen til 1945. Da butikken stengte i 1974, ga hun de siste drops-glassene til skolen, og disken står i dag på bygdemuseet.'
+  }),
   p('mormorssoster', 'Mormors søster', 'k', { fodt: '1948~', dod: '2010' }),
   // Foreldrene til farfars far er ukjente, men vi vet at han hadde en bror
   p('ukjentforelder', null, null, { erDod: true, historie: 'Vi vet ikke hvem dette er, men farfars far og broren hans hadde samme foreldre.' }),

@@ -1813,3 +1813,107 @@ a.sti-steg:hover { color: var(--blekk); text-decoration: underline; }
 .ekstra-slekt .merkelapper:empty { display: none; }
 .ekstra-slekt-sok { position: relative; flex: 1 1 220px; max-width: 320px; }
 .ekstra-slekt-sok input { width: 100%; }
+
+/* ---------- Historier fra slekta ---------- */
+.historier-lenke {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    flex: none;
+    height: 38px;
+    padding: 0 14px 0 11px;
+    border: 1px solid var(--strek);
+    border-radius: 999px;
+    background: var(--kort);
+    color: var(--dempet);
+    font-size: 0.9rem;
+    font-weight: 500;
+    text-decoration: none;
+}
+.historier-lenke:hover { background: var(--papir-mork); color: var(--blekk); }
+.historier-lenke:focus-visible { outline: 3px solid rgba(200, 150, 28, 0.5); outline-offset: 2px; }
+
+.side-innhold.historier h2 { margin: 0 0 12px; font-family: var(--serif); font-size: 1.45rem; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--blekk); }
+.historier .wiki-topp { margin-top: 24px; }
+.historier .aarstall { white-space: nowrap; }
+.historier .wiki-topp .dempet { margin: 8px 0 0; }
+
+.dagens-historie {
+    display: flex;
+    gap: 26px;
+    margin-top: 24px;
+    padding: 24px;
+    border: 1px solid var(--strek);
+    border-left: 5px solid var(--farge);
+    border-radius: 12px;
+    background: var(--papir);
+    color: inherit;
+    text-decoration: none;
+}
+.dagens-historie:hover { border-color: var(--linje); border-left-color: var(--farge); box-shadow: var(--skygge); }
+.dagens-historie:focus-visible, .historier a:focus-visible, .historie-valg:focus-visible { outline: 3px solid rgba(200, 150, 28, 0.5); outline-offset: 2px; }
+.dagens-bilde, .historie-bilde {
+    display: grid;
+    place-items: center;
+    flex: none;
+    overflow: hidden;
+    border-radius: 50%;
+    background: var(--papir-mork);
+    color: var(--farge);
+    font-family: var(--serif);
+}
+.dagens-bilde { width: 132px; height: 132px; font-size: 2.6rem; }
+.historie-bilde { width: 52px; height: 52px; font-size: 1.15rem; }
+.dagens-bilde img, .historie-bilde img { width: 100%; height: 100%; object-fit: cover; }
+.dagens-tekst { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.dagens-merke { font-size: 0.85rem; font-weight: 600; color: #8a6410; }
+.dagens-tittel { font-family: var(--serif); font-size: 1.75rem; font-weight: 500; line-height: 1.2; }
+.dagens-hvem, .historie-hvem { font-size: 0.88rem; color: var(--dempet); }
+.dagens-utdrag { margin-top: 5px; max-width: 62ch; font-family: var(--serif); font-size: 1.08rem; line-height: 1.6; }
+.dagens-les { margin-top: 3px; color: #2f5f98; font-weight: 500; }
+
+.historie-dag, .historie-alle { margin-top: 38px; }
+.historie-dag h3 { margin: 16px 0 6px; font-size: 0.92rem; font-weight: 600; color: var(--dempet); }
+.merkedager { margin: 0; padding: 0; list-style: none; }
+.merkedager li { display: grid; grid-template-columns: 11.5em 1fr; gap: 14px; padding: 7px 0; border-top: 1px solid var(--strek); line-height: 1.45; }
+.merkedag-dato { color: var(--dempet); font-variant-numeric: tabular-nums; }
+
+.historie-filter { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; }
+.historie-sider { display: flex; flex-wrap: wrap; gap: 6px; }
+.historie-valg {
+    padding: 7px 13px;
+    border: 1px solid rgba(43, 42, 38, 0.18);
+    border-radius: 999px;
+    background: #fff;
+    color: inherit;
+    font: inherit;
+    font-size: 0.9rem;
+    cursor: pointer;
+}
+.historie-valg span { color: var(--dempet); font-variant-numeric: tabular-nums; }
+.historie-valg:hover { background: var(--papir-mork); }
+.historie-valg[aria-pressed="true"] { border-color: var(--blekk); background: var(--blekk); color: #fff; }
+.historie-valg[aria-pressed="true"] span { color: rgba(255, 255, 255, 0.75); }
+.historie-filter select { padding: 7px 10px; border: 1px solid rgba(43, 42, 38, 0.18); border-radius: 9px; background: #fff; color: inherit; font: inherit; font-size: 0.9rem; }
+
+.historie-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; margin: 0 0 18px; padding: 0; list-style: none; }
+.historie-kort { padding: 16px; border: 1px solid var(--strek); border-top: 3px solid var(--farge); border-radius: 10px; background: #fff; }
+.historie-hoved { display: flex; align-items: center; gap: 12px; color: inherit; text-decoration: none; }
+.historie-hoved:hover strong { text-decoration: underline; }
+.historie-hoved strong { display: block; font-family: var(--serif); font-size: 1.12rem; font-weight: 600; line-height: 1.25; }
+.historie-hvem { display: block; margin-top: 2px; }
+.historie-kort > p { margin: 12px 0 0; font-size: 0.95rem; line-height: 1.55; }
+.historie-kapitler { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 10px 0 0; padding: 10px 0 0; border-top: 1px solid var(--strek); list-style: none; font-size: 0.9rem; }
+.historie-kapitler a { color: #2f5f98; text-decoration: none; }
+.historie-kapitler a:hover { text-decoration: underline; }
+.historie-antall { margin: 10px 0 0; font-size: 0.88rem; color: var(--dempet); }
+
+@media (max-width: 760px) {
+    /* Verktøylinja er full på mobil, så lenken står oppe til høyre ved tittelen */
+    .historier-lenke { position: absolute; top: 6px; right: 12px; height: 32px; }
+    .tittel h1 { padding-right: 118px; }
+    .dagens-historie { flex-direction: column; gap: 14px; padding: 18px; }
+    .dagens-bilde { width: 84px; height: 84px; font-size: 1.7rem; }
+    .dagens-tittel { font-size: 1.45rem; }
+    .merkedager li { grid-template-columns: 1fr; gap: 0; }
+}
