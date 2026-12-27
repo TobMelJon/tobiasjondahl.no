@@ -12,6 +12,7 @@ import { visRedigerSide } from './redigerside.js';
 import { visHistorikk } from './historikk.js';
 import { visAdmin } from './admin.js';
 import { visImport } from './importside.js';
+import { visHistorier } from './historier.js';
 import { visMini, lukkMini, miniApen } from './mini.js';
 import { kobleSok } from './sok.js';
 
@@ -313,15 +314,16 @@ function ruter() {
   lukkMini(app);
 
   const side = $('#side');
-  // Personsidene er egne sider under toppfeltet, ikke et lag over treet
-  const personside = deler[0] === 'person' && !!deler[1];
+  // Personsidene og historiene er egne sider under toppfeltet, ikke et lag over treet
+  const personside = (deler[0] === 'person' && !!deler[1]) || deler[0] === 'historier';
   side.classList.toggle('side-wiki', personside);
   document.body.classList.toggle('personside', personside);
   if (personside) {
     apneSide();
-    if (deler[2] === 'rediger') visRedigerSide(app, side, deler[1], params.get('del'));
+    if (deler[0] === 'historier') visHistorier(app, side);
+    else if (deler[2] === 'rediger') visRedigerSide(app, side, deler[1], params.get('del'));
     else if (deler[2] === 'historikk') visHistorikk(app, side, deler[1]);
-    else visProfil(app, side, deler[1]);
+    else visProfil(app, side, deler[1], params.get('til'));
   } else if (deler[0] === 'ny') {
     apneSide();
     visRedigering(app, side, { ny: { rel: params.get('rel'), til: params.get('til'), kjonn: params.get('kjonn') } });

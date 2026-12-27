@@ -63,6 +63,13 @@ over sin egen karakter.
     personsiden forklarer det: «Med i to linjer: farfars fars fars far og farmors mors mors far. Nils
     Nordmann og Lisa Berg var tremenninger.» Partneren står med slektskapet sitt, for eksempel
     «Lisa Berg (kone, tremenning)».
+- **Historier:** *Historier* i toppfeltet åpner en egen side (`#/historier`) med tre deler. Den viser
+  bare personer du har tilgang til å se.
+  - *Dagens historie:* en ny hver dag, fra din egen eller partnerens nære slekt. Bare personer som er døde.
+  - *Merkedager:* fødsels-, døds- og bryllupsdager i dag og de neste dagene, når hele datoen er kjent.
+  - *Alle historiene:* alle med en tekst på minst 400 tegn eller med egne overskrifter. Listen kan
+    avgrenses til en side av slekta og sorteres. Overskriftene (`##`) blir kapitler med egen lenke,
+    `#/person/<id>?til=tekst-<overskrift>`.
 - **Personside:** hver person har sin egen side, bygd opp som en artikkel i et oppslagsverk: en
   innledning som skrives ut fra opplysningene, en faktaboks med bilde, født, død, foreldre, partnere,
   barn og søsken, innholdsliste og seksjoner for historie, familie, bilder og dokumenter, interesser og kilder.
@@ -399,6 +406,7 @@ Den gamle forsiden ligger på `https://tobiasjondahl.no/`, og slektstreet på
 | `js/dato.js` | Uskarpe datoer: tolking, visning og alder |
 | `js/person.js` | Navn, levetid og sortering av personer |
 | `js/profil.js`, `js/mini.js`, `js/rediger.js`, `js/admin.js`, `js/innlogging.js` | De ulike sidene |
+| `js/historier.js` | Historiesiden: merkedager, dagens historie og lista |
 | `js/redigerside.js`, `js/historikk.js` | Redigering av personsiden og historikken |
 | `js/vedlegg.js` | Bilder, avisutklipp og dokumenter: visning, stor visning og redigering |
 | `js/wiki.js` | Tekstformatet: tolking, visning og omgjøring fra redigeringsfeltet |
