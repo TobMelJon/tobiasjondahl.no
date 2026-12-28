@@ -194,7 +194,7 @@ test('valgene: lenken virker, huskes på enheten, og kan byttes etterpå', async
 });
 test('punkter rett i kartet: to trykk per punkt, med kurs, og angre', async () => {
   const s = await side(MOBIL), P = () => s.evaluate(() => Object.values(window.SV.S.punkter).filter((p) => p.romId === 'bad')); await s.evaluate(() => { window.SV.valg.velg('punkt', 'kart'); window.SV.settUt('bad'); }); await s.waitForSelector('.setterpkt'); await s.waitForTimeout(700); const n = (await P()).length;
-  const b = await s.locator('.p-gruppe[data-rom=bad] .p-rom').boundingBox(); await s.touchscreen.tap(b.x + 4, b.y + b.height / 2); await s.selectOption('.pk-kurs select', { index: 1 }); await s.click('.kart-ark .kl-type:has-text("Stikkontakt")');
+  const b = await s.locator('.p-gruppe[data-rom=bad] .p-rom').boundingBox(); await s.touchscreen.tap(b.x + b.width / 2, b.y + 4); /* tegningen er snudd: venstre vegg ligger øverst */ await s.selectOption('.pk-kurs select', { index: 1 }); await s.click('.kart-ark .kl-type:has-text("Stikkontakt")');
   let l = await P(); assert.equal(l.length, n + 1); const ny = l.find((p) => p.type === 'Stikkontakt'); assert.ok(ny.pos.x < 0.02 && Math.abs(ny.pos.y - 0.5) < 0.05, JSON.stringify(ny.pos)); assert.ok(ny.kursId);
   await s.touchscreen.tap(b.x + b.width / 2, b.y + b.height * 0.7); await s.click('.kart-ark .kl-type:has-text("Lys")'); assert.equal((await P()).length, n + 2); await s.click('.kart-ark >> text=Angre'); assert.equal((await P()).length, n + 1); await s.click('.kart-ark >> text=Ferdig'); await s.waitForSelector('.ark-hode >> text=Bad');
 });
@@ -218,4 +218,18 @@ test('Drømmen: valget lagres, samles, kan angres, og fast installasjon er merke
 test('Homey: feil adresse stoppes før noe sendes, og nøkkelen havner verken i dataene eller i sikkerhetskopien', async () => {
   const s = await side(MOBIL), ut = []; s.on('request', (r) => ut.push(r.url())); await s.evaluate(() => { location.hash = 'innstillinger'; }); await s.fill('#hk_adresse', 'https://ond.eksempel'); await s.fill('#hk_nokkel', 'prøvenøkkel-123'); await s.click('text=Test forbindelsen'); await s.waitForSelector('#homey >> text=Adressen må være');
   assert.ok(!ut.some((u) => u.includes('ond'))); assert.ok(!(await s.evaluate(() => JSON.stringify(window.SV.S) + JSON.stringify({ ...localStorage }))).includes('prøvenøkkel')); assert.equal(await s.locator('text=Bruk Homey på denne enheten').count(), 0);
+});
+
+test('snudd tegning: velges på telefon når huset er bredt, teksten står rett, og veggen følger fingeren', async () => {
+  const s = await side(MOBIL), snudd = () => s.evaluate(() => document.querySelector('.planark').classList.contains('snudd')); assert.equal(await snudd(), true);
+  const bredde = async () => (await rom(s, 'stue')).height; const h1 = await bredde();
+  assert.equal(await s.evaluate(() => { const m = document.querySelector('.p-navn').getScreenCTM(); return Math.abs(m.b) < 1e-6 && m.a > 0; }), true, 'navnet står rett');
+  /* et punkt på skjermen er samme sted i huset, og veggen følger fingeren */
+  await s.click('text=Rediger plan'); await s.click('.p-gruppe[data-rom=gang]', { position: { x: 40, y: 12 } }); await s.waitForTimeout(700);
+  const g = s.locator('.p-grep[data-vegg="1"]'), r0 = await rom(s, 'gang'), f = await g.boundingBox(), p0 = await s.evaluate(() => ({ ...window.SV.S.rom.gang.plan }));
+  assert.ok(Math.abs(f.y + f.height / 2 - (r0.y + r0.height)) < 6, 'høyre vegg ligger nederst'); const m = r0.height / p0.b;
+  await s.mouse.move(f.x + f.width / 2, f.y + f.height / 2); await s.mouse.down(); for (let i = 1; i <= 8; i++) await s.mouse.move(f.x + f.width / 2, f.y + f.height / 2 + m * i / 8); await s.mouse.up(); await s.waitForTimeout(200);
+  const p1 = await s.evaluate(() => window.SV.S.rom.gang.plan); assert.ok(Math.abs(p1.b - p0.b - 1) < 0.12, `${p0.b} til ${p1.b}`); assert.equal(p1.d, p0.d);
+  await s.click('#kart_angre'); await s.click('text=Ferdig'); await s.click('[aria-label="Snu tegningen"]'); assert.equal(await snudd(), false); await s.reload(); await s.waitForSelector('.p-gruppe'); assert.equal(await snudd(), false, 'valget huskes'); await s.waitForTimeout(400); assert.ok(h1 > 0);
+  const pc = await side(PC); assert.equal(await pc.evaluate(() => document.querySelector('.planark').classList.contains('snudd')), false);
 });
