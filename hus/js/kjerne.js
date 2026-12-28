@@ -1197,13 +1197,13 @@ function redigerSak(id) {
       { key: 'tittel', label: 'Hva er problemet?', required: true, placeholder: 'Sikringen til badet går når vaskemaskinen sentrifugerer' },
       { key: 'system', label: 'System', type: 'select', options: SYSTEMER, half: true },
       { key: 'alvor', label: 'Alvor', type: 'select', half: true, options: ALVOR.map(a => [a, stor(a)]) },
-      { key: 'status', label: 'Status', type: 'select', half: true, options: SAKSTATUS.map(a => [a, stor(a)]) },
+      id ? { key: 'status', label: 'Status', type: 'select', half: true, options: SAKSTATUS.map(a => [a, stor(a)]) } : null,
       { key: 'romId', label: 'Sted', type: 'select', half: true, options: [['', 'Hele huset eller ukjent'], ...romSortert().map(r => [r.id, r.navn])] },
       { key: 'symptom', label: 'Symptom', type: 'textarea', rows: 4, hint: 'Hva skjer, når skjer det, og hva har du lagt merke til?' },
-      { key: 'nesteSteg', label: 'Neste steg', type: 'textarea', rows: 2 }],
+      { key: 'nesteSteg', label: 'Neste steg', type: 'textarea', rows: 2 }].filter(Boolean),
     onSave: v => {
       const nid = id || nyId();
-      write('saker', nid, { hypoteser: [], logg: [], opprettet: today(), ...clone(old), ...v, oppdatert: today() });
+      write('saker', nid, { hypoteser: [], logg: [], opprettet: today(), status: 'åpen', ...clone(old), ...v, oppdatert: today() });
       if (!id) { ui.sakId = nid; nullDraft(); if (ui.view !== 'saker') go('saker'); }
     }
   });
