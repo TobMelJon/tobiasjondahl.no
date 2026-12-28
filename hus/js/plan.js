@@ -192,6 +192,7 @@ function vPlan() {
   if (rulle && !ku) K.lag.scrollLeft = rulle;
   const treffI = {}; if (ku) for (const p of liste('punkter')) if (p.kursId === st.kurs && S.rom[p.romId]) { const e = S.rom[p.romId].etasje; treffI[e] = (treffI[e] || 0) + 1; }
   bytt(K.et, et.map(e => h('button', { type: 'button', 'aria-pressed': String(e === st.etasje), onclick: () => tilEtasje(e) }, kortEtasje(e), treffI[e] ? h('span', { class: 'et-treff', style: `background:${SV.kursFarge(st.kurs)}`, 'aria-label': treffI[e] + ' punkter' }, String(treffI[e])) : null)));
+  K.et.hidden = et.length < 2;
   bytt(K.knapper, st.rediger ? h('div', { class: 'kart-steg' }, h('button', { type: 'button', class: 'kart-ik', id: 'kart_angre', 'aria-label': 'Angre', title: 'Angre', disabled: !SV.steg.harBak(), onclick: () => SV.steg.bak() }, ik('angre')), h('button', { type: 'button', class: 'kart-ik', id: 'kart_gjorom', 'aria-label': 'Gjør om', title: 'Gjør om', disabled: !SV.steg.harFram(), onclick: () => SV.steg.fram() }, ik('gjorom'))) : null,
     st.rediger ? btn('Ferdig', () => rediger(false), 'primary') : null, h('div', { class: 'kart-zoom' }, ikKnapp('pluss', 'Zoom inn', () => zoom(1.6, null, null, 220)), ikKnapp('minus', 'Zoom ut', () => zoom(1 / 1.6, null, null, 220)), ikKnapp('alt', 'Vis hele etasjen', () => visAlt())),
     st.rediger || smal() ? null : [h('a', { class: 'btn', href: '#3d' }, 'Se i 3D'), rw(h('a', { class: 'btn', href: '#kartlegg' }, 'Kartlegg')), rw(btn('Rediger plan', () => rediger(true), 'primary'))]);
@@ -450,7 +451,7 @@ function romTegn(q) {
   if (!valgt && (st.valgt && !st.rediger)) k.push(s('path', { d, class: 'p-slor' }));
   if (treff) k.push(s('path', { d, class: 'p-kursrom', fill: SV.kursFarge(st.kurs) }));
   if (valgt) k.push(s('path', { d, class: 'p-valgt' }));
-  if (st.rediger && !q.ghost && !st.sett && !st.apning) { const u = kam.u; k.push(s('path', { d: `M${X + B - 16 * u} ${Y + D}L${X + B} ${Y + D - 16 * u}V${Y + D}Z`, class: 'p-hjorne', 'data-hjorne': '1' }), s('rect', { x: X + B - 22 * u, y: Y + D - 22 * u, width: 30 * u, height: 30 * u, fill: 'transparent', class: 'p-hjornefelt', 'data-hjorne': '1' })); }
+  if (st.rediger && !q.ghost && !st.sett && !st.apning) { const u = kam.u, [hx, hy] = Array.isArray(q.hjorner) ? hjorner(q).reduce((a, c) => (c[0] + c[1] > a[0] + a[1] ? c : a)).map(z => z * M) : [X + B, Y + D]; /* et rom med egen form har håndtaket i sitt eget hjørne */ k.push(s('path', { d: `M${hx - 16 * u} ${hy}L${hx} ${hy - 16 * u}V${hy}Z`, class: 'p-hjorne', 'data-hjorne': '1' }), s('rect', { x: hx - 22 * u, y: hy - 22 * u, width: 30 * u, height: 30 * u, fill: 'transparent', class: 'p-hjornefelt', 'data-hjorne': '1' })); }
   const n = (register().punkter.get(r.id) || []).length, el = s('g', { 'data-rom': r.id, class: 'p-gruppe' + (valgt ? ' valgt' : ''), tabindex: '0', role: 'button', 'aria-pressed': String(valgt), 'aria-label': `${r.navn}${q.ghost ? ', ikke plassert' : `, ${nb(rund(areal(q)))} kvadratmeter`}${n ? `, ${n} ${n === 1 ? 'punkt' : 'punkter'}` : ''}` }, k);
   el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); velg(r.id); } });
   return el;
@@ -531,15 +532,16 @@ function velg(id) { velgRom(id); const g = svgEl.querySelector(`[data-rom="${CSS
 SV.nyttRom = () => { if (ui.view === 'plan' && liste('rom').length) nyttRom(); else SV.redigerRom(null, null, true); };
 function nyttRom(ved) {
   const andre = oppsett(st.etasje).filter(q => !q.ghost), v0 = typeof ved === 'string' ? ved : st.valgt && andre.some(q => q.r.id === st.valgt) ? st.valgt : (andre[andre.length - 1] || { r: {} }).r.id || '';
-  openForm({ title: 'Nytt rom', values: { ved: v0, side: 'h', etasje: st.etasje, del: 'Hoveddel' },
+  openForm({ title: 'Nytt rom', values: { ved: v0, side: 'h', etasje: st.etasje === 'Ikke plassert' ? '1. etasje' : st.etasje, del: 'Hoveddel' },
     fields: [{ key: 'navn', label: 'Navn', required: true, placeholder: 'Vindfang' }, { key: 'b', label: 'Bredde på arket (m)', type: 'number', half: true }, { key: 'd', label: 'Dybde på arket (m)', type: 'number', half: true, hint: 'Uten mål legges rommet ved siden av tegningen, og kan dras på plass.' },
       andre.length ? { key: 'ved', label: 'Ligger inntil', type: 'select', half: true, options: andre.map(q => [q.r.id, q.r.navn]) } : null, andre.length ? { key: 'side', label: 'På hvilken side?', type: 'select', half: true, options: SIDER } : null,
-      { key: 'del', label: 'Del av huset', type: 'select', options: ['Hoveddel', 'Utleiedel'] }].filter(Boolean),
+      { key: 'etasje', label: 'Etasje', type: 'select', half: true, options: SV.ETASJER }, { key: 'del', label: 'Del av huset', type: 'select', half: true, options: ['Hoveddel', 'Utleiedel'] }].filter(Boolean),
     sjekk: v => { const f = {}; for (const k of ['b', 'd']) if (v[k] != null && (v[k] < 0.3 || v[k] > 40)) f[k] = 'Skriv et mål mellom 0,3 og 40 meter.'; if ((v.b == null) !== (v.d == null)) f[v.b == null ? 'b' : 'd'] = 'Skriv begge målene, eller ingen.'; return f; },
     onSave: v => {
-      const id = nyId(), rad = { navn: v.navn, etasje: st.etasje, del: v.del, notat: '' };
-      if (v.b != null) { const q = andre.find(o => o.r.id === v.ved), s0 = q ? vedSiden(q, v.side, v.b, v.d) : { x: 0, y: 0 }; rad.plan = { x: cm(s0.x), y: cm(s0.y), b: cm(v.b), d: cm(v.d), malt: false }; }
-      write('rom', id, rad); st.valgt = id; st.apning = null; st.ark = 'liten'; kam.rort = false; requestAnimationFrame(() => { if (!kam.rort) visAlt(); });
+      const id = nyId(), rad = { navn: v.navn, etasje: v.etasje, del: v.del, notat: '' }, annen = v.etasje !== st.etasje;
+      if (v.b != null) { /* i en annen etasje legges det rett over eller under det valgte rommet */
+        const q = andre.find(o => o.r.id === v.ved), s0 = q && annen ? q : q ? vedSiden(q, v.side, v.b, v.d) : { x: 0, y: 0 }; rad.plan = { x: cm(s0.x), y: cm(s0.y), b: cm(v.b), d: cm(v.d), malt: false }; }
+      if (annen) st.etasje = v.etasje; write('rom', id, rad); st.valgt = id; st.apning = null; st.ark = 'liten'; kam.rort = false; requestAnimationFrame(() => { if (!kam.rort) visAlt(); });
     } });
 }
 const SIDER = [['h', 'Til høyre for'], ['v', 'Til venstre for'], ['u', 'Nedenfor, mot forsiden'], ['o', 'Ovenfor, mot baksiden']];
