@@ -21,6 +21,11 @@ a { color: inherit; text-decoration: none; }
 #merknader b { font-weight: 700; display: block; }
 #merknader span { display: block; color: var(--svak); font-size: 14px; }
 #merknader .rod, #merknader .rod span { color: var(--rod); }
+#merknader > .rod:not(.nummer) { background: var(--ark); }
+#merknader .kort span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+#merknader .tittel { padding: 4px 0; } #merknader .tittel b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #merknader .tittel span { display: none; }
+#merknader .aapen { z-index: 2; background: var(--ark); } #merknader .aapen span { white-space: pre-line; color: var(--strek, #17212b); font-size: 15px; line-height: 20px; padding-top: 4px; }
+@media (max-width: 899px) { #merknader .aapen { border: 1.5px solid var(--rod); padding: 12px 14px; max-height: 50vh; overflow-y: auto; font-size: 17px; line-height: 21px; } }
 #merknader .nummer { padding: 3px 0; max-width: calc(100vw - 28px) !important; overflow: hidden; text-overflow: ellipsis; }
 #merknader .nummer i { display: inline-block; width: 18px; height: 18px; margin-right: 8px; border-radius: 50%; background: currentColor; font: 700 13px/18px "National Park"; text-align: center; text-shadow: none; -webkit-text-fill-color: var(--ark); }
 #merknader .fri { font-size: 16px; line-height: 20px; }

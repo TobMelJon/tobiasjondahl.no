@@ -1,3 +1,3 @@
-- Ferdig: etasjekartet, retting i kartet, angre og gjør om, kartlegging, meny, alle sidene på telefon og PC, bilder, ytelse, kontrast og mørk modus, omrisset følger ytterveggene, tastatur.
-- I arbeid: hele runden på telefon som én fortelling, fra tomt hus til ferdig rom.
-- Neste: første åpning av Plan raskere. Så bare rettelser.
+- Ferdig: etasjekartet, retting i kartet, angre og gjør om, kartlegging, meny, alle sidene på telefon, nettbrett og PC, bilder, ytelse, kontrast og mørk modus, omrisset følger ytterveggene, tastatur, kortere skjemaer, neste kurs, rare data.
+- I arbeid: ingenting.
+- Neste: rettelser etter prøving mot det ekte huset.
