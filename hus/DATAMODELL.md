@@ -102,7 +102,7 @@ Et rom uten `plan` er ikke plassert. Det skal vises som «ikke plassert», aldri
 
 `{ x, y, z? }`. `x` og `y` går fra 0 til 1 innenfor rommet. `z` er høyde over gulvet i meter.
 Mangler `z`, brukes: Stikkontakt 0,3 · Bryter 1,1 · Lys i taket · alt annet 0,8.
-Med `uteplassId` på punktet eller nettutstyret gjelder `x` og `y` rammen rundt den uteplassen, og `z` er høyde over flaten på den. Det brukes for punkter i et rom på `Ute` som ikke har egen `plan`. Finnes ikke uteplassen lenger, er punktet ikke plassert.
+Med `uteplassId` på punktet eller nettutstyret gjelder `x` og `y` rammen rundt den uteplassen, og `z` er høyde over flaten på den. Lys uten `z` vises 2,35 m over flaten. Det brukes for punkter i et rom på `Ute` som ikke har egen `plan`. Finnes ikke uteplassen lenger, er punktet ikke plassert.
 Mangler hele `pos`, er punktet ikke plassert. Vis det i rommet, men tydelig som «plassering ikke satt».
 
 ## 3D-modulen

@@ -184,7 +184,7 @@ function taBilde(c, id) {
   inp.click();
 }
 function detaljer({ c, id }) {
-  const x = S[c][id], r = S.rom[st.rom], z = x.pos && x.pos.z, ute = erUte(r), vanlig = VANLIG[x.type] || (x.type === 'Lys' ? (ute ? 2 : null) : 0.8), lukk = () => { nullstill(); SV.render(); };
+  const x = S[c][id], r = S.rom[st.rom], z = x.pos && x.pos.z, ute = erUte(r), vanlig = VANLIG[x.type] || (x.type === 'Lys' ? (ute ? 2.35 : null) : 0.8), lukk = () => { nullstill(); SV.render(); };
   const endre = (navn, v) => { husk(`endring av ${x.navn}`, [felt(c, id, ...Object.keys(v))], navn && `${navn}/${id}`); write(c, id, { ...clone(S[c][id]), ...v }); };
   const settHoyde = (v) => { const pos = { ...S[c][id].pos }; if (v == null) delete pos.z; else pos.z = Math.round(Math.max(0, Math.min(6, v)) * 100) / 100; endre('hoyde', { pos }); st.melding = ''; SV.render(); };
   const tak = (r.plan && r.plan.hoyde) || (((S.meta.bygg || {}).etasjer || []).find((e) => e.navn === r.etasje) || {}).hoyde || 2.4, naa = z != null ? z : vanlig != null ? vanlig : cm(tak - 0.05);
@@ -194,7 +194,7 @@ function detaljer({ c, id }) {
     h('div', { class: 'kl-hode' }, h('p', null, h('b', { text: x.navn }), ' ', h('span', { class: 'dim', text: st.melding ? st.melding.replace(x.navn + ' er ', '').replace(/^./, (b) => b.toUpperCase()) : x.type })), btn('Lukk', lukk, 'ghost mini')),
     ui.readOnly ? null : h('div', { class: 'kl-hoyde', role: 'group', 'aria-label': 'Høyde over gulvet' },
       h('span', { text: 'Høyde' }), h('button', { type: 'button', class: 'btn', 'aria-label': '10 cm lavere', onclick: () => settHoyde(naa - 0.1) }, '−'),
-      h('b', { id: 'kl_hoyde', text: z != null ? nb2(z) + ' m' : x.type === 'Lys' ? (ute ? 'Ikke satt' : 'I taket') : nb2(vanlig) + ' m, vanlig' }),
+      h('b', { id: 'kl_hoyde', text: z != null ? nb2(z) + ' m' : x.type === 'Lys' && !ute ? 'I taket' : nb2(vanlig) + ' m, vanlig' }),
       h('button', { type: 'button', class: 'btn', 'aria-label': '10 cm høyere', onclick: () => settHoyde(naa + 0.1) }, '+'), z != null ? btn('Vanlig', () => settHoyde(null), 'ghost mini') : null),
     ui.readOnly ? null : h('div', { class: 'kl-felt' },
       h('input', { id: 'kl_navn', type: 'text', 'aria-label': 'Navn', autocomplete: 'off', value: x.navn, onchange: (e) => { const v = e.target.value.trim(); if (v && S[c][id] && v !== S[c][id].navn) { endre('', { navn: v }); st.melding = ''; } } }),
