@@ -174,6 +174,11 @@ export function byggHus(hus, F, mobil) {
     /* vinduene i ytterveggen får vite hvilket rom de hører til, så de kan lyse om kvelden */
     for (const v of e.vegger) for (const o of v.apn) { o.lys = null; if (!hus.lysvinduer || v.slag !== 'ytter') continue; const m = (o.s0 + o.s1) / 2, p = [v.a[0] + v.dx * m - v.dy * 0.4, v.a[1] + v.dy * m + v.dx * 0.4], r = e.rom.find(q => inni(q.form, ...p)); o.lys = r ? r.id : 'vindu ' + p.map(q => q.toFixed(1)).join(); }
     for (const v of e.vegger) vegg(B, v, e.gulv, loft);
+    /* gulvlister når man går inne, med brudd ved dørene */
+    if (hus.aapneDorer) for (const v of e.vegger) for (const [p, m] of v.slag === 'ytter' ? [[v.a, v.ya]] : [[v.a, v.ya], [v.ya, v.a]]) {
+      const nx = (p[0] - m[0]) / v.t, ny = (p[1] - m[1]) / v.t, pt = (s, n) => [p[0] + v.dx * s + nx * n, p[1] + v.dy * s + ny * n]; let s0 = 0;
+      for (const o of [...v.apn.filter(o => o.bunn < 0.12).sort((a, b) => a.s0 - b.s0), { s0: v.L, s1: v.L }]) { const fra = s0, til = o.s0 - (o.s0 < v.L ? (o.type === 'åpning' ? 0 : 0.07) : 0); s0 = o.s1 + (o.type === 'åpning' ? 0 : 0.07); if (til - fra < 0.05) continue; const a = pt(fra, 0.014), b = pt(til, 0.014), c = pt(til, 0), d = pt(fra, 0), g0 = e.gulv, h = e.gulv + 0.085; B.list.flate([a[0], g0, a[1]], [b[0], g0, b[1]], [b[0], h, b[1]], [a[0], h, a[1]], [nx, 0, ny]); B.list.flate([a[0], h, a[1]], [b[0], h, b[1]], [c[0], h, c[1]], [d[0], h, d[1]], [0, 1, 0]); }
+    }
     for (const m of e.massiv) { B.indre.kant(m, e.gulv, e.gulv + e.H); B.snitt.felt(m, e.gulv + e.H); }
     /* Dekket mellom etasjene følger med den øverste, og har samme kledning. Den ligger så vidt utenpå, så skjøten ikke synes.
        Bare en smal kant ligger på toppen. Gulvet i umålte rom skal synes innenfor.
