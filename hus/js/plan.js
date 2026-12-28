@@ -32,6 +32,8 @@ const apningerI = etasje => liste('apninger').filter(a => a.etasje === etasje &&
 function etasjer() {
   const ut = [];
   for (const e of [...SV.ETASJER].reverse()) if (e !== 'Ikke plassert' && (liste('rom').some(r => r.etasje === e) || (e === 'Ute' && SV.ute.finnes()))) ut.push(e);
+  /* en etasje med et navn vi ikke kjenner, skal også kunne åpnes */
+  for (const r of liste('rom')) if (typeof r.etasje === 'string' && r.etasje && !SV.ETASJER.includes(r.etasje) && !ut.includes(r.etasje)) ut.push(r.etasje);
   return ut;
 }
 /* Rommene i en etasje med mål. Uplasserte rom legges i en rad under de andre, og lagres ikke før de flyttes. */
@@ -176,7 +178,8 @@ function vPlan() {
   if (!et.length) return [h('div', { class: 'vhead' }, h('div', null, h('h1', { text: 'Plantegning' }))),
     h('div', { class: 'empty' }, h('h2', { text: 'Ingen rom ennå' }), h('p', { text: 'Legg inn rommene først. Da kan du dra dem på plass her.' }), rw(btn('Legg inn rom', () => SV.nyttRom(), 'primary')))];
   if (!K) lagRamme();
-  if (!et.includes(st.etasje)) st.etasje = et.includes('2. etasje') ? '2. etasje' : et[0];
+  /* først etasjen med flest tegnede rom, og ute bare når det ikke finnes noe annet */
+  if (!et.includes(st.etasje)) { const antall = e => liste('rom').filter(r => r.etasje === e && harPlan(r)).length; st.etasje = et.includes('2. etasje') ? '2. etasje' : et.filter(e => e !== 'Ute').sort((a, b) => antall(b) - antall(a))[0] || et[0]; }
   if (st.valgt && !(S.rom[st.valgt] && S.rom[st.valgt].etasje === st.etasje)) st.valgt = null;
   if (st.ting && !(S[st.ting.c][st.ting.id] && S[st.ting.c][st.ting.id].romId === st.valgt)) st.ting = null;
   if (st.kurs && !S.kurser[st.kurs]) st.kurs = '';
@@ -535,7 +538,7 @@ SV.nyttRom = () => { if (ui.view === 'plan' && liste('rom').length) nyttRom(); e
 function nyttRom(ved) {
   const andre = oppsett(st.etasje).filter(q => !q.ghost), v0 = typeof ved === 'string' ? ved : st.valgt && andre.some(q => q.r.id === st.valgt) ? st.valgt : (andre[andre.length - 1] || { r: {} }).r.id || '';
   openForm({ title: 'Nytt rom', values: { ved: v0, side: 'h', etasje: st.etasje === 'Ikke plassert' ? '1. etasje' : st.etasje, del: 'Hoveddel' },
-    fields: [{ key: 'navn', label: 'Navn', required: true, placeholder: 'Vindfang' }, { key: 'b', label: 'Bredde på arket (m)', type: 'number', half: true }, { key: 'd', label: 'Dybde på arket (m)', type: 'number', half: true, hint: 'Uten mål legges rommet ved siden av tegningen, og kan dras på plass.' },
+    fields: [{ key: 'navn', label: 'Navn', required: true, placeholder: 'Vindfang' }, { key: 'b', label: 'Bredde (m)', type: 'number', half: true, hint: 'Mot høyre på tegningen. Kan settes senere.' }, { key: 'd', label: 'Dybde (m)', type: 'number', half: true, hint: 'Nedover, mot forsiden av huset.' },
       andre.length ? { key: 'ved', label: 'Ligger inntil', type: 'select', half: true, options: andre.map(q => [q.r.id, q.r.navn]) } : null, andre.length ? { key: 'side', label: 'På hvilken side?', type: 'select', half: true, options: SIDER } : null,
       { key: 'etasje', label: 'Etasje', type: 'select', half: true, options: SV.ETASJER }, { key: 'del', label: 'Del av huset', type: 'select', half: true, options: ['Hoveddel', 'Utleiedel'] }].filter(Boolean),
     sjekk: v => { const f = {}; for (const k of ['b', 'd']) if (v[k] != null && (v[k] < 0.3 || v[k] > 40)) f[k] = 'Skriv et mål mellom 0,3 og 40 meter.'; if ((v.b == null) !== (v.d == null)) f[v.b == null ? 'b' : 'd'] = 'Skriv begge målene, eller ingen.'; return f; },

@@ -37,6 +37,8 @@ async function last() {
   if (ui.view !== '3d' || !SV.klar()) { st.tilstand = 'av'; return; }
   try {
     st.hus = modul.lagHus3d(vert, { data: data(), utseende: st.utseende, onVelg: (v) => { st.valgt = v; SV.scheduleRender(); },
+      /* gikk i trappa til en annen etasje */
+      onEtasje: (e) => { st.etasje = e; SV.scheduleRender(); },
       /* skjermkortet kom ikke tilbake: start på nytt med samme etasje, kurs og lag */
       onTapt: () => { stopp(); if (st.tapt++ < 2) SV.scheduleRender(); else { st.tapt = 0; st.tilstand = 'feil'; SV.scheduleRender(); } } });
     st.nr = SV.dataNr; st.tilstand = 'klar';

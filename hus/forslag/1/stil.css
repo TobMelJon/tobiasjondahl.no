@@ -86,6 +86,9 @@ main { position: fixed; inset: 0; display: grid; grid-template: calc(90px + env(
 .ferdig button { min-height: 48px; font-size: 19px; }
 .ferdig .hoved { font-weight: 700; background: var(--blekk); color: var(--papir); padding: 0 22px; border-radius: 3px; }
 
+#om .sak { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; width: 100%; text-align: left; padding-top: 4px; }
+#om .sak.aapen { display: block; }
+#om .sak.aapen span { white-space: pre-line; }
 @media (min-width: 900px) {
     main { grid-template: 60px var(--tittel, 150px) minmax(0, 1fr) / clamp(290px, 24vw, 380px) minmax(0, 1fr) clamp(240px, 21vw, 340px); }
     #topp { height: 60px; font-size: 16px; }
@@ -93,14 +96,15 @@ main { position: fixed; inset: 0; display: grid; grid-template: calc(90px + env(
     #tittel { grid-area: 2 / 1 / 3 / 4; }
     #om { grid-area: 3 / 3; padding: 18px var(--marg) 20px 0; max-height: none; font-size: 17px; line-height: 24px; }
     #om p + p, #om .rad + p { padding-top: 8px; }
+    #om .sak { -webkit-line-clamp: 4; padding-top: 8px; }
     #om .svak { font-size: 15px; line-height: 21px; }
     #scene { grid-area: 3 / 2; }
     #skap { grid-area: 3 / 1; display: block; padding: 0 0 20px var(--marg); overflow-y: auto; scrollbar-width: none; touch-action: auto; }
     #skap h2 { display: block; font-size: 14px; font-weight: 400; color: var(--svak); padding: 14px 0 4px; }
     #skap h2:first-child { padding-top: 6px; }
-    #skap .sikring { width: 100%; height: var(--rad, 32px); flex-direction: row; justify-content: flex-start; gap: 12px; font-size: 16px; line-height: 20px; cursor: grab; touch-action: none; }
+    #skap .sikring { width: 100%; height: auto; min-height: var(--rad, 32px); flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px; font-size: 16px; line-height: 20px; cursor: grab; touch-action: none; }
     #skap .sikring b { width: 1.4em; order: 1; }
-    #skap .sikring span { display: block; order: 2; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #skap .sikring span { display: block; order: 2; flex: 1; min-width: 0; line-height: 17px; text-wrap: balance; }
     #skap .sikring em { order: 3; font-style: normal; font-size: 14px; color: var(--svak); }
     #skap .sikring i { order: 4; width: 30px; height: 16px; margin: 0; }
     #skap .sikring i::after { left: auto; right: 3px; top: 3px; bottom: 3px; width: 8px; height: auto; }

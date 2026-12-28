@@ -4,19 +4,27 @@ Alle er samme modell, bygget av de samme dataene. Lenkene virker i appen. Valget
 
 ## Utseende
 
+![De fem utseendene på eksempelhuset](bilder/valg-utseende.webp)
+
+Øverst: naturtro, hvit modell, strektegning. Nederst: blåkopi, kveld.
+
 | Lenke | Hva som er annerledes |
 |---|---|
 | `/hus/?utseende=naturtro#3d` | Fargene og materialene fra dataene, dagslys, gress. |
 | `/hus/?utseende=papp#3d` | Hvit arkitektmodell uten farger. Formen, rommene og skyggene er det eneste som synes. |
 | `/hus/?utseende=strek#3d` | Mørke streker på hvitt papir, med svak kledning og takstein. |
 | `/hus/?utseende=blakopi#3d` | Lyse streker på blått, som en gammel byggetegning. |
-| `/hus/?utseende=kveld#3d` | Blå kveld. Det lyser i vinduene til rom med lyspunkt, og på gulvet under hver lampe. |
+| `/hus/?utseende=kveld#3d` | Blå kveld. Det lyser varmt i vinduene og på gulvet i rommene. |
 
 Mitt valg som standard er **naturtro**: det er det eneste der man kjenner igjen huset, og der gulvene skiller rommene. **Kveld** er den fineste å vise fram. **Strektegning** er best sammen med punktene, fordi kursfargene er de eneste fargene i bildet.
 
-Kveld bruker lyspunktene som er lagt inn. Et lys uten plassering lyser midt i rommet. Er ingen lyspunkter lagt inn, lyser det i alle vinduer.
+Kveld bruker lyspunktene som er lagt inn. Rom uten lyspunkt lyser også, litt svakere og litt ulikt fra rom til rom, så huset aldri står mørkt bare fordi data mangler.
 
 ## Måter å bevege seg på
+
+![De tre måtene å bevege seg på](bilder/valg-bevegelse.webp)
+
+Fra venstre: snu, kart, gå inne.
 
 | Lenke | Hva som er annerledes |
 |---|---|
@@ -27,5 +35,7 @@ Kveld bruker lyspunktene som er lagt inn. Et lys uten plassering lyser midt i ro
 De kan kombineres med utseendene, for eksempel `/hus/?ferd=gaa&utseende=kveld#3d`.
 
 Mitt valg som standard er **snu**: man ser hele huset og kommer til alt. **Kart** er best på telefon når man leter etter et punkt, fordi ingenting står i veien. **Gå inne** er best for å kjenne seg igjen i et rom.
+
+Har huset en innetrapp i dataene, står det «Opp til …» eller «Ned til …» ved den, og man går i trappa.
 
 Når man går, brukes dørene i dataene. Mangler det en dør mellom to rom, flyttes man rett inn i rommet når man velger det i lista.

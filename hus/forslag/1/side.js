@@ -98,10 +98,15 @@ const fest = (p, k) => { endrePunkt(p, { kursId: k, bekreftet: false }); velg({ 
 /* ---------- Trådene: hvert punkt får like mange ---------- */
 let P = [], per = 4, tynn = 1, grupper = [];
 const huskP = new Map();
+/** Punkter uten plass på tegningen står i en ring midt i rommet, så hver tråd kan følges */
+const spredt = (r, id) => {
+    const l = punkterI(r.id).filter(p => !sted(p)), n = l.length, i = l.findIndex(p => p.id === id), q = ramme([r]), a = i / n * 2 * Math.PI - Math.PI / 2; if (n < 2) return r.midt;
+    const R = Math.min(.18 + n * .09, .9); for (const k of [1, .7, .45, .2]) { const x = r.midt[0] + Math.cos(a) * Math.min(R, q.b * .32) * k, y = r.midt[1] + Math.sin(a) * Math.min(R, q.d * .32) * k; if (inni(r.plan, x, y)) return [x, y]; } return r.midt;
+};
 const lagTraader = () => {
     const alle = liste('punkter').filter(p => EL.has(p.type) || p.kursId).map(p => ({ ...p, f: F.find(f => f.rom.some(r => r.id === p.romId)) })).filter(p => p.f);
     const i = id => { const n = K.findIndex(k => k.id === id); return n < 0 ? 999 : n; };
-    P = alle.map(p => { const s = sted(p), r = p.f.rom.find(r => r.id === p.romId); return { ...p, sted: s || r.midt, uten: !s, kurs: K.find(k => k.id === p.kursId) }; }).sort((a, b) => i(a.kursId) - i(b.kursId) || F.indexOf(b.f) - F.indexOf(a.f) || a.sted[0] - b.sted[0]);
+    P = alle.map(p => { const s = sted(p), r = p.f.rom.find(r => r.id === p.romId); return { ...p, sted: s || spredt(r, p.id), uten: !s, kurs: K.find(k => k.id === p.kursId) }; }).sort((a, b) => i(a.kursId) - i(b.kursId) || F.indexOf(b.f) - F.indexOf(a.f) || a.sted[0] - b.sted[0]);
     per = Math.max(1, Math.min(12, Math.floor((N - DRA) / Math.max(1, P.length)))); P.length = Math.min(P.length, N - DRA); tynn = klem(Math.sqrt(45 / Math.max(1, P.length)), .55, 1); // mange punkter: lettere tråder
     grupper = []; knoper.replaceChildren(); scene.querySelectorAll('.merke').forEach(x => x.remove());
     P.forEach((p, n) => {
@@ -139,8 +144,8 @@ const omTekst = () => {
     if (v.r) {
         const r = S.rom[v.r], ps = punkterI(v.r), uten = ps.filter(p => !sted(p)), s = sakerI(v.r), o = oppgaver().filter(x => x.romId === v.r && x.niva && x.niva !== 'senere');
         return [h('p', { text: `${r.plan ? nb(areal(r.plan)) + ' m²' + (r.plan.malt ? '' : ' omtrent') + ', ' : ''}${nb2(takhoyde(r))} m under taket. ${ps.length === 1 ? 'Ett punkt' : ps.length ? ps.length + ' punkter' : 'Ingen punkter ennå'}.` }),
-            ...s.map(x => h('p', {}, h('b', { text: x.tittel + '. ' }), x.nesteSteg || '')), ...o.map(x => h('p', { text: `${x.tittel}: ${fristTekst(x)}.` })),
-            uten.length ? h('p', { class: 'svak' }, 'Uten plass på kartet: ', uten.map((p, i) => [i ? ', ' : '', p.navn])) : null];
+            ...s.map(x => h('button', { type: 'button', class: 'sak', 'aria-expanded': 'false', onclick: ev => { const a = ev.currentTarget.classList.toggle('aapen'); ev.currentTarget.setAttribute('aria-expanded', String(a)); dispatchEvent(new Event('resize')); } }, h('b', { text: x.tittel + '. ' }), h('span', { text: x.nesteSteg || x.symptom || '' }))), ...o.map(x => h('p', { text: `${x.tittel}: ${fristTekst(x)}.` })),
+            uten.length ? h('p', { class: 'svak' }, 'Uten plass på kartet: ', uten.map(p => String(p.navn || p.type).trim()).join(', ')) : null];
     }
     if (v.e) {
         const f = F.find(x => x.navn === v.e), ps = P.filter(p => p.f === f), l = ps.filter(p => !p.kurs && EL.has(p.type)).length, u = (etasjer().find(x => x.navn === v.e) || { uten: [] }).uten;
