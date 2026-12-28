@@ -18,7 +18,7 @@ Den lokale adressen er `https://192-168-1-20.homey.homeylocal.com`, altså IP-ad
 3. Velg bare disse rettighetene. De tre på første linje brukes i dag. Resten er til strøm og flyter senere.
    - `homey.device.readonly`, `homey.device.control`, `homey.zone.readonly`
    - `homey.energy.readonly`, `homey.flow.readonly`, `homey.flow.start`
-4. Lim inn adresse og nøkkel på siden selv, når feltet for det er på plass. Aldri i chat, epost eller repoet.
+4. Lim inn adresse og nøkkel i Innstillinger, under «Homey Pro», og trykk «Test forbindelsen». Aldri i chat, epost eller repoet.
 
 Nøkkelen ligger bare i nettleseren på den enheten. Alle som kan bruke den nettleseren, kan også bruke nøkkelen. Mistes telefonen, slettes nøkkelen i Homey.
 

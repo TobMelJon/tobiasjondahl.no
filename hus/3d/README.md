@@ -69,6 +69,8 @@ Avtalen står i `../DATAMODELL.md`. Dette kommer i tillegg:
 - `onTapt()` kalles hvis enheten har tatt fra oss skjermkortet i over 2,5 sekunder mens siden er synlig. Kall `stopp()` og lag modellen på nytt. Kommer skjermkortet tilbake før det, fortsetter modellen av seg selv.
 - `utseende` i valgene til `lagHus3d`, eller `settUtseende(navn)`, velger mellom `naturtro`, `papp`, `strek`, `blakopi` og `kveld`. De ligger i `utseende.js` og er beskrevet i `VALG.md`.
 - `ferd` i valgene, eller `settFerd(navn)`, velger mellom `snu`, `kart` og `gaa`. Den svarer med det som faktisk ble valgt: uten en etasje med rom blir det `snu`. Rutenettet man går i, ligger i `gange.js`. `onEtasje(navn)` kalles når man har gått i en trapp til en annen etasje.
+- Når man går inne, åpnes og lukkes en dør med et trykk på dørbladet. En lukket innedør åpner seg når man går mot den.
+- `settLys({ romId: 0–1 })` tenner, demper og slår av rom om kvelden. `settVarme({ romId: grader })` farger rommene etter temperatur. Et trykk på et lyspunkt om kvelden kaller `onLys({ rom, punkt, paa })`. Uten `onLys` slår modellen lyset av og på selv.
 - Fargene i dataene er slik flata ser ut i sol. I skyggen blir den mørkere.
 - Bildene i `bilder/` er eksempelhuset i kveldssol, lyst og mørkt, til forsiden.
 - `uteplassId` på et punkt eller nettutstyr går foran `romId`. Finnes ikke uteplassen, gjelder rommet. En trapp kan ikke ha punkter.

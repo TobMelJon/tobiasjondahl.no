@@ -14,9 +14,11 @@ const omrissFor = e => { const o = (bygg().omriss || {})[e]; return Array.isArra
 
 /* Gulvet følger navnet på rommet, på samme måte som i 3D: fliser i våtrom, bord i oppholdsrom */
 const gulv = r => (r.etasje === 'Ute' ? 'dekke' : /bad|dusj|vask|toalett|\bwc\b|\bdo\b/i.test(r.navn || '') ? 'flis' : /bod|teknisk|garasje|gang|entr|vindfang|trapp|loft|kjeller(?!stue)/i.test(r.navn || '') ? 'rolig' : 'bord');
+/* Hva rommet brukes til, lest av navnet. Fargekartet bruker det. */
+const bruk = r => { const n = r.navn || ''; return r.etasje === 'Ute' ? 'ute' : /bad|dusj|vask|toalett|\bwc\b|\bdo\b/i.test(n) ? 'vat' : /kjøkken/i.test(n) ? 'kjokken' : /sove|soverom|gjest|barnerom/i.test(n) ? 'sov' : /kontor|arbeid|hobby|verksted/i.test(n) ? 'arbeid' : /gang|entr|vindfang|trapp|hall/i.test(n) ? 'gang' : /bod|teknisk|garasje|loft(?!stue)|kjeller(?!stue)|walk|garderobe/i.test(n) ? 'bod' : r.del === 'Utleiedel' ? 'utleie' : 'opphold'; };
 const monstre = () => s('defs', null,
   s('pattern', { id: 'm-flis', width: 12, height: 12, patternUnits: 'userSpaceOnUse' }, s('path', { d: 'M0 0H12M0 0V12', class: 'm-strek' })),
-  s('pattern', { id: 'm-bord', width: 72, height: 14, patternUnits: 'userSpaceOnUse' }, s('path', { d: 'M0 0H72M0 7H72M18 0V7M54 7V14', class: 'm-strek' })),
+  s('pattern', { id: 'm-bord', width: 72, height: 14, patternUnits: 'userSpaceOnUse' }, s('path', { d: 'M18 0H72V7H18ZM0 7H54V14H0Z', class: 'm-fyll' }), s('path', { d: 'M0 0H72M0 7H72M18 0V7M54 7V14', class: 'm-strek' })),
   s('pattern', { id: 'm-dekke', width: 6, height: 6, patternUnits: 'userSpaceOnUse' }, s('path', { d: 'M0 0V6', class: 'm-strek' })),
   s('pattern', { id: 'm-ukjent', width: 9, height: 9, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' }, s('path', { d: 'M0 0V9', class: 'm-skravur' })));
 
@@ -122,5 +124,5 @@ function sollys(os, apn, sol, forside) {
   }
   return g;
 }
-SV.kart = { M, vei, gulv, monstre, murer, delevegger, bandet, slag, apning, maal, sollys, omrissFor, ytter, inner };
+SV.kart = { M, vei, gulv, bruk, monstre, murer, delevegger, bandet, slag, apning, maal, sollys, omrissFor, ytter, inner };
 })();
