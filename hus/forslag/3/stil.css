@@ -59,6 +59,14 @@ a { color: inherit; text-decoration: none; }
 .knapp i::after { content: ""; position: absolute; left: 2px; right: 2px; height: 7px; top: 2px; background: currentColor; }
 .knapp.av i::after { top: 9px; }
 
+/* Lys og varme */
+.hjemrad { margin-top: auto; padding-top: 8px; display: flex; align-items: center; gap: 8px; width: 100%; }
+.lysknapp { min-width: 48px; height: 44px; padding: 0 16px; border-radius: 22px; background: #efe0c6; font-weight: 700; text-align: center; }
+.lysknapp.tent, .hjemkort [data-n=alt] { background: var(--lampe); }
+.kort > div > .lysknapp { margin-top: 10px; }
+.hjemkort em { margin-left: auto; font-style: normal; font-size: 14px; line-height: 20px; padding: 0 8px; border-radius: 10px; border: 1.5px solid currentColor; }
+.kort .hjemkort { cursor: default; }
+
 #bunn { position: fixed; z-index: 3; left: 0; right: 0; bottom: 0; height: calc(var(--bunn) + env(safe-area-inset-bottom)); padding: 0 10px env(safe-area-inset-bottom); display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; align-items: center; background: var(--dyp); }
 #bunn > * { height: 60px; display: grid; justify-items: center; align-content: center; gap: 3px; font-size: 15px; font-weight: 600; border-radius: 16px; }
 #bunn svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }

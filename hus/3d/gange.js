@@ -14,6 +14,8 @@ export function lagGange(H, e) {
   for (let j = 0; j < D; j++) for (let i = 0; i < B; i++) {
     const p = [x0 + (i + 0.5) * R, y0 + (j + 0.5) * R]; let ok = e.rom.some(r => inni(r.form, ...p) && naermest(r.form, ...p).d > KROPP) && !trapper.some(t => inni(t, ...p) || naermest(t, ...p).d < 0.12);
     for (const { v, o, n0 } of ok ? [] : dorer) { const dx = p[0] - v.a[0], dy = p[1] - v.a[1], s = dx * v.dx + dy * v.dy, n = dx * v.dy - dy * v.dx, k = Math.min(0.2, (o.s1 - o.s0) / 3); if (s > o.s0 + k && s < o.s1 - k && Math.abs(n - n0) < v.t / 2 + KROPP + R) { ok = true; break; } }
+    /* rundt eksempelmøblene trengs litt mindre plass enn mot en vegg */
+    if (ok && e.mobler && e.mobler.some(t => inni(t.flate, ...p) || naermest(t.flate, ...p).d < 0.14)) ok = false;
     fri[j * B + i] = ok ? 1 : 0;
   }
   const rute = (x, y) => [Math.floor((x - x0) / R), Math.floor((y - y0) / R)], midt = k => [x0 + (k % B + 0.5) * R, y0 + (Math.floor(k / B) + 0.5) * R], ledig = (x, y) => { const [i, j] = rute(x, y); return i >= 0 && j >= 0 && i < B && j < D && !!fri[j * B + i]; };

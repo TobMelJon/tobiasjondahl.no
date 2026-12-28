@@ -5,8 +5,8 @@ const SV = window.SV;
 const { S, ui, h, btn, rw, liste } = SV;
 
 const vert = h('div', { class: 'tre-d-flate' });
-const st = { hus: null, tilstand: 'av', feil: '', forsok: 0, tapt: 0, nr: -1, etasje: null, kurs: '', valgt: null, lag: { el: true, nett: false, saker: false, tak: true, sol: false, spreng: false } };
-const LAG = [['el', 'El'], ['nett', 'Nett'], ['saker', 'Saker'], ['tak', 'Tak'], ['sol', 'Sol'], ['spreng', 'Del opp']];
+const st = { hus: null, tilstand: 'av', feil: '', forsok: 0, tapt: 0, nr: -1, etasje: null, kurs: '', valgt: null, lag: { el: true, nett: false, saker: false, tak: true, sol: false, spreng: false, mobler: false } };
+const LAG = [['el', 'El'], ['nett', 'Nett'], ['saker', 'Saker'], ['tak', 'Tak'], ['sol', 'Sol'], ['spreng', 'Del opp'], ['mobler', 'Eksempelmøbler']];
 /* Utseendet kan velges i adressen (?utseende=kveld), ellers det som sist ble valgt på denne enheten */
 const NAVN = [['naturtro', 'Naturtro'], ['papp', 'Hvit modell'], ['strek', 'Strektegning'], ['blakopi', 'Blåkopi'], ['kveld', 'Kveld']];
 const husket = (k, l) => { let v = new URLSearchParams(location.search).get(k); if (!l.some((q) => q[0] === v)) try { v = localStorage.getItem('hus.3d.' + k); } catch { v = null; } return l.some((q) => q[0] === v) ? v : l[0][0]; };
@@ -49,6 +49,7 @@ function smartBrikke() {
   return h('p', { class: 'tre-d-smart', role: 'status' }, Smart.kilde() === 'eksempel' ? h('b', { text: 'Eksempel' }) : null, b.tekst ? h('span', { text: b.tekst }) : null, b.skala ? [h('span', { text: '15°' }), h('i', { 'aria-hidden': 'true' }), h('span', { text: '26°' })] : null);
 }
 st.utseende = husket('utseende', NAVN); st.ferd = husket('ferd', FERD);
+if (new URLSearchParams(location.search).get('mobler') === '1') st.lag.mobler = true;
 /* Kart og gange viser én etasje. Er hele huset valgt, begynner vi i 1. etasje, eller den øverste. */
 function settFerd(v) { st.ferd = v; if (!st.hus || !st.hus.settFerd) return; if (v !== 'snu' && !st.etasje) { const l = etasjene(); st.etasje = l.includes('1. etasje') ? '1. etasje' : l[0] || null; st.hus.settEtasje(st.etasje); } if (v !== 'snu') st.lag.spreng = false; st.hus.settLag({ ...st.lag }); st.ferd = st.hus.settFerd(v); }
 const valg = (id, navn, l, verdi, klar, velg) => h('label', { class: 'tre-d-kurs ' + id }, h('span', { text: navn }), h('select', { id, 'aria-label': navn, disabled: !klar, value: verdi, onchange: (e) => { const v = e.target.value; e.target.blur(); velg(v); SV.render(); } }, l.map(([v, t]) => h('option', { value: v }, t))));
