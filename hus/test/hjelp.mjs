@@ -25,10 +25,12 @@ export async function tjener({ husk = false, endre = (sti, b) => b } = {}) {
 export const MOBIL = { serviceWorkers: 'block', reducedMotion: 'reduce', viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 };
 export const PC = { serviceWorkers: 'block', reducedMotion: 'reduce', viewport: { width: 1280, height: 900 } };
 
+/* Ytelsesvarsel fra den programvaretegnede grafikken når bildet på Hjem leses ut av 3D-modellen. Bare akkurat dette slipper gjennom. */
+const LESEVARSEL = /GL Driver Message \(OpenGL, Performance, .*GPU stall due to ReadPixels/;
 /** Samler alt som havner i konsollen som feil */
 export function vokt(side, feil = []) {
   side.on('pageerror', (e) => feil.push('feil: ' + e.message));
-  side.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && m.text() !== 'Service Worker registration blocked by Playwright') feil.push(m.type() + ': ' + m.text()); });
+  side.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && m.text() !== 'Service Worker registration blocked by Playwright' && !LESEVARSEL.test(m.text())) feil.push(m.type() + ': ' + m.text()); });
   return feil;
 }
 
