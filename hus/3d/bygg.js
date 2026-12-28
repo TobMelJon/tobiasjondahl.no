@@ -295,7 +295,38 @@ export function byggHus(hus, F, mobil) {
     const m = r.flate != null ? stoff('dekk', F.ute, 1.05) : matr(F.ute); if (e) e.mats.push(m); const g = e ? e.gruppe : uteG; romflater.set(r.id, { mesh: legg(g, S, m), farge: m.color.clone(), rom: r, y, bareMerket: r.flate != null });
     if (r.flate == null) { const k = new Samler(); k.kant(r.form, Math.min(...r.form.map(q => terreng(...q))) - 0.05, y); legg(g, k, matr(F.uteKant)); }
   }
+  if (hus.aapneDorer && hus.hjorneskygge) etasjer.forEach((q, i) => { const o = etasjer[i + 1], h = o && o.himling != null ? o.himling : q.topp, x = h != null && hjorneskygge(q.data, h); if (!x) return; ta(x.geometry); ta(x.material); q.gruppe.add(x); });
   return { rot, etasjer, tak, ute: uteG, romflater, bakke, terreng, rydd };
+}
+/* Myk skygge der vegger møter tak, gulv og hverandre. Lagt utenpå flatene som gjennomsiktige felt, så den koster ett kall per etasje. */
+function hjorneskygge(e, topp) {
+  const p = [], c = [], y0 = e.gulv + 0.09, y1 = topp - 0.004; if (y1 - y0 < 1.2) return null;
+  const felt = (q, s) => { for (const i of [0, 1, 2, 0, 2, 3]) { p.push(...q[i]); c.push(0.09, 0.08, 0.07, s[i]); } };
+  for (const r of e.rom) {
+    const f = r.form, n = f.length, K = f.map((a, i) => { const b = f[(i + 1) % n], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, dx = (b[0] - a[0]) / L, dy = (b[1] - a[1]) / L; let nx = -dy, ny = dx; if (!inni(f, (a[0] + b[0]) / 2 + nx * 0.03, (a[1] + b[1]) / 2 + ny * 0.03)) { nx = -nx; ny = -ny; } 
+      /* Veggflata kan ligge noen centimeter foran eller bak romkanten. spenn sier hvor langt inn den er, bit for bit. */
+      const l = []; for (const v of e.vegger) if (Math.abs(v.dx * dy - v.dy * dx) < 0.05) { const inn = q => (q[0] - a[0]) * nx + (q[1] - a[1]) * ny, m = v.slag === 'ytter' ? inn(v.a) : Math.max(inn(v.a), inn(v.ya)); if (Math.abs(m) > 0.2) continue; const s = [v.a, v.b].map(q => (q[0] - a[0]) * dx + (q[1] - a[1]) * dy).sort((x, y) => x - y); if (s[1] > 0.02 && s[0] < L - 0.02) l.push([s[0], s[1], m]); }
+      const kutt = [...new Set([0, L, ...l.flatMap(q => [q[0], q[1]]).filter(s => s > 0.02 && s < L - 0.02)])].sort((x, y) => x - y), spenn = kutt.slice(1).map((s, j) => { const w = (s + kutt[j]) / 2; return [kutt[j], s, Math.max(-1, ...l.filter(q => q[0] <= w && q[1] >= w).map(q => q[2]))]; }).map(q => [q[0], q[1], q[2] === -1 ? 0 : q[2]]);
+      return { a, L, dx, dy, nx, ny, spenn }; });
+    K.forEach((k, i) => {
+      if (k.L < 0.12) return; const P = (s, y, d = 0.008) => [k.a[0] + k.dx * s + k.nx * d, y, k.a[1] + k.dy * s + k.ny * d];
+      /* åpningene i veggen bak denne kanten */
+      const hull = []; for (const v of e.vegger) if (Math.abs(v.dx * k.dy - v.dy * k.dx) < 0.05) for (const o of v.apn) { const q = [o.s0, o.s1].map(s => [v.a[0] + v.dx * s - k.a[0], v.a[1] + v.dy * s - k.a[1]]); if (Math.abs(q[0][0] * k.nx + q[0][1] * k.ny) > v.t + 0.06) continue; const s = q.map(w => w[0] * k.dx + w[1] * k.dy).sort((a, b) => a - b); if (s[1] > 0 && s[0] < k.L) hull.push({ s0: s[0] - 0.08, s1: s[1] + 0.08, lav: o.bunn, hoy: e.gulv + o.topp + 0.1 }); }
+      const biter = l => { const ut = []; let s = 0; for (const h of [...l].sort((a, b) => a.s0 - b.s0)) { if (h.s0 > s + 0.02) ut.push([s, h.s0]); s = Math.max(s, h.s1); } if (k.L > s + 0.02) ut.push([s, k.L]); return ut.flatMap(([a, b]) => k.spenn.map(q => [Math.max(a, q[0]), Math.min(b, q[1]), q[2] + 0.008])).filter(q => q[1] - q[0] > 0.02); };
+      /* over vinduer og dører er det bare plass til en smal stripe, og da er den like smal langs hele veggen */
+      const D = Math.max(0.14, Math.min(0.4, ...hull.map(h => y1 - h.hoy + 0.02)));
+      for (const [a, b, d] of biter(hull.filter(h => h.hoy > y1 - 0.12))) felt([P(a, y1, d), P(b, y1, d), P(b, y1 - D, d), P(a, y1 - D, d)], [0.2, 0.2, 0, 0]);
+      for (const [a, b, d] of biter(hull.filter(h => h.lav < 0.4))) felt([P(a, y0, d), P(b, y0, d), P(b, y0 + 0.28, d), P(a, y0 + 0.28, d)], [0.16, 0.16, 0, 0]);
+      const m = Math.min(0.45, k.L / 2); felt([P(m, y1, 0.45), P(k.L - m, y1, 0.45), P(k.L, y1, 0), P(0, y1, 0)], [0, 0, 0.15, 0.15]);
+      /* innvendige hjørner, ikke de som stikker ut */
+      for (const [j, t, r2] of [[(i + n - 1) % n, 0, 1], [(i + 1) % n, k.L, -1]]) {
+        const q = K[j]; if (Math.abs(q.dx * k.dx + q.dy * k.dy) > 0.9) continue; const inn = r2 > 0 ? -(q.dx * k.nx + q.dy * k.ny) : q.dx * k.nx + q.dy * k.ny; if (inn < 0.1) continue;
+        const d = (r2 > 0 ? k.spenn[0] : k.spenn.at(-1))[2] + 0.008, s = t + r2 * (r2 > 0 ? q.spenn.at(-1) : q.spenn[0])[2], ledig = Math.min(...hull.map(h => (r2 > 0 ? h.s0 - s : s - h.s1)).filter(w => w > 0), r2 > 0 ? k.spenn[0][1] - s : s - k.spenn.at(-1)[0]), b = Math.min(0.55, k.L / 2, ledig); if (b < 0.08) continue; felt([P(s, y0, d), P(s, y1, d), P(s + r2 * b, y1, d), P(s + r2 * b, y0, d)], [0.15, 0.15, 0, 0]);
+      }
+    });
+  }
+  if (!p.length) return null; const g = new BufferGeometry(); g.setAttribute('position', new Float32BufferAttribute(p, 3)); g.setAttribute('color', new Float32BufferAttribute(c, 4));
+  const x = new Mesh(g, new MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.89, side: DoubleSide, depthWrite: false })); x.raycast = () => {}; x.renderOrder = 1; return x;
 }
 /* Har taket samme høyde langs hele kanten? */
 const vannrett = (T, a, b) => { const h = [0, 0.25, 0.5, 0.75, 1].map(t => takHoyde(T, a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)); return Math.max(...h) - Math.min(...h) < 0.02; };
