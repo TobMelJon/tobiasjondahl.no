@@ -63,8 +63,8 @@ function malRad(m) {
     h('span', { class: 'rad-main' }, h('b', { text: m.sted || 'Ukjent sted' }), h('span', { class: 'meta', text: SV.fmtDato(m.dato) + (m.tid ? ' kl. ' + m.tid : '') })),
     celle('Signal', h('span', { class: 'bar plain' }, h('i', { class: sg.niva, style: `width:${bredde.toFixed(0)}%` })), h('small', { text: tall(m.dbm) ? `${m.dbm} dBm, ${sg.tekst}` : 'ikke målt' })),
     celle('Ping til ruter', h('span', { class: 'chip ' + pingNiva(m.ping), text: tall(m.ping) ? nb(m.ping) + ' ms' : '–' })),
-    celle('Ned', h('span', { text: tall(m.ned) ? nb(m.ned) + ' Mbps' : '–' })),
-    celle('Opp', h('span', { text: tall(m.opp) ? nb(m.opp) + ' Mbps' : '–' })),
+    celle('Ned', h('span', { text: tall(m.ned) ? nb(m.ned) + '\u00a0Mbps' : '–' })),
+    celle('Opp', h('span', { text: tall(m.opp) ? nb(m.opp) + '\u00a0Mbps' : '–' })),
     celle('Node', h('span', { class: 'mono', text: m.node || '–' }))];
   return ui.readOnly ? h('div', { class: 'nm' }, inn) : h('button', { type: 'button', class: 'nm', onclick: () => redigerMaling(m.id) }, inn);
 }
