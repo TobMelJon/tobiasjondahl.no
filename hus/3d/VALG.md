@@ -64,3 +64,9 @@ Er en Homey koblet til, styrer trykkene i «Lys» de ekte lysene. I utseendet «
 ## Startbildet
 
 Huset ses nå fra bakken, i øyehøyde og litt på skrå. Dra nedover for å se det ovenfra. «Nullstill visning» går tilbake til bakken.
+
+## Smart med hele huset framme
+
+- [Varme](https://tobiasjondahl.no/hus/?smart=varme#3d), [Strøm](https://tobiasjondahl.no/hus/?smart=strom#3d) og [Åpent](https://tobiasjondahl.no/hus/?smart=apent#3d): huset deles opp, så alle etasjene viser farge med en gang. Slår du av «Del opp», løftes bare taket.
+- [Lys](https://tobiasjondahl.no/hus/?smart=lys#3d): alltid kveld, også når «Sol» står på. Taket er på.
+- «Av» setter huset tilbake slik det var.
