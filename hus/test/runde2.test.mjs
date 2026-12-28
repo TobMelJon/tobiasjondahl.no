@@ -1,0 +1,102 @@
+// Import, plantegning og inngangen til 3D, i demomodus: node hus/test/runde2.test.mjs
+import test, { after } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { chromium, tjener, vokt, MOBIL, PC } from './hjelp.mjs';
+globalThis.window ||= { SV: {} };
+const { vurder } = await import('../js/import.js');
+import { demoData } from '../js/demo-data.js';
+
+const t = await tjener(), b = await chromium.launch(), feil = [];
+after(async () => { await b.close(); t.stopp(); });
+const SAMLINGER = ['meta', 'skap', 'kurser', 'rom', 'punkter', 'apninger', 'uteplasser', 'saker', 'vedlikehold', 'plan', 'nett', 'nettmal', 'dokumenter'];
+async function side(valg = PC, vei = 'oversikt', modul = null) {
+  const c = await b.newContext(valg), s = await c.newPage(); vokt(s, feil);
+  if (modul) await c.route('**/hus/3d/hus3d.js*', (r) => (modul === 'nett' ? r.abort() : r.fulfill({ contentType: 'text/javascript', body: modul })));
+  await s.goto(t.url + '?demo#' + vei); await s.waitForSelector('body:not(.stengt)'); return s;
+}
+const S = (s, vei) => s.evaluate((v) => v.split('.').reduce((a, k) => a && a[k], window.SV.S) ?? null, vei);
+const fyll = async (s, felt) => { for (const [k, v] of Object.entries(felt)) { const e = s.locator('#f_' + k); if (await e.evaluate((x) => x.tagName === 'SELECT')) await e.selectOption(v); else await e.fill(v); } };
+const lagre = (s) => s.click('#dlg .btn.primary');
+
+/* En kopi slik den gamle appen lager den: uten samlingen apninger, og med id-er og felt vi ikke kjenner */
+const gammel = { eksportert: '2030-01-02', meta: { hus: { navn: 'Eksempelhuset', farge: 'Rød', fakta: 'annet' }, veiledning: { tekst: 'x' } }, rom: { 'Rom.Ærlig 1': { navn: 'Nytt rom', etasje: 'Loft', del: 'Hoveddel', rart: [1, { a: null }] }, stue: demoData().rom.stue }, saker: {}, dokumenter: { gml: { tittel: 'Gammelt bilde', kategori: 'Bilde', fil: 'gammel-id', filtype: 'image/png', dato: '2029-05-01' } }, ukjent: { x: {} } };
+
+test('vurder: skiller nytt, ulikt og likt, og avviser rot', () => {
+  const v = vurder(JSON.stringify(gammel), { ...Object.fromEntries(SAMLINGER.map((c) => [c, {}])), ...demoData() }, SAMLINGER);
+  assert.deepEqual(v.nye.map((x) => x.samling + '/' + x.id), ['meta/veiledning', 'rom/Rom.Ærlig 1', 'dokumenter/gml']); assert.deepEqual(v.ulike.map((x) => x.id), ['hus']); assert.equal(v.like, 1); assert.equal(v.utenFil, 1); assert.deepEqual(v.ukjente, ['ukjent']);
+  for (const x of ['tull', '[]', '{}', '{"rom":[]}']) assert.ok(vurder(x, {}, SAMLINGER).feil, x);
+  assert.deepEqual(vurder('{"rom":{"a/b":{},"c":3}}', { rom: {} }, SAMLINGER).ugyldige, ['rom/a/b', 'rom/c']);
+});
+
+test('import: forhåndsvisning lagrer ingenting, id-ene beholdes, ingenting slettes, og alt kan angres', async () => {
+  const s = await side(MOBIL, 'innstillinger'), foer = await s.evaluate(() => JSON.stringify(window.SV.S));
+  const velg = () => s.setInputFiles('#imp_fil', { name: 'huset.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(gammel)) });
+  await velg(); await s.waitForSelector('text=Hent inn 3 rader'); assert.equal(await s.evaluate(() => JSON.stringify(window.SV.S)), foer);
+  if (process.env.BILDER) await s.screenshot({ path: process.env.BILDER + '/import.png', fullPage: true });
+  await s.click('text=Hent inn 3 rader');
+  assert.deepEqual(await s.evaluate(() => window.SV.S.rom['Rom.Ærlig 1']), gammel.rom['Rom.Ærlig 1']); assert.notEqual(await S(s, 'meta.hus.fakta'), 'annet'); assert.equal(await s.evaluate(() => Object.keys(window.SV.S.rom).length), 16);
+  await velg(); await s.click('#imp_bytt'); await s.click('text=Hent inn 1 rad'); assert.equal(await S(s, 'meta.hus.fakta'), 'annet');
+  await s.goto(t.url + '?demo#dokumenter'); await s.waitForSelector('text=Filen ligger ikke her');
+  await s.goto(t.url + '?demo#innstillinger'); await s.locator('.endr .btn').first().click(); await s.waitForSelector('text=angret en endring'); await s.locator('.endr .btn').nth(1).click();
+  await s.waitForFunction(() => !window.SV.S.meta.veiledning); assert.deepEqual(JSON.parse(await s.evaluate(() => JSON.stringify(window.SV.S))).rom, JSON.parse(foer).rom);
+});
+
+test('eksport og import er samme format: en nedlastet kopi er helt lik', async () => {
+  const s = await side(PC, 'ai'); const [fil] = await Promise.all([s.waitForEvent('download'), s.click('text=Last ned som .json')]);
+  const tekst = await readFile(await fil.path(), 'utf8'), k = JSON.parse(tekst); assert.deepEqual(Object.keys(k), ['eksportert', ...SAMLINGER]);
+  const v = vurder(tekst, await s.evaluate(() => window.SV.S), SAMLINGER); assert.equal(v.nye.length + v.ulike.length, 0); assert.ok(v.like > 90);
+});
+
+test('mål: uplassert rom må få en plass, og takhøyde og hjørner tåler ny lagring', async () => {
+  const s = await side(PC, 'plan'); await s.click('.segment >> text=1. etasje'); await s.click('.p-gruppe[data-rom=stue] .p-navn'); await s.click('text=Sett mål');
+  await fyll(s, { hoyde: '2,45', b: '10', d: '4,5' }); await lagre(s); assert.equal(await S(s, 'rom.stue.plan.hoyde'), 2.45); assert.equal((await S(s, 'rom.stue.plan.hjorner')).length, 6);
+  await s.click('text=Rediger plan'); await s.click('.p-gruppe[data-rom=stue] .p-navn'); await s.click('text=Nytt rom'); await fyll(s, { navn: 'Vindfang' }); await lagre(s);
+  const id = await s.evaluate(() => Object.entries(window.SV.S.rom).find((x) => x[1].navn === 'Vindfang')[0]); assert.equal(await S(s, `rom.${id}.plan`), null);
+  await s.click(`.p-gruppe[data-rom="${id}"] .p-navn`); await s.click('text=Sett mål'); await fyll(s, { b: '1,75', d: '2' }); await lagre(s); await s.waitForSelector('text=Velg et rom det ligger inntil'); assert.equal(await S(s, `rom.${id}.plan`), null, 'plasseringen gjettes ikke');
+  await fyll(s, { ved: 'gang', side: 'o' }); await lagre(s); const p = await S(s, `rom.${id}.plan`); assert.deepEqual([p.x, p.y, p.b, p.d], [4, -2, 1.75, 2]);
+});
+
+test('dører og vinduer: ny på valgt vegg, sjekk av plass, og de flytter seg med rommet', async () => {
+  const s = await side(PC, 'plan'); await s.click('text=Rediger plan'); await s.click('text=Ny dør eller vindu');
+  await fyll(s, { type: 'vindu', vegg: 'gjest#1', fra: '3' }); await lagre(s); await s.waitForSelector('text=Får ikke plass på veggen'); await fyll(s, { fra: '1', bredde: '1,2' }); await lagre(s);
+  const a = await s.evaluate(() => Object.entries(window.SV.S.apninger).find((x) => x[0].length > 4)); assert.deepEqual({ ...a[1], notat: '' }, { etasje: '2. etasje', type: 'vindu', notat: '', bunn: 0.9, topp: 2.1, x1: 10, y1: 5, x2: 10, y2: 6.2 });
+  const r = await s.locator('.p-gruppe[data-rom=gjest] .p-rom').boundingBox(), m = 40 * await s.evaluate(() => document.querySelector('.planark').getScreenCTM().a), x = r.x + r.width / 2, y = r.y + r.height / 2;
+  await s.mouse.move(x, y); await s.mouse.down(); await s.mouse.move(x + m, y + m, { steps: 5 }); await s.mouse.move(x + 2 * m, y + m, { steps: 5 }); await s.mouse.up();
+  assert.deepEqual(await s.evaluate(([i]) => { const { S } = window.SV, p = S.rom.gjest.plan, q = S.apninger[i]; return [p.x, p.y, q.x1, q.y1]; }, a), [8.5, 5, 12, 6]);
+  if (process.env.BILDER) await s.screenshot({ path: process.env.BILDER + '/rediger.png', fullPage: true });
+  await s.click('.vhead >> text=Angre'); assert.deepEqual(await s.evaluate(([i]) => { const { S } = window.SV; return [S.rom.gjest.plan.x, S.apninger[i].x1]; }, a), [6.5, 10]);
+});
+
+test('punkter: høyde i skjemaet, og dra beholder høyden. Nettutstyr kan også dras', async () => {
+  const s = await side(PC, 'plan'); await s.click('.segment >> text=1. etasje'); await s.click('text=Rediger plan'); await s.click('.lagknapp:has-text("Nett")');
+  assert.match(await s.textContent('.plan-fot'), /plassering ikke satt/);
+  const dra = async (sel, dx) => { const r = await s.locator(sel).boundingBox(); await s.mouse.move(r.x + r.width / 2, r.y + r.height / 2); await s.mouse.down(); await s.mouse.move(r.x + dx, r.y + 12, { steps: 6 }); await s.mouse.up(); };
+  await dra('[data-id=p2]', 60); assert.equal(await S(s, 'punkter.p2.pos.z'), 1.15); assert.ok(await S(s, 'punkter.p2.pos.x') > 0.45);
+  await dra('[data-id=n6]', -80); assert.ok((await S(s, 'nett.n6.pos')).x > 0);
+  await s.evaluate(() => window.SV.redigerPunkt('p2')); await fyll(s, { z: '1,3' }); await lagre(s); assert.equal(await S(s, 'punkter.p2.pos.z'), 1.3); assert.equal(await S(s, 'punkter.p2.z'), null);
+});
+
+test('høyder og tak: tomme felt utelates', async () => {
+  const s = await side(MOBIL, 'plan'); await s.click('text=Rediger plan'); await s.evaluate(() => { const b = window.SV.S.meta.bygg; window.SV.write('meta', 'bygg', { ...b, fasade: { Loft: { type: 'panel', farge: '#884422' } }, tak: { ...b.tak, farge: '#333333' } }); }); await s.click('text=Høyder og tak'); await fyll(s, { innervegg: '', vinkel: '35' }); await lagre(s);
+  const y = await S(s, 'meta.bygg'); assert.deepEqual(y.fasade, { Loft: { type: 'panel', farge: '#884422' } }); assert.equal(y.tak.farge, '#333333'); assert.equal(y.tak.vinkel, 35); assert.ok(!('innervegg' in y)); assert.deepEqual(y.etasjer.map((e) => e.gulv), [0, 2.6, 5.3]);
+});
+
+const MODUL = `export function lagHus3d(el, { data, onVelg }) { const k = window.kall = []; el.append(document.createElement('canvas')); window.velg = onVelg; k.push(['lag', Object.keys(data).sort().join()]);
+  return Object.fromEntries(['oppdater','settEtasje','settLag','settKurs','velg','stopp'].map((n) => [n, (a) => { k.push([n, n === 'oppdater' ? a.rom.stue.navn : a]); }])); }`;
+test('3D: lastes først når den åpnes, følger dataene og ryddes opp', async () => {
+  const s = await side(MOBIL, 'oversikt', MODUL); let lastet = 0; s.on('request', (r) => { if (/hus3d/.test(r.url())) lastet++; }); await s.waitForTimeout(200); assert.equal(lastet, 0);
+  await s.click('text=Se huset i 3D'); await s.waitForSelector('.tre-d canvas'); await s.waitForSelector('.segment button:enabled');
+  assert.match(await s.textContent('#view'), /Ikke plassert: Kaldtloft/); await s.click('.segment >> text=1. etasje'); await s.click('.lagknapp:has-text("Tak")');
+  await s.evaluate(() => { window.velg({ type: 'punkt', id: 'p2' }); const { S } = window.SV; window.SV.write('rom', 'stue', { ...S.rom.stue, navn: 'Storstue' }); }); await s.waitForSelector('h2:has-text("Stikk over benken")');
+  await s.waitForFunction(() => window.kall.some((x) => x[0] === 'oppdater' && x[1] === 'Storstue')); await s.click('#bunn a[href="#oversikt"]'); await s.waitForSelector('text=Se huset i 3D');
+  const k = await s.evaluate(() => window.kall); assert.deepEqual(k[0], ['lag', 'apninger,kurser,meta,nett,nettmal,punkter,rom,saker,uteplasser']); assert.ok(k.some((x) => x[0] === 'settEtasje' && x[1] === '1. etasje')); assert.ok(k.some((x) => x[0] === 'settLag' && x[1].tak === false)); assert.equal(k.at(-1)[0], 'stopp');
+});
+test('3D mangler: rolig beskjed, og resten virker', async () => {
+  const n = feil.length, s = await side(MOBIL, '3d', 'nett'); await s.waitForSelector('text=Får ikke åpnet 3D-visningen'); await s.click('#bunn a[href="#plan"]'); await s.waitForSelector('.planark');
+  assert.ok(feil.splice(n).every((x) => /Failed to load resource/.test(x)));
+});
+test('kan installeres: manifest og ikoner finnes', async () => {
+  const s = await side(); const m = await s.evaluate(async () => { const u = document.querySelector('link[rel=manifest]').href, x = await (await fetch(u)).json(); return { d: x.display, ok: (await Promise.all(x.icons.map(async (i) => { const b = await createImageBitmap(await (await fetch(new URL(i.src, u))).blob()); return b.width + 'x' + b.height === i.sizes; }))).every(Boolean) }; }); assert.deepEqual(m, { d: 'standalone', ok: true });
+});
+test('ingen feil i konsollen', () => assert.deepEqual(feil, []));
