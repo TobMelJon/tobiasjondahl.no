@@ -68,6 +68,7 @@ Avtalen står i `../DATAMODELL.md`. Dette kommer i tillegg:
 - Kameraet holdes utenfor veggene når huset ses utenfra, og over dem når en etasje er åpen.
 - `onTapt()` kalles hvis enheten har tatt fra oss skjermkortet i over 2,5 sekunder mens siden er synlig. Kall `stopp()` og lag modellen på nytt. Kommer skjermkortet tilbake før det, fortsetter modellen av seg selv.
 - `utseende` i valgene til `lagHus3d`, eller `settUtseende(navn)`, velger mellom `naturtro`, `papp`, `strek`, `blakopi` og `kveld`. De ligger i `utseende.js` og er beskrevet i `VALG.md`.
+- `ferd` i valgene, eller `settFerd(navn)`, velger mellom `snu`, `kart` og `gaa`. Den svarer med det som faktisk ble valgt: uten en etasje med rom blir det `snu`. Rutenettet man går i, ligger i `gange.js`.
 - Fargene i dataene er slik flata ser ut i sol. I skyggen blir den mørkere.
 - Bildene i `bilder/` er eksempelhuset i kveldssol, lyst og mørkt, til forsiden.
 - `uteplassId` på et punkt eller nettutstyr går foran `romId`. Finnes ikke uteplassen, gjelder rommet. En trapp kan ikke ha punkter.
