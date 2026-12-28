@@ -111,10 +111,10 @@ function fyll(B, v, o, gulv, ot) {
   if (!list && o.type === 'dør') for (const [m, r] of [[v.t + 0.008, 1], [-0.008, -1]]) { const b = 0.07, l = [o.s0 - b, o.s0 + 0.01, o.s1 - 0.01, o.s1 + b]; boks(B.list, Math.max(0, l[0]), l[1], 0, ot, 0.022, m); boks(B.list, l[2], Math.min(v.L, l[3]), 0, ot, 0.022, m); boks(B.list, Math.max(0, l[0]), Math.min(v.L, l[3]), ot, Math.min(ot + b, v.H - 0.01), 0.022, m); }
   const K = o.type === 'dør' && o.farge ? dorfat(B, o.farge) : B.ramme, k = Math.min(0.06, w / 6), glassdor = o.type === 'dør' && w > 1.35, dyp = Math.min(0.09, v.t * 0.9);
   boks(K, o.s0, o.s0 + k, o.bunn, ot, dyp); boks(K, o.s1 - k, o.s1, o.bunn, ot, dyp); boks(K, o.s0 + k, o.s1 - k, ot - k, ot, dyp);
-  if (o.type === 'dør' && !glassdor && !list && B.aapneDorer) {
-    /* døra står åpen inn i rommet */
-    const l = w - 2 * k, f = q => { const r = pkt(o.s0 + k + 0.02, q, 0); return [r[0], r[2]]; }; bjelke(dorfat(B, o.farge || 'inne'), f(midt), f(midt - l), -0.022, 0.022, gulv + 0.01, gulv + ot - k);
-    bjelke(dorfat(B, 'vrider'), f(midt - l + 0.12), f(midt - l + 0.02), -0.065, 0.065, gulv + 1, gulv + 1.03); return;
+  if (o.type === 'dør' && !glassdor && B.aapneDorer) {
+    /* Når man går inne, er dørbladet en egen del som svinger om hengslene. Det bygges rundt hengselet og settes på plass etterpå. */
+    const l = w - 2 * k, h = pkt(o.s0 + k, midt, 0), S = new Samler(), V = new Samler(), p = s => [v.dx * s, v.dy * s]; bjelke(S, p(0), p(l), -0.022, 0.022, o.bunn + 0.01, ot - k); bjelke(V, p(l - 0.17), p(l - 0.05), -0.065, 0.065, o.bunn + 1, o.bunn + 1.03);
+    B.blad.push({ id: o.id || `${v.slag} ${h.map(q => q.toFixed(2))}`, ute: list, farge: o.farge || (list ? 'ytter' : 'inne'), S, V, h: [h[0], gulv, h[2]], midt: pkt((o.s0 + o.s1) / 2, midt, 0) }); return;
   }
   if (o.type === 'dør' && !glassdor) {
     boks(dorfat(B, o.farge || (list ? 'ytter' : 'inne')), o.s0 + k, o.s1 - k, o.bunn + 0.01, ot - k, 0.045);
@@ -168,12 +168,17 @@ export function byggHus(hus, F, mobil) {
     const g = new Group(); rot.add(g);
     const ut = { navn: e.navn, gruppe: g, data: e, ytter: null, lokk: null, mats: [] }; etasjer.push(ut);
     if (!e.omriss.length) return;
-    const B = { aapneDorer: hus.aapneDorer, ytter: new Samler(), indre: new Samler(), snitt: new Samler(), ramme: new Samler(), dorer: new Map(), glass: new Samler(), glassLys: new Samler(), list: new Samler(), plate: new Samler(), dekke: new Samler() };
+    const B = { aapneDorer: hus.aapneDorer, blad: [], ytter: new Samler(), indre: new Samler(), snitt: new Samler(), ramme: new Samler(), dorer: new Map(), glass: new Samler(), glassLys: new Samler(), list: new Samler(), plate: new Samler(), dekke: new Samler() };
     if (hus.tak && hus.tak.over === e) ut.topp = hus.tak.loft ? null : Math.min(hus.tak.raft, e.gulv + e.H);
     const under = hus.etasjer[i - 1], loft = hus.tak && hus.tak.over === e && hus.tak.loft ? hus.tak : null;
     /* vinduene i ytterveggen får vite hvilket rom de hører til, så de kan lyse om kvelden */
     for (const v of e.vegger) for (const o of v.apn) { o.lys = null; if (!hus.lysvinduer || v.slag !== 'ytter') continue; const m = (o.s0 + o.s1) / 2, p = [v.a[0] + v.dx * m - v.dy * 0.4, v.a[1] + v.dy * m + v.dx * 0.4], r = e.rom.find(q => inni(q.form, ...p)); o.lys = r ? r.id : 'vindu ' + p.map(q => q.toFixed(1)).join(); }
     for (const v of e.vegger) vegg(B, v, e.gulv, loft);
+    /* gulvlister når man går inne, med brudd ved dørene */
+    if (hus.aapneDorer) for (const v of e.vegger) for (const [p, m] of v.slag === 'ytter' ? [[v.a, v.ya]] : [[v.a, v.ya], [v.ya, v.a]]) {
+      const nx = (p[0] - m[0]) / v.t, ny = (p[1] - m[1]) / v.t, pt = (s, n) => [p[0] + v.dx * s + nx * n, p[1] + v.dy * s + ny * n]; let s0 = 0;
+      for (const o of [...v.apn.filter(o => o.bunn < 0.12).sort((a, b) => a.s0 - b.s0), { s0: v.L, s1: v.L }]) { const fra = s0, til = o.s0 - (o.s0 < v.L ? (o.type === 'åpning' ? 0 : 0.07) : 0); s0 = o.s1 + (o.type === 'åpning' ? 0 : 0.07); if (til - fra < 0.05) continue; const a = pt(fra, 0.014), b = pt(til, 0.014), c = pt(til, 0), d = pt(fra, 0), g0 = e.gulv, h = e.gulv + 0.085; B.list.flate([a[0], g0, a[1]], [b[0], g0, b[1]], [b[0], h, b[1]], [a[0], h, a[1]], [nx, 0, ny]); B.list.flate([a[0], h, a[1]], [b[0], h, b[1]], [c[0], h, c[1]], [d[0], h, d[1]], [0, 1, 0]); }
+    }
     for (const m of e.massiv) { B.indre.kant(m, e.gulv, e.gulv + e.H); B.snitt.felt(m, e.gulv + e.H); }
     /* Dekket mellom etasjene følger med den øverste, og har samme kledning. Den ligger så vidt utenpå, så skjøten ikke synes.
        Bare en smal kant ligger på toppen. Gulvet i umålte rom skal synes innenfor.
@@ -198,6 +203,7 @@ export function byggHus(hus, F, mobil) {
     const ao1 = ta(ao.clone()); ao1.channel = 1;
     const fa = e.fasade, M = { ytter: stoff(fa.type, fa.farge || F.ytter), list: matr(F.ramme), trapp: matr(F.dor), indre: matr(F.indre), snitt: matr(F.snitt, { userData: { slag: 'snitt' } }), ramme: matr(F.ramme), plate: matr(F.plate, { map: ao }), dekke: matr(F.dekke), glass: matr(F.glass, { transparent: true, opacity: 0.42, side: DoubleSide, depthWrite: false }) };
     ut.ytter = legg(g, B.ytter, M.ytter, { navn: 'vegg' }); legg(g, B.indre, M.indre, { navn: 'vegg' }); legg(g, B.snitt, M.snitt, { mottar: false }); legg(g, B.ramme, M.ramme); for (const [f, S] of B.dorer) legg(g, S, M['dor' + f] = matr({ ytter: F.ytterdor, inne: F.dor, vrider: '#4a4f57' }[f] || f)); legg(g, B.list, M.list); legg(g, T.tre, M.trapp);
+    ut.blad = B.blad.map(q => { const G = new Group(), dor = M['dor' + q.farge] ||= matr({ ytter: F.ytterdor, inne: F.dor }[q.farge] || q.farge), vrider = M.dorvrider ||= matr('#4a4f57'); G.position.set(...q.h); legg(G, q.S, dor, { navn: 'dør' }); legg(G, q.V, vrider, { navn: 'dør' }); g.add(G); return { id: q.id, ute: q.ute, gruppe: G, midt: q.midt }; });
     uteting(g, hus.uteplasser.filter(u => u.etasje === e.navn), ut.mats2 = []); ut.uteMesh = g.children.filter(x => ut.mats2.includes(x.material));
     legg(g, B.plate, M.plate, { ramme: r }); legg(g, B.dekke, M.dekke, { navn: 'vegg' }); ut.glass = legg(g, B.glass, M.glass, { skygge: false, mottar: false }); if (B.glassLys.p.length) { ut.lysMat = new MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.88, side: DoubleSide, depthWrite: false }); rydd.push(ut.lysMat); ut.mats.push(ut.lysMat); ut.glassMat = M.glass; ut.glassLys = legg(g, B.glassLys, M.glass, { skygge: false, mottar: false }); ut.vinduer = B.glassLys.vinduer; }
     ut.mats = Object.values(M).concat(ut.mats2);

@@ -6,11 +6,12 @@
     const rolig = matchMedia('(prefers-reduced-motion: reduce)');
     const klem = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, jamn = x => x * x * x * (x * (x * 6 - 15) + 10);
 
-    meny.replaceChildren(...PROSJEKTER.map(p => { const a = document.createElement('a'); a.href = p.lenke; a.textContent = a.dataset.navn = p.navn; return a; }));
+    meny.replaceChildren(...[...PROSJEKTER, SLUTT].map(p => { const a = document.createElement('a'); a.href = p.lenke; a.textContent = a.dataset.navn = p.navn; if (p === SLUTT) a.setAttribute('aria-current', 'page'); return a; }));
 
     /* De 108 første trådene er skyen, og de 20 siste er streken man skriver på */
     const N = 128, SKY = 108, M = innerWidth < 700 ? 72 : 104;
     const T = Tegner(lerret, N, M);
+    rot.classList.remove('venter');
     if (T) rot.classList.add('levende');
 
     /* ---------- Mål ---------- */
@@ -37,6 +38,7 @@
         const vv = window.visualViewport, synlig = vv ? vv.height * vv.scale : innerHeight, skriver = matchMedia('(pointer: coarse)').matches && skjema.contains(document.activeElement) && document.activeElement.matches('input, textarea') && synlig < SH - 110;
         rot.classList.toggle('skriver', skriver);
         const stil = getComputedStyle(melding), linje = parseFloat(stil.lineHeight), under = parseFloat(stil.paddingBottom);
+        const rull = scrollY; // siden blir kortere mens feltet måles
         melding.style.height = 'auto';
         const trenger = melding.scrollHeight, ledig = skriver ? synlig - 10 : SH - 76;
         melding.style.height = linje + under + 'px'; // så resten av skjemaet kan måles med én linje
@@ -48,6 +50,7 @@
         sone.style.flex = 'none';
         sone.style.height = Math.max(skriver ? 76 : 120, ledig - (skriver ? strek.offsetTop - skjema.offsetTop + 8 : skjema.offsetHeight)) + 'px';
         if (skriver && document.activeElement.getBoundingClientRect().bottom + scrollY < synlig) scrollTo(0, 0);
+        else if (!skriver && scrollY !== rull) scrollTo({ top: rull, behavior: 'instant' });
         mellom = sone.offsetHeight; topp = sone.offsetTop; strekY = strek.offsetTop + 2;
         sett();
     };

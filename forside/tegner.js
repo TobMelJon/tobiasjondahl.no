@@ -1,10 +1,11 @@
 // Tegner trådene og bokstavene i et lerret med WebGL2. Forsiden og kontaktsiden bruker den samme.
 //
-//   const T = Tegner(lerret, N, M)      null når nettleseren ikke har WebGL2
+//   const T = Tegner(lerret, N, M)      null når nettleseren ikke har WebGL2, eller har høy kontrast på
 //   T.streker(X, Y, A, tett, ...)       gjør punktene til streker. X og Y er i punkter på lerretet; dybde, tykkelse og styrke ligger i A som i former.js
 //   T.flater                            hit skriver Skrift.tegnTil bokstavene
 //   T.bilde({ ... })                    tegner alt sammen
 function Tegner(lerret, N, M) {
+    if (matchMedia('(forced-colors: active)').matches) return null; // den som har valgt egne farger, får ren tekst i dem
     const gl = lerret.getContext('webgl2', { alpha: false, antialias: true, stencil: true, powerPreference: 'high-performance' });
     if (!gl) return null;
     const klem = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x;

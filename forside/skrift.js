@@ -98,6 +98,10 @@ const Skrift = (() => {
             for (let i = 0; i < this.n; i++) this.gir[i] = Math.max(.12, 1 - this.g[i]);
             // Regula falsi mellom to yttergrenser: finner alltid fram, også når noen bokstaver er strukket helt ut
             let a = -140, fa = this.maal(a) - L, b = 140, fb = this.maal(b) - L;
+            if (fa >= 0) { // naboene er så smale de kan bli, så da må den brede gi seg også
+                for (let i = 0; i < this.n; i++) { this.b[i] = KL(this.b[i] + a * this.gir[i], 25, 151); this.gir[i] = 1; }
+                fa = this.maal(a) - L; b = 0; fb = this.maal(0) - L;
+            }
             if (fa >= 0) b = a;
             else if (fb > 0) for (let k = 0; k < 12; k++) {
                 const c = (a * fb - b * fa) / (fb - fa), fc = this.maal(c) - L;
