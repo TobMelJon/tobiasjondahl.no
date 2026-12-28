@@ -23,7 +23,7 @@ const Skjema = (() => {
         felt.remove(); foer?.focus({ preventScroll: true });
         return gikk;
     };
-    const si = t => { beskjed.textContent = t; };
+    const si = t => { beskjed.textContent = t; beskjed.scrollIntoView({ block: 'nearest' }); };
     const knapp = (k, hva, ferdig, ikke) => {
         const vanlig = k.textContent; let ur;
         k.addEventListener('click', async () => {

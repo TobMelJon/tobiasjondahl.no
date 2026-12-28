@@ -1,3 +1,3 @@
-- Ferdig: runde 1–10, og `js/smart.js` med eksempelhus og Homey-kilde (ikke slått på, ikke prøvd mot ekte Homey).
-- I arbeid: fire tegnemåter for etasjekartet, fargesett, måter å legge inn punkter på, hver med lenke, og `VALG.md`.
-- Neste: siden «Smart». Så snu tegningen på telefon, snu dør, vindu på tvers av flyttet vegg, bildet på Hjem, skaphodet på El.
+- Ferdig: runde 1–10, `js/smart.js`, og variantene: fire tegnemåter, tre farger, tre måter å legge inn punkter på (`VALG.md`).
+- I arbeid: siden «Smart»: nå, laget i kartet, og drømmen.
+- Neste: snu tegningen på telefon, snu dør, vindu på tvers av flyttet vegg, bildet på Hjem, skaphodet på El.

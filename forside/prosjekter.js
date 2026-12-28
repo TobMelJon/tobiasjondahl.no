@@ -24,7 +24,7 @@ const GAMMEL = /^\/(index\.html)?$/.test(location.pathname) ? '/arkiv/' : '/';
 const SLUTT = {
     navn: 'Kontakt',
     lenke: '/kontakt/',
-    tekst: 'Den gamle nettsiden',
+    tekst: 'Skriv til meg',
     gammel: GAMMEL,
     form: 'slutt',
 };

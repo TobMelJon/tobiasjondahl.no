@@ -3,6 +3,7 @@
     const rot = document.documentElement, lerret = document.getElementById('felt'), bunn = document.querySelector('.bunn');
     const rolig = matchMedia('(prefers-reduced-motion: reduce)'), klem = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x;
     const N = 128, M = innerWidth < 700 ? 72 : 104, T = Tegner(lerret, N, M);
+    rot.classList.remove('venter');
     if (!T) return; // da står siden som ren tekst
     rot.classList.add('levende');
 

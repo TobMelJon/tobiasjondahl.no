@@ -19,7 +19,11 @@
     <meta property="og:image:height" content="630">
     <meta name="twitter:card" content="summary_large_image">
     <link rel="preload" href="forside/skrift/google-sans-flex.woff2" as="font" type="font/woff2" crossorigin>
+    <!-- Teksten venter til tegningen er klar, så den ikke blinker først. Kommer ikke skriptene, vises den likevel. -->
+    <script>(k => { k.add('venter'); setTimeout(() => k.remove('venter'), 4000); })(document.documentElement.classList)</script>
     <link rel="stylesheet" href="forside/stil.css">
+    <!-- Slektstreet og huset hentes når pekeren nærmer seg lenken, så de åpner med en gang -->
+    <script type="speculationrules">{"prefetch":[{"urls":["/slektstre/","/hus/","/kontakt/"],"eagerness":"moderate"}]}</script>
 </head>
 <body>
 <canvas id="felt" aria-hidden="true"></canvas>
@@ -27,9 +31,9 @@
 <header id="meny">
     <a class="hjem" href="#topp">Tobias<span> Mellum Jondahl</span></a>
     <nav aria-label="Meny">
-        <a href="/slektstre/">Slektstre</a>
-        <a href="/hus/">Huset</a>
-        <a href="/kontakt/">Kontakt</a>
+        <a href="/slektstre/" data-navn="Slektstre">Slektstre</a>
+        <a href="/hus/" data-navn="Huset">Huset</a>
+        <a href="/kontakt/" data-navn="Kontakt">Kontakt</a>
     </nav>
     <i id="merke"></i>
 </header>
@@ -59,8 +63,9 @@
         </section>
         <section class="prosjekt">
             <div class="flate">
-                <h2><a href="/kontakt/">Kontakt</a></h2>
+                <h2>Kontakt</h2>
                 <div class="tekst liten">
+                    <a href="/kontakt/">Skriv til meg</a>
                     <a href="/arkiv/">Den gamle nettsiden</a>
                 </div>
             </div>
