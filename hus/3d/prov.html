@@ -36,7 +36,7 @@
 </main>
 <script type="module">
 import { lagHus3d } from './hus3d.js';
-import { eksempelhus, utenMal, medHull } from './eksempelhus.js';
+import { eksempelhus, utenMal, medHull, bareOmriss } from './eksempelhus.js';
 const $ = id => document.getElementById(id);
 const st = { data: eksempelhus, etasje: null, lag: { el: false, nett: false, saker: false, tak: true, sol: false }, kurs: '', dato: '2026-05-20', min: 1110 };
 let hus = null;
@@ -55,7 +55,7 @@ $('kurs').append(new Option('Alle', ''), ...Object.entries(eksempelhus.kurser).m
 $('kurs').addEventListener('change', e => { st.kurs = e.target.value; hus.settKurs(st.kurs || null); });
 $('dato').value = st.dato; $('tid').value = st.min; $('dato').addEventListener('change', e => { if (e.target.value) { st.dato = e.target.value; tid(); } }); $('tid').addEventListener('input', e => { st.min = Number(e.target.value); tid(); });
 for (const [n, v] of [['Stue', { type: 'rom', id: 'stue' }], ['Ukjent kurs', { type: 'punkt', id: 'p10' }], ['Uten plassering', { type: 'punkt', id: 'p12' }], ['Ruter', { type: 'nett', id: 'n2' }], ['I sokkelen', { type: 'punkt', id: 'p20' }], ['Ingenting', null]]) knapp('velg', n, () => hus.velg(v));
-for (const [n, d] of [['Eksempelhus', eksempelhus], ['Rom uten mål', utenMal], ['Data med hull', medHull], ['Helt tomt', {}]]) knapp('sett', n, () => { st.data = d; hus.oppdater(d); }, () => st.data === d);
+for (const [n, d] of [['Eksempelhus', eksempelhus], ['Rom uten mål', utenMal], ['Data med hull', medHull], ['Bare omriss', bareOmriss], ['Helt tomt', {}]]) knapp('sett', n, () => { st.data = d; hus.oppdater(d); }, () => st.data === d);
 knapp('annet', 'Stopp', () => { if (hus) { hus.stopp(); hus = null; } }); knapp('annet', 'Start på nytt', () => { if (hus) hus.stopp(); start(); });
 knapp('annet', 'Lyst / mørkt', () => { const d = document.documentElement; d.dataset.theme = d.dataset.theme === 'dark' ? 'light' : 'dark'; });
 /* Uten hus skal knappene ikke gjøre noe. */
