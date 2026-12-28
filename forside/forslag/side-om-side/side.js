@@ -16,7 +16,7 @@
             Ln = Math.min(hele / navnStr, ...navnet.map(o => o.naturlig(VEKT, 138))); yn = [0, 1, 2].map(i => 58 + navnStr * (Skrift.over + cap + i * (cap + luft)));
 
             // Hver halvdel er en liten skjerm for seg, med sin egen form
-            const w = smal ? W : W / 2, bakke = smal ? [H * .385, H * .765] : [H * .6, H * .6];
+            const w = smal ? W : W / 2, bakke = smal ? [H * .385, H * .745] : [H * .6, H * .6];
             const tre = FORMER.tre(HALV, M, w, (bakke[0]) / .59, true), hus = FORMER.hus(HALV, M, w * (smal ? 1 : .96), H, true);
             const flytt = [{ x: 0, y: bakke[0] - tre.rot.y }, { x: smal ? 0 : w * 1.01, y: bakke[1] - hus.rot.y }];
             const T1 = new Float32Array(HALV * M * FELT), T2 = new Float32Array(HALV * M * FELT), dybde = new Float32Array(2 * HALV * M).fill(1), stamme = smal ? -W * .1 : tre.rot.x;
