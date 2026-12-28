@@ -296,8 +296,8 @@ function redigerSol() {
     title: 'Innstillinger for sol', values: v,
     fields: [
       { key: 'forside', label: 'Retningen forsiden vender mot (kompassgrader)', type: 'number', hint: 'Stå med ryggen mot forsiden, hold telefonen flatt og les av kompasset. 180 er rett sør, 270 er rett vest. Forsiden er også nederste kant på plantegningen.' },
-      { key: 'lat', label: 'Breddegrad', type: 'number', half: true, hint: 'Valgfritt. For eksempel 60,3.' },
-      { key: 'lon', label: 'Lengdegrad', type: 'number', half: true, hint: 'Valgfritt. For eksempel 5,1.' },
+      { key: 'lat', label: 'Breddegrad', type: 'number', half: true, hint: 'Valgfritt. For eksempel 59,9.' },
+      { key: 'lon', label: 'Lengdegrad', type: 'number', half: true, hint: 'Valgfritt. For eksempel 10,8.' },
       ...HIMMEL.map((n, i) => ({ key: 'h' + i, label: 'Hindring mot ' + HIMMELNAVN[i] + ' (grader)', type: 'number', half: true, hint: i === 0 ? 'Høyden på fjell, trær eller hus sett fra tomta. En knyttneve på strak arm er omtrent 10 grader.' : undefined }))],
     onSave: x => write('meta', 'sol', {
       forside: x.forside == null ? null : norm(x.forside), lat: x.lat, lon: x.lon,

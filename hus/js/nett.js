@@ -83,7 +83,7 @@ function redigerEnhet(id) {
       { key: 'status', label: 'Status', type: 'select', options: [['bekreftet', 'Bekreftet'], ['antatt', 'Antatt']] },
       { key: 'notat', label: 'Notat', type: 'textarea', rows: 3 }],
     onSave: v => write('nett', id || nyId(), { sort: 50, ...clone(old), ...v }),
-    onDelete: id ? () => { for (const b of barn(id)) write('nett', b.id, { ...clone(S.nett[b.id]), forelderId: old.forelderId || '' }); remove('nett', id); toast('Enheten er slettet.'); } : null
+    onDelete: id ? () => { for (const b of barn(id)) write('nett', b.id, { ...clone(S.nett[b.id]), forelderId: old.forelderId || '' }); toast('Enheten er slettet.', remove('nett', id)); } : null
   });
 }
 function redigerMaling(id) {
@@ -101,7 +101,7 @@ function redigerMaling(id) {
       { key: 'opp', label: 'Opp (Mbps)', type: 'number', half: true },
       { key: 'notat', label: 'Notat', type: 'textarea', rows: 2 }],
     onSave: v => write('nettmal', id || nyId(), { ...clone(old), ...v, dbm: tall(v.dbm) ? -Math.abs(v.dbm) : v.dbm }),
-    onDelete: id ? () => { remove('nettmal', id); toast('Målingen er slettet.'); } : null
+    onDelete: id ? () => toast('Målingen er slettet.', remove('nettmal', id)) : null
   });
 }
 /* Leser formatet fra wifi-maalinger.csv: tid;rom;dbm;…;kanal;…;ap;…;ping_ms;tap_pst;ned_mbps;opp_mbps */

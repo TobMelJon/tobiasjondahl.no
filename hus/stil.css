@@ -476,3 +476,62 @@ button.nm:hover{background:var(--surface-2)}
   .dok > .btn{grid-column:2;justify-self:start;margin-left:-9px}
 }
 
+
+/* innlogging */
+.stengt .tabs,.stengt .bunn{display:none}
+.stengt .top-in{padding-bottom:10px}
+.inn{display:flex;justify-content:center;padding-top:4vh}
+.inn-kort{display:flex;flex-direction:column;gap:14px;width:min(420px,100%);padding:24px 20px;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.inn-skjema{display:flex;flex-direction:column;gap:8px}
+.inn-skjema label{font-weight:500}
+.inn-skjema input{min-height:48px;font-size:18px}
+.bred{width:100%;min-height:48px;font-size:16px}
+.flag.crit{color:var(--crit)}
+input[type=email]{width:100%;min-height:42px;padding:8px 10px;border:1px solid var(--line-strong);border-radius:6px;background:var(--surface);color:var(--ink);font-size:16px}
+.banner a{color:inherit;font-weight:600}
+a.small{color:var(--accent)}
+
+/* innstillinger */
+.endr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:start;padding:12px 16px;border-top:1px solid var(--line)}
+.endr .small{color:var(--ink-2);overflow-wrap:anywhere}
+.tilg{display:grid;grid-template-columns:minmax(0,1fr) 120px 84px;gap:8px 12px;align-items:center;padding:10px 16px;border-top:1px solid var(--line)}
+.tilg:first-child{border-top:0}
+.tilg-ny{display:grid;grid-template-columns:minmax(0,1fr) 230px auto;gap:8px;padding:12px 16px;border-top:1px solid var(--line);background:var(--surface-2)}
+code{font-family:var(--font-mono);font-size:13px;overflow-wrap:anywhere}
+
+/* når to har endret det samme */
+.spor-tekst{display:flex;flex-direction:column;gap:12px;padding:4px 16px 16px;overflow-y:auto}
+.spor-felt{display:flex;flex-direction:column;gap:6px;padding:10px 12px;background:var(--surface-2);border-radius:8px}
+.spor-felt p{display:grid;grid-template-columns:76px minmax(0,1fr);gap:8px;overflow-wrap:anywhere}
+
+#toast{display:flex;gap:14px;align-items:center}
+#toast button{border:0;background:transparent;color:inherit;font-weight:700;text-decoration:underline;padding:10px 6px;margin:-10px -6px}
+#toast[data-on="knapp"]{pointer-events:auto}
+
+/* telefon: de vanligste visningene nederst, der tommelen er */
+.bunn{display:none}
+.mer-liste{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:4px 16px calc(16px + env(safe-area-inset-bottom,0px));overflow-y:auto}
+.mer-liste a{display:flex;align-items:center;justify-content:space-between;min-height:52px;padding:0 14px;border:1px solid var(--line-strong);border-radius:8px;color:var(--ink);text-decoration:none;font-weight:500}
+.mer-liste a[aria-current]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+@media (max-width:760px){
+  .tabs{display:none}
+  .top-in{padding-block:10px}
+  .bunn{position:fixed;left:0;right:0;bottom:0;z-index:9;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+  .bunn a,.bunn button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:58px;border:0;background:transparent;color:var(--ink-2);font-size:12px;font-weight:500;text-decoration:none}
+  .bunn svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+  .bunn [aria-current]{color:var(--accent);font-weight:600}
+  .bunn .count{position:absolute;top:5px;left:calc(50% + 8px)}
+  main{padding-bottom:110px}
+  #toast{bottom:calc(70px + env(safe-area-inset-bottom,0px));width:max-content}
+  .btn.mini{min-height:40px;padding:0 12px;font-size:14px}
+  .btn{min-height:44px}
+  .segment button{min-height:44px}
+  input[type=checkbox]{width:24px;height:24px}
+  .inline{min-height:44px}
+  dialog{width:100%;max-width:100%;max-height:92%;margin:auto 0 0;border-radius:16px 16px 0 0;border-width:1px 0 0}
+  .form-foot{padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+  .form-foot .btn.primary{flex:1 1 auto}
+  .tilg{grid-template-columns:minmax(0,1fr) auto}
+  .tilg .rad-main{grid-column:1 / -1}
+  .tilg-ny{grid-template-columns:minmax(0,1fr)}
+}

@@ -135,7 +135,6 @@ function angre() {
 function bildeboks() {
   if (!st.rediger) return null;
   const k = nokkel(st.etasje), b = S.plan[k];
-  if (!SV.assets) return null;
   const inp = h('input', { type: 'file', id: 'plan_fil', accept: 'image/png,image/jpeg,image/webp', hidden: true, onchange: async e => {
     const f = e.target.files[0]; if (!f) return;
     toast('Laster opp bildet …');
@@ -147,7 +146,7 @@ function bildeboks() {
     b && b.bilde ? [
       h('p', { class: 'small', text: 'Sett bredden så kjente mål på bildet stemmer med rutene.' }),
       h('label', { class: 'vfelt' }, h('span', { class: 'vlab', text: 'Hele bildet er så bredt (m)' }), h('input', { type: 'text', inputmode: 'decimal', id: 'plan_bb', value: nb(b.b), onchange: e => { const v = Number(e.target.value.replace(',', '.')); if (v > 0 && v < 200) juster(d => { d.b = v; }); e.target.blur(); } })),
-      h('div', { class: 'acts' }, btn('Bytt bilde', () => inp.click(), 'mini'), SV.slettKnapp(() => { SV.slettFil(b.bilde); SV.remove('plan', k); SV.render(); }, 'Fjern bildet', 'mini'))
+      h('div', { class: 'acts' }, btn('Bytt bilde', () => inp.click(), 'mini'), SV.slettKnapp(() => { toast('Bildet er fjernet.', SV.remove('plan', k)); SV.render(); }, 'Fjern bildet', 'mini'))
     ] : [h('p', { class: 'small', text: 'Har du plantegningen fra salgsoppgaven eller byggesaken? Last opp et bilde av den og dra rommene oppå.' }), h('div', { class: 'acts' }, btn('Last opp bilde', () => inp.click(), 'mini'))]);
 }
 
@@ -170,7 +169,8 @@ function tegn() {
     svgEl.setAttribute('viewBox', [x0 * M, y0 * M, (x1 - x0) * M, (y1 - y0) * M].join(' '));
   }
   const { x0, y0, x1, y1 } = boks, g = [];
-  if (bi && bi.bilde) g.push(s('image', { href: '/_blob/' + encodeURIComponent(bi.bilde), x: bi.x * M, y: bi.y * M, width: bi.b * M, opacity: bi.styrke || 0.5 }));
+  const bu = bi && bi.bilde ? SV.filUrl(bi.bilde) : null;
+  if (bu) g.push(s('image', { href: bu, x: bi.x * M, y: bi.y * M, width: bi.b * M, opacity: bi.styrke || 0.5 }));
   let d = ''; for (let x = x0; x <= x1; x++) d += `M${x * M} ${y0 * M}V${y1 * M}`; for (let y = y0; y <= y1; y++) d += `M${x0 * M} ${y * M}H${x1 * M}`;
   g.push(s('path', { d, class: 'p-rute' }));
   const inn = SV.sol.innst(), sol = SV.sol.pos(Date.now(), inn.lat, inn.lon), solOppe = SV.sol.synlig(sol, inn);
