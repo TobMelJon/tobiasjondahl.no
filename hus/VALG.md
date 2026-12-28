@@ -20,7 +20,7 @@ Gjelder knappen «Sett ut punkter» på et rom.
 | Lenke | Hva som er annerledes |
 |---|---|
 | `/hus/?punkt=rom#plan` | Ett rom fyller skjermen. Trykk på stedet, velg type, gå til neste rom. |
-| `/hus/?punkt=kart#plan` | Samme trykk, men i selve kartet. Kursen du velger, følger med til de neste punktene. |
+| `/hus/?punkt=kart#plan` | Samme trykk, men i selve kartet. Kursen du velger, følger med til de neste punktene. Velger du typen først, er hvert trykk et ferdig punkt, og kartet blir dobbelt så stort. |
 | `/hus/?punkt=liste#plan` | Tell opp med pluss og minus, uten å plassere noe. Punktene settes på plass senere. |
 
 **Jeg ville valgt Rom for rom** når plasseringen skal bli riktig, og Rask liste når du bare vil få med alt.
@@ -39,4 +39,5 @@ Gjelder knappen «Sett ut punkter» på et rom.
 
 - **Snudd kart:** på telefon snus et bredt hus av seg selv. Knappen med den runde pila i søkeraden snur det tilbake, og valget huskes.
 - **Lag i kartet:** El, Vann, Nett, Sol, Saker, Mål og Smart slås av og på over kartet.
+- **Eksempelmøbler på kartet:** `/hus/?mobler=1#plan`, eller knappen «Møbler» over kartet. De samme møblene som i 3D, sett rett ovenfra. De er ikke fra dataene, og er av til du slår dem på.
 - **Siden «Smart»:** https://tobiasjondahl.no/hus/#smart

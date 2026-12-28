@@ -6,6 +6,16 @@
     <title>Huset</title>
     <meta name="robots" content="noindex">
     <meta name="description" content="Privat app om huset. Krever innlogging.">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="nb_NO">
+    <meta property="og:url" content="https://tobiasjondahl.no/hus/">
+    <meta property="og:title" content="Huset">
+    <meta property="og:description" content="Privat app om huset. Krever innlogging.">
+    <meta property="og:image" content="https://tobiasjondahl.no/hus/deling.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Huset">
+    <meta name="twitter:card" content="summary_large_image">
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
     <meta name="theme-color" content="#1a2029" media="(prefers-color-scheme: dark)">
     <meta name="apple-mobile-web-app-title" content="Huset">
@@ -30,6 +40,7 @@
     <link rel="modulepreload" href="js/smart.js">
     <link rel="modulepreload" href="js/smartside.js">
     <link rel="modulepreload" href="js/hjembilde.js">
+    <link rel="modulepreload" href="js/mobler.js">
     <link rel="modulepreload" href="js/innlogging.js">
     <script>
     for (const [rel, href] of new URLSearchParams(location.search).has('demo') ? [['modulepreload', 'js/api-demo.js'], ['modulepreload', 'js/demo-data.js']] : [['modulepreload', 'js/api-supabase.js'], ['preload', '../slektstre/vendor/supabase.js']]) {

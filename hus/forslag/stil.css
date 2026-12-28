@@ -15,6 +15,8 @@ main { display: grid; min-height: 100vh; min-height: 100svh; }
 dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 14px; padding-top: 12px; max-width: 34em; }
 dt { font-weight: 700; } dd { text-wrap: pretty; }
 .fire dl { font-size: 17px; }
+.saker { padding: 30px clamp(18px, 2.8vw, 44px) 0; font-size: 20px; line-height: 1.4; color: #15120c; display: flex; flex-wrap: wrap; gap: 4px 26px; align-items: center; }
+.saker p { flex: 0 0 100%; } .saker a { color: inherit; font-weight: 700; min-height: 44px; display: grid; align-items: center; text-underline-offset: 4px; }
 .kombi { padding: 30px clamp(18px, 2.8vw, 44px) 36px; font-size: 20px; line-height: 1.4; color: #15120c; }
 .inn:focus-visible { outline: 3px solid currentColor; outline-offset: -8px; }
 .inn use, .inn path { fill: none; stroke: currentColor; stroke-width: .05; }

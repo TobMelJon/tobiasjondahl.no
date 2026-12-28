@@ -1,3 +1,3 @@
-- Ferdig: runde 1–15. Siste: vindu følger veggen, ekte bilde av huset på Hjem, kontrast i alle farger og kartstiler, uplasserte punkter som ett merke, bare antall langt unna.
-- I arbeid: ingenting. Bildet på Hjem fra bakken er koblet på, og vises når `3d/husbilde.js` med `BAKKE` er publisert.
-- Neste: det som kommer fra kontrolløren, og prøve med lange navn og mange rom på nytt.
+- Ferdig: runde 1–20. Siste: eksempelmøbler på kartet, mykere overganger, bildet på Hjem fra bakken, søk som svarer når det haster (hovedkran, hovedbryter, telefonnumre) og finner skap, dokumenter og vedlikehold.
+- I arbeid: gå gjennom siden som bruker på telefon. Kart til 3D i samme rom venter på `SV.visI3D` fra 3D-huset.
+- Neste: punkter rett i kartet, finne en kurs, saker.

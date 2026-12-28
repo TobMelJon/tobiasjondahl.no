@@ -265,3 +265,58 @@ test('flere slike: etter det første stikket er det ett trykk per stikk, med sam
   let l = await P(); assert.equal(l.length, 4); assert.equal(new Set(l.map((p) => p.kursId)).size, 1); assert.ok(l[0].kursId); assert.equal(new Set(l.map((p) => p.navn)).size, 4); await s.waitForSelector('text=3 satt ut');
   await s.tap('#kl_angre'); assert.equal((await P()).length, 3); await s.tap('.kl-hode >> text=Ferdig'); await sett(0.5, 0.3); await s.waitForSelector('text=Hva er her?'); assert.equal((await P()).length, 3);
 });
+
+test('Eksempelmøbler er av fra start, sier at de er eksempler, står inne i rommene sine og fanger ikke trykk', async () => {
+  const s = await side(MOBIL); assert.equal(await s.locator('.p-mobel').count(), 0);
+  await s.evaluate(() => [...document.querySelectorAll('.lagknapp')].find((k) => k.textContent === 'Møbler').click()); await s.waitForSelector('.p-mobel');
+  assert.equal(await s.locator('.lagknapp', { hasText: 'Eksempelmøbler' }).count(), 1);
+  const ut = await s.evaluate(() => { const r = [...document.querySelectorAll('.p-gruppe .p-rom')].map((e) => e.getBoundingClientRect()); return [...document.querySelectorAll('.p-mobel')].filter((e) => { const b = e.getBoundingClientRect(); return !r.some((q) => b.left >= q.left - 2 && b.right <= q.right + 2 && b.top >= q.top - 2 && b.bottom <= q.bottom + 2); }).map((e) => e.dataset.mobel); });
+  assert.deepEqual(ut, []);
+  const seng = await s.locator('.p-mobel[data-mobel=sofa]').boundingBox(); await s.mouse.click(seng.x + 12, seng.y + seng.height - 8); await s.waitForSelector('.p-gruppe[data-rom=stue].valgt');
+  await s.reload(); await s.waitForSelector('.p-gruppe'); await s.click('.segment >> text=1. etasje'); await s.waitForSelector('.p-mobel');
+  await s.context().close();
+});
+
+test('Overgangene rydder opp etter seg ved raske bytter, og er borte med redusert bevegelse', async () => {
+  const s = await side({ ...MOBIL, reducedMotion: 'no-preference' }), gamle = () => s.evaluate(() => document.querySelectorAll('.p-gammel').length);
+  const trykk = (id) => s.evaluate((i) => document.querySelector(`.p-gruppe[data-rom=${i}]`).dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })), id);
+  await s.waitForFunction(() => !document.querySelector('.p-gammel'));
+  await trykk('bad'); assert.equal(await gamle(), 1); await trykk('stue'); await trykk('gang'); assert.equal(await gamle(), 1);
+  await s.click('.kart-ark [aria-label=Lukk]'); for (const e of ['2. etasje', 'Sokkel', '1. etasje']) await s.evaluate((n) => [...document.querySelectorAll('.kart-et button')].find((k) => k.textContent.startsWith(n)).click(), e);
+  await s.waitForFunction(() => !document.querySelector('.p-gammel')); assert.equal(await s.locator('.p-etasje').count(), 1); assert.equal(await s.locator('.p-gruppe[data-rom=bad]').count(), 1);
+  await s.context().close();
+  const r = await side(MOBIL); await r.evaluate(() => document.querySelector('.p-gruppe[data-rom=bad]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))); assert.equal(await r.locator('.p-gammel').count(), 0);
+  await r.context().close();
+});
+
+test('Fra rommet på kartet går knappen til 3D, og tilbake står rommet fortsatt åpent', async () => {
+  const s = await side(MOBIL); await rom(s, 'bad'); await s.evaluate(() => document.querySelector('.p-gruppe[data-rom=bad]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
+  await s.click('[aria-label="Se rommet i 3D"]'); await s.waitForSelector('.tre-d'); await s.goBack(); await s.waitForSelector('.p-gruppe[data-rom=bad].valgt'); await s.context().close();
+});
+
+test('Søket hjelper når det haster, finner alt som er lagt inn, og lar deg legge til det som mangler', async () => {
+  const s = await side(MOBIL), sok = async (q) => { await s.fill('#plan_sok', q); return s.locator('#plan_treff').innerText(); };
+  assert.match(await sok('stoppekran'), /Hovedkran\nPå vaskeromsveggen/); assert.match(await sok('lekkasje'), /Rørlegger/); assert.match(await sok('hovedskap'), /Hovedskap\nKjellergangen/);
+  assert.match(await sok('samsvar'), /Samsvarserklæring/); assert.match(await sok('takrenne'), /Vedlikehold/);
+  await s.evaluate(() => { window.SV.S.meta.nod = {}; }); assert.match(await sok('stoppekran'), /Ikke skrevet inn ennå/); await s.keyboard.press('Enter'); await s.waitForSelector('dialog[open] >> text=Hvis noe skjer'); await s.keyboard.press('Escape');
+  await sok('utekran nord'); await s.click('text=Legg til «utekran nord» som punkt'); assert.equal(await s.inputValue('#f_navn'), 'Utekran nord'); assert.equal(await s.inputValue('#f_type'), 'Vann'); await s.context().close();
+});
+
+test('En ny sak er åpen uten at du må velge det', async () => {
+  const s = await side(MOBIL); await s.evaluate(() => { location.hash = 'oversikt'; }); await s.click('button:has-text("Ny sak")'); assert.equal(await s.locator('#f_status').count(), 0);
+  await s.fill('#f_tittel', 'Drypp under vasken'); await s.click('dialog >> text=Lagre'); await s.waitForFunction(() => Object.values(window.SV.S.saker).some((x) => x.tittel === 'Drypp under vasken' && x.status === 'åpen')); await s.context().close();
+});
+
+test('Rett i kartet: med typen valgt først er hvert trykk et ferdig punkt, og kartet får plassen', async () => {
+  const s = await side(MOBIL), antall = () => s.evaluate(() => Object.values(window.SV.S.punkter).filter((p) => p.romId === 'bad' && p.type === 'Stikkontakt').length);
+  await s.evaluate(() => { window.SV.valg.sett ? window.SV.valg.sett('punkt', 'kart') : null; const les = window.SV.valg.les; window.SV.valg.les = (k) => (k === 'punkt' ? 'kart' : les(k)); window.SV.settUt('bad'); }); await s.waitForSelector('.kl-type'); await s.waitForTimeout(300);
+  const for0 = (await rom(s, 'bad')).height, n = await antall(); await s.click('.kl-type:has-text("Stikkontakt")'); await s.waitForTimeout(500); const b1 = await rom(s, 'bad'); assert.ok(b1.height >= for0);
+  for (let i = 0; i < 4; i++) { await s.touchscreen.tap(b1.x + b1.width * (0.2 + i * 0.18), b1.y + b1.height * 0.75); await s.waitForTimeout(120); }
+  assert.equal(await antall(), n + 4); await s.click('text=Bytt type'); await s.waitForSelector('.kl-type'); await s.click('.kart-ark >> text=Ferdig'); assert.equal(await s.locator('.kl-type').count(), 0); await s.context().close();
+});
+
+test('Fra toppen av Hjem er det ett trykk til hovedkranen, og til skjemaet når den ikke er fylt ut', async () => {
+  const s = await side(MOBIL); await s.evaluate(() => { location.hash = 'oversikt'; }); await s.click('.haster >> text=Stopp vannet'); await s.waitForTimeout(200);
+  const b = await s.locator('#nod-hovedkran').boundingBox(); assert.ok(b.y > 60 && b.y + b.height < 780); await s.evaluate(() => { window.SV.S.meta.nod = {}; window.SV.render(); scrollTo(0, 0); });
+  await s.click('.haster >> text=Slå av strømmen'); await s.waitForSelector('dialog[open] >> text=Hvis noe skjer'); await s.context().close();
+});
