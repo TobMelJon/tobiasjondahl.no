@@ -2,8 +2,16 @@
 const Skrift = (() => {
     const { em, vekt, bredde, stor, tegn, tall } = BOKSTAVER;
     const raa = atob(tall);
-    const T = new Int16Array(raa.length / 2);
+    let T = new Int16Array(raa.length / 2);
     for (let i = 0; i < T.length; i++) T[i] = raa.charCodeAt(2 * i) | raa.charCodeAt(2 * i + 1) << 8;
+    /** Legger til flere tegn, i samme format som bokstaver.js */
+    const utvid = flere => {
+        const nye = atob(flere.tall), n = T.length, alle = new Int16Array(n + nye.length / 2);
+        alle.set(T);
+        for (let i = 0; i < nye.length / 2; i++) alle[n + i] = nye.charCodeAt(2 * i) | nye.charCodeAt(2 * i + 1) << 8;
+        T = alle;
+        for (const c in flere.tegn) tegn[c] = [flere.tegn[c][0] + n, flere.tegn[c][1], flere.tegn[c][2]];
+    };
     const B = bredde.length;
     const KL = (x, a, b) => x < a ? a : x > b ? b : x;
 
@@ -110,6 +118,8 @@ const Skrift = (() => {
         /** Bredden på ordet i em når alle bokstavene er like */
         naturlig(w, b) { this.gir = this.gir || new Float32Array(this.n); this.w.fill(w); this.b.fill(b); return this.maal(0); }
     }
+    /** Hvor høyt over grunnlinja en bokstav går, og hvor langt under, i em */
+    const rekker = c => { const f = info(c); still(f, BOKSTAVER.navn, 100); let a = 0, b = 0; for (let k = 0; k < f[2].length; k++) { const y = les(2 + 2 * k) / em; if (y > a) a = y; if (-y > b) b = -y; } return [a, b]; };
     const hoyde = c => { const f = info(c); still(f, BOKSTAVER.navn, 100); let m = 0; for (let k = 0; k < f[2].length; k++) m = Math.max(m, les(2 + 2 * k)); return m / em; };
     // Den tynneste vekten der stammen fortsatt er minst t em tykk
     const { stamme } = BOKSTAVER;
@@ -117,5 +127,5 @@ const Skrift = (() => {
         let i = 0; while (i < stamme.length - 2 && stamme[i + 1] < t) i++;
         return KL(vekt[i] + (t - stamme[i]) / (stamme[i + 1] - stamme[i]) * (vekt[i + 1] - vekt[i]), vekt[0], BOKSTAVER.navn);
     };
-    return { Ord, tegnTil, tynnest, storHoyde: stor / em, over: hoyde('l') - stor / em, navn: BOKSTAVER.navn, tittel: BOKSTAVER.tittel, minst: vekt[0], mest: vekt[vekt.length - 1] };
+    return { Ord, tegnTil, utvid, rekker, har: c => c in tegn, tynnest, storHoyde: stor / em, over: hoyde('l') - stor / em, navn: BOKSTAVER.navn, tittel: BOKSTAVER.tittel, minst: vekt[0], mest: vekt[vekt.length - 1] };
 })();

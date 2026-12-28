@@ -173,19 +173,21 @@ const SETNINGSSTART = /(^|[.!?:»«„“"\n])\s*$/;
 
 let apen = null; // bare én forklaring er åpen om gangen
 const lukk = () => apen && apen();
-document.addEventListener('click', (e) => !e.target.closest('.ord') && lukk());
+document.addEventListener('click', (e) => !e.target.closest('.ord, .note-tall, .ord-forklaring') && lukk());
 document.addEventListener('keydown', (e) => e.key === 'Escape' && lukk());
 
-function ordMedForklaring(ord, forklaring) {
+/** En knapp i teksten og boksen den åpner. Avsnittet rundt må ha klassen har-ord. */
+export function ordMedForklaring(ord, forklaring, klasse = 'ord', attrs = {}) {
   const boks = h('span', { class: 'ord-forklaring', role: 'note', hidden: true }, forklaring);
-  const knapp = h('button', { type: 'button', class: 'ord', 'aria-expanded': 'false', onclick: () => {
+  const knapp = h('button', { type: 'button', class: klasse, 'aria-expanded': 'false', ...attrs, onclick: () => {
     const varApen = !boks.hidden;
     lukk();
     if (varApen) return;
     boks.hidden = false;
     // Rett under ordet, men aldri utenfor avsnittet
-    boks.style.top = `${knapp.offsetTop + knapp.offsetHeight + 4}px`;
-    boks.style.left = `${Math.max(0, Math.min(knapp.offsetLeft, boks.offsetParent.clientWidth - boks.offsetWidth))}px`;
+    const [her, rundt] = [knapp.getBoundingClientRect(), boks.offsetParent.getBoundingClientRect()];
+    boks.style.top = `${her.bottom - rundt.top + 4}px`;
+    boks.style.left = `${Math.max(0, Math.min(her.left - rundt.left, rundt.width - boks.offsetWidth))}px`;
     knapp.setAttribute('aria-expanded', 'true');
     apen = () => {
       boks.hidden = true;
@@ -202,7 +204,7 @@ export function merkOrd(noder) {
   for (const rot of noder) {
     const tekster = [];
     const gang = document.createTreeWalker(rot, NodeFilter.SHOW_TEXT);
-    while (gang.nextNode()) if (!gang.currentNode.parentElement.closest('a, button, h2, h3')) tekster.push(gang.currentNode);
+    while (gang.nextNode()) if (!gang.currentNode.parentElement.closest('a, button, h2, h3, sup, figure')) tekster.push(gang.currentNode);
     for (const node of tekster) {
       const t = node.data;
       const ut = [];
