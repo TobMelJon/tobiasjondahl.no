@@ -1,0 +1,20 @@
+/* Oversikten over forslagene */
+#meny { position: static; }
+main { padding: 0 max(var(--marg), env(safe-area-inset-right)) 80px max(var(--marg), env(safe-area-inset-left)); }
+h1 { padding: 28px 0 0; font-size: min(18vw, 200px); }
+h1::after { content: none; }
+h2 { margin: 72px 0 24px; padding-top: 20px; font-size: clamp(40px, 5vw, 76px); position: relative; }
+h2::before { content: ""; position: absolute; inset: 0 calc(-1 * var(--marg)) auto; height: 5px; background: linear-gradient(90deg, #ffd35c, #ffa866 18%, #ff8aa3 34%, #ffb072 48%, #ffe58a 60%, #ff8fa6 72%, #c9a3f0 82%, #94d0f5 92%, #98f0d2); }
+.ingress { max-width: 36em; margin: 20px 0 24px; font-size: clamp(18px, 1.5vw, 22px); text-wrap: pretty; }
+.rad { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(340px, 34vw)), 1fr)); gap: 44px clamp(20px, 2.8vw, 44px); }
+.rad.tre { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(290px, 26vw)), 1fr)); }
+article { max-width: 860px; font-size: 18px; line-height: 1.35; }
+article a { display: block; }
+img { display: block; width: 100%; height: auto; border: 1.5px solid var(--blekk); }
+h3 { width: fit-content; margin: 14px 0 6px; font: 400 clamp(26px, 2.4vw, 36px)/1 "Tittel", system-ui, sans-serif; background: linear-gradient(currentColor, currentColor) 0 100% / 0 2px no-repeat; padding-bottom: 4px; transition: background-size .5s cubic-bezier(.2, .7, .1, 1); }
+a:hover h3 { background-size: 100% 2px; }
+article p { max-width: 32em; text-wrap: pretty; }
+dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 14px; padding-top: 10px; max-width: 32em; }
+dt { font-weight: 700; }
+dd { margin: 0; text-wrap: pretty; }
+@media (prefers-reduced-motion: reduce) { h3 { transition: none; } }

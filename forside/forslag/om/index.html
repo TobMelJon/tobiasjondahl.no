@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Med «Om» – forslag</title>
+    <meta name="robots" content="noindex">
+    <meta name="theme-color" content="#f7efd8">
+    <link rel="icon" href="/forside/ikon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/forside/ikon.png">
+    <link rel="preload" href="/forside/skrift/google-sans-flex.woff2" as="font" type="font/woff2" crossorigin>
+    <!-- Teksten venter til tegningen er klar, så den ikke blinker først. Kommer ikke skriptene, vises den likevel. -->
+    <script>(k => { k.add('venter'); setTimeout(() => k.remove('venter'), 4000); })(document.documentElement.classList)</script>
+    <link rel="stylesheet" href="/forside/stil.css">
+    <link rel="stylesheet" href="../merke.css">
+    <link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<a id="tilbake" href="/forside/forslag/">Alle forslagene</a>
+
+<canvas id="felt" aria-hidden="true"></canvas>
+
+<header id="meny">
+    <a class="hjem" href="#topp">Tobias<span> Mellum Jondahl</span></a>
+    <nav aria-label="Meny">
+        <a href="/slektstre/" data-navn="Slektstre">Slektstre</a>
+        <a href="/hus/" data-navn="Huset">Huset</a>
+        <a href="/kontakt/" data-navn="Kontakt">Kontakt</a>
+    </nav>
+    <i id="merke"></i>
+</header>
+
+<main>
+    <section class="navn" id="topp">
+        <h1><span>Tobias</span> <span>Mellum</span> <span>Jondahl</span></h1>
+    </section>
+    <div id="prosjekter">
+        <section class="prosjekt">
+            <div class="flate">
+                <h2>Slektstre</h2>
+                <div class="tekst">
+                    <p>Hvem vi er, hvor vi kom fra, og historiene som følger med.</p>
+                    <a href="/slektstre/">Åpne slektstreet</a>
+                </div>
+            </div>
+        </section>
+        <section class="prosjekt">
+            <div class="flate">
+                <h2>Huset</h2>
+                <div class="tekst">
+                    <p>Alt om huset, fra sikringene til taket.</p>
+                    <a href="/hus/">Åpne huset</a>
+                </div>
+            </div>
+        </section>
+        <section class="prosjekt">
+            <div class="flate">
+                <h2>Kontakt</h2>
+                <div class="tekst liten">
+                    <a href="/kontakt/">Skriv til meg</a>
+                    <a href="/arkiv/">Den gamle nettsiden</a>
+                </div>
+            </div>
+        </section>
+    </div>
+</main>
+
+<script src="prosjekter.js"></script>
+<script src="/forside/bokstaver.js"></script>
+<script src="/forside/skrift.js"></script>
+<script src="/forside/former.js"></script>
+<script src="/forside/tegner.js"></script>
+<script src="/forside/side.js"></script>
+</body>
+</html>
