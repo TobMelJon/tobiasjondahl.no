@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Rom for rom – forslag til Huset</title>
+    <meta name="robots" content="noindex">
+    <meta name="theme-color" content="#35505c">
+    <link rel="icon" href="../../ikon/ikon.svg" type="image/svg+xml">
+    <link rel="preload" href="../skrift/gabarito.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<canvas id="scene" aria-hidden="true"></canvas>
+<header id="topp">
+    <h1 id="tittel"></h1>
+    <p id="under"></p>
+</header>
+<button id="tid"><span></span></button>
+<nav id="etasjer" aria-label="Etasjer"></nav>
+<div id="skilt"></div>
+<section id="panel" aria-live="polite"></section>
+<nav id="bunn" aria-label="Sider"></nav>
+<noscript>Forslaget trenger JavaScript.</noscript>
+<script type="module" src="side.js"></script>
+</body>
+</html>
