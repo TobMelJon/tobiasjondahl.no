@@ -48,12 +48,37 @@ test('eksport og import er samme format: en nedlastet kopi er helt lik', async (
   const v = vurder(tekst, await s.evaluate(() => window.SV.S), SAMLINGER); assert.equal(v.nye.length + v.ulike.length, 0); assert.ok(v.like > 90);
 });
 
+/* Et stort, oppdiktet hus: 22 rom, noen med hjørner, 44 åpninger og en terrasse med negative mål */
+const stort = () => {
+  const k = { eksportert: '2030-02-03', meta: { hus: { navn: 'Prøvehuset' }, bygg: { etasjer: [{ navn: '1. etasje', gulv: 0, hoyde: 2.4 }], omriss: { '1. etasje': [[0, 0], [12, 0], [12, 7.55], [0, 7.55]] }, tak: { form: 'sal', mone: 'x', vinkel: 22.5, utstikk: 0.5, farge: '#5b4a3f' }, fasade: { '1. etasje': { type: 'mur', farge: '#ececea' } }, pipe: { x: 12.2, y: 3.6, b: 0.6, d: 0.6, topp: 7.4 }, terreng: { hoyder: [0, 0, 1.2, 0.6] }, malt: false } }, rom: {}, punkter: {}, apninger: {}, uteplasser: { t1: { navn: 'Terrasse', type: 'terrasse', hoyde: 2.55, hjorner: [[-3.2, -1.5], [0, -1.5], [0, 6], [-3.2, 6]], rekkverk: [{ fra: [-3.2, -1.5], til: [-3.2, 6], hoyde: 1, tett: true }], stolper: [[-3, -1.3]], notat: '' }, t2: { navn: 'Trapp', type: 'trapp', fra: [-3.2, 2, 0], til: [-5, 2, 2.55], bredde: 0.9 } } };
+  for (let i = 0; i < 22; i++) { const x = (i % 6) * 2.35, y = Math.floor((i % 12) / 6) * 3.15, id = 'rom' + i, e = i < 12 ? '1. etasje' : '2. etasje';
+    k.rom[id] = { navn: 'Prøverom nummer ' + i, etasje: e, del: 'Hoveddel', notat: '', plan: { x, y, b: 2.35, d: 3.15, ...(i % 4 ? {} : { hjorner: [[x, y], [x + 2.35, y], [x + 2.35, y + 1.6], [x + 1.2, y + 1.6], [x + 1.2, y + 3.15], [x, y + 3.15]] }), hoyde: i % 3 ? null : 2.45, malt: false } };
+    for (const n of [0, 1]) { k.apninger[`a${i}_${n}`] = { etasje: e, type: n ? 'vindu' : 'dør', x1: x + 0.3, y1: n ? y : y + 3.15, x2: x + 1.1, y2: n ? y : y + 3.15, bunn: n ? 0.9 : 0, topp: 2.1, notat: '' }; k.punkter[`p${i}_${n}`] = { navn: 'Stikk ' + n, romId: id, type: 'Stikkontakt', kursId: null, bekreftet: false, watt: null, notat: '', ...(n ? { pos: { x: 0.25, y: 0.12, z: 0.3 } } : {}) }; } }
+  return k;
+};
+test('stor import: alt er likt etter lagring, omstart, eksport og ny import', async () => {
+  const kopi = stort(), s = await side(PC, 'innstillinger'); await s.setInputFiles('#imp_fil', { name: 'stort.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(kopi)) });
+  await s.click('#imp_bytt'); await s.click('.btn.primary:has-text("Hent inn")'); await s.reload(); await s.waitForSelector('body:not(.stengt)'); await s.goto(t.url + '?demo#ai');
+  const [fil] = await Promise.all([s.waitForEvent('download'), s.click('text=Last ned som .json')]), ut = JSON.parse(await readFile(await fil.path(), 'utf8'));
+  for (const c of Object.keys(kopi).filter((x) => x !== 'eksportert')) for (const id of Object.keys(kopi[c])) assert.deepEqual(ut[c][id], kopi[c][id], c + '/' + id);
+  const v = vurder(JSON.stringify(kopi), ut, SAMLINGER); assert.deepEqual([v.nye.length, v.ulike.length, v.ugyldige, v.ukjente], [0, 0, [], []]); assert.equal(v.like, 2 + 22 + 44 + 44 + 2);
+});
+for (const [navn, valg] of [['telefon', MOBIL], ['PC', PC]]) test('romnavn på ' + navn + ': leselige, inne i arket, og ikke dekket av punkter', async () => {
+  const s = await side(valg, 'plan'); await s.click('.lagknapp:has-text("Nett")');
+  const sjekk = async (hvor) => { const r = await s.evaluate(() => { const ut = [], b = (e) => e.getBoundingClientRect(), merker = [...document.querySelectorAll('.p-punkt circle,.p-nett rect')].map(b);
+    for (const g of document.querySelectorAll('.p-tekst')) { const px = parseFloat(getComputedStyle(g.firstChild).fontSize) * g.getScreenCTM().a; if (px < 10.5) ut.push(g.textContent + ' er ' + px.toFixed(1) + ' px');
+      for (const x of g.children) { const n = b(x); if (merker.some((m) => m.left < n.right - 1 && m.right > n.left + 1 && m.top < n.bottom - 3 && m.bottom > n.top + 3)) ut.push(x.textContent + ' dekkes'); } } return ut; }); assert.deepEqual(r, [], hvor); };
+  for (const e of ['Ute', 'Loft', '2. etasje', '1. etasje', 'Sokkel']) { await s.click('.segment >> text=' + e); await sjekk(e); if (process.env.BILDER) await s.locator('.planflate').screenshot({ path: `${process.env.BILDER}/navn-${navn}-${e[0]}.png` }); }
+  await s.evaluate((k) => { for (const [i, r] of Object.entries(k.rom)) window.SV.write('rom', i, { ...r, etasje: 'Loft' === r.etasje ? r.etasje : r.etasje === '1. etasje' ? 'Loft' : 'Ute' }); for (const c of ['apninger', 'punkter']) for (const [i, r] of Object.entries(k[c])) window.SV.write(c, i, r); }, stort());
+  await s.click('.segment >> text=Loft'); if (process.env.BILDER) await s.locator('.planflate').screenshot({ path: `${process.env.BILDER}/navn-${navn}-stort.png` }); await sjekk('små rom');
+});
+
 test('mål: uplassert rom må få en plass, og takhøyde og hjørner tåler ny lagring', async () => {
-  const s = await side(PC, 'plan'); await s.click('.segment >> text=1. etasje'); await s.click('.p-gruppe[data-rom=stue] .p-navn'); await s.click('text=Sett mål');
+  const s = await side(PC, 'plan'); await s.click('.segment >> text=1. etasje'); await s.click('.p-gruppe[data-rom=stue] .p-rom'); await s.click('text=Sett mål');
   await fyll(s, { hoyde: '2,45', b: '10', d: '4,5' }); await lagre(s); assert.equal(await S(s, 'rom.stue.plan.hoyde'), 2.45); assert.equal((await S(s, 'rom.stue.plan.hjorner')).length, 6);
-  await s.click('text=Rediger plan'); await s.click('.p-gruppe[data-rom=stue] .p-navn'); await s.click('text=Nytt rom'); await fyll(s, { navn: 'Vindfang' }); await lagre(s);
+  await s.click('text=Rediger plan'); await s.click('.p-gruppe[data-rom=stue] .p-rom'); await s.click('text=Nytt rom'); await fyll(s, { navn: 'Vindfang' }); await lagre(s);
   const id = await s.evaluate(() => Object.entries(window.SV.S.rom).find((x) => x[1].navn === 'Vindfang')[0]); assert.equal(await S(s, `rom.${id}.plan`), null);
-  await s.click(`.p-gruppe[data-rom="${id}"] .p-navn`); await s.click('text=Sett mål'); await fyll(s, { b: '1,75', d: '2' }); await lagre(s); await s.waitForSelector('text=Velg et rom det ligger inntil'); assert.equal(await S(s, `rom.${id}.plan`), null, 'plasseringen gjettes ikke');
+  await s.click(`.p-gruppe[data-rom="${id}"] .p-rom`); await s.click('text=Sett mål'); await fyll(s, { b: '1,75', d: '2' }); await lagre(s); await s.waitForSelector('text=Velg et rom det ligger inntil'); assert.equal(await S(s, `rom.${id}.plan`), null, 'plasseringen gjettes ikke');
   await fyll(s, { ved: 'gang', side: 'o' }); await lagre(s); const p = await S(s, `rom.${id}.plan`); assert.deepEqual([p.x, p.y, p.b, p.d], [4, -2, 1.75, 2]);
 });
 

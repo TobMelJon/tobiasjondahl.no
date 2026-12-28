@@ -65,12 +65,6 @@ function oppsett(etasje) {
   return paa;
 }
 const harPos = p => !!p.pos && typeof p.pos.x === 'number' && typeof p.pos.y === 'number';
-function punktPos(p, i, n) {
-  if (harPos(p)) return p.pos;
-  /* fordelt langs veggene til noen flytter dem */
-  const t = ((i + 0.5) / n) * 4, k = Math.floor(t), f = 0.16 + 0.68 * (t - k);
-  return [{ x: f, y: 0.8 }, { x: 0.86, y: Math.max(0.4, 1 - f) }, { x: 1 - f, y: 0.6 }, { x: 0.14, y: Math.max(0.4, f) }][k];
-}
 const elPunkter = romId => liste('punkter').filter(p => p.romId === romId && SV.erEl(p.type)).sort(SV.navnSort);
 
 /* ---------- visning ---------- */
@@ -337,40 +331,71 @@ function romTegn(q, os, sol, inn) {
       if (!andre(v.mx + v.nx * 0.35, v.my + v.ny * 0.35) && SV.sol.vinkel(sol.az, SV.sol.norm(az)) < 88) k.push(s('line', { x1: v.x1 * M, y1: v.y1 * M, x2: v.x2 * M, y2: v.y2 * M, class: 'p-solvegg' }));
     }
   }
-  /* 0,6 em per tegn er romslig nok for denne skrifta. Lange navn krympes til 12 før de kuttes. */
-  const navn = r.navn || 'Rom', str = Math.max(12, Math.min(16, (B - 16) / (navn.length * 0.6)));
-  k.push(s('text', { x: X + 9, y: Y + 21, class: 'p-navn', style: `font-size:${str.toFixed(1)}px` }, kort(navn, Math.max(3, Math.floor((B - 16) / (str * 0.6))))));
-  if (D > 60) k.push(s('text', { x: X + 9, y: Y + 38, class: 'p-areal' }, q.ghost ? 'ikke plassert' : (mal ? `${mal.dbm} dBm · ${nb(mal.ping)} ms` : `${nb(rund(areal(q)))} m²`)));
   if (st.rediger && !q.ghost) k.push(s('path', { d: `M${X + B - 22} ${Y + D}L${X + B} ${Y + D - 22}V${Y + D}Z`, class: 'p-hjorne', 'data-hjorne': '1' }), s('rect', { x: X + B - 30, y: Y + D - 30, width: 40, height: 40, fill: 'transparent', class: 'p-hjornefelt', 'data-hjorne': '1' }));
   const a = { 'data-rom': r.id, class: 'p-gruppe', tabindex: '0', role: 'button', 'aria-label': `${r.navn}${q.ghost ? ', ikke plassert' : `, ${nb(rund(areal(q)))} kvadratmeter`}` };
   const el = s('g', a, k);
   el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); velg(r.id); } });
   return el;
 }
-/* Punktene og nettutstyret i et rom. Stiplet kant: plasseringen er ikke satt, så de står bare et sted i rommet. */
+/* Hvor mye merker og tekst må forstørres for å kunne leses på en smal skjerm */
+const forstorr = () => Math.max(1, Math.min(1.8, 0.95 / (Math.min(innerWidth - 32, 694) / ((boks.x1 - boks.x0) * M))));
+const tingI = romId => [...(st.lag.el ? elPunkter(romId).map(x => ({ c: 'punkter', x })) : []), ...(st.lag.nett ? liste('nett').filter(x => x.romId === romId).map(x => ({ c: 'nett', x })) : [])];
+/* Finner plass til navnet og til merkene som ikke er plassert, uten at de dekker hverandre eller merkene som står fast.
+   De uplasserte samles i en egen ramme, så det ikke ser ut som om de står et bestemt sted. */
+function fordel(q, F) {
+  const { r } = q, X = q.x * M, Y = q.y * M, B = q.b * M, D = q.d * M, R = 11 * F, alle = tingI(r.id);
+  const faste = alle.filter(t => harPos(t.x)).map(t => ({ x: X + t.x.pos.x * B, y: Y + t.x.pos.y * D })), losse = alle.filter(t => !harPos(t.x));
+  const inne = b => [[0, 0], [1, 0], [1, 1], [0, 1], [0.5, 0], [0.5, 1]].every(([u, v]) => inni(q, (b.x + 1 + u * (b.b - 2)) / M, (b.y + 1 + v * (b.h - 2)) / M));
+  const dekker = (b, l) => l.reduce((a, c) => a + (c.b ? Math.max(0, Math.min(b.x + b.b, c.x + c.b) - Math.max(b.x, c.x)) * Math.max(0, Math.min(b.y + b.h, c.y + c.h) - Math.max(b.y, c.y)) : (() => { const dx = c.x - Math.max(b.x, Math.min(c.x, b.x + b.b)), dy = c.y - Math.max(b.y, Math.min(c.y, b.y + b.h)); return Math.max(0, R + 2 - Math.hypot(dx, dy)) * 20; })()), 0);
+  /* den første plassen som er helt fri. Finnes ingen, er det bedre å stikke litt utenfor rommet enn å dekke noe */
+  const finn = (b, h, hinder, nedenfra) => {
+    let best = null; const ys = [], xs = [];
+    for (let y = Y + 5; y <= Y + D - h - 5; y += 6) ys.push(y); if (!ys.length) ys.push(Y + 3); if (nedenfra) ys.reverse();
+    for (let x = X + 8; x <= X + B - b - 5; x += 12) xs.push(x); if (!xs.length) xs.push(X + 5);
+    for (const y of ys) for (const x of xs) { const f = { x, y, b, h }, u = dekker(f, hinder) + (inne(f) ? 0 : 30); if (!u) return f; if (!best || u < best.u) best = { ...f, u }; }
+    return best;
+  };
+  /* navnet: krympes litt, så deles det på to linjer, så kuttes det */
+  const navn = r.navn || 'Rom', plass = B - 14, bredde = (s0, l) => Math.max(...l.map(x => x.length)) * s0 * 0.58, ord = navn.split(' ');
+  const delt = ord.length > 1 ? ord.slice(1).map((_, i) => [ord.slice(0, i + 1).join(' '), ord.slice(i + 1).join(' ')]).sort((a, b) => bredde(1, a) - bredde(1, b))[0] : null;
+  const liten = 12 * F; let str = 16 * F, linjer = [navn];
+  while (str > liten && bredde(str, linjer) > plass) str = Math.max(liten, str - 1);
+  if (bredde(str, linjer) > plass) { if (delt && D > 95) linjer = delt; const n = Math.max(3, Math.floor(plass / (str * 0.58))); linjer = linjer.map(l => kort(l, n)); }
+  const mal = st.lag.nett && SV.nett ? SV.nett.sisteFor(r.id) : null, as = 12.5 * F;
+  let under = q.ghost ? 'ikke plassert' : mal ? `${mal.dbm} dBm · ${nb(mal.ping)} ms` : `${nb(rund(areal(q)))} m²`;
+  if (q.ghost && under.length * as * 0.56 > plass) under = 'uplassert';
+  if (mal && under.length * as * 0.56 > plass) under = `${mal.dbm} dBm`;
+  /* er det trangt, viker arealet først, og så blir navnet på én linje */
+  const steg = 2 * R + 4, prRad = Math.max(1, Math.min(losse.length, Math.floor((B - 18) / steg))), rader = Math.ceil(losse.length / prRad);
+  const legg = (l, u) => {
+    const tekst = { linjer: l, str, as, under: u, ...finn(Math.max(bredde(str, l), u.length * as * 0.56), l.length * str * 1.15 + (u ? as * 1.3 : 0) + 3, faste, false) };
+    const ramme = losse.length ? finn(prRad * steg + 4, rader * steg + 4, [...faste, tekst], true) : null;
+    return { tekst, ramme, u: (tekst.u || 0) + (ramme ? ramme.u || 0 : 0) };
+  };
+  const en = [kort(navn, Math.max(3, Math.floor(plass / (str * 0.58))))];
+  let valg = null; for (const [l, u] of [[linjer, under], [linjer, ''], [en, '']]) { const v = legg(l, u); if (!valg || v.u < valg.u) valg = v; if (!v.u) break; }
+  const { tekst, ramme } = valg, los = new Map();
+  losse.forEach((t, i) => los.set(t.x.id, { x: ramme.x + 4 + R + (i % prRad) * steg, y: ramme.y + 4 + R + Math.floor(i / prRad) * steg }));
+  return { tekst, ramme, los, R };
+}
+/* Punktene, nettutstyret og navnet i et rom. Stiplet kant: plasseringen er ikke satt. */
 function tingTegn(q) {
-  const { r } = q, X = q.x * M, Y = q.y * M, B = q.b * M, D = q.d * M, k = [];
-  const dras = (c, id) => (drag && drag.ting && drag.ting.samling === c && drag.ting.id === id && drag.pos ? drag.pos : null);
-  if (st.lag.el) {
-    const ps = elPunkter(r.id);
-    ps.forEach((p, i) => {
-      const dp = dras('punkter', p.id) || punktPos(p, i, ps.length);
-      const ku = S.kurser[p.kursId], nr = ku ? (String(ku.nr || '').trim() || '•') : '?';
-      const av = st.kurs && p.kursId !== st.kurs;
-      k.push(s('g', { class: 'p-punkt' + (ku ? '' : ' ukjent') + (av ? ' av' : '') + (st.kurs && !av ? ' paa' : '') + (harPos(p) ? '' : ' los'), 'data-ting': 'punkter', 'data-id': p.id, 'data-rom': r.id },
-        s('title', null, `${p.navn}: ${ku ? SV.kursTittel(ku) : 'ukjent kurs'}${harPos(p) ? '' : ' (plassering ikke satt)'}`),
-        s('circle', { cx: X + dp.x * B, cy: Y + dp.y * D, r: 11 }), s('text', { x: X + dp.x * B, y: Y + dp.y * D + 4.5, 'text-anchor': 'middle' }, nr)));
-    });
+  const { r } = q, X = q.x * M, Y = q.y * M, B = q.b * M, D = q.d * M, k = [], F = forstorr(), { tekst, ramme, los, R } = fordel(q, F);
+  if (ramme) k.push(s('rect', { x: ramme.x, y: ramme.y, width: ramme.b, height: ramme.h, rx: R + 4, class: 'p-losse' }));
+  for (const { c, x: p } of tingI(r.id)) {
+    const dp = drag && drag.ting && drag.ting.samling === c && drag.ting.id === p.id && drag.pos ? drag.pos : harPos(p) ? p.pos : null;
+    const { x, y } = dp ? { x: X + dp.x * B, y: Y + dp.y * D } : los.get(p.id), felles = { 'data-ting': c, 'data-id': p.id, 'data-rom': r.id }, ikke = harPos(p) ? '' : ' (plassering ikke satt)';
+    if (c === 'punkter') {
+      const ku = S.kurser[p.kursId], nr = ku ? (String(ku.nr || '').trim() || '•') : '?', av = st.kurs && p.kursId !== st.kurs;
+      k.push(s('g', { class: 'p-punkt' + (ku ? '' : ' ukjent') + (av ? ' av' : '') + (st.kurs && !av ? ' paa' : '') + (dp ? '' : ' los'), ...felles },
+        s('title', null, `${p.navn}: ${ku ? SV.kursTittel(ku) : 'ukjent kurs'}${ikke}`),
+        s('circle', { cx: x, cy: y, r: R }), s('text', { x, y: y + 4.5 * F, 'text-anchor': 'middle', style: `font-size:${(12 * F).toFixed(1)}px` }, nr)));
+    } else k.push(s('g', { class: 'p-nett' + (dp ? '' : ' los'), ...felles, transform: `translate(${x} ${y}) scale(${F})` }, s('title', null, p.navn + ikke), s('rect', { x: -11, y: -9, width: 22, height: 18, rx: 4 }),
+      p.type === 'Ruter' || p.type === 'Wifi-node' ? s('path', { d: 'M-6 -1a8.5 8.5 0 0 1 12 0M-3 2.4a4.2 4.2 0 0 1 6 0' }) : s('path', { d: 'M-5 0h10' })));
   }
-  if (st.lag.nett) {
-    let los = 0;
-    for (const n of liste('nett').filter(x => x.romId === r.id)) {
-      const dp = dras('nett', n.id) || (harPos(n) ? n.pos : null);
-      const x = dp ? X + dp.x * B : X + B - 18, y = dp ? Y + dp.y * D : Y + D - 18 - los++ * 25;
-      k.push(s('g', { class: 'p-nett' + (dp ? '' : ' los'), 'data-ting': 'nett', 'data-id': n.id, 'data-rom': r.id }, s('title', null, n.navn + (dp ? '' : ' (plassering ikke satt)')), s('rect', { x: x - 11, y: y - 9, width: 22, height: 18, rx: 4 }),
-        n.type === 'Ruter' || n.type === 'Wifi-node' ? s('path', { d: `M${x - 6} ${y - 1}a8.5 8.5 0 0 1 12 0M${x - 3} ${y + 2.4}a4.2 4.2 0 0 1 6 0` }) : s('path', { d: `M${x - 5} ${y}h10` })));
-    }
-  }
+  /* navnet tegnes sist med en lys kant, så det kan leses også der rommet er fullt */
+  k.push(s('g', { class: 'p-tekst', 'data-navn': r.id }, tekst.linjer.map((l, i) => s('text', { x: tekst.x, y: tekst.y + tekst.str * (0.9 + i * 1.15), class: 'p-navn', style: `font-size:${tekst.str.toFixed(1)}px` }, l)),
+    tekst.under ? s('text', { x: tekst.x, y: tekst.y + tekst.linjer.length * tekst.str * 1.15 + tekst.as, class: 'p-areal', style: `font-size:${tekst.as.toFixed(1)}px` }, tekst.under) : null));
   return k;
 }
 function solPil(sol, oppe, inn) {
