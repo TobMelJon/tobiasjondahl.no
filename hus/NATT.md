@@ -1,3 +1,3 @@
-- Ferdig: etasjekartet, retting i kartet, angre og gjør om, kartlegging, meny, Hjem, El, Rom, Vedlikehold, Nett, Dokumenter, Saker, bilder på rom, punkt og sak, ytelse, kontrast og mørk modus, nytt rom med mål.
-- I arbeid: omrisset av huset når en yttervegg flyttes.
-- Neste: første åpning av Plan raskere, Sol og Innstillinger, en runde bare med tastatur.
+- Ferdig: etasjekartet, retting i kartet, angre og gjør om, kartlegging, meny, alle sidene på telefon og PC, bilder, ytelse, kontrast og mørk modus, omrisset følger ytterveggene, tastatur.
+- I arbeid: hele runden på telefon som én fortelling, fra tomt hus til ferdig rom.
+- Neste: første åpning av Plan raskere. Så bare rettelser.
