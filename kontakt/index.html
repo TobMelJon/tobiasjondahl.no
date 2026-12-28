@@ -20,8 +20,12 @@
     <meta property="og:image:height" content="630">
     <meta name="twitter:card" content="summary_large_image">
     <link rel="preload" href="../forside/skrift/google-sans-flex.woff2" as="font" type="font/woff2" crossorigin>
+    <!-- Teksten venter til tegningen er klar, så den ikke blinker først. Kommer ikke skriptene, vises den likevel. -->
+    <script>(k => { k.add('venter'); setTimeout(() => k.remove('venter'), 4000); })(document.documentElement.classList)</script>
     <link rel="stylesheet" href="../forside/stil.css">
     <link rel="stylesheet" href="stil.css">
+    <!-- Slektstreet og huset hentes når pekeren nærmer seg lenken, så de åpner med en gang -->
+    <script type="speculationrules">{"prefetch":[{"urls":["/slektstre/","/hus/","/"],"eagerness":"moderate"}]}</script>
 </head>
 <body>
 <canvas id="felt" aria-hidden="true"></canvas>
