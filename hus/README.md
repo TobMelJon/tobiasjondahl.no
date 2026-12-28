@@ -14,6 +14,7 @@ Repoet er offentlig. Ekte opplysninger om huset hører bare hjemme i databasen, 
 - `js/kopi.js`: en kopi av radene per bruker, så huset kan vises uten nett. Slettes ved utlogging og når tilgangen er borte.
 - `js/import.js`: hent inn en kopi. Ingenting lagres før du har sett hva som kommer.
 - `js/kartlegg.js`: kartleggingsrunden på mobil. Bilder tatt uten nett ligger i en kø i `js/filer.js` til de er sendt.
+- `js/smart.js`: smarthuset, delt av kartet, 3D og forslagene. Viser oppdiktede enheter til en Homey er koblet til på enheten. Se `HOMEY.md`.
 - `js/geometri.js`: vegger, hjørner og areal. `js/malestokk.js` retter tegningen etter ett mål, og `js/ute.js` tegner uteplassene.
 - `js/tre-d.js`: laster `3d/hus3d.js` først når 3D åpnes.
 
