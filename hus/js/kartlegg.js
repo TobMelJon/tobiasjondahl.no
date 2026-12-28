@@ -128,8 +128,13 @@ export function finnSted(plan, x, y, fest, utenfor) {
   const r3 = (n) => Math.round(Math.max(0, Math.min(1, n)) * 1000) / 1000;
   return { x: r3((ut.px - plan.x) / plan.b), y: r3((ut.py - plan.y) / plan.d), vegg: ut.vegg, fra: ut.fra, vannrett: ut.vannrett };
 }
-flate.addEventListener('pointerdown', (e) => { if (e.isPrimary && !e.button) ned = { x: e.clientX, y: e.clientY }; });
-flate.addEventListener('pointercancel', () => { ned = null; });
+flate.addEventListener('pointerdown', (e) => { if (e.isPrimary && !e.button) { ned = { x: e.clientX, y: e.clientY }; ui.laas = true; } });
+/* Endringer fra nettet tegnes først når fingeren er løftet. Lyttes på hele vinduet, så låsen alltid slippes. */
+for (const t of ['pointerup', 'pointercancel']) addEventListener(t, (e) => {
+  if (!e.isPrimary || !ui.laas || ui.view !== 'kartlegg') return;
+  if (t === 'pointercancel' || !flate.contains(e.target)) ned = null;
+  ui.laas = false; if (ui.dirty) SV.scheduleRender();
+});
 flate.addEventListener('pointerup', (e) => {
   const n = ned; ned = null;
   if (!n || !sk || ui.readOnly || Math.hypot(e.clientX - n.x, e.clientY - n.y) > 14) return;
