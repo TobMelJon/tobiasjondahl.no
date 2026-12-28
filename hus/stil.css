@@ -859,3 +859,4 @@ path.p-mur[d]{fill:none}
 .kart-et[hidden]{display:none}
 .bildene{display:flex;flex-direction:column;gap:10px}.ark-bilder button{padding:0;border:0;border-radius:8px;background:var(--surface-2);overflow:hidden}.ark-bilder button img{display:block}
 .bildevisning img{display:block;max-width:100%;max-height:min(66vh,720px);margin:0 auto;object-fit:contain;background:var(--surface-2)}.bildevisning .note{padding:10px 16px 0}.bildevisning .form-foot{display:flex;justify-content:flex-end;padding:12px 16px}
+@media (min-width:900px){.romliste{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.romliste > h2,.romliste > .romark:has([aria-expanded=true]){grid-column:1/-1}#sol_dato{width:180px;flex:none}}

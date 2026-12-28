@@ -329,6 +329,8 @@ function render() {
   if (SV.aktiv !== aktiv) { const f = SV.forlat[SV.aktiv]; SV.aktiv = aktiv; if (f) f(); }
   const view = $('view');
   const a = document.activeElement; const fid = a && view.contains(a) ? a.id : '';
+  /* knapper uten id kjennes igjen på teksten, så tastaturet ikke mister plassen sin når siden tegnes på nytt */
+  const merke = e => e.tagName + '|' + (e.getAttribute('aria-label') || e.textContent), fm = a && !fid && view.contains(a) && a.matches('button,a') ? merke(a) : '';
   const fn = { oversikt: vOversikt, kurser: vKurser, rom: vRom, saker: vSaker, vedlikehold: vVedlikehold, maling: vMaling, ai: vAi, ...SV.views }[ui.view] || vOversikt;
   const nodes = [klar() && ui.demo ? demoBanner() : null, klar() ? fn() : (ui.skjerm || vLaster())].flat(Infinity).filter(Boolean);
   /* etasjekartet er samme element hver gang, og skal ikke tas ut og inn igjen */
@@ -342,6 +344,7 @@ function render() {
     if (cur) t.scrollLeft = cur.offsetLeft - t.offsetLeft - (t.clientWidth - cur.offsetWidth) / 2;
   }
   if (fid) { const el = $(fid); if (el && el !== document.activeElement) el.focus({ preventScroll: true }); }
+  else if (fm && !view.contains(document.activeElement)) { const l = [...view.querySelectorAll('button,a')].filter(e => merke(e) === fm); if (l.length === 1) l[0].focus({ preventScroll: true }); }
 }
 function scheduleRender() {
   if (ui.laas) { ui.dirty = true; renderChrome(); return; }
@@ -559,7 +562,7 @@ function vRomArk(r) {
   const apen = ui.bareUkjent || (ui.apneRom && r.id in ui.apneRom ? ui.apneRom[r.id] : romSortert().length <= 4), saker = liste('saker').filter(x => x.romId === r.id && x.status !== 'løst').length;
   return h('div', { class: 'sheet romark' },
     h('header', { class: 'sheet-head' },
-      h('button', { type: 'button', class: 'rom-hode', 'aria-expanded': String(!!apen), onclick: () => { (ui.apneRom = ui.apneRom || {})[r.id] = !apen; render(); } },
+      h('button', { type: 'button', class: 'rom-hode', id: 'rom_' + r.id, 'aria-expanded': String(!!apen), onclick: () => { (ui.apneRom = ui.apneRom || {})[r.id] = !apen; render(); } },
         romForm(r), h('span', { class: 'ark-navn' }, h('span', { class: 'chips' }, h('h3', { text: r.navn || 'Rom uten navn' }), r.del === 'Utleiedel' ? h('span', { class: 'chip accent', text: 'Utleiedel' }) : null, saker ? h('span', { class: 'chip warn', text: saker === 1 ? '1 sak' : saker + ' saker' }) : null),
           h('span', { class: 'meta', text: [r.plan && typeof r.plan.b === 'number' ? nb(Math.round(SV.geo.areal(r.plan) * 10) / 10) + ' m²' : 'ikke tegnet', alle ? `${alle} ${alle === 1 ? 'punkt' : 'punkter'}` : 'ingen punkter'].join(' · ') })))),
     apen ? [r.notat || !ui.readOnly || SV.geo.harPlan(r) ? h('div', { class: 'rom-mer' }, r.notat ? h('p', { class: 'note', text: r.notat }) : null, h('div', { class: 'acts' }, SV.geo.harPlan(r) ? btn('Vis i kartet', () => SV.apneRom(r.id), 'mini') : null, rw([btn('Nytt punkt', () => redigerPunkt(null, { romId: r.id }), 'mini'), btn('Rediger', () => redigerRom(r.id), 'mini')]))) : null,

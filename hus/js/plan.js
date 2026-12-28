@@ -343,8 +343,8 @@ function visTreff() {
 function lukkTreff() { if (!K) return; K.treff.hidden = true; K.sok.setAttribute('aria-expanded', 'false'); }
 function ta(i) { const t = treffene[i]; if (!t || !t.fn) return; K.sok.value = ''; K.sokrad.classList.remove('fylt'); K.sok.blur(); lukkTreff(); t.fn(); }
 function sokTast(e) {
-  if (e.key === 'Escape') { K.sok.value = ''; visTreff(); K.sok.blur(); return; }
-  if (e.key === 'Enter') { e.preventDefault(); ta(treffNr); return; }
+  if (e.key === 'Escape') { K.sok.value = ''; visTreff(); svgEl.focus({ preventScroll: true }); return; }
+  if (e.key === 'Enter') { e.preventDefault(); ta(treffNr); if (document.activeElement === document.body) svgEl.focus({ preventScroll: true }); return; }
   if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return; e.preventDefault(); const l = K.treff.querySelectorAll('[role=option]'); if (!l.length) return;
   treffNr = (treffNr + (e.key === 'ArrowDown' ? 1 : -1) + l.length) % l.length; l.forEach((x, i) => x.setAttribute('aria-selected', String(i === treffNr))); l[treffNr].scrollIntoView({ block: 'nearest' }); K.sok.setAttribute('aria-activedescendant', 'treff_' + treffNr);
 }
@@ -841,8 +841,16 @@ function tast(e) {
   const p = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
   if (p) { e.preventDefault(); kam.rort = true; fly({ u: kam.u, x: kam.x + p[0] * 90 * kam.u / M, y: kam.y + p[1] * 90 * kam.u / M }, 160); }
   else if (e.key === '+' || e.key === '=') zoom(1.4, null, null, 160); else if (e.key === '-') zoom(1 / 1.4, null, null, 160); else if (e.key === '0') visAlt();
-  else if (e.key === 'Escape' && (st.valgt || st.kurs || st.kursliste)) lukkArk(); else if (e.key === '/') { e.preventDefault(); K.sok.focus(); }
 }
+/* Esc og / virker hvor som helst på kartsiden, ikke bare når selve tegningen har fokus */
+document.addEventListener('keydown', e => {
+  if (!K || ui.view !== 'plan' || !svgEl.isConnected || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || SV.$('dlg').open || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+  if (e.key === '/') { e.preventDefault(); K.sok.focus(); }
+  else if (e.key === 'Escape' && (st.apning || st.ting || st.valgt || st.kurs || st.kursliste)) {
+    const id = st.valgt; e.preventDefault(); lukkArk();
+    const el = id && [...K.etg.querySelectorAll('.p-gruppe')].find(g => g.dataset.rom === id); (el || svgEl).focus({ preventScroll: true });
+  }
+});
 SV.forlat.plan = () => { finger.clear(); drag = pan = knip = null; ui.laas = false; cancelAnimationFrame(kam.anim); kam.anim = 0; lukkTreff(); };
 
 SV.views.plan = vPlan;

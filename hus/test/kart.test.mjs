@@ -157,3 +157,10 @@ test('bilde av et rom og en sak: tas der du står, vises der, og kan åpnes stor
   await s.evaluate(() => { location.hash = 'saker'; }); const [k1, k2] = [await s.locator('#angre').boundingBox(), await s.locator('#gjorom').boundingBox()]; assert.ok(k1.y === k2.y && k2.x > k1.x, 'angre og gjør om ligger ved siden av hverandre'); await s.click('.sak-rad'); await ta('text=Ta bilde'); await s.waitForSelector('.bildene .ark-bilder img');
   assert.deepEqual(await s.evaluate(() => { const l = Object.values(window.SV.S.dokumenter).filter((d) => d.kategori === 'Bilde' && d.fil); return [l.length, l.filter((d) => d.sakId).length, l.filter((d) => d.romId === 'stue').length]; }), [2, 1, 1]);
 });
+
+test('bare med tastatur: rom, Esc, søk og romlista, uten at fokus blir borte', async () => {
+  const s = await side(PC), her = () => s.evaluate(() => { const e = document.activeElement; return e.dataset.rom || e.id || e.getAttribute('aria-label') || e.tagName; });
+  await s.focus('.p-gruppe[data-rom=stue]'); await s.keyboard.press('Enter'); await s.waitForSelector('.ark-hode >> text=Stue'); await s.keyboard.press('Escape'); assert.equal(await s.evaluate(() => window.SV.ui.plan.valgt), null); assert.equal(await her(), 'stue');
+  await s.keyboard.press('/'); assert.equal(await her(), 'plan_sok'); await s.keyboard.type('komfyr'); await s.keyboard.press('Enter'); await s.waitForFunction(() => window.SV.ui.plan.ting || window.SV.ui.plan.kurs); assert.notEqual(await her(), 'BODY');
+  await s.evaluate(() => { location.hash = 'rom'; }); await s.waitForSelector('.rom-hode'); const h = s.locator('.rom-hode:has-text("Kjøkken")'); await h.focus(); const id = await her(); await s.keyboard.press('Enter'); assert.equal(await h.getAttribute('aria-expanded'), 'true'); assert.equal(await her(), id);
+});
