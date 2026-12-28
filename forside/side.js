@@ -11,19 +11,22 @@
 
     const N = 128, M = innerWidth < 700 ? 72 : 104;
     const T = Tegner(lerret, N, M);
+    rot.classList.remove('venter');
     if (!T) return; // da står siden som ren tekst
 
     document.getElementById('prosjekter').replaceChildren(...vises.map(p => {
         const del = el('section', 'prosjekt'), flate = el('div', 'flate'), tekst = el('div', 'tekst');
         const tittel = el('a', 'tittel', '', p.lenke); // selve ordet i lerretet kan også trykkes på
-        if (p === SLUTT) { tittel.setAttribute('aria-label', p.navn); tekst.classList.add('liten'); } else { tittel.tabIndex = -1; tittel.setAttribute('aria-hidden', 'true'); tekst.append(el('p', '', p.setning)); }
-        tekst.append(el('a', '', p.tekst || `Åpne ${p.navn}`, p.gammel || p.lenke));
+        tittel.tabIndex = -1; tittel.setAttribute('aria-hidden', 'true');
+        if (p === SLUTT) tekst.classList.add('liten'); else tekst.append(el('p', '', p.setning));
+        tekst.append(el('a', '', p.tekst || `Åpne ${p.navn}`, p.lenke));
+        if (p.gammel) tekst.append(el('a', '', 'Den gamle nettsiden', p.gammel));
         flate.append(el('h2', '', p.navn), tittel, tekst);
         del.append(flate);
         return del;
     }));
     rot.classList.add('levende');
-    const deler = [...document.querySelectorAll('.prosjekt')].map((del, i) => ({ del, tekst: del.querySelector('.tekst'), tittel: del.querySelector('.tittel'), lenke: del.querySelector('.tekst a'), ord: new Skrift.Ord(vises[i].navn) }));
+    const deler = [...document.querySelectorAll('.prosjekt')].map((del, i) => ({ del, tekst: del.querySelector('.tekst'), tittel: del.querySelector('.tittel'), lenker: [...del.querySelectorAll('a')], ord: new Skrift.Ord(vises[i].navn) }));
     const navn = ['Tobias', 'Mellum', 'Jondahl'].map(t => new Skrift.Ord(t));
 
     /* ---------- Mål ---------- */
@@ -324,8 +327,8 @@
         }
         const inn0 = !foerste, dt = Math.min(.034, (naa - forrige) / 1000 || .016);
         if (forrige) paser(naa - forrige);
-        // På slutten av siden, eller når ingenting har skjedd på et minutt, faller alt til ro, og da tegnes det ikke mer
-        const stille = naa - Math.max(sistLiv, pek.sist), tilRo = inn0 && stille > (fremdrift(mykt) >= slutt.length - 1 ? 1500 : 60000);
+        // På slutten av siden, eller når ingenting har skjedd på et halvt minutt, faller alt til ro, og da tegnes det ikke mer
+        const stille = naa - Math.max(sistLiv, pek.sist), tilRo = inn0 && stille > (fremdrift(mykt) >= slutt.length - 1 ? 1500 : 30000);
         hvile = klem(hvile + (tilRo ? dt / 1.6 : -dt / .5));
         forrige = naa; tid += dt * (1 - hvile);
         if (!start) start = naa;
@@ -369,7 +372,7 @@
     addEventListener('scroll', vekk, { passive: true });
     rolig.addEventListener('change', vekk);
     // Med tastatur: rull til formen som hører til lenken
-    deler.forEach((d, i) => [d.lenke, d.tittel].forEach(l => l.addEventListener('focus', () => { if (l.matches(':focus-visible')) scrollTo({ top: slutt[i + 1] + 2, behavior: 'instant' }); })));
+    deler.forEach((d, i) => d.lenker.forEach(l => l.addEventListener('focus', () => { if (l.matches(':focus-visible')) scrollTo({ top: slutt[i + 1] + 2, behavior: 'instant' }); })));
     hjem.addEventListener('click', e => { e.preventDefault(); scrollTo({ top: 0, behavior: rolig.matches ? 'auto' : 'smooth' }); });
 
     T.vekk = vekk;

@@ -11,6 +11,7 @@
     /* De 108 første trådene er skyen, og de 20 siste er streken man skriver på */
     const N = 128, SKY = 108, M = innerWidth < 700 ? 72 : 104;
     const T = Tegner(lerret, N, M);
+    rot.classList.remove('venter');
     if (T) rot.classList.add('levende');
 
     /* ---------- Mål ---------- */
