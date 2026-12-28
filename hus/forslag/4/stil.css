@@ -13,6 +13,8 @@ a { color: inherit; }
 #navn { position: fixed; left: 0; top: 0; pointer-events: none; overflow: hidden; }
 #navn > * { position: absolute; left: 0; top: 0; white-space: nowrap; padding: 0 5px; background: var(--bunn); font-weight: 500; font-size: 14px; line-height: 18px; }
 #navn .etg { color: var(--svak); padding: 0; }
+#navn i { font-style: normal; }
+#navn .bare i { display: none; }
 #navn b { color: var(--l); font-weight: 600; }
 #navn .rod b { color: var(--rod); }
 #navn .punkt { background: var(--l); color: #0b0d0e; font-weight: 600; }
@@ -33,6 +35,10 @@ kbd { display: none; font: inherit; font-size: 13px; line-height: 18px; min-widt
 .rad > :first-child { color: var(--svak); font-weight: 500; }
 .rad b { font-weight: 600; display: block; overflow: hidden; text-overflow: ellipsis; }
 .rad span { color: var(--svak); }
+.rad > div { min-width: 0; }
+.rad > div > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.rad.aapen { align-items: start; }
+.rad.aapen > div > span { display: block; white-space: pre-line; padding-top: 6px; color: var(--tekst); }
 .rad .tall { color: var(--l); font-weight: 600; text-align: right; white-space: nowrap; }
 .rad.over .tall { color: var(--rod); }
 .rad.svak b, .rad.svak .tall { color: var(--svak); font-weight: 400; }
