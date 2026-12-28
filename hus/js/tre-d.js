@@ -13,7 +13,7 @@ const husket = (k, l) => { let v = new URLSearchParams(location.search).get(k); 
 const husk = (k, v) => { try { localStorage.setItem('hus.3d.' + k, v); } catch { /* privat vindu */ } const u = new URL(location.href); if (u.searchParams.has(k)) { u.searchParams.delete(k); history.replaceState(history.state, '', u); } };
 const FERD = [['snu', 'Snu huset'], ['kart', 'Kart'], ['gaa', 'Gå inne']];
 /* Smarthuset oppå modellen: hvilke lys som er på, hvor varmt det er og hva som bruker strøm */
-const SMART = [['', 'Av'], ['lys', 'Lys'], ['varme', 'Varme'], ['strom', 'Strøm']];
+const SMART = [['', 'Av'], ['lys', 'Lys'], ['varme', 'Varme'], ['strom', 'Strøm'], ['apent', 'Åpent']];
 st.smart = husket('smart', SMART); st.brikke = null;
 const snitt = (l) => l.reduce((a, b) => a + b, 0) / l.length, erTall = (v) => typeof v === 'number' && Number.isFinite(v), watt = (w) => (w >= 1000 ? `${String(Math.round(w / 100) / 10).replace('.', ',')} kW` : `${Math.round(w)} W`);
 const lampene = () => Smart.enheter().filter((e) => ['lys', 'dimmer'].includes(e.type) && 'onoff' in e.evner && S.rom[e.rom]), niva = (e) => (!e.evner.onoff ? 0 : erTall(e.evner.dim) ? Math.max(0.15, e.evner.dim) : 1);
@@ -31,13 +31,18 @@ function visSmart(ny) {
     /* En føler i rommet er bedre enn termostaten, som kan måle i gulvet */
     const m = alle.filter((e) => S.rom[e.rom] && erTall(e.evner.measure_temperature)); for (const id of new Set(m.map((e) => e.rom))) { const her = m.filter((e) => e.rom === id), f = her.filter((e) => e.type === 'føler'); varme[id] = Math.round(snitt((f.length ? f : her).map((e) => e.evner.measure_temperature)) * 10) / 10; }
     brikke = { varme, tekst: m.length ? '' : 'Ingen målere i rommene', skala: m.length > 0 };
+  } else if (st.smart === 'apent') {
+    /* Føleren vet hvilket rom den står i, men ikke hvilket vindu. Derfor står det på rommet. */
+    const tilstand = {}, sett = (id, tekst, niva) => { const o = tilstand[id], v = { ok: 0, obs: 1, fare: 2 }; if (!o || v[niva] > v[o.niva]) tilstand[id] = { tekst, niva }; else if (v[niva] === v[o.niva] && niva !== 'ok' && !o.tekst.includes(tekst)) o.tekst += ', ' + tekst.toLowerCase(); }, m = alle.filter((e) => ['alarm_contact', 'alarm_motion', 'alarm_water', 'alarm_smoke'].some((k) => k in e.evner)), apne = m.filter((e) => e.evner.alarm_contact), antall = m.filter((e) => 'alarm_contact' in e.evner).length, fare = m.filter((e) => e.evner.alarm_water || e.evner.alarm_smoke), rom = (e) => (S.rom[e.rom] || {}).navn || e.navn;
+    for (const e of m) if (S.rom[e.rom]) { const v = e.evner; if (v.alarm_smoke) sett(e.rom, 'Røyk', 'fare'); else if (v.alarm_water) sett(e.rom, 'Vann', 'fare'); else if (v.alarm_contact) sett(e.rom, e.type === 'vindu' ? 'Vindu åpent' : 'Dør åpen', 'obs'); else if (v.alarm_motion) sett(e.rom, 'Bevegelse', 'ok'); else if ('alarm_contact' in v) sett(e.rom, 'Lukket', 'ok'); else sett(e.rom, 'Alt i orden', 'ok'); if (v.alarm_motion && tilstand[e.rom].niva === 'ok') tilstand[e.rom].tekst = 'Bevegelse'; }
+    brikke = { tilstand, tekst: [fare.length && `${fare.some((e) => e.evner.alarm_smoke) ? 'Røyk' : 'Vann'}: ${[...new Set(fare.map(rom))].join(', ')}`, apne.length ? `Åpent: ${[...new Set(apne.map(rom))].join(', ')}` : antall ? `Lukket ved ${antall} av ${antall} følere` : ''].filter(Boolean).join(' · ') || 'Ingen følere i rommene' };
   } else {
     const m = alle.filter((e) => e.type !== 'strømmåler' && erTall(e.evner.measure_power)), ute = m.filter((e) => !S.rom[e.rom] && e.evner.measure_power >= 5), hele = alle.find((e) => e.type === 'strømmåler' && erTall(e.evner.measure_power)); for (const e of m) if (S.rom[e.rom]) strom[e.rom] = (strom[e.rom] || 0) + e.evner.measure_power;
     brikke = { strom, tekst: [hele && `Hele huset ${watt(hele.evner.measure_power)}`, ...ute.map((e) => `${e.navn} ${watt(e.evner.measure_power)}`)].filter(Boolean).join(' · ') || (m.length ? '' : 'Ingen strømmålere i rommene') };
   }
   const nokkel = JSON.stringify([st.smart, brikke]); if (!ny && nokkel === sistSmart) return false; const f = sistSmart; sistSmart = nokkel; st.brikke = brikke;
   hus.settUtseende(st.smart === 'lys' ? 'kveld' : st.utseende); if (!f || !f.startsWith(`["${st.smart}"`) || ny) { if (st.smart !== 'lys') { hus.settLamper(null); hus.settLys(null); } if (st.smart === 'lys') hus.settVarme(null); }
-  if (st.smart === 'lys') { hus.settLys(lys); hus.settLamper(brikke.lamper); } else if (st.smart === 'varme') hus.settVarme(varme); else hus.settStrom(strom); return true;
+  if (st.smart === 'lys') { hus.settLys(lys); hus.settLamper(brikke.lamper); } else if (st.smart === 'varme') hus.settVarme(varme); else if (st.smart === 'apent') hus.settTilstand(brikke.tilstand); else hus.settStrom(strom); return true;
 }
 /* Trykk på en lampe eller lysknappen inne. Bare i laget Lys styres ekte lys. */
 function brytLys({ rom, punkt, id, paa }) {

@@ -1,3 +1,3 @@
-Ferdig: runde 1–16: etasjer, punkter, fem utseender, tre bevegelser, trapp, varm kveld, telefon fyller bredden, kart på høykant, start i stua, dører, Smart (lys, varme, strøm), eksempelmøbler, årstider, stillbilde (husbilde.js).
-I arbeid: åpne dører, vinduer og bevegelse fra Smart.
-Neste: finpuss inne, ytelse på nytt etter alle lagene.
+Ferdig: runde 1–16: etasjer, punkter, fem utseender, tre bevegelser, trapp, varm kveld, telefon fyller bredden, kart på høykant, start i stua, dører, Smart (lys, varme, strøm, åpent), eksempelmøbler, årstider, stillbilde (husbilde.js).
+I arbeid: finpuss inne.
+Neste: ytelse på nytt etter alle lagene, små skjermer og tastatur.

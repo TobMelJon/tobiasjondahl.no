@@ -49,6 +49,7 @@ Valget «Smart» legger smarthuset oppå modellen. Så lenge ingen Homey er kobl
 | `/hus/?smart=lys#3d` | Kveld. Bare rom med lys på lyser. Trykk på en lampe for å tenne eller slukke, eller på «Lys» når du går inne. |
 | `/hus/?smart=varme#3d` | Rommene farges etter temperatur, med graden under navnet. |
 | `/hus/?smart=strom#3d` | Rommet som bruker mest strøm nå, er tydeligst. |
+| `/hus/?smart=apent#3d` | Rom med åpen dør eller åpent vindu, bevegelse, vann eller røyk. |
 
 Er en Homey koblet til, styrer trykkene i «Lys» de ekte lysene. I utseendet «Kveld» uten Smart endres bare bildet.
 
