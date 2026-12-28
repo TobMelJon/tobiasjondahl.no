@@ -145,9 +145,10 @@ export function byggHus(hus, F, mobil) {
     for (const v of e.vegger) vegg(B, v, e.gulv, loft);
     for (const m of e.massiv) { B.indre.kant(m, e.gulv, e.gulv + e.H); B.snitt.felt(m, e.gulv + e.H); }
     /* Dekket mellom etasjene følger med den øverste, og har samme kledning. Den ligger så vidt utenpå, så skjøten ikke synes.
+       Bare en smal kant ligger på toppen. Gulvet i umålte rom skal synes innenfor.
        Under nederste etasje går grunnmuren ned til bakken. */
     const bunn = under ? Math.min(under.gulv + under.H, e.gulv - 0.08) : bakke - 0.1, hel = !under || under.omriss.length;
-    const belte = (p, S, y0, y1) => { const u = utvid(p, 0.018); S.kant(u, y0, y1); S.felt(u, y1 - 0.003); if (under) B.dekke.felt(u, y0, -1); };
+    const belte = (p, S, y0, y1) => { const u = utvid(p, 0.018); S.kant(u, y0, y1); p.forEach((q, i) => { const j = (i + 1) % p.length, y = y1 - 0.003; S.flate([q[0], y, q[1], 0, 0], [p[j][0], y, p[j][1], 0, 0], [u[j][0], y, u[j][1], 0, 0], [u[i][0], y, u[i][1], 0, 0], [0, 1, 0]); }); if (under) B.dekke.felt(u, y0, -1); };
     for (const o of e.omriss) { B.plate.felt(o.ytre, e.gulv); belte(o.ytre, B.ytter, hel ? bunn - (under ? 0.04 : 0) : e.gulv - 0.3, e.gulv + (under ? 0.004 : 0)); }
     if (under) for (const o of under.omriss) { B.plate.felt(o.ytre, e.gulv - 0.012); B.dekke.kant(o.ytre, bunn, e.gulv - 0.012); B.dekke.felt(o.ytre, bunn, -1); }
     /* trapp inne: vises i etasjen den starter i, og som et felt i gulvet der den ender */
