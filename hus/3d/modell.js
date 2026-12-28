@@ -452,12 +452,18 @@ export const erVaatrom = navn => /bad|dusj|vask|toalett|(^|[^a-zæøå])(wc|do)(
 /* ---------- det som ligger i rommene ---------- */
 const HOYDE = { Stikkontakt: 0.3, Bryter: 1.1 };
 /* Hvor et punkt står i sitt rom, i meter på arket og over gulvet. Trekkes så vidt inn fra veggen, så det ikke havner inni den. */
+/* En uteplass brukt som et rom, så punkter og nettutstyr kan stå på den. pos gjelder da rammen rundt uteplassen. */
+export function uteSomRom(H, id) {
+  const u = H.uteplasser.find(q => q.id === id && q.form); if (!u) return null;
+  const r = ramme(u.form), lav = H.etasjer.find(e => e.omriss.length);
+  return { id: 'uteplass:' + id, navn: u.navn, etasje: UTE, paa: u.etasje || (lav && lav.navn) || null, form: u.form, plan: { x: r.x0, y: r.y0, b: r.x1 - r.x0, d: r.y1 - r.y0 }, midt: midte(u.form), h: 2.4, flate: u.hoyde, uteplass: true };
+}
 export function plasser(r, p) {
   const q = p.pos;
   if (!q || !tall(q.x) || !tall(q.y)) return null;
   let x = r.plan.x + klem(q.x, 0, 1) * r.plan.b, y = r.plan.y + klem(q.y, 0, 1) * r.plan.d;
   const n = naermest(r.form, x, y), inne = inni(r.form, x, y);
   if (!inne || n.d < 0.09) { x = n.x - n.nx * 0.09; y = n.y - n.ny * 0.09; }
-  const z = mellom(q.z, 0, 9) ? Math.min(q.z, Math.max(r.h - 0.03, 0.1)) : p.type === 'Lys' ? r.h - 0.05 : HOYDE[p.type] || 0.8;
+  const z = mellom(q.z, 0, 9) ? (r.uteplass ? q.z : Math.min(q.z, Math.max(r.h - 0.03, 0.1))) : p.type === 'Lys' ? r.h - 0.05 : HOYDE[p.type] || 0.8;
   return { x, y, z };
 }

@@ -58,4 +58,5 @@ Avtalen står i `../DATAMODELL.md`. Dette kommer i tillegg:
 - En trapp med `rom` lager hull i dekket over når øverste høyde passer med gulvet i en etasje.
 - Fargene i dataene er slik flata ser ut i sol. I skyggen blir den mørkere.
 - Bildene i `bilder/` er eksempelhuset i kveldssol, lyst og mørkt, til forsiden.
+- `uteplassId` på et punkt eller nettutstyr går foran `romId`. Finnes ikke uteplassen, gjelder rommet. En trapp kan ikke ha punkter.
 - Når det finnes `uteplasser`, regnes ikke rom i etasjen Ute som rom uten mål.

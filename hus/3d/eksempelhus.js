@@ -72,6 +72,9 @@ export const eksempelhus = {
     p23: { navn: 'Røykvarsler', romId: 'trapp', type: 'Smarthus', kursId: '', pos: { x: 0.5, y: 0.5, z: 2.35 } },
     p24: { navn: 'Lys i boden', romId: 'bod', type: 'Lys', kursId: 'k2' },
     p25: { navn: 'Utelys', romId: 'terrasse', type: 'Lys', kursId: 'k2', pos: { x: 0.1, y: 0.05, z: 2 } },
+    p29: { navn: 'Lys i carporten', type: 'Lys', kursId: 'k2', uteplassId: 'u2', pos: { x: 0.5, y: 0.5, z: 2.2 } },
+    p30: { navn: 'Stikk på terrassen', romId: 'ute', type: 'Stikkontakt', kursId: 'k2', uteplassId: 'u1', pos: { x: 0.23, y: 0.63, z: 0.4 } },
+    p31: { navn: 'Lys i hagen', romId: 'ute', type: 'Lys', kursId: 'k2' },
     p26: { navn: 'Stikk uten rom', romId: '', type: 'Stikkontakt', kursId: '' }
   },
   uteplasser: {

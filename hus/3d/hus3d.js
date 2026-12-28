@@ -1,7 +1,7 @@
 /* 3D-visningen av huset. Avtalen står i hus/DATAMODELL.md. Modulen leser data og tegner, og endrer aldri noe selv.
    modell.js regner ut geometrien, bygg.js lager flatene, merker.js tegner punktene, styring.js flytter kameraet. */
 import { BufferGeometry, Color, CylinderGeometry, DirectionalLight, Float32BufferAttribute, Group, HemisphereLight, InstancedMesh, LineBasicMaterial, LineSegments, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera, Quaternion, Raycaster, Scene, SphereGeometry, Vector2, Vector3, WebGLRenderer } from './vendor/three.js';
-import { inni, lesHus, liste, naermest, plasser, takHoyde, tall, UTE, utvid } from './modell.js';
+import { inni, lesHus, liste, naermest, plasser, takHoyde, tall, UTE, uteSomRom, utvid } from './modell.js';
 import { byggHus, byggTomt } from './bygg.js';
 import { Merker } from './merker.js';
 import { lagStyring, POL } from './styring.js';
@@ -195,15 +195,17 @@ export function lagHus3d(element, { data, onVelg, naa } = {}) {
   }
 
   /* ---------- innhold: punkter, nett og saker ---------- */
-  const navnY = r => B.romflater.get(r.id).y + (r.etasje === UTE ? 0.02 : r.h * 0.4);
+  const navnY = r => r.uteplass ? r.flate + 0.02 : B.romflater.get(r.id).y + (r.etasje === UTE ? 0.02 : r.h * 0.4);
   function innhold() {
-    const kurser = D.kurser || {}, rom = new Map(H.rom.map(r => [r.id, r])), gulvY = r => B.romflater.get(r.id).y, ut = [];
+    const kurser = D.kurser || {}, rom = new Map(H.rom.map(r => [r.id, r])), gulvY = r => (r.uteplass ? r.flate : B.romflater.get(r.id).y), ut = [], ute = new Map();
+    /* uteplassId går foran romId. Finnes ikke uteplassen, gjelder rommet. */
+    const sted = p => { if (p.uteplassId) { if (!ute.has(p.uteplassId)) ute.set(p.uteplassId, uteSomRom(H, p.uteplassId)); if (ute.get(p.uteplassId)) return ute.get(p.uteplassId); } return rom.get(p.romId); };
     punktInfo = new Map();
-    const alle = [...liste(D.punkter).map(p => ({ slag: 'punkt', p })), ...liste(D.nett).map(p => ({ slag: 'nett', p }))].filter(q => rom.has(q.p.romId));
+    const alle = [...liste(D.punkter).map(p => ({ slag: 'punkt', p })), ...liste(D.nett).map(p => ({ slag: 'nett', p }))].filter(q => sted(q.p));
     const uten = new Map();
     for (const q of alle) {
-      const r = rom.get(q.p.romId), s = plasser(r, q.p), kurs = q.slag === 'punkt' ? kurser[q.p.kursId] || null : null;
-      const m = { slag: q.slag, id: q.p.id, type: q.p.type || 'Annet', navn: q.p.navn || q.p.type || 'Uten navn', rom: r, kurs, kursId: q.p.kursId || null, el: q.slag === 'punkt' && erEl(q.p.type), uplassert: !s };
+      const r = sted(q.p), s = plasser(r, q.p), kurs = q.slag === 'punkt' ? kurser[q.p.kursId] || null : null;
+      const m = { slag: q.slag, id: q.p.id, type: q.p.type || 'Annet', navn: q.p.navn || q.p.type || 'Uten navn', rom: r, kurs, kursId: q.p.kursId || null, romId: q.p.romId || null, el: q.slag === 'punkt' && erEl(q.p.type), uplassert: !s };
       m.ukjent = m.el && !kurs;
       if (s) Object.assign(m, { x: s.x, y: gulvY(r) + s.z, z: s.y, over: s.z }); else { if (!uten.has(r)) uten.set(r, []); uten.get(r).push(m); }
       ut.push(m); punktInfo.set(q.slag + ':' + m.id, m);
@@ -234,7 +236,7 @@ export function lagHus3d(element, { data, onVelg, naa } = {}) {
       if (erValgt(m.slag, m.id)) return true;
       if (m.slag === 'nett') return lag.nett;
       if (kurs) return m.kursId === kurs || (lag.el && m.el);
-      return m.el ? lag.el : erValgt('rom', m.rom.id);
+      return m.el ? lag.el : erValgt('rom', m.rom.id) || erValgt('rom', m.romId);
     });
     for (const m of alle) { const paa = kurs && m.slag === 'punkt' && m.kursId === kurs; m.alfa = kurs && !paa && !erValgt(m.slag, m.id) ? 0.2 : 1; m.skala = (paa ? 1.3 : 1) * (erValgt(m.slag, m.id) ? 1.3 : 1) * (m.slag === 'sak' ? 1.15 : 1); m.treff = m.alfa > 0.5; }
     const utenPos = samle(alle, kurs), vis = [...alle.filter(m => !m.uplassert), ...utenPos.values()], tent = new Set(merkeliste.filter(m => kurs && m.kursId === kurs).map(m => m.rom.id)), medSak = new Map(merkeliste.filter(m => m.slag === 'sak').map(m => [m.rom.id, m.alvor]));
@@ -333,7 +335,7 @@ export function lagHus3d(element, { data, onVelg, naa } = {}) {
     const l = [], i = aktiv();
     if (H.ramme && etasje != null && etasje !== UTE && (i < 0 || !H.etasjer[i].rom.length)) l.push(`Ingen rom i ${etasje.toLowerCase()} har mål ennå.`);
     if (kursId) {
-      const k = (D.kurser || {})[kursId], alle = liste(D.punkter).filter(p => p.kursId === kursId), rom = new Map(H.rom.map(r => [r.id, r])), vist = alle.filter(p => rom.has(p.romId)), her = vist.filter(p => etasjeVises(rom.get(p.romId)));
+      const k = (D.kurser || {})[kursId], alle = liste(D.punkter).filter(p => p.kursId === kursId), info = p => punktInfo.get('punkt:' + p.id), vist = alle.filter(info), her = vist.filter(p => etasjeVises(info(p).rom));
       const navn = k ? `${k.nr != null && String(k.nr).trim() ? 'Kurs ' + String(k.nr).trim() + ' ' : ''}${k.navn || ''}`.trim() || 'Kursen' : 'Kursen finnes ikke lenger';
       const d = !alle.length ? ['ingen punkter lagt inn'] : [antall(her.length, 'punkt', 'punkter') + (i >= 0 ? ' her' : ''), vist.length > her.length ? `${vist.length - her.length} i andre etasjer` : '', alle.length > vist.length ? `${alle.length - vist.length} i rom uten mål` : ''].filter(Boolean);
       l.push(`${navn}: ${d.join(', ')}.`);
@@ -347,7 +349,7 @@ export function lagHus3d(element, { data, onVelg, naa } = {}) {
     const t = l.join(' '); if (melding.textContent !== t) melding.textContent = t; melding.hidden = !t;
   }
   function omModellen() {
-    const uten = H.uplassert, rom = new Set(H.rom.map(r => r.id)), borte = liste(D.punkter).filter(p => !rom.has(p.romId)), utenPos = merkeliste.filter(m => m.slag === 'punkt' && m.uplassert);
+    const uten = H.uplassert, borte = liste(D.punkter).filter(p => !punktInfo.has('punkt:' + p.id)), utenPos = merkeliste.filter(m => m.slag === 'punkt' && m.uplassert);
     tomt.hidden = !!H.ramme;
     if (!H.ramme) {
       const punkt = [], sol = innst((D.meta || {}).sol); punkt.push(H.antallRom ? 'bredde og dybde på rommene' : 'rom med bredde og dybde'); if (sol.forside == null) punkt.push('hvilken vei huset vender'); if (!((D.meta || {}).bygg || {}).tak) punkt.push('formen på taket');
