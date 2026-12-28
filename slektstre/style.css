@@ -882,6 +882,7 @@ span.vedlegg-forhand.ikon { cursor: default; }
 .vedlegg-tittel { font-family: var(--serif); font-size: 1.02rem; }
 .vedlegg-type { font-size: 0.78rem; color: var(--dempet); }
 .vedlegg-meta, .vedlegg-ogsa { font-size: 0.88rem; color: var(--dempet); }
+.vedlegg-ogsa .lenkeknapp, .lysbilde-meta .lenkeknapp { margin: 0; padding: 0; width: auto; font: inherit; color: inherit; }
 .vedlegg-lenker { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 2px; font-size: 0.9rem; }
 .vedlegg-knapper { display: flex; flex: none; align-items: center; gap: 6px; }
 .slett-vedlegg {
@@ -1493,6 +1494,22 @@ a.sti-steg:hover { color: var(--blekk); text-decoration: underline; }
     font-style: italic;
 }
 .wiki-tekst blockquote p { margin: 0; }
+.ord {
+    margin: 0; padding: 0; border: 0; background: none;
+    color: inherit; font: inherit; line-height: inherit; cursor: help;
+    text-decoration: underline dotted var(--dempet) 1px;
+    text-underline-offset: 4px;
+}
+.ord:hover, .ord[aria-expanded="true"] { text-decoration-style: solid; }
+.har-ord { position: relative; }
+.ord-forklaring {
+    position: absolute; z-index: 5;
+    width: max-content; max-width: min(100%, 380px);
+    padding: 10px 14px;
+    background: #fff; border: 1px solid var(--linje); border-radius: 10px;
+    box-shadow: 0 6px 20px rgba(43, 42, 38, 0.14);
+    font: 0.92rem/1.5 var(--sans); font-style: normal;
+}
 .side-innhold .wiki-seksjon > h3, .side-innhold .wiki-tekst h3 { margin: 22px 0 8px; font-family: var(--serif); font-size: 1.2rem; font-weight: 600; }
 .side-innhold .wiki-tekst h2 {
     letter-spacing: 0;
@@ -1878,6 +1895,8 @@ a.sti-steg:hover { color: var(--blekk); text-decoration: underline; }
 .merkedager li { display: grid; grid-template-columns: 11.5em 1fr; gap: 14px; padding: 7px 0; border-top: 1px solid var(--strek); line-height: 1.45; }
 .merkedag-dato { color: var(--dempet); font-variant-numeric: tabular-nums; }
 
+.historie-sok { width: 100%; max-width: 420px; box-sizing: border-box; margin: 0 0 12px; padding: 9px 12px; border: 1px solid rgba(43, 42, 38, 0.18); border-radius: 9px; background: #fff; color: inherit; font: inherit; }
+.historie-sok:focus-visible { outline: 3px solid rgba(200, 150, 28, 0.5); outline-offset: 2px; }
 .historie-filter { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; }
 .historie-sider { display: flex; flex-wrap: wrap; gap: 6px; }
 .historie-valg {

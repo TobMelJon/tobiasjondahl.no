@@ -65,16 +65,20 @@ over sin egen karakter.
     «Lisa Berg (kone, tremenning)».
 - **Historier:** *Historier* i toppfeltet åpner en egen side (`#/historier`) med tre deler. Den viser
   bare personer du har tilgang til å se.
-  - *Dagens historie:* en ny hver dag, fra din egen eller partnerens nære slekt. Bare personer som er døde.
+  - *Dagens historie:* en ny hver dag, fra din egen eller partnerens nære slekt. Bare personer som er døde,
+    og helst en tekst på minst 300 tegn.
   - *Merkedager:* fødsels-, døds- og bryllupsdager i dag og de neste dagene, når hele datoen er kjent.
   - *Alle historiene:* alle med en tekst på minst 400 tegn eller med egne overskrifter. Listen kan
-    avgrenses til en side av slekta og sorteres. Overskriftene (`##`) blir kapitler med egen lenke,
+    avgrenses til en side av slekta og sorteres, og søkefeltet finner både navn og ord i teksten.
+    Navnetreff kommer først, så titler, så tekst. Overskriftene (`##`) blir kapitler med egen lenke,
     `#/person/<id>?til=tekst-<overskrift>`.
 - **Personside:** hver person har sin egen side, bygd opp som en artikkel i et oppslagsverk: en
   innledning som skrives ut fra opplysningene, en faktaboks med bilde, født, død, foreldre, partnere,
   barn og søsken, innholdsliste og seksjoner for historie, familie, bilder og dokumenter, interesser og kilder.
   Navnene er lenker, så du kan bla fra person til person. Siden er en egen side (ikke et vindu oppå
   treet) med fanene *Les*, *Rediger* og, for admin, *Historikk*. *← Tilbake til treet* tar deg tilbake.
+  Gamle ord i historien, som *inderst* og *føderåd*, får en prikket strek første gang de står på siden.
+  Et trykk viser hva de betyr. Ordene ligger i `js/ordliste.js`.
 - **Redigering som i Wikipedia:** *Rediger* (eller *Rediger min side* på din egen) gjør hele siden
   redigerbar. Du skriver rett i teksten, og verktøylinja har avsnitt og overskrifter, fet og kursiv,
   punkt- og nummerlister, lenke til en person i treet, lenke til en nettside og *+ Ny del*. Hver del
@@ -84,7 +88,8 @@ over sin egen karakter.
 - **Bilder og dokumenter:** i redigeringen kan du legge til bilder, avisutklipp og dokumenter (et
   bilde eller en PDF), eller bare en lenke, for eksempel til en side i Nettbiblioteket. Hvert vedlegg
   kan ha tekst, dato, kilde og lenke, og kan gjelde flere personer (*Også om*): en bryllupsannonse
-  vises da hos begge, men lagres bare én gang. På personsiden står bildene i et rutenett og
+  vises da hos begge, men lagres bare én gang. Lange lister viser fem navn og
+  «og 12 til». På personsiden står bildene i et rutenett og
   avisutklipp og dokumenter i egne lister, med dato og kilde. Trykk på et bilde eller et utklipp for
   å se det stort. Vedleggene lagres med en gang, uavhengig av *Lagre* nederst, og kan endres av den
   som kan redigere personen de ligger hos. Importblokker kan også ha med vedlegg (se
@@ -198,7 +203,9 @@ over sin egen karakter.
   person» (i admin og i importen) regner også med familien: mangler fødselsåret, anslås det ut fra
   foreldre og barn (en forelder er mellom 12 og 70 år eldre enn barnet). To som må være født med
   100 års mellomrom, to med hver sin navngitte far eller mor, eller en som er forfar til den andre,
-  regnes ikke som samme person. Admin sjekker hvert par: *Samme person* fyller ut sammenslåingen,
+  regnes ikke som samme person. Det gjør heller ikke en som døde som barn og en som stiftet familie,
+  eller to der farsnavnet til den ene ikke passer med faren til den andre. Admin sjekker hvert par:
+  *Samme person* fyller ut sammenslåingen,
   der koblinger, bilder og dokumenter og bruker flyttes over, og tomme felt fylles ut. *Ikke samme
   person* lagrer at de er to forskjellige, så paret ikke kommer opp igjen (også etter at en av dem er
   slått sammen med en tredje). Avgjørelsen kan angres under *Sjekket, ikke samme person*.
@@ -406,7 +413,8 @@ Den gamle forsiden ligger på `https://tobiasjondahl.no/`, og slektstreet på
 | `js/dato.js` | Uskarpe datoer: tolking, visning og alder |
 | `js/person.js` | Navn, levetid og sortering av personer |
 | `js/profil.js`, `js/mini.js`, `js/rediger.js`, `js/admin.js`, `js/innlogging.js` | De ulike sidene |
-| `js/historier.js` | Historiesiden: merkedager, dagens historie og lista |
+| `js/historier.js` | Historiesiden: merkedager, dagens historie, søk og lista |
+| `js/ordliste.js` | Forklaringer på gamle ord i historiene |
 | `js/redigerside.js`, `js/historikk.js` | Redigering av personsiden og historikken |
 | `js/vedlegg.js` | Bilder, avisutklipp og dokumenter: visning, stor visning og redigering |
 | `js/wiki.js` | Tekstformatet: tolking, visning og omgjøring fra redigeringsfeltet |

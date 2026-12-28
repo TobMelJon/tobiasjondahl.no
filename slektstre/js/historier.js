@@ -4,9 +4,12 @@ import { FARGER } from './relasjoner.js';
 import { erDod, aarKort, aarstall } from './person.js';
 import { visDato, erEksakt, lesKode } from './dato.js';
 import { delArtikkel, renTekst } from './wiki.js';
+import { brett, sokPersoner } from './sok.js';
 
 /** Så mange tegn må en tekst uten egne overskrifter ha for å regnes som en historie */
 export const MIN_TEGN = 400;
+/** «Dagens historie» velges helst blant tekster på minst så mange tegn */
+const DAGENS_TEGN = 300;
 const VIS_OM_GANGEN = 12;
 const VIS_KAPITLER = 4;
 // «Dagens historie» velges i egen slekt og partnerens, høyst så mange ledd unna
@@ -43,11 +46,42 @@ export function finnHistorier(personer) {
   return ut;
 }
 
+const harOrd = (tekst, ord) => ord.every((o) => ` ${tekst}`.includes(` ${o}`));
+const sokeord = (sporring) => brett(sporring).split(' ').filter(Boolean);
+
+/**
+ * Historiene som passer til søket: først de som heter det, så de med ordene i en tittel,
+ * til slutt de som bare har dem i teksten. Ellers er rekkefølgen den samme som før søket.
+ */
+export function sokHistorier(historier, byId, sporring) {
+  const ord = sokeord(sporring);
+  if (!ord.length) return historier;
+  const navn = new Set(sokPersoner(historier.map((x) => byId.get(x.id)), sporring).map((t) => t.person.id));
+  const plass = (x) => {
+    if (navn.has(x.id)) return 0;
+    if (harOrd(brett(x.kapitler.map((k) => k.tittel).join(' ')), ord)) return 1;
+    // Teksten brettes bare første gang noen søker
+    x.sokbar ??= brett([x.tekst, ...x.kapitler.flatMap((k) => [k.tittel, k.tekst])].join(' '));
+    return harOrd(x.sokbar, ord) ? 2 : 3;
+  };
+  return historier.map((x) => [x, plass(x)]).filter(([, n]) => n < 3).sort((a, b) => a[1] - b[1]).map(([x]) => x);
+}
+
+/** Den første setningen i historien med et av ordene i søket, så man ser hvorfor den er med */
+export function setningMed(x, sporring) {
+  const ord = sokeord(sporring);
+  const setninger = [x.tekst, ...x.kapitler.map((k) => k.tekst)].flatMap((t) => t.split(/(?<=[.!?]»?)\s+(?=[«A-ZÆØÅ])/));
+  return setninger.find((s) => harOrd(brett(s), ord)) || setninger.find((s) => ord.some((o) => harOrd(brett(s), [o]))) || '';
+}
+
 /** Samme historie hele dagen, og en annen i morgen. Bare personer som er døde. */
 export function dagensHistorie(historier, byId, dato = new Date()) {
-  const valg = historier.filter((x) => erDod(byId.get(x.id)))
+  const alle = historier.filter((x) => erDod(byId.get(x.id)))
     .flatMap((x) => (x.kapitler.length ? x.kapitler.map((k) => ({ id: x.id, ...k })) : [{ id: x.id, tittel: '', anker: '', tekst: x.tekst }]))
     .sort((a, b) => (a.id + a.anker < b.id + b.anker ? -1 : 1));
+  // Et par setninger er for lite til å være dagens historie, så lenge det finnes noe lengre
+  const lange = alle.filter((x) => x.tekst.length >= DAGENS_TEGN);
+  const valg = lange.length ? lange : alle;
   if (!valg.length) return null;
   const dag = Math.floor(Date.UTC(dato.getFullYear(), dato.getMonth(), dato.getDate()) / DOGN);
   // Et primtall som steg, så nabodager ikke gir naboer i lista
@@ -191,14 +225,14 @@ export function visHistorier(app, side, naa = new Date()) {
         h('span', {},
           h('strong', {}, p.navn),
           h('span', { class: 'historie-hvem' }, underlinje(x.id === app.meg.personId ? 'Deg' : slektskap(relasjon(x.id)), aarKort(p))))),
-      h('p', {}, utdrag(x.tekst)),
+      h('p', {}, utdrag((valg.sok.trim() && setningMed(x, valg.sok)) || x.tekst)),
       x.kapitler.length ? h('ul', { class: 'historie-kapitler', 'aria-label': `Kapitler om ${p.navn}` },
         // Er det bare ett for mye, vises det i stedet for «1 til»
         x.kapitler.slice(0, flereKapitler === 1 ? undefined : VIS_KAPITLER).map((k) => h('li', {}, h('a', { href: lenkeTil(x.id, `tekst-${k.anker}`) }, k.tittel))),
         flereKapitler > 1 ? h('li', { class: 'dempet' }, `og ${flereKapitler} til`) : null) : null), x.id);
   };
   // Valgene huskes mens siden er åpen, så «Tilbake» fra en person gir samme liste
-  const valg = app.historieValg || (app.historieValg = { side: 'alle', rekke: 'naer', antall: VIS_OM_GANGEN });
+  const valg = app.historieValg || (app.historieValg = { side: 'alle', rekke: 'naer', sok: '', antall: VIS_OM_GANGEN });
   const alder = (id) => aarstall(s.byId.get(id)) ?? 9999;
   const sorter = {
     naer: (a, b) => avstand(a.id) - avstand(b.id) || alder(a.id) - alder(b.id),
@@ -222,12 +256,17 @@ export function visHistorier(app, side, naa = new Date()) {
   const rekke = h('select', { 'aria-label': 'Rekkefølge', onchange: (e) => { valg.rekke = e.target.value; valg.antall = VIS_OM_GANGEN; tegn(); } },
     REKKEFOLGER.map(([verdi, tekst]) => h('option', { value: verdi, selected: verdi === valg.rekke }, tekst)));
 
+  const sok = h('input', { type: 'search', class: 'historie-sok', placeholder: 'Søk i historiene …', 'aria-label': 'Søk i historiene etter navn eller ord',
+    autocomplete: 'off', value: valg.sok, oninput: () => { valg.sok = sok.value; valg.antall = VIS_OM_GANGEN; tegn(); } });
+
   function tegn() {
-    const treff = iSide(valg.side).sort(sorter[valg.rekke]);
+    // Rekkefølgen er den valgte, og søket flytter navnetreff foran treff i teksten
+    const treff = sokHistorier(iSide(valg.side).sort(sorter[valg.rekke]), s.byId, valg.sok);
     for (const k of sideKnapper) k.setAttribute('aria-pressed', String(k.dataset.side === valg.side));
     liste.replaceChildren(...treff.slice(0, valg.antall).map(kort));
     flere.hidden = treff.length <= valg.antall;
-    antallTekst.textContent = treff.length > valg.antall ? `Viser ${valg.antall} av ${treff.length}` : '';
+    antallTekst.textContent = treff.length > valg.antall ? `Viser ${valg.antall} av ${treff.length}`
+      : !valg.sok.trim() ? '' : treff.length ? `${treff.length} treff` : 'Ingen historier passer til søket.';
   }
   if (!sideKnapper.some((k) => k.dataset.side === valg.side)) valg.side = 'alle';
   tegn();
@@ -243,6 +282,7 @@ export function visHistorier(app, side, naa = new Date()) {
     dagBoks,
     historier.length ? h('section', { class: 'historie-alle', 'aria-labelledby': 'historieAlle' },
       h('h2', { id: 'historieAlle' }, 'Alle historiene'),
+      sok,
       h('div', { class: 'historie-filter' }, h('div', { class: 'historie-sider', role: 'group', 'aria-label': 'Side av slekta' }, sideKnapper), rekke),
       liste, flere, antallTekst) : null));
 }

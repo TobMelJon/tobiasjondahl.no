@@ -6,6 +6,7 @@ import { erDod, aarKort, iSted, stedUten } from './person.js';
 import { visDato, visDatoISetning, alderTekst } from './dato.js';
 import { finnAvvik } from './regler.js';
 import { delArtikkel, blokkNode, inlineNoder, tolkBlokker, escMd } from './wiki.js';
+import { merkOrd } from './ordliste.js';
 import { visVedlegg, vedleggTittel } from './vedlegg.js';
 
 export function invitasjonsLenke(kode) {
@@ -298,6 +299,7 @@ export function visProfil(app, side, id, til = null) {
   for (const t of tekstSeksjoner) {
     seksjon(`tekst-${t.anker}`, inlineNoder(t.tittel, finnes), t.blokker.map((b) => blokkNode(b, finnes)));
   }
+  merkOrd([...innledningNoder, ...seksjoner.map((x) => x.el)]);
 
   // Familie, med barn gruppert etter hvem den andre forelderen er
   const brikker = (liste) => h('div', { class: 'brikker' }, liste.map(([x, detalj]) => personBrikke(app, x, detalj)));
