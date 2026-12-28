@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Tobias Jondahl</title>
+    <meta name="description" content="Tobias Jondahl bygger nettapplikasjoner. Her er prosjektene.">
+    <meta name="robots" content="noindex"> <!-- Bare så lenge dette er et utkast -->
+    <meta name="color-scheme" content="light dark">
+    <link rel="preload" href="skrift/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<a class="hopp" href="#prosjekter">Hopp til prosjektene</a>
+
+<header class="topp">
+    <p>Tobias Jondahl</p>
+    <nav aria-label="På siden">
+        <a href="#prosjekter">Prosjekter</a>
+        <a href="#om">Om</a>
+        <a href="#kontakt">Kontakt</a>
+    </nav>
+</header>
+
+<main>
+    <h1>Jeg er Tobias Jondahl, og jeg bygger nettapplikasjoner.</h1>
+
+    <div id="prosjekter">
+        <div id="utvalgte"></div>
+        <section class="register" id="register" aria-labelledby="h-flere" hidden>
+            <h2 id="h-flere">Flere prosjekter</h2>
+            <ul id="rader"></ul>
+        </section>
+        <noscript><p class="uten"><a href="../../slektstre/">Slektstre</a> og <a href="../../hus/">Huset</a>. Resten av siden om prosjektene krever JavaScript.</p></noscript>
+        <p class="merknad">Skjermbildene viser oppdiktede personer og et oppdiktet hus.</p>
+    </div>
+
+    <section class="om" id="om" aria-labelledby="h-om">
+        <h2 id="h-om">Om</h2>
+        <div>
+            <p>Jeg har fagbakgrunn i informasjonsvitenskap fra Universitetet i Bergen. Prosjektene her lager jeg selv, fra databasen til det du ser på skjermen.</p>
+            <p>Jeg bruker JavaScript, Python, SQL, HTML og CSS.</p>
+        </div>
+    </section>
+
+    <section class="om" id="kontakt" aria-labelledby="h-kontakt">
+        <h2 id="h-kontakt">Kontakt</h2>
+        <div><p><a href="../../arkiv/contact.html">Send meg en melding</a></p></div>
+    </section>
+</main>
+
+<footer>
+    <p>Tobias Jondahl</p>
+    <p><a href="../../arkiv/">Forrige utgave av nettsiden</a></p>
+</footer>
+
+<script src="../prosjekter.js"></script>
+<script src="../felles.js"></script>
+<script src="side.js"></script>
+</body>
+</html>

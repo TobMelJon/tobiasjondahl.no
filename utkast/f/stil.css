@@ -1,0 +1,157 @@
+@font-face {
+    font-family: "Source Serif 4";
+    src: url("skrift/source-serif-4.woff2") format("woff2");
+    font-weight: 200 900;
+    font-display: swap;
+}
+@font-face {
+    font-family: "Instrument Sans";
+    src: url("skrift/instrument-sans.woff2") format("woff2");
+    font-weight: 400 700;
+    font-display: swap;
+}
+
+:root {
+    color-scheme: light dark;
+    --bunn: #e7ebea;
+    --blekk: #1a2423;
+    --dus: #53605e;
+    --svak: #5e6a67;
+    --strek: #bfc8c6;
+    --merke: #94381a;
+    --kant: clamp(1.15rem, 3.2vw, 3rem);
+}
+@media (prefers-color-scheme: dark) {
+    :root {
+        --bunn: #171d1d;
+        --blekk: #e9eeec;
+        --dus: #a7b3b0;
+        --svak: #8f9c99;
+        --strek: #3a4645;
+        --merke: #eb9a78;
+    }
+}
+
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+    max-width: 1600px;
+    margin: 0 auto;
+    padding: 0 var(--kant);
+    background: var(--bunn);
+    color: var(--blekk);
+    font: 1.0625rem/1.55 "Instrument Sans", system-ui, sans-serif;
+}
+img { display: block; width: 100%; height: auto; }
+ul { list-style: none; padding: 0; }
+a { color: inherit; text-decoration-color: var(--merke); text-decoration-thickness: 1.5px; text-underline-offset: .25em; }
+a:hover { color: var(--merke); }
+:focus-visible { outline: 2px solid var(--merke); outline-offset: 3px; border-radius: 1px; }
+.hopp { position: absolute; left: -999px; }
+.hopp:focus { left: var(--kant); top: .75rem; background: var(--bunn); padding: .4rem .8rem; }
+
+.topp { display: grid; gap: .5rem; padding: 1.4rem 0 clamp(2.25rem, 5vw, 4.5rem); }
+h1 { font-size: 1.0625rem; font-weight: 650; }
+.topp > p { max-width: 34em; }
+.topp nav { display: flex; gap: 1.5rem; }
+.topp nav a { padding: .2rem 0; }
+
+/* ---------- Benken: liste og visning ---------- */
+.benk { border-top: 1px solid var(--blekk); }
+.benk h2 { font: inherit; border-bottom: 1px solid var(--strek); }
+.benk button {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: .3rem 1rem;
+    width: 100%;
+    padding: .7rem 0 .75rem;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+.navn {
+    font-family: "Source Serif 4", Georgia, serif;
+    font-size: 2.1rem;
+    font-weight: 400;
+    font-variation-settings: "opsz" 60;
+    line-height: 1.1;
+    letter-spacing: -.022em;
+    transition: color .15s;
+}
+[data-antall="noen"] .navn { font-size: 1.7rem; }
+[data-antall="mange"] .navn { font-size: 1.35rem; font-variation-settings: "opsz" 24; letter-spacing: -.01em; }
+.under { flex: 0 0 100%; color: var(--dus); }
+.ar { color: var(--svak); font-size: .9375rem; font-variant-numeric: tabular-nums; }
+.benk button:hover .navn { color: var(--merke); }
+
+.rute { padding: 1.25rem 0 2.5rem; border-bottom: 1px solid var(--strek); }
+.rute picture { display: block; border-radius: 3px; overflow: hidden; box-shadow: 0 0 0 1px var(--strek); }
+figcaption { padding-top: .5rem; color: var(--dus); font-size: .9375rem; }
+.fakta { display: grid; gap: 1.5rem; }
+.rute figure + .fakta { margin-top: 1.5rem; }
+.kort { font: 400 1.45rem/1.3 "Source Serif 4", Georgia, serif; letter-spacing: -.012em; text-wrap: pretty; }
+.loser { max-width: 36em; }
+.kort + .loser { margin-top: .75rem; }
+.veier { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; margin-top: 1rem; font-weight: 600; }
+.side li { padding: .5rem 0; border-top: 1px solid var(--strek); }
+.smaatt { padding-top: .6rem; border-top: 1px solid var(--strek); color: var(--dus); font-size: .9375rem; }
+.flere { display: grid; gap: 1.25rem; margin-top: 1.75rem; }
+
+.merknad { margin-top: 1.25rem; color: var(--dus); font-size: .9375rem; }
+
+/* ---------- Om og kontakt ---------- */
+.bunn { display: grid; gap: 1.5rem; margin-top: clamp(4rem, 8vw, 8rem); padding: 1.5rem 0 3rem; border-top: 1px solid var(--blekk); }
+.tekster { display: grid; gap: 2rem; }
+.bunn h2 { font-size: 1.0625rem; font-weight: 650; margin-bottom: .5rem; }
+.bunn p { max-width: 34em; }
+.bunn p + p { margin-top: .75em; }
+.bunn img { width: 140px; border-radius: 3px; }
+.uten { padding: 1.5rem 0; }
+footer { border-top: 1px solid var(--strek); padding: 1.2rem 0 2.5rem; color: var(--dus); font-size: .9375rem; }
+
+@media (min-width: 620px) {
+    .flere { grid-template-columns: 1fr 1fr; }
+    .bunn { grid-template-columns: 140px 1fr; gap: 2rem; }
+}
+
+@media (min-width: 960px) {
+    .topp { grid-template-columns: minmax(15rem, 3fr) 9fr; column-gap: clamp(2rem, 4vw, 4.5rem); align-items: baseline; }
+    .topp nav { grid-area: 1 / 2; justify-self: end; }
+    .topp > p { grid-area: 1 / 2; max-width: calc(100% - 10rem); }
+
+    .benk {
+        display: grid;
+        grid-template-columns: minmax(15rem, 3fr) 9fr;
+        grid-template-rows: repeat(var(--rader), auto) 1fr;
+        column-gap: clamp(2rem, 4vw, 4.5rem);
+    }
+    .benk h2 { grid-column: 1; grid-row: var(--rad); position: relative; }
+    .benk .rute { grid-column: 2; grid-row: 1 / -1; padding: 1.25rem 0 0; border: 0; animation: inn .22s ease-out; }
+    .navn { font-size: clamp(2.1rem, 3.1vw, 3.1rem); }
+    [data-antall="noen"] .navn { font-size: 1.8rem; }
+    .benk button { color: var(--svak); transition: color .15s; }
+    .benk button[aria-expanded="true"], .benk button:hover { color: var(--blekk); }
+    .benk button[aria-expanded="true"]:hover .navn { color: inherit; cursor: default; }
+    /* Streken under det valgte navnet trekkes ut */
+    .benk h2::after { content: ""; position: absolute; left: 0; bottom: -1px; width: 100%; height: 2px; background: var(--merke); transform: scaleX(0); transform-origin: 0 50%; transition: transform .3s cubic-bezier(.3, .7, .2, 1); }
+    .benk h2:has([aria-expanded="true"])::after { transform: none; }
+    [data-antall="mange"] button { padding: .4rem 0 .45rem; }
+
+    .fakta { grid-template-columns: 1.15fr 1fr; gap: 3rem; }
+    .merknad { margin-left: calc(max(15rem, (100% - clamp(2rem, 4vw, 4.5rem)) * .25) + clamp(2rem, 4vw, 4.5rem)); }
+
+    .bunn { grid-template-columns: minmax(15rem, 3fr) 9fr; column-gap: clamp(2rem, 4vw, 4.5rem); }
+    .tekster { grid-template-columns: 1.15fr 1fr; gap: 3rem; }
+}
+
+@keyframes inn { from { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+}
