@@ -93,10 +93,14 @@ async function last() {
     st.nr = SV.dataNr; st.tilstand = 'klar';
     if (st.aarstid && st.hus.settAarstid) st.hus.settAarstid(st.aarstid);
     sistLag = ''; visLag(); st.hus.settEtasje(st.etasje); st.hus.settKurs(st.kurs || null); if (st.ferd !== 'snu') settFerd(st.ferd); sistSmart = ''; if (st.smart) visSmart(true);
+    if (st.tilRom) requestAnimationFrame(gaTilRom);
     if (innerWidth > 760 && innerHeight < 520) setTimeout(() => vert.closest('.tre-d')?.scrollIntoView({ block: 'end' }), 0);
   } catch (e) { console.warn('3D-visningen startet ikke:', e); stopp(); st.tilstand = 'feil'; }
   SV.scheduleRender();
 }
+/* Fra kartet til samme rom i 3D: etasjen vises, og rommet velges med vanlig kamerabevegelse når modellen er klar. */
+function gaTilRom() { const id = st.tilRom, r = id && S.rom[id]; st.tilRom = null; if (!r || !harPlan(r) || !st.hus) return; const e = etasjene().includes(r.etasje) ? r.etasje : null; if (st.ferd === 'gaa') settFerd('snu'); if (st.etasje !== e) velgEtasje(e); st.hus.velg({ type: 'rom', id }); st.valgt = { type: 'rom', id }; SV.scheduleRender(); }
+SV.visI3D = (id) => SV.go('3d', () => { const r = id && S.rom[id]; if (!r || !harPlan(r)) return; st.tilRom = id; if (st.hus) queueMicrotask(gaTilRom); });
 /* Kontrollene ligger oppå lerretet. På telefon fyller lerretet hele skjermen over menyen nederst. */
 const CSS = `
 .tre-d{height:max(420px,calc(100vh - 240px));container-type:size}
