@@ -1,6 +1,6 @@
 /* Fra geometrien i modell.js til flater three.js kan tegne. Arkets x og y blir x og z, og høyden blir y. */
 import { BufferGeometry, CanvasTexture, Float32BufferAttribute, Group, Mesh, MeshLambertMaterial, MeshBasicMaterial, ShapeUtils, SRGBColorSpace, Vector2, DoubleSide } from './vendor/three.js';
-import { areal, erVaatrom, inni, klipp, naermest, takHoyde, utvid } from './modell.js';
+import { areal, gulvtype, inni, klipp, naermest, takHoyde, utvid } from './modell.js';
 import { bjelke, byggUteplass, lagTerreng, rekkverk, trapp, trappehull } from './ute.js';
 import { lagMonstre } from './flater.js';
 
@@ -39,6 +39,9 @@ class Samler {
     return g;
   }
 }
+
+/* Plassen i bildet over hele etasjen, ut fra hvor punktet ligger på arket. */
+const planUv = (g, r) => { const p = g.getAttribute('position'), u = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i++) { u[i * 2] = (p.getX(i) - r.x0) / (r.x1 - r.x0); u[i * 2 + 1] = 1 - (p.getZ(i) - r.y0) / (r.y1 - r.y0); } return new Float32BufferAttribute(u, 2); };
 
 /* Deler strekningen a–b der taket skifter fra ett skråplan til et annet, eller krysser høyden h. */
 function knekk(tak, a, b, h) {
@@ -102,6 +105,8 @@ function fyll(B, v, o, gulv, ot) {
     if (!dor) boks(B.list, o.s0 - b - 0.02, o.s1 + b + 0.02, o.bunn - 0.09, o.bunn + 0.005, 0.1, f);
     if (o.type === 'åpning') return;
   }
+  /* smalt listverk på begge sider av dører inne */
+  if (!list && o.type === 'dør') for (const [m, r] of [[v.t + 0.008, 1], [-0.008, -1]]) { const b = 0.07, l = [o.s0 - b, o.s0 + 0.01, o.s1 - 0.01, o.s1 + b]; boks(B.list, Math.max(0, l[0]), l[1], 0, ot, 0.022, m); boks(B.list, l[2], Math.min(v.L, l[3]), 0, ot, 0.022, m); boks(B.list, Math.max(0, l[0]), Math.min(v.L, l[3]), ot, Math.min(ot + b, v.H - 0.01), 0.022, m); }
   const K = o.type === 'dør' && o.farge ? dorfat(B, o.farge) : B.ramme, k = Math.min(0.06, w / 6), glassdor = o.type === 'dør' && w > 1.35, dyp = Math.min(0.09, v.t * 0.9);
   boks(K, o.s0, o.s0 + k, o.bunn, ot, dyp); boks(K, o.s1 - k, o.s1, o.bunn, ot, dyp); boks(K, o.s0 + k, o.s1 - k, ot - k, ot, dyp);
   if (o.type === 'dør' && !glassdor) {
@@ -180,15 +185,17 @@ export function byggHus(hus, F, mobil) {
     const ao1 = ta(ao.clone()); ao1.channel = 1;
     const fa = e.fasade, M = { ytter: stoff(fa.type, fa.farge || F.ytter), list: matr(F.ramme), trapp: matr(F.dor), indre: matr(F.indre), snitt: matr(F.snitt), ramme: matr(F.ramme), plate: matr(F.plate, { map: ao }), dekke: matr(F.dekke), glass: matr(F.glass, { transparent: true, opacity: 0.42, side: DoubleSide, depthWrite: false }) };
     ut.ytter = legg(g, B.ytter, M.ytter, { navn: 'vegg' }); legg(g, B.indre, M.indre, { navn: 'vegg' }); legg(g, B.snitt, M.snitt, { mottar: false }); legg(g, B.ramme, M.ramme); for (const [f, S] of B.dorer) legg(g, S, M['dor' + f] = matr({ ytter: F.ytterdor, inne: F.dor, vrider: '#4a4f57' }[f] || f)); legg(g, B.list, M.list); legg(g, T.tre, M.trapp);
-    uteting(g, hus.uteplasser.filter(u => u.etasje === e.navn), ut.mats2 = []); 
+    uteting(g, hus.uteplasser.filter(u => u.etasje === e.navn), ut.mats2 = []); ut.uteMesh = g.children.filter(x => ut.mats2.includes(x.material));
     legg(g, B.plate, M.plate, { ramme: r }); legg(g, B.dekke, M.dekke, { navn: 'vegg' }); ut.glass = legg(g, B.glass, M.glass, { skygge: false, mottar: false });
     ut.mats = Object.values(M).concat(ut.mats2);
     pipedel(g, bunn, e.gulv + e.H, ut.mats);
     for (const rom of e.rom) {
-      const S = new Samler(), vaat = erVaatrom(rom.navn), utleie = rom.del === 'Utleiedel'; S.feltMedHull(rom.form, e.gulv + 0.006, 1, hull);
-      const m = matr(F[(vaat ? 'flis' : 'gulv') + (utleie ? 'Utleie' : '')], { map: monster(vaat ? 'flis' : 'gulv'), aoMap: ao1, aoMapIntensity: 1.5 }); ut.mats.push(m); const flate = legg(g, S, m, { skygge: false });
+      const S = new Samler(), slag = gulvtype(rom.navn), utleie = rom.del === 'Utleiedel', bord = slag === 'gulv' || slag === 'lyst';
+      /* bordene går langs den lengste veggen */
+      S.feltMedHull(rom.form, e.gulv + 0.006, 1, hull, bord && rom.plan.d > rom.plan.b * 1.15 ? (x, y) => [y, x] : (x, y) => [x, y]);
+      const m = matr(utleie ? F[slag === 'flis' ? 'flisUtleie' : 'gulvUtleie'] : F[slag], { map: monster(slag === 'lyst' ? 'gulv' : slag), aoMap: ao1, aoMapIntensity: 1.5 }); ut.mats.push(m); const flate = legg(g, S, m, { skygge: false });
       /* mørkningen langs veggene ligger i et eget bilde over hele etasjen */
-      if (flate) flate.geometry.setAttribute('uv1', S.geometri(r).getAttribute('uv'));
+      if (flate) flate.geometry.setAttribute('uv1', planUv(flate.geometry, r));
       romflater.set(rom.id, { mesh: flate, farge: m.color.clone(), rom, y: e.gulv });
     }
     const L = new Samler(); for (const o of e.omriss) { L.felt(o.ytre, e.gulv + e.H + 0.03); L.felt(o.ytre, e.gulv + e.H + 0.03, -1); }
