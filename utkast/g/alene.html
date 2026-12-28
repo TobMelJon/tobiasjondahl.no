@@ -420,7 +420,7 @@ FORMER.tre = (N, M, W, H, smal) => {
         return p;
     };
     const PAPIR = [247 / 255, 239 / 255, 216 / 255], BLEKK = [21 / 255, 18 / 255, 12 / 255];
-    let traadP, fyllP, traadB, fyllB, traadV, fyllV, kantB;
+    let traadP, fyllP, flateP, traadB, fyllB, traadV, fyllV, kantB, flate, bilde;
     const N = 128, M = innerWidth < 700 ? 72 : 104;
     const PER = 6; // tall per hjørne: x, y, avstand fra midten, halv tykkelse, styrke, foran
     const hjorner = new Float32Array(N * M * 2 * PER);
@@ -430,14 +430,18 @@ FORMER.tre = (N, M, W, H, smal) => {
         traadP = program(`
             layout(location=0) in vec4 a; layout(location=1) in vec2 b; uniform vec2 str; out vec4 f; out float x;
             void main(){ f=vec4(a.zw,b); x=a.x; gl_Position=vec4(a.x/str.x*2.-1.,1.-a.y/str.y*2.,0,1); }`, `
-            in vec4 f; in float x; uniform vec3 farge; uniform float foran, front; out vec4 ut;
-            void main(){ float d=clamp(f.y+.5-abs(f.x),0.,1.)*f.z*mix(1.,f.w,foran)*smoothstep(0.,60.,front-x); ut=vec4(farge*d,d); }`);
+            in vec4 f; in float x; uniform float front; out vec4 ut; // rødt: streken. grønt: den delen som ligger foran bokstavene
+            void main(){ float d=clamp(f.y+.5-abs(f.x),0.,1.)*f.z*smoothstep(0.,60.,front-x); ut=vec4(d,d*f.w,0,0); }`);
         fyllP = program(`
             layout(location=0) in vec2 a; uniform vec2 str; out float x;
             void main(){ x=a.x; gl_Position=vec4(a.x/str.x*2.-1.,1.-a.y/str.y*2.,0,1); }`, `
-            in float x; uniform vec3 farge; uniform float front; out vec4 ut;
-            void main(){ if(x>front) discard; ut=vec4(farge,1); }`);
-        for (const p of [traadP, fyllP]) p.u = n => p['_' + n] === undefined ? p['_' + n] = gl.getUniformLocation(p, n) : p['_' + n];
+            in float x; uniform float front; out vec4 ut;
+            void main(){ if(x>front) discard; ut=vec4(1); }`);
+        flateP = program(`
+            out vec2 u; void main(){ u=vec2(gl_VertexID&1,gl_VertexID>>1)*2.; gl_Position=vec4(u*2.-1.,0,1); }`, `
+            in vec2 u; uniform sampler2D felt; uniform vec3 bunn, strek; uniform vec2 kanal; out vec4 ut;
+            void main(){ ut=vec4(mix(bunn,strek,dot(texture(felt,u).rg,kanal)),1); }`);
+        for (const p of [traadP, fyllP, flateP]) p.u = n => p['_' + n] === undefined ? p['_' + n] = gl.getUniformLocation(p, n) : p['_' + n];
         traadV = gl.createVertexArray(); gl.bindVertexArray(traadV);
         traadB = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, traadB); gl.bufferData(gl.ARRAY_BUFFER, hjorner.byteLength, gl.DYNAMIC_DRAW);
         gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, PER * 4, 0);
@@ -448,15 +452,21 @@ FORMER.tre = (N, M, W, H, smal) => {
         fyllV = gl.createVertexArray(); gl.bindVertexArray(fyllV);
         fyllB = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, fyllB); gl.bufferData(gl.ARRAY_BUFFER, flater.byteLength, gl.DYNAMIC_DRAW);
         gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-        gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+        gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR);
+        bilde = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, bilde);
+        for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+        flate = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, flate);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, bilde, 0);
+        feltB = feltH = 0;
     };
+    let feltB = 0, feltH = 0;
     settOpp();
     lerret.addEventListener('webglcontextlost', e => { e.preventDefault(); tapt = true; });
     lerret.addEventListener('webglcontextrestored', () => { settOpp(); tapt = false; vekk(); });
     let tapt = false;
 
     /* ---------- Mål ---------- */
-    let W, H, tett, smal, former, sted = {}, slutt = [], kvalitet = 1, menyPunkter;
+    let W, H, tett, feltTett, smal, former, sted = {}, slutt = [], kvalitet = 1, menyPunkter;
     const VEKT = 520;
     // Den tynneste vekten som fortsatt gir en hel strek på denne skjermen
     const tynnest = str => 1 + Math.max(0, 1.35 / (str * tett) - .004) / .0002;
@@ -464,7 +474,7 @@ FORMER.tre = (N, M, W, H, smal) => {
         const nyW = rot.clientWidth, nyH = document.querySelector('.navn').offsetHeight;
         W = nyW; H = nyH; smal = W < H * .85;
         const hoyde = lerret.offsetHeight;
-        tett = Math.min(devicePixelRatio || 1, 2) * kvalitet;
+        tett = Math.min(devicePixelRatio || 1, 2);
         lerret.width = Math.round(W * tett); lerret.height = Math.round(hoyde * tett);
         maal.hoyde = hoyde;
 
@@ -554,7 +564,7 @@ FORMER.tre = (N, M, W, H, smal) => {
                     av[q + 2] += ((mx - av[q]) * k1 - av[q + 2] * c1) * dt; av[q + 3] += ((my - av[q + 1]) * k1 - av[q + 3] * c1) * dt;
                     av[q] += av[q + 2] * dt; av[q + 1] += av[q + 3] * dt;
                 }
-                X[n] = (x + av[q]) * tett; Y[n] = (y + av[q + 1]) * tett;
+                X[n] = (x + av[q]) * feltTett; Y[n] = (y + av[q + 1]) * feltTett;
             }
         }
         // Fra punkter til streker med tykkelse
@@ -562,7 +572,7 @@ FORMER.tre = (N, M, W, H, smal) => {
             const f = k ? n - 1 : n, e = k < M - 1 ? n + 1 : n;
             let nx = Y[f] - Y[e], ny = X[e] - X[f];
             const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l;
-            let tyk = A[o + 3] * tett, st = A[o + 4];
+            let tyk = A[o + 3] * feltTett, st = A[o + 4];
             if (tyk < 1) { st *= tyk; tyk = 1; }
             const halv = tyk / 2, b = halv + 1, z = A[o + 2], fo = klem(z * 2.6) * .85;
             hjorner[h] = X[n] + nx * b; hjorner[h + 1] = Y[n] + ny * b; hjorner[h + 2] = b; hjorner[h + 3] = halv; hjorner[h + 4] = st; hjorner[h + 5] = fo;
@@ -586,6 +596,7 @@ FORMER.tre = (N, M, W, H, smal) => {
     };
 
     const ramme = (tid, dt, p, rull, inn) => {
+        feltTett = tett * kvalitet;
         punkter(p, tid, dt, inn);
         let nf = 0;
         const s = tett, sett = sted.navn, tynt = tynnest(sett.str);
@@ -614,31 +625,34 @@ FORMER.tre = (N, M, W, H, smal) => {
             }
         });
 
-        // Tegn: streker bak, bokstaver, og strekene som ligger foran, som lyse snitt i svarten
-        const B2 = lerret.width, H2 = lerret.height, front = inn < 1 ? (klem(inn * 2.4) * 1.1) * B2 + 60 : 1e6;
-        gl.viewport(0, 0, B2, H2);
-        gl.clearColor(...PAPIR, 1); gl.clearStencil(0); gl.stencilMask(255); gl.clear(gl.COLOR_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
-        gl.disable(gl.STENCIL_TEST);
+        const B2 = lerret.width, H2 = lerret.height, front = inn < 1 ? klem(inn * 2.4) * 1.1 : 1e4;
+        // Trådene tegnes for seg, og kan ha lavere oppløsning enn skjermen når det går tregt
+        const b = Math.round(B2 * kvalitet), h = Math.round(H2 * kvalitet);
+        gl.bindTexture(gl.TEXTURE_2D, bilde);
+        if (b !== feltB || h !== feltH) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, b, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); feltB = b; feltH = h; }
+        gl.bindFramebuffer(gl.FRAMEBUFFER, flate); gl.viewport(0, 0, b, h);
+        gl.disable(gl.STENCIL_TEST); gl.enable(gl.BLEND); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
         gl.useProgram(traadP); gl.bindVertexArray(traadV); gl.bindBuffer(gl.ARRAY_BUFFER, traadB); gl.bufferSubData(gl.ARRAY_BUFFER, 0, hjorner);
-        gl.uniform2f(traadP.u('str'), B2, H2); gl.uniform1f(traadP.u('front'), front);
-        gl.uniform3fv(traadP.u('farge'), BLEKK); gl.uniform1f(traadP.u('foran'), 0);
-        const antall = N * (M - 1) * 6;
-        gl.drawElements(gl.TRIANGLES, antall, gl.UNSIGNED_SHORT, 0);
+        gl.uniform2f(traadP.u('str'), b, h); gl.uniform1f(traadP.u('front'), front * b + 60);
+        gl.drawElements(gl.TRIANGLES, N * (M - 1) * 6, gl.UNSIGNED_SHORT, 0);
+
+        // Så til skjermen, alltid i full oppløsning: papir med streker, og bokstavene oppå
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, B2, H2); gl.disable(gl.BLEND);
+        gl.clearStencil(0); gl.stencilMask(255); gl.clear(gl.STENCIL_BUFFER_BIT);
+        const dekk = (bunn, strek, r, g) => {
+            gl.useProgram(flateP); gl.uniform3fv(flateP.u('bunn'), bunn); gl.uniform3fv(flateP.u('strek'), strek); gl.uniform2f(flateP.u('kanal'), r, g);
+            gl.drawArrays(gl.TRIANGLES, 0, 3);
+        };
+        dekk(PAPIR, BLEKK, 1, 0);
         if (!nf) return;
         gl.enable(gl.STENCIL_TEST);
-        gl.useProgram(fyllP); gl.bindVertexArray(fyllV); gl.bindBuffer(gl.ARRAY_BUFFER, fyllB);
-        // Et rektangel over alt ligger bakerst i lista
-        flater.set([0, 0, B2, 0, 0, H2, B2, 0, B2, H2, 0, H2], nf);
-        gl.bufferSubData(gl.ARRAY_BUFFER, 0, flater, 0, nf + 12);
-        gl.uniform2f(fyllP.u('str'), B2, H2); gl.uniform1f(fyllP.u('front'), front); gl.uniform3fv(fyllP.u('farge'), BLEKK);
+        gl.useProgram(fyllP); gl.bindVertexArray(fyllV); gl.bindBuffer(gl.ARRAY_BUFFER, fyllB); gl.bufferSubData(gl.ARRAY_BUFFER, 0, flater, 0, nf);
+        gl.uniform2f(fyllP.u('str'), B2, H2); gl.uniform1f(fyllP.u('front'), front * B2 + 60);
         gl.colorMask(false, false, false, false); gl.stencilFunc(gl.ALWAYS, 0, 255);
         gl.stencilOpSeparate(gl.FRONT, gl.KEEP, gl.KEEP, gl.INCR_WRAP); gl.stencilOpSeparate(gl.BACK, gl.KEEP, gl.KEEP, gl.DECR_WRAP);
         gl.drawArrays(gl.TRIANGLES, 0, nf / 2);
         gl.colorMask(true, true, true, true); gl.stencilFunc(gl.NOTEQUAL, 0, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP);
-        gl.drawArrays(gl.TRIANGLES, nf / 2, 6);
-        gl.useProgram(traadP); gl.bindVertexArray(traadV);
-        gl.uniform3fv(traadP.u('farge'), PAPIR); gl.uniform1f(traadP.u('foran'), 1);
-        gl.drawElements(gl.TRIANGLES, antall, gl.UNSIGNED_SHORT, 0);
+        dekk(BLEKK, PAPIR, 0, 1); // trådene som ligger foran, står som lyse snitt i svarten
     };
 
     /* ---------- Menyen ---------- */
@@ -655,29 +669,47 @@ FORMER.tre = (N, M, W, H, smal) => {
     };
 
     /* ---------- Gangen ---------- */
-    let mykt = scrollY, sidelengs = 0, forrige = 0, tid = 40, start = 0, gaar = false, tregt = 0, rammer = 0;
+    let mykt = scrollY, sidelengs = 0, forrige = 0, tid = 40, start = 0, gaar = false;
     const fremdrift = y => { let i = 0; while (i < slutt.length - 1 && y >= slutt[i + 1]) i++; return i >= slutt.length - 1 ? i : i + klem((y - slutt[i]) / (slutt[i + 1] - slutt[i])); };
     let foerste = scrollY < 40 && !rolig.matches;
     try { if (sessionStorage.sett) foerste = false; sessionStorage.sett = 1; } catch { /* privat modus */ }
     const APNING = 1900;
+
+    /* Når det går tregt, tegnes trådene grovere mens noe rører seg. Når alt er i ro, tegnes ett skarpt bilde, og så hviler siden. */
+    let nivaa = 1, foer = 0, tregt = 0, rammer = 0, laast = location.search.includes('skarp'), forsok = 0, iRo = false, sistLiv = 0;
+    const paser = ms => {
+        if (laast || ms > 250 || ++rammer < 12) return;
+        tregt = tregt ? bland(tregt, ms, .08) : ms;
+        if (rammer < 40) return;
+        rammer = 0;
+        if (foer && tregt > foer * .9) { nivaa = Math.min(1, nivaa / .7); laast = true; } // hjalp ikke, så da er det noe annet som bremser
+        else if (tregt > 24 && nivaa > .4) { foer = tregt; nivaa *= .7; } else foer = 0;
+        tregt = 0;
+    };
 
     const slag = naa => {
         gaar = false;
         if (tapt || document.hidden) return;
         if (rolig.matches) { // stille bilder: hver form står ferdig, og bytter når man ruller forbi
             const p = Math.round(fremdrift(scrollY));
-            pek.paa = 0; ramme(40, 0, p, p ? H * 2 : 0, 1); settMeny(p);
+            pek.paa = 0; kvalitet = 1; ramme(40, 0, p, p ? H * 2 : 0, 1); settMeny(p);
             return;
         }
         const dt = Math.min(.034, (naa - forrige) / 1000 || .016);
-        // Går det tregt over tid, tegnes det med færre piksler
-        if (forrige && rammer++ > 40) { tregt = bland(tregt, naa - forrige, .04); if (tregt > 24 && tregt < 200 && kvalitet > .5 && !location.search.includes('skarp')) { kvalitet *= .75; tregt = 14; rammer = 0; maal(); } }
+        if (forrige) paser(naa - forrige);
         forrige = naa; tid += dt;
         if (!start) start = naa;
         const inn = foerste ? klem((naa - start) / APNING) : 1;
         if (inn >= 1) foerste = false;
         mykt += (scrollY - mykt) * (1 - Math.exp(-dt * 8.5));
         if (Math.abs(scrollY - mykt) < .05) mykt = scrollY;
+        if (mykt !== scrollY || inn < 1) sistLiv = naa;
+        if (nivaa < 1 && naa - Math.max(sistLiv, pek.sist) > 1100) {
+            const p = fremdrift(mykt);
+            kvalitet = 1; ramme(tid, dt, p, mykt, inn); settMeny(p);
+            iRo = true; return;
+        }
+        kvalitet = nivaa;
         // Uten peker går det en svak bølge gjennom av seg selv
         if (!pek.maal && naa - pek.sist > 1400) { const a = tid * .33; pek.tx = W * (.5 + .42 * Math.sin(a)); pek.ty = H * (.5 + .3 * Math.sin(a * 1.62 + 1)); if (pek.paa < .02) { pek.x = pek.tx; pek.y = pek.ty; } }
         const styrke = pek.maal ? 1 : naa - pek.sist > 1400 ? .22 : 0, f = 1 - Math.exp(-dt * 9);
@@ -688,7 +720,15 @@ FORMER.tre = (N, M, W, H, smal) => {
         ramme(tid, dt, p, mykt, inn); settMeny(p);
         vekk();
     };
-    const vekk = () => { if (!gaar) { gaar = true; requestAnimationFrame(slag); } };
+    const vekk = () => {
+        if (gaar) return;
+        if (iRo) { // etter en hvil prøves et trinn skarpere, i tilfelle det bare var noe forbigående
+            iRo = false; forrige = 0; rammer = 0; tregt = 0; foer = 0; sistLiv = performance.now();
+            if (!laast && forsok++ < 3) nivaa = nivaa / .7 > .95 ? 1 : nivaa / .7;
+        }
+        gaar = true;
+        requestAnimationFrame(slag);
+    };
 
     let bredde = 0;
     addEventListener('resize', () => { if (innerWidth === bredde && 'ontouchstart' in window && Math.abs(document.querySelector('.navn').offsetHeight - H) < 2) return; bredde = innerWidth; maal(); vekk(); });
