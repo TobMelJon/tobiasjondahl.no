@@ -89,7 +89,7 @@ function Motor({ lerret, N, maal, ord }) {
         if (rolig.matches) { t = 1; m.inn = 1; m.pek.paa = 0; ramme(0); return; }
         const ms = naa - forrige, dt = forrige ? Math.min(.034, ms / 1000) : .016;
         if (forrige && ms < 250 && ++rammer > 12) { tregt = tregt ? bland(tregt, ms, .08) : ms; if (rammer > 40) { if (tregt > 24 && kvalitet > .5) kvalitet *= .7; rammer = 0; tregt = 0; } }
-        forrige = naa; m.tid += dt; m.inn = klem(m.inn + dt / 1.7); t = klem(t + dt / (former[valgt].form.flater ? 2.1 : 1.5));
+        forrige = naa; m.tid += dt; m.inn = klem(m.inn + dt / 1.7); t = klem(t + dt / (former[valgt].form.flater ? 1.35 : 1.1));
         if (m.inn < 1 || t < 1) liv = naa;
         const { pek } = m, f = 1 - Math.exp(-dt * 9);
         pek.x += (pek.tx - pek.x) * f; pek.y += (pek.ty - pek.y) * f; pek.paa += (pek.maal - pek.paa) * (1 - Math.exp(-dt * (pek.maal ? 5 : 2.5)));

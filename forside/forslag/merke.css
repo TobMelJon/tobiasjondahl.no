@@ -7,3 +7,10 @@
 #velger i { width: 26px; height: 20px; border-radius: 10px; border: 3px solid; }
 #velger [aria-current] { background: var(--papir); color: var(--blekk); }
 @media (max-width: 699px) { #velger { left: var(--marg); right: var(--marg); justify-content: space-between; } #velger a { flex: 1; flex-direction: column; gap: 3px; padding: 6px 2px; font-size: 13px; line-height: 16px; } #tilbake:has(+ #velger) { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 66px); } }
+/* På PC står de i topplinjen, så de ikke dekker navnet. Er det trangt, viser velgeren bare fargene. */
+@media (min-width: 900px) {
+    #tilbake { left: 50%; right: auto; top: 8px; bottom: auto; translate: -50%; }
+    #velger { left: calc(50% - 75px); right: auto; top: 5px; bottom: auto; translate: -50%; }
+    #tilbake:has(+ #velger) { left: calc(50% + 132px); }
+}
+@media (min-width: 900px) and (max-width: 1239px) { #velger a { gap: 0; padding: 6px; font-size: 0; } #tilbake:has(+ #velger) { left: calc(50% + 70px); } }
