@@ -52,3 +52,37 @@ test('rom: arket kommer opp, rommet blir synlig over det, og kartet går tilbake
   await s.click('.ark-hode [aria-label=Lukk]'); assert.deepEqual((await boks(s)).map(Math.round), a.map(Math.round));
   await s.click('.lagknapp >> text=Mål'); assert.ok(await s.locator('.p-maal').count() > 4); await s.reload(); await s.waitForSelector('.p-maal', { state: 'attached' });
 });
+
+const plan = (s, ...ider) => s.evaluate((l) => l.map((i) => { const p = window.SV.S.rom[i].plan; return [p.x, p.y, p.b, p.d]; }), ider);
+const midt = async (s, sel) => { const q = await s.locator(sel).boundingBox(); return [q.x + q.width / 2, q.y + q.height / 2]; };
+const drag = async (s, sel, dx, dy) => { const [x, y] = await midt(s, sel); await s.mouse.move(x, y); await s.mouse.down(); await s.mouse.move(x + dx / 2, y + dy / 2, { steps: 3 }); await s.mouse.move(x + dx, y + dy, { steps: 3 }); await s.mouse.up(); };
+const perMeter = (s) => s.evaluate(() => 40 * document.querySelector('.planark').getScreenCTM().a);
+
+test('en vegg dras: rommene på begge sider, døra i den og punktene følger, og alt angres i ett', async () => {
+  const s = await side(PC); await s.click('text=Rediger plan'); await s.click('.p-gruppe[data-rom=stue] .p-rom'); const foer = await s.evaluate(() => JSON.stringify([window.SV.S.rom, window.SV.S.apninger, window.SV.S.punkter])), m = await perMeter(s), sted = (id) => s.evaluate((i) => { const p = window.SV.sted({ ...window.SV.S.punkter[i] }); return [p.x, p.y].map((v) => Math.round(v * 100) / 100); }, id);
+  const stueDor = await s.evaluate(() => Object.entries(window.SV.S.apninger).filter(([, a]) => a.etasje === '1. etasje' && a.y1 === 3.5 && a.y2 === 3.5).map(([i]) => i)), pkt = await s.evaluate(() => Object.keys(window.SV.S.punkter).find((i) => window.SV.S.punkter[i].romId === 'stue' && window.SV.sted(window.SV.S.punkter[i]).y > 5)), p0 = await sted(pkt); assert.ok(stueDor.length);
+  await drag(s, '.p-grep[data-vegg="0"]', 0, -0.5 * m); assert.deepEqual(await plan(s, 'stue', 'kjokken', 'gang'), [[0, 3, 10, 5], [0, 0, 4, 3], [4, 0, 2.5, 3]]);
+  assert.deepEqual(await s.evaluate((l) => l.map((i) => window.SV.S.apninger[i].y1), stueDor), stueDor.map(() => 3)); const p1 = await sted(pkt); assert.ok(Math.abs(p1[0] - p0[0]) < 0.02 && Math.abs(p1[1] - p0[1]) < 0.02, 'punktet står stille på arket');
+  await s.click('#kart_angre'); assert.equal(await s.evaluate(() => JSON.stringify([window.SV.S.rom, window.SV.S.apninger, window.SV.S.punkter])), foer);
+  await s.click('#kart_gjorom'); assert.equal((await plan(s, 'kjokken'))[0][3], 3); await s.keyboard.press('Control+z'); assert.equal((await plan(s, 'kjokken'))[0][3], 3.5);
+  await s.locator('.p-grep[data-vegg="0"]').focus(); await s.keyboard.press('ArrowDown'); assert.equal((await plan(s, 'kjokken'))[0][3], 3.55, 'piltasten flytter 5 cm');
+  await drag(s, '.p-grep[data-vegg="0"]', 0, -9 * m); assert.equal((await plan(s, 'kjokken'))[0][3], 0.4, 'rommet kan ikke dras bort');
+});
+
+test('dør: trykk på veggen, dra den, snu den og slett den', async () => {
+  const s = await side(PC); await s.click('text=Rediger plan'); await s.click('.p-gruppe[data-rom=bad] .p-rom', { position: { x: 60, y: 30 } }); await s.click('.verktoy >> text=Dør'); const r = await rom(s, 'bad'), m = await perMeter(s);
+  await s.mouse.click(r.x + 2 * m, r.y + r.height + 3); const a = () => s.evaluate(() => { const i = window.SV.ui.plan.apning; return i ? window.SV.S.apninger[i] : null; }); let d = await a(); assert.deepEqual([d.type, d.y1, d.y2, Math.round((d.x2 - d.x1) * 100)], ['dør', 5, 5, 90]);
+  const x = d.x1; await drag(s, '.p-grep[data-apngrep=m]', -m, 0); d = await a(); assert.ok(Math.abs(d.x1 - x + 1) < 0.08, 'flyttet ' + (d.x1 - x)); await drag(s, '.p-grep[data-apngrep="2"]', 0.3 * m, 0); assert.ok(Math.abs((d = await a()).x2 - d.x1 - 1.2) < 0.08);
+  await s.click('text=Slå andre veien'); const f = (await a()).slar; assert.ok(['minus', 'pluss'].includes(f)); await s.click('text=Slå andre veien'); assert.notEqual((await a()).slar, f); assert.equal(await s.locator('.p-apning.dor .p-slag:not(.antatt)').count(), 1);
+  const n = await s.evaluate(() => Object.keys(window.SV.S.apninger).length); await s.click('.ark-acts >> text=Slett'); await s.click('#toast button'); assert.equal(await s.evaluate(() => Object.keys(window.SV.S.apninger).length), n);
+});
+
+test('nytt rom med mål i ett skjema, inntil det valgte', async () => {
+  const s = await side(MOBIL); await s.click('text=Rediger plan'); const r = await rom(s, 'bad'); await s.touchscreen.tap(r.x + 20, r.y + r.height - 25); await s.waitForSelector('.ark-hode >> text=Bad'); await s.evaluate(() => { window.SV.ui.plan.ark = 'halv'; window.SV.render(); }); await s.click('text=Nytt rom ved siden av');
+  await s.fill('#f_navn', 'Prøverom'); await s.fill('#f_b', '2'); await s.click('#dlg .btn.primary'); await s.waitForSelector('text=Skriv begge målene'); await s.fill('#f_d', '1,5'); await s.click('#dlg .btn.primary'); assert.deepEqual(await s.evaluate(() => { const q = Object.values(window.SV.S.rom).find((x) => x.navn === 'Prøverom').plan; return [q.x, q.y, q.b, q.d]; }), [10, 0, 2, 1.5]);
+});
+
+test('angre rører ikke felt som er endret etterpå', async () => {
+  const s = await side(PC); const g = await s.evaluate(() => { const { S, write, clone } = window.SV; return write('rom', 'stue', { ...clone(S.rom.stue), navn: 'Storstue', notat: 'a' }); }); await s.waitForTimeout(50);
+  await s.evaluate(() => { const { S, write, clone } = window.SV; write('rom', 'stue', { ...clone(S.rom.stue), notat: 'fra en annen' }); }); await s.waitForTimeout(50); await s.evaluate((x) => window.SV.steg.bak(x), g); assert.deepEqual(await s.evaluate(() => [window.SV.S.rom.stue.navn, window.SV.S.rom.stue.notat]), ['Stue', 'fra en annen']); await s.waitForSelector('text=er ikke rørt');
+});

@@ -82,11 +82,12 @@ const btn = (label, fn, cls) => h('button', { type: 'button', class: 'btn ' + (c
 const rw = node => ui.readOnly ? null : node;
 
 /* gruppe: det write() eller remove() ga tilbake. Da får meldingen en Angre-knapp. */
-function toast(t, gruppe) {
-  const el = $('toast');
-  el.replaceChildren(h('span', { text: t }), gruppe ? h('button', { type: 'button', onclick: () => { delete el.dataset.on; SV.angre(gruppe); } }, 'Angre') : '');
-  el.dataset.on = gruppe ? 'knapp' : '1'; toast.tid = Date.now();
-  clearTimeout(toast.t); toast.t = setTimeout(() => { delete el.dataset.on; }, gruppe ? 8000 : 3200);
+/* knapp: [tekst, fn] i stedet for Angre */
+function toast(t, gruppe, knapp) {
+  const el = $('toast'), k = knapp || (gruppe ? ['Angre', () => (SV.steg.bak(gruppe) || SV.angre(gruppe))] : null);
+  el.replaceChildren(h('span', { text: t }), k ? h('button', { type: 'button', onclick: () => { delete el.dataset.on; k[1](); } }, k[0]) : '');
+  el.dataset.on = k ? 'knapp' : '1'; toast.tid = Date.now();
+  clearTimeout(toast.t); toast.t = setTimeout(() => { delete el.dataset.on; }, k ? 8000 : 3200);
 }
 
 function slettKnapp(fn, label, cls) {
@@ -268,7 +269,9 @@ let grunnlag = null;
 const bilde = () => Object.fromEntries(COLLS.map(c => [c, { ...S[c] }]));
 function lagre(coll, id, data) {
   if (!lager || ui.readOnly) { toast('Du kan bare lese her.'); return null; }
-  return lager.skriv(coll, id, data, (grunnlag || S)[coll][id] || null);
+  const fra = (grunnlag || S)[coll][id] || null, g = lager.skriv(coll, id, data, fra);
+  if (g && SV.steg) SV.steg.noter(coll, id, fra, data, g);
+  return g;
 }
 /* Begge gir gruppen endringen havnet i. Den kan angres med toast(tekst, gruppe). */
 const write = (coll, id, data) => lagre(coll, id, data);
@@ -281,7 +284,7 @@ function settRad(coll, id, data) {
   if (klar()) scheduleRender();
 }
 function kobleTil(l) { lager = SV.lager = l; }
-function tomAlt() { for (const c of COLLS) S[c] = {}; SV.dataNr++; ui.sakId = null; ui.kartlegg = null; }
+function tomAlt() { for (const c of COLLS) S[c] = {}; SV.dataNr++; ui.sakId = null; ui.kartlegg = null; if (SV.steg) SV.steg.nullstill(); }
 function endreSak(id, fn) { const x = clone(S.saker[id]); fn(x); x.oppdatert = today(); return write('saker', id, x); }
 
 /* ---------- tegning ---------- */
@@ -302,6 +305,7 @@ function renderChrome() {
   for (const a of document.querySelectorAll('#tabs a, #bunn a')) {
     if (a.getAttribute('href') === '#' + (ui.view === 'maling' ? 'kurser' : ui.view)) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   }
+  if (SV.steg) SV.steg.vis();
   $('husNavn').textContent = (S.meta.hus && S.meta.hus.navn) || 'Huset';
   const n = liste('saker').filter(s => s.status !== 'løst').length;
   const b = $('sakAntall'); b.textContent = n ? String(n) : ''; b.hidden = !n;
