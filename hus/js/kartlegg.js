@@ -101,8 +101,9 @@ function tegn() {
   for (const o of liste('rom')) if (o.id !== st.rom && o.etasje === r.etasje && harPlan(o)) g.push(s('path', { d: vei(o.plan), class: 'kl-nabo' }));
   g.push(s('path', { d: vei(p), class: 'kl-rom-gulv' }));
   for (const a of liste('apninger')) {
-    if (a.etasje !== r.etasje || !vegger(p).some((v) => SV.geo.paaVegg(a, v))) continue;
-    const [x1, y1] = paaSkjerm(a.x1, a.y1), [x2, y2] = paaSkjerm(a.x2, a.y2), l = { x1, y1, x2, y2 };
+    const v = a.etasje === r.etasje && vegger(p).find((w) => SV.geo.paaVegg(a, w)); if (!v) continue;
+    /* tegnes på veggstreken, selv om åpningen ligger midt i veggen */
+    const u = (a.x1 - v.x1) * v.nx + (a.y1 - v.y1) * v.ny, [x1, y1] = paaSkjerm(a.x1 - v.nx * u, a.y1 - v.ny * u), [x2, y2] = paaSkjerm(a.x2 - v.nx * u, a.y2 - v.ny * u), l = { x1, y1, x2, y2 };
     g.push(s('line', { ...l, class: 'p-hull kl-hull' }), a.type === 'åpning' ? null : s('g', { class: 'p-apning ' + (a.type === 'dør' ? 'dor' : 'vindu') }, s('line', { ...l, class: 'p-blad kl-blad' })));
   }
   const punkt = (x, y, kl, type) => s('g', { class: 'kl-merke ' + kl, transform: `translate(${x.toFixed(1)} ${y.toFixed(1)})` }, s('circle', { r: 15 }), type ? s('path', { d: tegnFor(type), transform: 'translate(-10 -10) scale(.83)' }) : s('path', { d: 'M-6 0H6M0 -6V6' }));

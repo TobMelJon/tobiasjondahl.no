@@ -27,6 +27,13 @@ function medMal(gml, ny) {
   if (gml && Array.isArray(gml.hjorner)) ut.hjorner = gml.hjorner.map(([x, y]) => [cm(ny.x + (x - gml.x) / gml.b * ny.b), cm(ny.y + (y - gml.y) / gml.d * ny.d)]);
   return ut;
 }
-const paaVegg = (a, v) => [[a.x1, a.y1], [a.x2, a.y2]].every(([x, y]) => Math.abs((x - v.x1) * (v.y2 - v.y1) - (y - v.y1) * (v.x2 - v.x1)) / v.l < 0.06 && ((x - v.x1) * (v.x2 - v.x1) + (y - v.y1) * (v.y2 - v.y1)) / v.l > -0.06 && ((x - v.x1) * (v.x2 - v.x1) + (y - v.y1) * (v.y2 - v.y1)) / v.l < v.l + 0.06);
+/* Rommets mål er innvendig, men åpninger ligger midt i veggen, altså en halv veggtykkelse utenfor. */
+function paaVegg(a, v) {
+  const m = (window.SV.S.meta || {}).bygg || {}, tykk = Math.max(m.yttervegg || 0, m.innervegg || 0) || 0.25, ut = Math.max(0.06, tykk / 2 + 0.04);
+  return [[a.x1, a.y1], [a.x2, a.y2]].every(([x, y]) => {
+    const u = (x - v.x1) * v.nx + (y - v.y1) * v.ny, langs = ((x - v.x1) * (v.x2 - v.x1) + (y - v.y1) * (v.y2 - v.y1)) / v.l;
+    return u > -0.06 && u < ut && langs > -0.06 && langs < v.l + 0.06;
+  });
+}
 window.SV.geo = { cm, harPlan, harPos, hjorner, areal, inni, vegger, sideNavn, medMal, paaVegg };
 })();

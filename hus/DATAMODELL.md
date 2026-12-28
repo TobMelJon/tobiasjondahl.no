@@ -18,7 +18,7 @@ Hver samling er et oppslag `{ id: rad }`. Tall lagres som tall. Ukjent er `null`
 | `meta/bygg` | **ny**, se under |
 | `skap` | navn, nett, hovedsikring, jfb, plassering, notat, sort |
 | `kurser` | skapId, nr, navn, ampere, kar, tverrsnitt, jord (ja, nei, ukjent), status (antatt, bekreftet, planlagt), notat |
-| `rom` | navn, etasje, del (Hoveddel, Utleiedel), notat, plan |
+| `rom` | navn, etasje, del (Hoveddel, Utleiedel), notat, plan, kartlagt (dato når kartleggingsrunden er ferdig i rommet, ellers null) |
 | `punkter` | navn, romId, type, kursId, bekreftet, watt, notat, pos |
 | `apninger` | **ny**, dører og vinduer, se under |
 | `uteplasser` | **ny**, terrasser, carport og trapper ute, se under |
@@ -27,7 +27,7 @@ Hver samling er et oppslag `{ id: rad }`. Tall lagres som tall. Ukjent er `null`
 | `plan` | bilde å tegne etter, per etasje |
 | `nett` | navn, type, forelderId, kobling, romId, merke, status, notat, sort, pos |
 | `nettmal` | dato, tid, sted, romId, dbm, node, kanal, ping, tap, ned, opp, notat |
-| `dokumenter` | tittel, kategori, dato, romId, sakId, fil, filtype, storrelse, lenke, notat |
+| `dokumenter` | tittel, kategori, dato, romId, sakId, punktId, nettId, fil, filtype, storrelse, lenke, notat |
 
 Etasjene heter `Kjeller / sokkel`, `1. etasje`, `2. etasje`, `Loft`, `Ute` og `Ikke plassert`.
 
