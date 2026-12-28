@@ -168,6 +168,7 @@ export function byggHus(hus, F, mobil) {
     const ut = { navn: e.navn, gruppe: g, data: e, ytter: null, lokk: null, mats: [] }; etasjer.push(ut);
     if (!e.omriss.length) return;
     const B = { aapneDorer: hus.aapneDorer, ytter: new Samler(), indre: new Samler(), snitt: new Samler(), ramme: new Samler(), dorer: new Map(), glass: new Samler(), glassLys: new Samler(), list: new Samler(), plate: new Samler(), dekke: new Samler() };
+    if (hus.tak && hus.tak.over === e) ut.topp = hus.tak.loft ? null : Math.min(hus.tak.raft, e.gulv + e.H);
     const under = hus.etasjer[i - 1], loft = hus.tak && hus.tak.over === e && hus.tak.loft ? hus.tak : null;
     /* om kvelden lyser det i vinduene til rom med lyspunkt */
     for (const v of e.vegger) for (const o of v.apn) { const m = (o.s0 + o.s1) / 2, p = [v.a[0] + v.dx * m - v.dy * 0.4, v.a[1] + v.dy * m + v.dx * 0.4], r = hus.lysrom && v.slag === 'ytter' && e.rom.find(q => inni(q.form, ...p)); o.lys = !!r && hus.lysrom.has(r.id); }
@@ -188,6 +189,7 @@ export function byggHus(hus, F, mobil) {
     }
     const belte = (p, S, y0, y1) => { const u = under ? utvid(p, 0.018) : p; S.kant(u, y0, y1); if (under) p.forEach((q, i) => { const j = (i + 1) % p.length, y = y1 - 0.003; S.flate([q[0], y, q[1], 0, 0], [p[j][0], y, p[j][1], 0, 0], [u[j][0], y, u[j][1], 0, 0], [u[i][0], y, u[i][1], 0, 0], [0, 1, 0]); }); if (under) B.dekke.feltMedHull(u, y0, -1, hull); };
     for (const o of e.omriss) { B.plate.feltMedHull(o.ytre, e.gulv, 1, hull); belte(o.ytre, B.ytter, hel ? bunn - (under ? 0.04 : 0) : e.gulv - 0.3, e.gulv + (under ? 0.004 : 0)); }
+    if (under) ut.himling = bunn - (hel ? 0.04 : 0);
     if (under) for (const o of under.omriss) { B.plate.feltMedHull(o.ytre, e.gulv - 0.012, 1, hull); B.dekke.kant(o.ytre, bunn, e.gulv - 0.012); B.dekke.feltMedHull(o.ytre, bunn, -1, hull); }
     for (const h of hull) B.dekke.kant([...h].reverse(), bunn - 0.04, e.gulv + 0.006);
     const flater = [...e.omriss, ...(under ? under.omriss : [])].flatMap(o => o.ytre), r = { x0: Math.min(...flater.map(q => q[0])), y0: Math.min(...flater.map(q => q[1])), x1: Math.max(...flater.map(q => q[0])), y1: Math.max(...flater.map(q => q[1])) };
