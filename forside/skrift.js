@@ -1,4 +1,4 @@
-// Bokstaver som kan ha hver sin vekt og bredde. Omrissene kommer fra bokstavfila som er valgt i valg.js.
+// Bokstaver som kan ha hver sin vekt og bredde. Omrissene kommer fra bokstaver.js.
 const Skrift = (() => {
     const { em, vekt, bredde, stor, tegn, tall } = BOKSTAVER;
     const raa = atob(tall);

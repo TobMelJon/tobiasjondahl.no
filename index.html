@@ -1,132 +1,75 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="no">
 <head>
     <meta charset="UTF-8">
-    <title>My Portfolio</title>
-    <link rel="stylesheet" href="css/main.css">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.0/p5.js"></script>  <!-- Importerer p5.js bibliotek -->
-    <script src="js/Digital_Creature_script.js"></script>
-    <script>
-        window.addEventListener('load', () => {
-            window.scrollTo({top: 80, left: 0, behavior: "auto"})
-        }) // Scrolls down on the page so it lands on first section
-    </script>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Tobias Mellum Jondahl</title>
+    <meta name="description" content="Slektstreet, huset og det som kommer.">
+    <meta name="theme-color" content="#f7efd8">
+    <link rel="icon" href="forside/ikon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="forside/ikon.png">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="nb_NO">
+    <meta property="og:url" content="https://tobiasjondahl.no/">
+    <meta property="og:title" content="Tobias Mellum Jondahl">
+    <meta property="og:description" content="Slektstreet, huset og det som kommer.">
+    <meta property="og:image" content="https://tobiasjondahl.no/forside/deling.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="preload" href="forside/skrift/google-sans-flex.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="forside/stil.css">
 </head>
 <body>
-    <header>
-        <nav>
-            <ul>
-                <li><a href="index.html">Home</a></li>
-                <li><a href="about.html">Get to know me</a></li>
-                <li><a href="contact.html">Contact</a></li>
-                <li><a href="slektstre/">Slektstre</a></li>
-            </ul>
-        </nav>
-    </header>
-    <main>
-        <section class="intro">
-            <div class="intro_textbox">
-                <h1>&#128075; Hello, i am Tobias Mellum Jondahl.</h1>
-                <p class="intro_text">
-                    I am an IT student at the University of Bergen,
-                    passionate about creating the digital solutions of tomorrow.
-                    With my bachelor's degree soon completed, I am eager to explore opportunities in the job market.
-                </p>
-            </div>
-            <div class="intro_imagebox">
-                <svg class="svg_shadow" xmlns="http://www.w3.org/2000/svg">
-                    <rect width="100%" height="100%" fill="darkred"></rect>
-                </svg>
-                <img src="images/Tobias%20side%20profile.jpg" class="picture_of_me" alt="Photo of me through a hole in the wall, lookin to my left">
-                <img src="images/Tobias%20front%20profile.jpg" class="picture_of_me_hover" alt="Photo of me through a hole in the wall, looking at the camera">
+<canvas id="felt" aria-hidden="true"></canvas>
+
+<header id="meny">
+    <a class="hjem" href="#topp">Tobias<span> Mellum Jondahl</span></a>
+    <nav aria-label="Prosjekter">
+        <a href="/slektstre/">Slektstre</a>
+        <a href="/hus/">Huset</a>
+    </nav>
+    <i id="merke"></i>
+</header>
+
+<main>
+    <section class="navn" id="topp">
+        <h1><span>Tobias</span> <span>Mellum</span> <span>Jondahl</span></h1>
+    </section>
+    <div id="prosjekter">
+        <section class="prosjekt">
+            <div class="flate">
+                <h2>Slektstre</h2>
+                <div class="tekst">
+                    <p>Hvem vi er, hvor vi kom fra, og historiene som følger med.</p>
+                    <a href="/slektstre/">Åpne slektstreet</a>
+                </div>
             </div>
         </section>
-        <section class="skills_experience">
-            <div class="skills_text">
-                <h2>My Skills & Experience</h2>
-                <ul class="skills_ul">
-                    <li>Python</li>
-                    <li>HTML & CSS</li>
-                    <li>SQL</li>
-                    <li>System Development & Information Systems</li>
-                </ul>
-            </div>
-            <div class="skills_graphic">
-                <img src="images/Python-logo-notext.svg.png" alt="Skills and Experience Graphic">
-                <img src="images/Sql_data_base_with_logo.svg.png" alt="Logo of SQL">
-                <img src="images/HTML5_logo_and_wordmark.svg.png" alt="Logo of HTML5">
-                <img src="images/CSS3_logo_and_wordmark.svg.png" alt="Logo of CSS3">
+        <section class="prosjekt">
+            <div class="flate">
+                <h2>Huset</h2>
+                <div class="tekst">
+                    <p>Alt om huset, fra sikringene til taket.</p>
+                    <a href="/hus/">Åpne huset</a>
+                </div>
             </div>
         </section>
-        <section class="basic_section">
-            <h2>
-                About Me
-            </h2>
-            <p>
-                Hello! 👋 My name is Tobias Mellum Jondahl, and I come from Arna,
-                just outside Bergen, Norway. I'm currently in the final stretch of completing my Bachelor's
-                degree in Information Science at the University of Bergen.
-            </p>
-            <p>
-                From a young age, I've been fascinated by technology and how it shapes the way we live,
-                work, and interact. This interest has led me to explore coding, systems development,
-                and digital solutions. Through my studies, I've developed skills in HTML, CSS, Python, SQL,
-                and gained a solid understanding of system design, algorithms,
-                and the foundations of information systems.
-            </p>
-            <p>
-                When I'm not busy solving problems with code or learning new technologies,
-                I enjoy spending time exploring Bergen's stunning landscapes and rich history.
-                Growing up near the coast has instilled in me an appreciation for both nature
-                and the balance that technology can bring to our lives.
-            </p>
-            <p>
-                I'm now excited to transition into the professional world where I can combine my passion for innovation
-                and my skills to contribute to building the digital solutions of tomorrow.
-                Whether it's front-end development, back-end work, or designing systems,
-                I'm eager to collaborate and grow as part of a dynamic team.
-                <br>
-                If you’d like to connect or learn more about my projects and experiences, don’t hesitate to reach out!
-            </p>
-            <div class="preview-container">
-                <a href="about.html#gallerySection">
-                <img src="images/Screenshot_1.png" alt="Preview of interactive gallery" class="preview-image" >
-                </a>
-                <p class="preview-caption">Trykk på bildet for å utforske det interaktive galleriet!</p>
+        <section class="prosjekt">
+            <div class="flate">
+                <h2><a href="/contact.html">Kontakt</a></h2>
+                <div class="tekst liten">
+                    <a href="/arkiv/">Den gamle nettsiden</a>
+                </div>
             </div>
         </section>
-        <section class="Digital_Creature_Section">
-            <div class="intro_textbox">
-                <p class="exercise_text">
-                    Here you can see a qurius creature, who follows your every move.
-                    Its original taken from p5.js, but given new life here and given som much needed
-                    eyelids.
-                </p>
-                <p class="exercise_text">
-                    Coding wise this is not to impressive, but it showcases my start in Javascript.
-                </p>
-                <br>
-                <br>
-                <b>Try not too poke its eyes!</b>
-            </div>
-            <div class="intro_imagebox">
-                <div id="canvasContainer"></div>
-                <p class="License_reference">
-                    <a href="https://p5js.org/examples/angles-and-motion-aim/">Aim</a>
-                    av <a href="https://p5js.org/people/">p5.js Contributors</a>
-                    og <a href="https://processingfoundation.org/people">The Processing Foundation</a>,
-                    endret av Tobias Jondahl, er lisensiert under
-                    <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">BY-NC-SA 4.0.</a>
-                </p>
-            </div>
-        </section>
-        <section class="">
-        </section>
-    </main>
-    <footer>
-        <img src="images/Bryggen_svart.png" class="bryggen-image" alt="Picture of the wharf in Bergen">
-        <p>&copy; 2024 Tobias Mellum Jondahl. All rights reserved.</p>
-        <p>Email: <a href="mailto:tobiasmj@live.no">tobiasmj@live.no</a></p>
-    </footer>
+    </div>
+</main>
+
+<script src="forside/prosjekter.js"></script>
+<script src="forside/bokstaver.js"></script>
+<script src="forside/skrift.js"></script>
+<script src="forside/former.js"></script>
+<script src="forside/side.js"></script>
 </body>
 </html>

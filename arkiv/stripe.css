@@ -1,0 +1,22 @@
+/* Stripen øverst på de gamle sidene. Ligger for seg selv, så css/main.css er urørt. */
+.arkivstripe {
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    flex: none;
+    box-sizing: border-box;
+    padding: 6px 16px;
+    background-color: #1d1b19;
+    color: #f4efe6;
+    font: 15px/20px Helvetica, Arial, sans-serif;
+    text-align: center;
+}
+
+.arkivstripe a {
+    color: #ffc766;
+    text-decoration: underline;
+}
+
+.arkivstripe a:hover {
+    color: #ffffff;
+}
