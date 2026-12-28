@@ -1,7 +1,7 @@
 // Innlogging med e-post og kode, og meldingen til dem som ikke har tilgang til huset.
 const { h, btn } = window.SV;
 
-const kort = (...barn) => h('div', { class: 'inn' }, h('div', { class: 'inn-kort' }, barn));
+const kort = (...barn) => h('div', { class: 'inn' }, h('div', { class: 'inn-kort' }, barn), h('a', { class: 'inn-ut', href: '/' }, 'Til forsiden'));
 const feiltekst = () => h('p', { class: 'flag crit', role: 'alert', hidden: true });
 
 /** invitert: kom hit fra lenken eieren sendte. Bare da lages det en ny bruker for en ukjent e-post. */
@@ -37,7 +37,7 @@ export function innlogging({ api, invitert, melding, ferdig }) {
 
 export function ingenTilgang({ epost, provIgjen, loggUt }) {
   return kort(
-    h('h1', { text: 'Du er ikke med her ennå' }),
+    h('h1', { class: 'lang', text: 'Du er ikke med her ennå' }),
     h('p', { class: 'lede' }, 'Du er logget inn som ', h('b', { text: epost }), '. Denne appen har sin egen tilgangsliste, og den e-posten står ikke på den.'),
     h('p', { class: 'lede', text: 'Skulle du hatt tilgang? Be den som inviterte deg om å legge til akkurat denne e-postadressen, og prøv igjen.' }),
     h('div', { class: 'acts' }, btn('Prøv igjen', provIgjen, 'primary'), btn('Logg ut', loggUt)),
@@ -45,5 +45,5 @@ export function ingenTilgang({ epost, provIgjen, loggUt }) {
 }
 
 export function ikkeKontakt({ tekst, provIgjen }) {
-  return kort(h('h1', { text: 'Får ikke åpnet huset' }), h('p', { class: 'lede', text: tekst }), h('div', { class: 'acts' }, btn('Prøv igjen', provIgjen, 'primary')));
+  return kort(h('h1', { class: 'lang', text: 'Får ikke åpnet huset' }), h('p', { class: 'lede', text: tekst }), h('div', { class: 'acts' }, btn('Prøv igjen', provIgjen, 'primary')));
 }

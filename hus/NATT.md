@@ -1,3 +1,3 @@
-- Ferdig: runde 1–10, `js/smart.js`, variantene (`VALG.md`), siden «Smart» med Nå, Drømmen, lag i kartet og oppsett av Homey.
-- I arbeid: snu tegningen på telefon, snu dør med ett trykk, vindu på tvers av flyttet vegg.
-- Neste: bildet på Hjem og lenke til 3D, skaphodet på El, teksten «mot forsiden» i kartleggingen, uplasserte punkter som ett merke, kontrast i de nye fargene.
+- Ferdig: runde 1–12, siden «Smart», kartet på høykant på telefon, varsel og navn som viker, blåkopi med lyse merker, innloggingen i forsidens stil.
+- I arbeid: vindu på tvers av flyttet vegg, uplasserte punkter som ett merke, bare antall når kartet er langt unna.
+- Neste: bildet på Hjem og lenke til 3D, skaphodet på El, teksten «mot forsiden» i kartleggingen, lange kursnavn og saker, kontrast i de nye fargene.
