@@ -203,3 +203,19 @@ test('rask liste: ti punkter i ett rom, neste rom, og ingenting går tapt når a
   for (let i = 0; i < 6; i++) await s.click('#pk_p0'); for (let i = 0; i < 4; i++) await s.click('#pk_p2'); await s.click('#dlg >> text=Legg inn 10'); const l = await P('gang'); assert.equal(l.length, n + 10); assert.equal(new Set(l.map((p) => p.navn)).size, l.length);
   await s.click('text=Neste rom'); const r = await s.inputValue('#pk_rom'); assert.notEqual(r, 'gang'); const m = (await P(r)).length; await s.click('#pk_p1'); await s.keyboard.press('Escape'); await s.waitForSelector('#toast >> text=lagt inn'); assert.equal((await P(r)).length, m + 1);
 });
+
+test('Smart: merket som eksempel, bryter virker, opplåsing krever to trykk, og laget vises i kartet', async () => {
+  const s = await side(MOBIL); await s.evaluate(() => { location.hash = 'smart'; }); await s.waitForSelector('.sm-merke >> text=Eksempel'); const pa = (id) => s.getAttribute(id, 'aria-checked');
+  const v = '#sm_eks-kontor-lys_onoff', f = await pa(v); await s.click(v); await s.waitForFunction(([v, f]) => document.querySelector(v).getAttribute('aria-checked') !== f, [v, f]);
+  const l = '#sm_eks-gang-las_locked'; if (await pa(l) === 'false') { await s.click(l); await s.waitForSelector(l + '[aria-checked=true]'); } await s.click(l); assert.equal(await pa(l), 'true'); await s.click(l); await s.waitForSelector(l + '[aria-checked=false]');
+  await s.click('text=Vis i etasjekartet'); await s.waitForSelector('.p-smart'); await s.waitForSelector('.plan-fot >> text=oppdiktet eksempel');
+});
+test('Drømmen: valget lagres, samles, kan angres, og fast installasjon er merket med elektriker', async () => {
+  const s = await side(MOBIL), M = () => s.evaluate(() => (window.SV.S.meta.smart || {}).valg || {}); await s.evaluate(() => { location.hash = 'smart'; }); await s.click('#smf_drom'); assert.deepEqual(await M(), {}); await s.click('summary:has-text("Bad")');
+  await s.click('#sv_bad\\:lekkasje_vil'); await s.click('#sv_bad\\:termostat_bestilt'); assert.deepEqual(await M(), { 'bad:lekkasje': 'vil', 'bad:termostat': 'bestilt' }); assert.match(await s.textContent('.sm-samlet:has-text("Bestilt")'), /Elektriker: smart termostat \(bad\)/); await s.waitForSelector('.sm-rad:has-text("vann på gulvet") >> text=Klar');
+  await s.click('#sv_bad\\:lekkasje_vil'); assert.deepEqual(await M(), { 'bad:termostat': 'bestilt' }); await s.click('#angre'); assert.equal((await M())['bad:lekkasje'], 'vil');
+});
+test('Homey: feil adresse stoppes før noe sendes, og nøkkelen havner verken i dataene eller i sikkerhetskopien', async () => {
+  const s = await side(MOBIL), ut = []; s.on('request', (r) => ut.push(r.url())); await s.evaluate(() => { location.hash = 'innstillinger'; }); await s.fill('#hk_adresse', 'https://ond.eksempel'); await s.fill('#hk_nokkel', 'prøvenøkkel-123'); await s.click('text=Test forbindelsen'); await s.waitForSelector('#homey >> text=Adressen må være');
+  assert.ok(!ut.some((u) => u.includes('ond'))); assert.ok(!(await s.evaluate(() => JSON.stringify(window.SV.S) + JSON.stringify({ ...localStorage }))).includes('prøvenøkkel')); assert.equal(await s.locator('text=Bruk Homey på denne enheten').count(), 0);
+});
