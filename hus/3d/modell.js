@@ -271,6 +271,28 @@ function settApninger(vegger, apn, H) {
 export const takHoyde = (tak, x, y) => Math.min(...tak.plan.map(p => p.c + p.gx * x + p.gy * y));
 /* Hovedrektangelet i et omriss. Små innhuk regnes med, for taket går rett over dem. Små utbygg holdes utenfor og får eget lokk.
    Gir null når bygget er så vinklet at taket må følge omrisset. */
+/* Innhuk i fasaden som er grunnere enn dette, ligger under takutstikket. Takfoten går rett forbi. */
+const INNHUK = 1.5;
+/* Retter ut trappetrinn i omrisset ved å flytte den innerste kanten ut til den ytterste. De grunneste først.
+   Et smalt utbygg skal ikke dra med seg hele fasaden, så det står igjen og får eget lokk. */
+function rettUt(p) {
+  let l = p.map(q => [...q]);
+  for (let runde = 0; runde < 60 && l.length > 4; runde++) {
+    const ks = kanter(l), n = l.length, trinn = [];
+    ks.forEach((k, i) => {
+      const f = ks[(i + n - 1) % n], e = ks[(i + 1) % n]; if (k.L > INNHUK || f.dx * e.dx + f.dy * e.dy < 0.999) return;
+      const d = (e.a[0] - f.a[0]) * f.nx + (e.a[1] - f.a[1]) * f.ny, [ytre, indre] = d > 0 ? [e, f] : [f, e];
+      if (Math.abs(d) > 0.6 && ytre.L < indre.L * 0.6) return;
+      trinn.push({ i, d, dyp: Math.abs(d), nx: f.nx, ny: f.ny });
+    });
+    if (!trinn.length) break;
+    const t = trinn.sort((a, b) => a.dyp - b.dyp)[0], flytt = j => { const q = l[(j + n) % n]; q[0] += t.nx * t.dyp; q[1] += t.ny * t.dyp; };
+    if (t.d > 0) { flytt(t.i - 1); flytt(t.i); } else { flytt(t.i + 1); flytt(t.i + 2); }
+    /* hjørner som falt sammen eller ligger på linje, er ikke hjørner lenger */
+    for (let i = 0; i < l.length && l.length > 3;) { const a = l[(i + l.length - 1) % l.length], b = l[i], c = l[(i + 1) % l.length], u = [b[0] - a[0], b[1] - a[1]], v = [c[0] - b[0], c[1] - b[1]], U = Math.hypot(...u), W = Math.hypot(...v); if (U < 0.01 || W < 0.01 || Math.abs(u[0] * v[1] - u[1] * v[0]) < 0.004 * U * W) { l.splice(i, 1); i = Math.max(0, i - 1); } else i++; }
+  }
+  return l.length > 3 && areal(l) > areal(p) * 0.98 ? l : p;
+}
 function hovedrekt(p) {
   const r = ramme(p), ks = kanter(p), side = (nx, ny, bredde) => {
     const l = ks.filter(k => k.nx * nx + k.ny * ny > 0.999).map(k => ({ o: k.a[0] * nx + k.a[1] * ny, L: k.L })).sort((a, b) => b.o - a.o); let s = 0;
@@ -326,7 +348,7 @@ function lesUteplasser(D) {
 }
 export function lesHus(data) {
   const D = data && typeof data === 'object' ? data : {}, meta = D.meta || {}, bygg = meta.bygg && typeof meta.bygg === 'object' ? meta.bygg : {}, anslag = [];
-  const alleRom = liste(D.rom).sort(navnSort);
+  const alleRom = liste(D.rom).sort(navnSort), harUte = lesUteplasser(D).some(u => !u.rom);
   const mal = { yttervegg: mellom(bygg.yttervegg, 0.05, 1) ? bygg.yttervegg : STD.yttervegg, innervegg: mellom(bygg.innervegg, 0.03, 0.6) ? bygg.innervegg : STD.innervegg };
   const byggEt = (Array.isArray(bygg.etasjer) ? bygg.etasjer : []).filter(e => e && typeof e.navn === 'string' && e.navn && e.navn !== UTE && e.navn !== IKKE);
 
@@ -338,6 +360,8 @@ export function lesHus(data) {
   const plassert = [], uplassert = [];
   for (const r of alleRom) {
     const form = romForm(r.plan), kjent = r.etasje === UTE || navn.includes(r.etasje);
+    /* uteplassene viser det som er ute, så et rom som heter Ute, mangler ikke */
+    if (!form && r.etasje === UTE && harUte) continue;
     if (!form || !kjent) { uplassert.push({ id: r.id, navn: r.navn || 'Rom uten navn', etasje: r.etasje || '' }); continue; }
     plassert.push({ id: r.id, navn: r.navn || 'Rom uten navn', etasje: r.etasje, del: r.del || '', form, plan: r.plan, malt: r.plan.malt === true, hoyde: mellom(r.plan.hoyde, 1, 9) ? r.plan.hoyde : null, areal: Math.abs(areal(form)), midt: midte(form) });
   }
@@ -376,7 +400,7 @@ export function lesHus(data) {
   const topp = med[med.length - 1];
   if (topp) {
     const erLoft = topp.navn === 'Loft', under = erLoft && med.length > 1 ? med[med.length - 2] : null;
-    const under2 = under && ['sal', 'valm', 'pult'].includes((bygg.tak || {}).form) ? under : topp, skall = under2.omriss.map(o => hovedrekt(o.ytre) || o.ytre);
+    const under2 = under && ['sal', 'valm', 'pult'].includes((bygg.tak || {}).form) ? under : topp, skall = under2.omriss.map(o => { const r = rettUt(o.ytre); return hovedrekt(r) || r; });
     tak = lagTak(bygg, ramme(skall.flat()), topp, erLoft, anslag);
     tak.over = topp; tak.loft = erLoft && tak.skra; tak.skall = skall; tak.lokk = under2.omriss.map(o => o.ytre); tak.vegg = mal.yttervegg;
   }
@@ -401,6 +425,9 @@ export function lesHus(data) {
     ramme: rammer.length ? ramme(rammer) : null, topp: Math.max(tak ? tak.topp + tak.tykk : ute.length ? 1 : 0, pipe ? pipe.topp : 0)
   };
 }
+
+/* Fliser i våtrom, ellers bord. */
+export const erVaatrom = navn => /bad|dusj|vask|toalett|(^|[^a-zæøå])(wc|do)([^a-zæøå]|$)/i.test(String(navn || ''));
 
 /* ---------- det som ligger i rommene ---------- */
 const HOYDE = { Stikkontakt: 0.3, Bryter: 1.1 };

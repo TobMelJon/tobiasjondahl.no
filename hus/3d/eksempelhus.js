@@ -18,7 +18,8 @@ export const eksempelhus = {
   },
   rom: {
     gang: { navn: 'Gang', etasje: S, del: 'Hoveddel', plan: p(4.2, 0, 2.6, 7.4) },
-    vaskerom: { navn: 'Vaskerom', etasje: S, del: 'Hoveddel', plan: p(0, 0, 4.2, 2.8, true, { hoyde: 2.2 }) },
+    vaskerom: { navn: 'Vaskerom', etasje: S, del: 'Hoveddel', plan: p(0, 0, 2.8, 2.8, true, { hoyde: 2.2 }) },
+    wc: { navn: 'WC', etasje: S, del: 'Hoveddel', plan: p(2.8, 0, 1.4, 2.8) },
     kjellerstue: { navn: 'Kjellerstue', etasje: S, del: 'Hoveddel', plan: p(0, 2.8, 4.2, 4.6) },
     hybel: { navn: 'Hybel', etasje: S, del: 'Utleiedel', plan: p(6.8, 2.6, 4.4, 4.8) },
     hybelbad: { navn: 'Hybelbad', etasje: S, del: 'Utleiedel', plan: p(6.8, 0, 4.4, 2.6, false) },
@@ -27,10 +28,12 @@ export const eksempelhus = {
     trapp: { navn: 'Trappegang', etasje: A, del: 'Hoveddel', plan: p(3.4, 0, 3.4, 3.6) },
     soverom: { navn: 'Soverom', etasje: A, del: 'Hoveddel', plan: p(6.8, 3.4, 4.4, 3.4) },
     bad: { navn: 'Bad', etasje: A, del: 'Hoveddel', plan: p(6.8, 0, 2.3, 3.4) },
-    kontor: { navn: 'Kontor', etasje: A, del: 'Hoveddel', plan: p(9.1, 0, 2.1, 3.4, false) },
+    kontor: { navn: 'Kontor', etasje: A, del: 'Hoveddel', plan: p(9.1, 0, 2.1, 2.1, false) },
+    klesrom: { navn: 'Walk-in', etasje: A, del: 'Hoveddel', plan: p(9.1, 2.1, 2.1, 1.3) },
     terrasse: { navn: 'Terrasse', etasje: 'Ute', del: 'Hoveddel', plan: p(-0.6, 7.9, 6.6, 2.2, false) },
     bod: { navn: 'Bod', etasje: S, del: 'Hoveddel' },
     loftsbod: { navn: 'Loftsbod', etasje: 'Loft', del: 'Hoveddel' },
+    ute: { navn: 'Ute', etasje: 'Ute', del: 'Hoveddel' },
     ukjent: { navn: 'Teknisk rom', etasje: 'Ikke plassert', del: 'Hoveddel' }
   },
   kurser: {
@@ -64,6 +67,8 @@ export const eksempelhus = {
     p20: { navn: 'Stikk i hybel', romId: 'hybel', type: 'Stikkontakt', kursId: 'k5', pos: { x: 0.98, y: 0.4 } },
     p21: { navn: 'Kokeplate', romId: 'hybel', type: 'Apparat', kursId: 'k5', pos: { x: 0.3, y: 0.03 } },
     p22: { navn: 'Taklys hybel', romId: 'hybel', type: 'Lys', kursId: 'k5' },
+    p27: { navn: 'Stikk uten plass', romId: 'soverom', type: 'Stikkontakt', kursId: 'k2' },
+    p28: { navn: 'Lys i walk-in', romId: 'klesrom', type: 'Lys', kursId: 'k2' },
     p23: { navn: 'Røykvarsler', romId: 'trapp', type: 'Smarthus', kursId: '', pos: { x: 0.5, y: 0.5, z: 2.35 } },
     p24: { navn: 'Lys i boden', romId: 'bod', type: 'Lys', kursId: 'k2' },
     p25: { navn: 'Utelys', romId: 'terrasse', type: 'Lys', kursId: 'k2', pos: { x: 0.1, y: 0.05, z: 2 } },
@@ -99,7 +104,9 @@ export const eksempelhus = {
     b10: { etasje: A, type: 'vindu', x1: 11.2, y1: 4.6, x2: 11.2, y2: 6 },
     b11: { etasje: A, type: 'vindu', x1: 7.6, y1: 0, x2: 8.2, y2: 0, bunn: 1.5, topp: 2.1 },
     b12: { etasje: A, type: 'vindu', x1: 9.6, y1: 0, x2: 10.7, y2: 0 },
-    b13: { etasje: A, type: 'dør', x1: 9.4, y1: 3.4, x2: 10.2, y2: 3.4 }
+    b13: { etasje: A, type: 'dør', x1: 9.4, y1: 3.4, x2: 10.2, y2: 3.4 },
+    a9: { etasje: S, type: 'dør', x1: 2.8, y1: 0.9, x2: 2.8, y2: 1.7 },
+    b14: { etasje: A, type: 'dør', x1: 9.1, y1: 1.1, x2: 9.1, y2: 1.9 }
   },
   saker: {
     s1: { tittel: 'Fukt i hjørnet', system: 'Bygg', alvor: 'høy', status: 'åpen', romId: 'vaskerom' },

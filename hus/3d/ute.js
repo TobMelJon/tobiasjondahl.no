@@ -20,7 +20,7 @@ export function bjelke(S, a, b, n0, n1, z0, z1, uv = 1) {
 }
 const stolpe = (S, x, y, v, z0, z1) => bjelke(S, [x - v, y], [x + v, y], -v, v, z0, z1);
 
-function rekkverk(B, q, z) {
+export function rekkverk(B, q, z) {
   const { fra: a, til: b } = q, L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 0.1) return;
   const p = t => [a[0] + (b[0] - a[0]) * t / L, a[1] + (b[1] - a[1]) * t / L], h = q.hoyde, felt = Math.max(1, Math.round(L / 1.6));
   for (let i = 0; i <= felt; i++) { const s = p(L * i / felt); stolpe(B.tre, s[0], s[1], 0.035, z - 0.12, z + h); }
@@ -44,6 +44,11 @@ export function byggUteplass(B, u, alle, terreng) {
     for (const [x, y] of u.stolper) { const over = alle.filter(o => o !== u && o.type === 'terrasse' && o.hoyde > z + 1.5 && (inni(o.form, x, y) || inni(utvid(o.form, 0.15), x, y))).map(o => o.hoyde - 0.05); stolpe(B.tre, x, y, 0.06, Math.min(z, bunnI(x, y)), over.length ? Math.min(...over) : z + 2.3); }
   }
   for (const q of u.rekkverk) rekkverk(B, q, z);
+}
+/* Trappa sett ovenfra, med litt klaring: fire hjørner fra foten og opp, og retningen. */
+export function trappehull(u) {
+  const [a, b] = u.fra[2] <= u.til[2] ? [u.fra, u.til] : [u.til, u.fra], L = Math.hypot(b[0] - a[0], b[1] - a[1]), dx = (b[0] - a[0]) / L, dy = (b[1] - a[1]) / L, h = u.bredde / 2 + 0.04;
+  return [[a[0] + dy * h, a[1] - dx * h], [b[0] + dy * h, b[1] - dx * h], [b[0] - dy * h, b[1] + dx * h], [a[0] - dy * h, a[1] + dx * h]];
 }
 export function trapp(B, u, aapen) {
   const [a, b] = u.fra[2] <= u.til[2] ? [u.fra, u.til] : [u.til, u.fra], dz = b[2] - a[2], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(dz / 0.18)), h = u.bredde / 2;

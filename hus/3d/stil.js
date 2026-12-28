@@ -13,6 +13,7 @@ position:relative;width:100%;height:100%;min-height:300px;overflow:hidden;border
 .h3d-rom span,.h3d-rom i{display:block;font-size:12px;line-height:1.25;color:#3c434b;font-style:normal}.h3d-rom i{color:#7a4a00;font-weight:600;font-size:11px}
 .liten .h3d-rom i{display:none}.h3d-rom.dempet{opacity:.5}.h3d-rom.hull span{font-style:italic}.h3d-rom[aria-pressed=true]{background:var(--a);text-shadow:none}.h3d-rom[aria-pressed=true] *{color:var(--accent-ink,#fff)}
 .h3d[data-tema=mork] .h3d-rom[aria-pressed=true] *{color:var(--accent-ink,#0b1522)}
+.h3d-rom.trang{padding:0 5px;background:rgba(255,253,248,.88);text-shadow:none;box-shadow:0 1px 2px rgba(0,0,0,.25)}.h3d-rom.trang b{font-size:13px;line-height:18px}.h3d-rom.trang b{display:inline}.h3d-rom.trang span{display:none}.h3d .h3d-rom.trang i{display:inline;font-size:0}.h3d-rom.trang i::after{content:attr(data-n);margin-left:5px;padding:0 5px;border:1.5px dashed #626a75;border-radius:9px;background:#fff;color:#3c434b;font-size:11px;font-weight:700}
 .h3d-rom:focus-visible{outline:2px solid var(--a);outline-offset:2px;background:rgba(255,255,255,.75)}
 .h3d-rom.skjult,.h3d-tid.skjult{opacity:0}.h3d-rom.skjult:focus-visible{opacity:1}
 .h3d-tid{font-size:11px;font-weight:600;color:var(--v)}
@@ -27,5 +28,5 @@ position:relative;width:100%;height:100%;min-height:300px;overflow:hidden;border
 .h3d-om[open]~.h3d-tilbake{z-index:1}
 .h3d-tomt{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(380px,calc(100% - 32px));padding:18px 22px;border-radius:10px;background:var(--f);box-shadow:0 2px 6px rgba(0,0,0,.12),0 14px 40px rgba(0,0,0,.2);text-align:center;pointer-events:none}
 .h3d-tomt h2{margin:0 0 6px;font:700 21px/1.2 var(--font-display,"Barlow Semi Condensed","Arial Narrow",system-ui,sans-serif)}.h3d-tomt p{margin:0;text-wrap:pretty}.h3d-tomt .svak{margin-top:9px;font-size:13px;color:var(--i2)}
-@media (max-width:480px){.h3d-rom b{font-size:14.5px}.h3d-rom span{font-size:11.5px}.h3d-om{max-width:calc(100% - 24px)}}
+@media (max-width:480px){.h3d-rom b{font-size:14.5px}.h3d-rom.trang b{font-size:12px;line-height:16px}.h3d-rom span{font-size:11.5px}.h3d-om{max-width:calc(100% - 24px)}}
 @media (prefers-reduced-motion:reduce){.h3d-navn{transition:none}}`;
