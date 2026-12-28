@@ -133,10 +133,55 @@ test('tomt hus: første rom med mål er tegnet med en gang, neste legges ved sid
   const c = await b.newContext(MOBIL), s = await c.newPage(), feil = vokt(s); await s.goto(t.url + '?demo#oversikt'); await s.waitForSelector('.hero');
   await s.evaluate(() => { const q = JSON.parse(localStorage.getItem('hus-demo-v1')); q.rader = {}; q.logg = []; localStorage.setItem('hus-demo-v1', JSON.stringify(q)); }); await s.reload();
   const nytt = async (navn, b, d) => { await s.fill('#f_navn', navn); await s.fill('#f_b', b); await s.fill('#f_d', d); await s.click('#dlg button:has-text("Lagre")'); await s.waitForFunction((n) => Object.values(window.SV.S.rom).some((r) => r.navn === n), navn); };
-  await s.click('button:has-text("Legg inn rom")'); await nytt('Første', '4', '3,5');
+  await s.click('button:has-text("Legg inn rom")'); await nytt('Første', '4', '3,5'); await s.waitForSelector('#toast[data-on] >> text=Vis i kartet');
   await s.evaluate(() => { location.hash = 'rom'; }); await s.click('text=Nytt rom'); await nytt('Andre', '3', '3');
   const p = await s.evaluate(() => Object.values(window.SV.S.rom).map((r) => r.plan)); assert.deepEqual([p[0].x, p[0].b, p[0].d], [0, 4, 3.5]); assert.ok(p[1].x >= 4 && p[1].x < 4.5, JSON.stringify(p[1]));
   await s.evaluate(() => { location.hash = 'plan'; }); await s.waitForFunction(() => document.querySelectorAll('.p-gruppe').length === 2); assert.ok(await s.locator('.kart-et').isHidden(), 'ingen etasjeknapper når det bare er én');
   await s.click('text=Rediger plan'); await s.click('.verktoy >> text=Nytt rom'); await s.selectOption('#f_etasje', '2. etasje'); await nytt('Oppe', '4', '3'); await s.waitForSelector('.ark-hode >> text=Oppe');
   assert.deepEqual(await s.evaluate(() => { const o = Object.values(window.SV.S.rom).find((r) => r.navn === 'Oppe'); return [o.etasje, window.SV.ui.plan.etasje]; }), ['2. etasje', '2. etasje']); assert.ok(await s.locator('.kart-et').isVisible()); assert.deepEqual(feil, []); await c.close();
+});
+
+test('fra en annen side: kartet viser rommet, punktet eller kursen over arket', async () => {
+  const c = await b.newContext(MOBIL), s = await c.newPage(), feil = vokt(s); await s.goto(t.url + '?demo#rom'); await s.waitForSelector('.rom-hode');
+  const over = async (sel) => { await s.waitForTimeout(250); const [q, a] = [await s.locator(sel).first().boundingBox(), await s.locator('.kart-ark').boundingBox()]; assert.ok(q.y > 90 && q.y + q.height <= a.y + 1, sel + ' ' + JSON.stringify([q, a])); };
+  await s.click('.rom-hode:has-text("Stue")'); await s.click('.romark >> text=Vis i kartet'); await s.waitForSelector('.kart[data-ark=halv]'); await over('.p-gruppe[data-rom=stue] .p-rom');
+  const p = await s.evaluate(() => { const SV = window.SV, i = Object.keys(SV.S.punkter).find((k) => SV.S.punkter[k].pos && SV.S.rom[SV.S.punkter[k].romId].etasje === '2. etasje'); location.hash = 'rom'; setTimeout(() => SV.visITegning('punkter', i), 50); return i; }); await s.waitForSelector(`.p-punkt[data-id="${p}"]`); await over(`.p-punkt[data-id="${p}"]`);
+  await s.evaluate(() => { location.hash = 'kurser'; }); await s.click('.kursrad >> nth=8 >> .rad-main', { trial: true }); const k = await s.evaluate(() => { const SV = window.SV, p = Object.values(SV.S.punkter).find((q) => q.kursId && SV.S.rom[q.romId].etasje.startsWith('Kjeller')); SV.visITegning('kurser', p.kursId); return SV.ui.plan.etasje; });
+  assert.ok(k.startsWith('Kjeller'), k); assert.deepEqual(feil, []); await c.close();
+});
+
+test('bilde av et rom og en sak: tas der du står, vises der, og kan åpnes stort', async () => {
+  const s = await side(MOBIL), png = { name: 'b.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64') };
+  const ta = async (knapp) => { const [v] = await Promise.all([s.waitForEvent('filechooser'), s.click(knapp)]); await v.setFiles(png); };
+  await s.evaluate(() => window.SV.apneRom('stue')); await ta('.kart-ark >> text=Ta bilde'); await s.click('.kart-ark .ark-bilder button'); await s.waitForSelector('.bildevisning img'); await s.click('.bildevisning >> text=Lukk');
+  await s.evaluate(() => { location.hash = 'saker'; }); const [k1, k2] = [await s.locator('#angre').boundingBox(), await s.locator('#gjorom').boundingBox()]; assert.ok(k1.y === k2.y && k2.x > k1.x, 'angre og gjør om ligger ved siden av hverandre'); await s.click('.sak-rad'); await ta('text=Ta bilde'); await s.waitForSelector('.bildene .ark-bilder img');
+  assert.deepEqual(await s.evaluate(() => { const l = Object.values(window.SV.S.dokumenter).filter((d) => d.kategori === 'Bilde' && d.fil); return [l.length, l.filter((d) => d.sakId).length, l.filter((d) => d.romId === 'stue').length]; }), [2, 1, 1]);
+});
+
+test('bare med tastatur: rom, Esc, søk og romlista, uten at fokus blir borte', async () => {
+  const s = await side(PC), her = () => s.evaluate(() => { const e = document.activeElement; return e.dataset.rom || e.id || e.getAttribute('aria-label') || e.tagName; });
+  await s.focus('.p-gruppe[data-rom=stue]'); await s.keyboard.press('Enter'); await s.waitForSelector('.ark-hode >> text=Stue'); await s.keyboard.press('Escape'); assert.equal(await s.evaluate(() => window.SV.ui.plan.valgt), null); assert.equal(await her(), 'stue');
+  await s.keyboard.press('/'); assert.equal(await her(), 'plan_sok'); await s.keyboard.type('komfyr'); await s.keyboard.press('Enter'); await s.waitForFunction(() => window.SV.ui.plan.ting || window.SV.ui.plan.kurs); assert.notEqual(await her(), 'BODY');
+  await s.evaluate(() => { location.hash = 'rom'; }); await s.waitForSelector('.rom-hode'); const h = s.locator('.rom-hode:has-text("Kjøkken")'); await h.focus(); const id = await her(); await s.keyboard.press('Enter'); assert.equal(await h.getAttribute('aria-expanded'), 'true'); assert.equal(await her(), id);
+});
+
+test('nye kurser: neste nummer er fylt ut, og «Neste kurs» fortsetter i samme skap', async () => {
+  const s = await side(MOBIL); await s.evaluate(() => { location.hash = 'kurser'; }); await s.click('text=Ny kurs');
+  const nr = await s.inputValue('#f_nr'); assert.match(nr, /^\d+$/); await s.fill('#f_navn', 'Prøvekurs'); await s.click('#dlg >> text=Lagre'); await s.click('#toast >> text=Neste kurs');
+  assert.equal(Number(await s.inputValue('#f_nr')), Number(nr) + 1); assert.equal(await s.inputValue('#f_navn'), '');
+});
+
+test('ingenting blir usynlig: kurs uten skap, ukjent etasje, og kartet åpner ikke på Ute', async () => {
+  const s = await side(MOBIL), W = (...a) => s.evaluate((a) => { window.SV.write(...a); window.SV.render(); }, a);
+  await W('kurser', 'los', { navn: 'Løs kurs', skapId: 'finnes-ikke' }); await s.evaluate(() => { location.hash = 'kurser'; }); await s.click('.skap:has-text("Uten sikringsskap") .kursrad'); await s.click('#dlg >> text=Rediger'); await s.click('#dlg >> text=Lagre');
+  assert.ok(await s.evaluate(() => !!window.SV.S.skap[window.SV.S.kurser.los.skapId])); assert.equal(await s.locator('text=Uten sikringsskap').count(), 0);
+  await W('meta', 'bygg', { omriss: { '1. etasje': [[0, 0], null, 'x'] } });
+  await W('rom', 'mellom', { navn: 'Mellomrom', etasje: 'Mellometasje', plan: { x: 0, y: 0, b: 3, d: 3 } }); await s.evaluate(() => { for (const [id, r] of Object.entries(window.SV.S.rom)) if (r.etasje === '2. etasje') window.SV.remove('rom', id); window.SV.ui.plan.etasje = 'x'; location.hash = 'plan'; });
+  await s.waitForSelector('.p-gruppe'); assert.notEqual(await s.evaluate(() => window.SV.ui.plan.etasje), 'Ute'); await s.click('.segment >> text=Mellometasje'); await s.waitForSelector('.p-gruppe[data-rom=mellom]');
+  await s.click('.segment >> text=1. etasje'); await s.waitForSelector('.p-gruppe[data-rom=stue]');
+});
+
+test('en side som feiler, sier hva man gjør, og resten virker', async () => {
+  const s = await side(MOBIL); await s.evaluate(() => { console.error = () => {}; window.SV.views.sol = () => { throw new Error('prøvefeil'); }; location.hash = 'sol'; });
+  await s.waitForSelector('[role=alert] >> text=Siden kunne ikke vises'); await s.click('text=Se siste endringer'); await s.waitForSelector('h1:has-text("Innstillinger")'); await s.click('#bunn a[href="#plan"]'); await s.waitForSelector('.p-gruppe');
 });

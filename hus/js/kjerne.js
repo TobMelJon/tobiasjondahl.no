@@ -322,6 +322,16 @@ function renderChrome() {
   document.body.classList.toggle('fullskjerm', klar() && ui.view === 'kartlegg' && !!document.querySelector('.kl-rom'));
   const [st, txt] = syncStatus(); for (const s of [$('sync'), $('kl_sync')]) if (s) { s.dataset.s = st; s.textContent = txt; s.hidden = !txt; }
 }
+/* Feiler én side, skal resten av huset virke, og det skal stå hva man gjør. */
+function tegnSide(fn) {
+  try { return fn(); } catch (e) {
+    console.error(e);
+    return h('div', { class: 'empty', role: 'alert' }, h('h1', { text: 'Siden kunne ikke vises' }),
+      h('p', { text: 'Alt du har lagt inn, ligger trygt. De andre sidene virker som før. Prøv å laste siden på nytt. Hjelper ikke det, kan du angre den siste endringen.' }),
+      h('p', { class: 'meta', text: 'Feilen: ' + (e && e.message || e) }),
+      h('div', { class: 'acts' }, btn('Last siden på nytt', () => location.reload(), 'primary'), h('a', { class: 'btn', href: '#innstillinger' }, 'Se siste endringer')));
+  }
+}
 function render() {
   if (ui.raf) { cancelAnimationFrame(ui.raf); ui.raf = 0; }
   ui.dirty = false;
@@ -329,8 +339,10 @@ function render() {
   if (SV.aktiv !== aktiv) { const f = SV.forlat[SV.aktiv]; SV.aktiv = aktiv; if (f) f(); }
   const view = $('view');
   const a = document.activeElement; const fid = a && view.contains(a) ? a.id : '';
+  /* knapper uten id kjennes igjen på teksten, så tastaturet ikke mister plassen sin når siden tegnes på nytt */
+  const merke = e => e.tagName + '|' + (e.getAttribute('aria-label') || e.textContent), fm = a && !fid && view.contains(a) && a.matches('button,a') ? merke(a) : '';
   const fn = { oversikt: vOversikt, kurser: vKurser, rom: vRom, saker: vSaker, vedlikehold: vVedlikehold, maling: vMaling, ai: vAi, ...SV.views }[ui.view] || vOversikt;
-  const nodes = [klar() && ui.demo ? demoBanner() : null, klar() ? fn() : (ui.skjerm || vLaster())].flat(Infinity).filter(Boolean);
+  const nodes = [klar() && ui.demo ? demoBanner() : null, klar() ? tegnSide(fn) : (ui.skjerm || vLaster())].flat(Infinity).filter(Boolean);
   /* etasjekartet er samme element hver gang, og skal ikke tas ut og inn igjen */
   if (nodes.length !== view.children.length || nodes.some((n, i) => n !== view.children[i])) view.replaceChildren(...nodes);
   renderChrome();
@@ -342,6 +354,7 @@ function render() {
     if (cur) t.scrollLeft = cur.offsetLeft - t.offsetLeft - (t.clientWidth - cur.offsetWidth) / 2;
   }
   if (fid) { const el = $(fid); if (el && el !== document.activeElement) el.focus({ preventScroll: true }); }
+  else if (fm && !view.contains(document.activeElement)) { const l = [...view.querySelectorAll('button,a')].filter(e => merke(e) === fm); if (l.length === 1) l[0].focus({ preventScroll: true }); }
 }
 function scheduleRender() {
   if (ui.laas) { ui.dirty = true; renderChrome(); return; }
@@ -434,6 +447,11 @@ function sakRad(s, forste) {
 }
 
 /* ---------- Kurser ---------- */
+/* Kurser som ikke hører til et skap som finnes, skal ikke bli borte */
+function vUtenSkap() {
+  const l = liste('kurser').filter(k => !S.skap[k.skapId]).sort(navnSort); if (!l.length) return null;
+  return h('section', { class: 'sheet skap' }, h('header', { class: 'sheet-head' }, h('div', { class: 'grow' }, h('h2', { text: 'Uten sikringsskap' }), h('p', { class: 'meta', text: skapSortert().length ? 'Trykk på kursen, velg Rediger og sett den i riktig skap.' : 'Legg inn skapet først. Så kan kursene settes i det.' }))), l.map(vKursRad));
+}
 function vKurser() {
   if (ui.kartlegg && S.kurser[ui.kartlegg]) return vKartlegg(ui.kartlegg);
   ui.kartlegg = null;
@@ -443,6 +461,7 @@ function vKurser() {
       h('div', null, h('h1', { text: 'Sikringsskap og kurser' }),
         h('p', { class: 'lede', text: 'Trykk på en sikring for å se hva som henger på den, finne det i kartet, eller slå den av og merke hva som dør.' })),
       h('div', { class: 'acts' }, h('a', { class: 'btn', href: '#maling' }, 'Jordfeilsjekk'), rw(btn('Nytt skap', () => redigerSkap())))),
+    vUtenSkap(),
     skap.length ? skap.map(vSkap) : h('div', { class: 'empty' },
       h('h2', { text: 'Ingen sikringsskap lagt inn' }),
       h('p', { text: 'Start med hovedskapet. Les av hovedsikring og jordfeilbryter, og legg inn kursene fra fortegnelsen i skapdøra.' }),
@@ -559,7 +578,7 @@ function vRomArk(r) {
   const apen = ui.bareUkjent || (ui.apneRom && r.id in ui.apneRom ? ui.apneRom[r.id] : romSortert().length <= 4), saker = liste('saker').filter(x => x.romId === r.id && x.status !== 'løst').length;
   return h('div', { class: 'sheet romark' },
     h('header', { class: 'sheet-head' },
-      h('button', { type: 'button', class: 'rom-hode', 'aria-expanded': String(!!apen), onclick: () => { (ui.apneRom = ui.apneRom || {})[r.id] = !apen; render(); } },
+      h('button', { type: 'button', class: 'rom-hode', id: 'rom_' + r.id, 'aria-expanded': String(!!apen), onclick: () => { (ui.apneRom = ui.apneRom || {})[r.id] = !apen; render(); } },
         romForm(r), h('span', { class: 'ark-navn' }, h('span', { class: 'chips' }, h('h3', { text: r.navn || 'Rom uten navn' }), r.del === 'Utleiedel' ? h('span', { class: 'chip accent', text: 'Utleiedel' }) : null, saker ? h('span', { class: 'chip warn', text: saker === 1 ? '1 sak' : saker + ' saker' }) : null),
           h('span', { class: 'meta', text: [r.plan && typeof r.plan.b === 'number' ? nb(Math.round(SV.geo.areal(r.plan) * 10) / 10) + ' m²' : 'ikke tegnet', alle ? `${alle} ${alle === 1 ? 'punkt' : 'punkter'}` : 'ingen punkter'].join(' · ') })))),
     apen ? [r.notat || !ui.readOnly || SV.geo.harPlan(r) ? h('div', { class: 'rom-mer' }, r.notat ? h('p', { class: 'note', text: r.notat }) : null, h('div', { class: 'acts' }, SV.geo.harPlan(r) ? btn('Vis i kartet', () => SV.apneRom(r.id), 'mini') : null, rw([btn('Nytt punkt', () => redigerPunkt(null, { romId: r.id }), 'mini'), btn('Rediger', () => redigerRom(r.id), 'mini')]))) : null,
@@ -658,6 +677,8 @@ function vSak(id) {
           h('div', { class: 'rad-main' }, h('span', { class: 'meta', text: x.type || 'Notat' }), h('p', { class: 'pre', text: x.tekst })),
           rw(slettKnapp(() => endreSak(id, y => { taUt(y.logg, x, x.i); }), 'Fjern', 'mini')))) :
           h('p', { class: 'sheet-empty', text: 'Ingenting loggført ennå.' }))),
+    (() => { const dok = liste('dokumenter').filter(x => x.sakId === id); return dok.length || !ui.readOnly ? h('section', null, h('div', { class: 'vhead' }, h('h2', { text: 'Bilder og dokumenter' }), rw(btn('Ta bilde', () => SV.taBilde({ tittel: s.tittel || 'Sak', sakId: id, romId: s.romId || '' }), 'mini'))),
+      dok.length ? h('div', { class: 'sheet blk' }, SV.bildene(dok)) : h('p', { class: 'small dim', text: 'Et bilde av det du ser, er til hjelp når du skal vise saken til en fagperson.' })) : null; })(),
     rw(h('div', null, slettKnapp(() => { const g = remove('saker', id); ui.sakId = null; render(); toast('Saken er slettet.', g); }, 'Slett saken')))
   ];
 }
@@ -1002,7 +1023,7 @@ function openForm(cfg) {
     const id = 'f_' + f.key;
     const ctl = kontroll(f, vals[f.key]);
     const lab = h('label', { for: id, text: f.label });
-    return h('div', { class: 'field' + (f.half ? ' half' : '') + (f.type === 'checkbox' ? ' check' : '') },
+    return h('div', { class: 'field' + (f.half ? ' half' : '') + (f.half && f.type === 'number' ? ' talfelt' : '') + (f.type === 'checkbox' ? ' check' : '') },
       f.type === 'checkbox' ? [ctl, lab] : [lab, ctl],
       f.hint ? h('p', { class: 'hint', text: f.hint }) : null,
       h('p', { class: 'err', id: id + '_e', hidden: true }));
@@ -1077,14 +1098,20 @@ function slettKurs(id) {
   for (const p of liste('punkter').filter(p => p.kursId === id)) write('punkter', p.id, { ...clone(S.punkter[p.id]), kursId: '', bekreftet: false });
   return remove('kurser', id);
 }
+/* Neste ledige nummer i skapet, skrevet på samme måte som de andre: 07 etter 06. Tomt når numrene ikke er tall. */
+function nesteNr(skapId) {
+  const l = liste('kurser').filter(k => k.skapId === skapId).map(k => String(k.nr || '').trim()); if (!l.length) return '1';
+  const t = l.filter(n => /^\d+$/.test(n)); if (!t.length) return '';
+  return String(Math.max(...t.map(Number)) + 1).padStart(t.some(n => /^0\d/.test(n)) ? 2 : 1, '0');
+}
 function redigerKurs(id, skapId) {
   const old = id ? S.kurser[id] : {};
   const skap = skapSortert();
   openForm({
     title: id ? 'Rediger kurs' : 'Ny kurs',
-    values: id ? { ...old, tverrsnitt: old.tverrsnitt == null ? '' : String(old.tverrsnitt) } : { skapId, kar: 'Ukjent', jord: 'ukjent', status: 'antatt', tverrsnitt: '' },
+    values: id ? { ...old, skapId: S.skap[old.skapId] ? old.skapId : (skap[0] || {}).id, tverrsnitt: old.tverrsnitt == null ? '' : String(old.tverrsnitt) } : { skapId, nr: nesteNr(skapId), kar: 'Ukjent', jord: 'ukjent', status: 'antatt', tverrsnitt: '' },
     fields: [
-      skap.length > 1 ? { key: 'skapId', label: 'Sikringsskap', type: 'select', options: skap.map(s => [s.id, s.navn]) } : null,
+      skap.length > 1 || (id && skap.length && !S.skap[old.skapId]) ? { key: 'skapId', label: 'Sikringsskap', type: 'select', options: skap.map(s => [s.id, s.navn]) } : null,
       { key: 'nr', label: 'Kursnummer', half: true, hint: 'Slik det står i skapet.' },
       { key: 'status', label: 'Status', type: 'select', half: true, options: [['antatt', 'Antatt'], ['bekreftet', 'Bekreftet'], ['planlagt', 'Planlagt']] },
       { key: 'navn', label: 'Hva forsyner kursen?', required: true, placeholder: 'Kjøkken, stikk og lys' },
@@ -1095,7 +1122,9 @@ function redigerKurs(id, skapId) {
       { key: 'notat', label: 'Notat', type: 'textarea' }].filter(Boolean),
     onSave: v => {
       const tv = v.tverrsnitt === '' ? null : Number(v.tverrsnitt);
-      write('kurser', id || nyId(), { ...clone(old), ...v, skapId: v.skapId || old.skapId || skapId, tverrsnitt: Number.isFinite(tv) ? tv : null });
+      const sk = v.skapId || old.skapId || skapId;
+      write('kurser', id || nyId(), { ...clone(old), ...v, skapId: sk, tverrsnitt: Number.isFinite(tv) ? tv : null });
+      if (!id) toast(`${v.navn} er lagt inn.`, null, ['Neste kurs', () => redigerKurs(null, sk)]);
     },
     onDelete: id ? () => toast('Kursen er slettet.', slettKurs(id)) : null
   });
@@ -1106,7 +1135,7 @@ function redigerRom(id, preset, medMaal) {
     title: id ? 'Rediger rom' : 'Nytt rom', values: id ? old : { etasje: '1. etasje', del: 'Hoveddel', ...preset },
     fields: [
       { key: 'navn', label: 'Navn', required: true, placeholder: 'Stue' },
-      ...(medMaal && !id ? [{ key: 'b', label: 'Bredde på arket (m)', type: 'number', half: true }, { key: 'd', label: 'Dybde på arket (m)', type: 'number', half: true, hint: 'Med mål tegnes rommet i plantegningen. Målene kan også settes senere.' }] : []),
+      ...(medMaal && !id ? [{ key: 'b', label: 'Bredde (m)', type: 'number', half: true, hint: 'Mot høyre på tegningen. Kan settes senere.' }, { key: 'd', label: 'Dybde (m)', type: 'number', half: true, hint: 'Nedover, mot forsiden av huset.' }] : []),
       { key: 'etasje', label: 'Etasje', type: 'select', options: ETASJER, half: true },
       { key: 'del', label: 'Del av huset', type: 'select', options: ['Hoveddel', 'Utleiedel'], half: true },
       { key: 'notat', label: 'Notat', type: 'textarea' }],
@@ -1118,7 +1147,8 @@ function redigerRom(id, preset, medMaal) {
         const andre = liste('rom').filter(r => r.etasje === rad.etasje && r.plan && typeof r.plan.b === 'number');
         rad.plan = { x: andre.length ? SV.geo.cm(Math.max(...andre.map(r => r.plan.x + r.plan.b)) + SV.kart.inner()) : 0, y: andre.length ? Math.min(...andre.map(r => r.plan.y)) : 0, b: SV.geo.cm(b), d: SV.geo.cm(d), malt: false };
       }
-      write('rom', id || nyId(), { ...clone(old), ...rad });
+      const ny = id || nyId(); write('rom', ny, { ...clone(old), ...rad });
+      if (!id) toast(rad.navn + ' er lagt inn.', null, rad.plan ? ['Vis i kartet', () => SV.apneRom(ny)] : ['Sett mål', () => SV.redigerMal(ny)]);
     },
     onDelete: id ? () => {
       for (const p of liste('punkter').filter(p => p.romId === id)) remove('punkter', p.id);

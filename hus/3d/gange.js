@@ -29,6 +29,22 @@ export function lagGange(H, e) {
   const rom = (x, y) => e.rom.find(r => inni(r.form, x, y)) || e.rom.map(r => [naermest(r.form, x, y).d, r]).sort((a, b) => a[0] - b[0])[0][1];
   /* dørene ut av et rom, med rommet på den andre siden */
   const ut = r => dorer.flatMap(({ v, o, n0 }) => { const m = (o.s0 + o.s1) / 2, p = n => [v.a[0] + v.dx * m + v.dy * n, v.a[1] + v.dy * m - v.dx * n], a = e.rom.find(q => inni(q.form, ...p(n0 - 0.35))), b = e.rom.find(q => inni(q.form, ...p(n0 + 0.35))); if (!a || !b || a === b || (a !== r && b !== r)) return []; const [x, y] = p(n0); return [{ til: a === r ? b : a, x, y, h: Math.min(o.topp, e.H) }]; });
+  /* innetrappene fra denne etasjen: hvor man stiller seg, hvor man kommer ut, og hvilken etasje det er */
+  const trapp = H.uteplasser.filter(u => u.inne && u.fra && u.til).flatMap(u => {
+    const [lav, hoy] = u.fra[2] <= u.til[2] ? [u.fra, u.til] : [u.til, u.fra], opp = Math.abs(lav[2] - e.gulv) < 0.8, ned = !opp && Math.abs(hoy[2] - e.gulv) < 0.8; if (!opp && !ned) return [];
+    const [a, b] = opp ? [lav, hoy] : [hoy, lav], til = H.etasjer.filter(q => q !== e && q.rom.length).sort((p, q) => Math.abs(p.gulv - b[2]) - Math.abs(q.gulv - b[2]))[0]; if (!til || Math.abs(til.gulv - b[2]) > 0.8) return [];
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, dx = (b[0] - a[0]) / L, dy = (b[1] - a[1]) / L; return [{ opp, til, fra: [a[0] - dx * 0.45, a[1] - dy * 0.45], a, b }];
+  });
+  /* Det største glasset i ytterveggen til et rom, og et sted å stå et stykke fra det. Vinduer side om side teller sammen. */
+  const utsikt = (r, smal) => {
+    let best = null; for (const v of e.vegger) if (v.slag === 'ytter') {
+      let l = v.apn.filter(o => o.type === 'vindu' || o.type === 'åpning' || o.s1 - o.s0 > 1.35).filter(o => { const m = (o.s0 + o.s1) / 2; return inni(r.form, v.a[0] + v.dx * m - v.dy * 0.4, v.a[1] + v.dy * m + v.dx * 0.4); }); if (!l.length) continue; if (smal) l = [l.sort((a, b) => (b.s1 - b.s0) * (b.topp - b.bunn) - (a.s1 - a.s0) * (a.topp - a.bunn))[0]];
+      const fl = l.map(o => (o.s1 - o.s0) * (o.topp - o.bunn)), sum = fl.reduce((a, b) => a + b, 0), m = l.reduce((a, o, i) => a + (o.s0 + o.s1) / 2 * fl[i], 0) / sum; if (!best || sum > best.sum) best = { sum, x: v.a[0] + v.dx * m, z: v.a[1] + v.dy * m, nx: -v.dy, nz: v.dx };
+    }
+    if (!best || best.sum < 0.8) return null; let sted = null, bv = -Infinity;
+    for (let k = 0; k < fri.length; k++) if (fri[k]) { const q = midt(k); if (!inni(r.form, ...q)) continue; const dx = q[0] - best.x, dz = q[1] - best.z, inn = dx * best.nx + dz * best.nz, side = Math.abs(dx * best.nz - dz * best.nx), v = Math.min(inn, 4.2) - Math.abs(side - 0.7) * 0.6 - Math.max(0, inn - 4.2) * 0.5; if (v > bv) { bv = v; sted = q; } }
+    return sted && { sted, mot: [best.x, best.z] };
+  };
   const start = r => { const k = naer(r.midt.x, r.midt.y); return k < 0 ? null : midt(k); };
-  return { ledig, vei, rom, ut, start, gulv: e.gulv };
+  return { ledig, vei, rom, ut, start, utsikt, trapp, naer: (x, y) => { const k = naer(x, y); return k < 0 ? null : midt(k); }, gulv: e.gulv };
 }
