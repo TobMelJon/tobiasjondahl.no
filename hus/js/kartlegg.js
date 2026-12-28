@@ -155,14 +155,8 @@ function velgType() {
   ];
 }
 function taBilde(c, id) {
-  const inp = h('input', { type: 'file', accept: 'image/*', capture: 'environment', onchange: async () => {
-    const f = inp.files[0]; if (!f) return;
-    const r = await SV.lastOpp(f, { ko: true }), x = S[c][id]; if (!r || !x) return;
-    const dok = nyId();
-    write('dokumenter', dok, { tittel: x.navn, kategori: 'Bilde', dato: SV.today(), romId: x.romId || '', sakId: '', [c === 'punkter' ? 'punktId' : 'nettId']: id, fil: r.id, filtype: r.contentType, storrelse: r.sizeBytes, lenke: '', notat: '' });
-    st.melding = r.venter ? 'Bildet er husket, og sendes når nettet er tilbake.' : 'Bildet er lagret.'; SV.render();
-  } });
-  inp.click();
+  const x = S[c][id];
+  SV.taBilde({ tittel: x.navn, romId: x.romId || '', [c === 'punkter' ? 'punktId' : 'nettId']: id }, { kamera: true, ferdig: (m) => { st.melding = m; } });
 }
 function detaljer({ c, id }) {
   const x = S[c][id], r = S.rom[st.rom], z = x.pos && x.pos.z, ute = erUte(r), vanlig = VANLIG[x.type] || (x.type === 'Lys' ? (ute ? 2.35 : null) : 0.8), lukk = () => { nullstill(); SV.render(); };

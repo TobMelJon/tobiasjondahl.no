@@ -90,6 +90,32 @@ function rediger(id) {
     onDelete: id ? () => toast('Dokumentet er slettet.', remove('dokumenter', id)) : null
   });
 }
+/* Ett bilde i stort, med veien videre */
+function visBilde(id) {
+  const d = S.dokumenter[id], u = d && d.fil && SV.filUrl(d.fil), dlg = SV.$('dlg'); if (!u) { toast('Bildet er ikke hentet ennå. Prøv igjen om litt.'); return; }
+  dlg.replaceChildren(h('div', { class: 'form bildevisning' }, h('header', { class: 'form-head' }, h('div', null, h('h2', { text: d.tittel || 'Bilde' }), h('p', { class: 'meta', text: [d.dato ? SV.fmtDato(d.dato) : '', (S.rom[d.romId] || {}).navn].filter(Boolean).join(' · ') })), btn('Lukk', () => dlg.close(), 'ghost')),
+    h('a', { href: u, target: '_blank', rel: 'noopener', 'aria-label': 'Åpne bildet i full størrelse' }, h('img', { src: u, alt: d.tittel || 'Bilde' })), d.notat ? h('p', { class: 'note', text: d.notat }) : null,
+    h('div', { class: 'form-foot' }, rw(btn('Rediger', () => { dlg.close(); rediger(id); })))));
+  dlg.showModal();
+}
+/* Bildene og dokumentene som hører til noe: et punkt, et rom eller en sak */
+SV.bildene = l => {
+  const erBilde = d => d.fil && /^image\//.test(d.filtype || ''), b = l.filter(erBilde), andre = l.filter(d => !erBilde(d));
+  return l.length ? h('div', { class: 'bildene' }, b.length ? h('div', { class: 'ark-bilder' }, b.map(d => { const u = SV.filUrl(d.fil); return u ? h('button', { type: 'button', 'aria-label': 'Vis ' + (d.tittel || 'bildet'), onclick: () => visBilde(d.id) }, h('img', { src: u, alt: '', loading: 'lazy' })) : h('span', { class: 'chip', text: u === null ? (d.tittel || 'Bilde') + ' mangler' : 'Henter …' }); })) : null,
+    andre.map(d => { const u = d.fil ? SV.filUrl(d.fil) : trygg(d.lenke) ? d.lenke : ''; return h('a', u ? { class: 'plan-lenke', href: u, target: '_blank', rel: 'noopener' } : { class: 'plan-lenke', href: '#dokumenter' }, d.tittel || 'Uten navn'); })) : null;
+};
+/* Tar eller velger et bilde og knytter det til mal: { romId, sakId, punktId, nettId, tittel }. Uten nett ligger det på telefonen til det kan sendes. */
+SV.taBilde = (mal, { kamera = false, ferdig } = {}) => {
+  const inp = h('input', { type: 'file', accept: 'image/*', capture: kamera ? 'environment' : null, onchange: async () => {
+    const f = inp.files[0]; if (!f) return;
+    toast('Lagrer bildet …');
+    const r = await SV.lastOpp(f, { ko: true }); if (!r) return;
+    const { tittel, ...hvor } = mal;
+    write('dokumenter', nyId(), { tittel: tittel || 'Bilde', kategori: 'Bilde', dato: today(), romId: '', sakId: '', ...hvor, fil: r.id, filtype: r.contentType, storrelse: r.sizeBytes, lenke: '', notat: '' });
+    const m = r.venter ? 'Bildet er husket, og sendes når nettet er tilbake.' : 'Bildet er lagret.'; toast(m); if (ferdig) ferdig(m); SV.render();
+  } });
+  inp.click();
+};
 SV.views.dokumenter = vDokumenter;
 SV.eksport.push(D => {
   const d = Object.values(D.dokumenter || {}); if (!d.length) return [];
