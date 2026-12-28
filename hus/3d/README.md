@@ -63,6 +63,9 @@ Avtalen står i `../DATAMODELL.md`. Dette kommer i tillegg:
 - En trapp med `rom` lager hull i dekket over når øverste høyde passer med gulvet i en etasje.
 - Laget `spreng` (av fra start) løfter etasjene fra hverandre når hele huset vises, så man ser hva som ligger over hva. Terrassene tones bort så lenge.
 - Gulvet følger navnet på rommet: fliser i våtrom, mørke heller i inngang og vindfang, betong i bod, garasje og teknisk rom, lyse bord i soverom og vanlige bord ellers. Det viser romtypen, ikke hva som faktisk ligger der.
+- Skråtak får takrenne langs vannrette kanter, nedløp ved et ledig hjørne, og vindski der kanten følger fallet. Kledde vegger får hjørnebord i samme farge. Målene er vanlige mål, ikke fra dataene.
+- Med laget `sol` følger himmelen høyden på sola.
+- Kameraet holdes utenfor veggene når huset ses utenfra, og over dem når en etasje er åpen.
 - Fargene i dataene er slik flata ser ut i sol. I skyggen blir den mørkere.
 - Bildene i `bilder/` er eksempelhuset i kveldssol, lyst og mørkt, til forsiden.
 - `uteplassId` på et punkt eller nettutstyr går foran `romId`. Finnes ikke uteplassen, gjelder rommet. En trapp kan ikke ha punkter.
