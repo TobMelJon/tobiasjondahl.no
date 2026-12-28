@@ -27,6 +27,8 @@
     <link rel="modulepreload" href="js/kartlegg.js">
     <link rel="modulepreload" href="js/ute.js">
     <link rel="modulepreload" href="js/malestokk.js">
+    <link rel="modulepreload" href="js/smart.js">
+    <link rel="modulepreload" href="js/smartside.js">
     <link rel="modulepreload" href="js/innlogging.js">
     <script>
     for (const [rel, href] of new URLSearchParams(location.search).has('demo') ? [['modulepreload', 'js/api-demo.js'], ['modulepreload', 'js/demo-data.js']] : [['modulepreload', 'js/api-supabase.js'], ['preload', '../slektstre/vendor/supabase.js']]) {
@@ -53,6 +55,7 @@
       <a href="#rom" data-gruppe="Huset"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h11v17M3 21h18M12.5 12.500h.01"/></svg>Rom</a>
       <a href="#kurser" data-gruppe="Anlegg"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></svg>El</a>
       <a href="#nett" data-gruppe="Anlegg"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9a13 13 0 0 1 18 0M6 13a8.5 8.5 0 0 1 12 0M9 16.5a4 4 0 0 1 6 0M12 20h.01"/></svg>Nett</a>
+      <a href="#smart" data-gruppe="Anlegg"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9H4zM9 14a4.200 4.200 0 0 1 6 0M12 17h.01"/></svg>Smart</a>
       <a href="#saker" data-gruppe="Arbeid"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Saker <span class="count" id="sakAntall" hidden></span></a>
       <a href="#vedlikehold" data-gruppe="Arbeid"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.500 6.500a4 4 0 0 1 5-1l-2.500 2.500 1 2 2 1 .5-.5a4.500 4.500 0 0 1-6 3L8 20a2.100 2.100 0 0 1-3-3l6.500-6.500a4.500 4.500 0 0 1 3-4z"/></svg>Vedlikehold <span class="count warn" id="vedAntall" hidden></span></a>
       <a href="#dokumenter" data-gruppe="Arbeid"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/></svg>Dokumenter</a>
