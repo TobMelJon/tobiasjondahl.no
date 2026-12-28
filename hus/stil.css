@@ -863,3 +863,11 @@ path.p-mur[d]{fill:none}
 @media (max-width:760px){.form-body:has(.field.talfelt){grid-template-columns:repeat(2,minmax(0,1fr))}.form-body > :not(.talfelt){grid-column:1/-1}.form-body > .field.half.talfelt,.form-body > .talfelt + .half{grid-column:auto}.form-body > .talfelt + .talfelt + .half:not(.talfelt){grid-column:1/-1}}
 .helkart:has(.kart.red) .steg + .sync{margin-left:auto}
 .rom-hode b,.rom-hode span,.ark-navn,.kursrad,.rad{overflow-wrap:anywhere;min-width:0}
+/* nettbrett: lagknappene tar to rader, så etasjene begynner under dem */
+@media (min-width:761px){.kart-flate{container:flate/inline-size}@container flate (max-width:930px){.kart .kart-et{top:104px}}}
+/* liggende telefon: én rad øverst og én nederst, så tegningen får plassen */
+@media (min-width:761px) and (max-height:500px){
+  .kart-topp{flex-wrap:nowrap;top:8px;left:8px;right:8px}.kart-sok{flex:0 0 150px;width:150px}.kart-lag{flex:1 1 auto;min-width:0}
+  .kart .kart-flate .kart-et{top:auto;bottom:8px;left:8px;flex-direction:row}.kart .kart-et button{min-width:0;min-height:40px;padding:0 10px;font-size:13px;border-top:0;border-left:1px solid var(--line)}.kart .kart-et button:first-child{border-left:0}
+  .kart-nede{display:none}.kart-knapper{right:8px;bottom:8px}.kart-knapper > a.btn,.kart-zoom .kart-ik:not(:last-child){display:none}
+}
