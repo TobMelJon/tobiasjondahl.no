@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Huset</title>
+    <meta name="robots" content="noindex">
+    <link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-in">
+    <div class="brand">
+      <span class="brand-name" id="husNavn">Huset</span>
+      <span class="sync" id="sync" data-s="wait">Kobler til</span>
+    </div>
+    <nav class="tabs" id="tabs" aria-label="Visninger">
+      <a href="#oversikt">Hjem</a>
+      <a href="#plan">Plan</a>
+      <a href="#sol">Sol</a>
+      <a href="#kurser">El</a>
+      <a href="#nett">Nett</a>
+      <a href="#rom">Rom</a>
+      <a href="#saker">Saker <span class="count" id="sakAntall" hidden></span></a>
+      <a href="#vedlikehold">Vedlikehold <span class="count warn" id="vedAntall" hidden></span></a>
+      <a href="#dokumenter">Dokumenter</a>
+      <a href="#ai">For AI</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap" id="view">
+  <div class="empty"><h2>Henter huset</h2><p>Alt som er lagt inn, dukker opp her om et øyeblikk.</p></div>
+</main>
+
+<dialog id="dlg"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="js/kjerne.js"></script>
+<script src="js/sol.js"></script>
+<script src="js/nett.js"></script>
+<script src="js/plan.js"></script>
+<script src="js/dokumenter.js"></script>
+<script src="js/hjem.js"></script>
+<script>window.SV.start({});</script>
+</body>
+</html>
