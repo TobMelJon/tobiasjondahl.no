@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Prøveside for 3D-huset</title>
+<link rel="stylesheet" href="../stil.css">
+<style>
+.prov{display:flex;flex-direction:column;gap:14px;padding-block:16px 48px;max-width:1200px;margin-inline:auto;padding-inline:16px}
+.prov h1{font-size:24px}
+.scene{height:min(72vh,720px);min-height:420px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface-2)}
+.rader{display:grid;gap:10px}
+.rad{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.rad>b{flex:0 0 74px;font-size:13px;color:var(--ink-2)}
+.rad button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.rad select{width:auto;min-height:36px}
+.rad input[type=range]{flex:1 1 180px;max-width:340px;accent-color:var(--accent)}
+#logg{font-family:var(--font-mono);font-size:13px;min-height:1.5em;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main class="prov">
+  <div><h1>Prøveside for 3D-huset</h1><p class="lede">Huset her er oppdiktet. Ingen rom, mål eller punkter er hentet fra et virkelig hus.</p></div>
+  <div class="scene" id="scene"></div>
+  <div class="rader">
+    <div class="rad" id="etasjer"><b>Etasje</b></div>
+    <div class="rad" id="lag"><b>Lag</b></div>
+    <div class="rad"><b>Kurs</b><select id="kurs" aria-label="Kurs"></select></div>
+    <div class="rad"><b>Klokka</b><input type="date" id="dato" aria-label="Dato" style="width:auto"><input type="range" id="tid" min="0" max="1430" step="10" aria-label="Klokkeslett"><output id="tidut"></output></div>
+    <div class="rad" id="velg"><b>Velg</b></div>
+    <div class="rad" id="sett"><b>Data</b></div>
+    <div class="rad" id="annet"><b>Annet</b></div>
+    <p id="logg" aria-live="polite">onVelg: ikke kalt ennå</p>
+  </div>
+</main>
+<script type="module">
+import { lagHus3d } from './hus3d.js';
+import { eksempelhus, utenMal, medHull, bareOmriss } from './eksempelhus.js';
+const $ = id => document.getElementById(id);
+const st = { data: eksempelhus, etasje: null, lag: { el: false, nett: false, saker: false, tak: true, sol: false }, kurs: '', dato: '2026-05-20', min: 1110 };
+let hus = null;
+const knapp = (rad, tekst, f, paa) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn mini'; b.textContent = tekst; if (paa) { b.oppd = () => b.setAttribute('aria-pressed', String(paa())); b.oppd(); } b.addEventListener('click', () => { f(); oppd(); }); $(rad).append(b); return b; };
+const oppd = () => { for (const b of document.querySelectorAll('button')) if (b.oppd) b.oppd(); };
+/* Norsk sommertid (+2) eller vintertid (+1). Holder for en prøveside. */
+const naa = () => Date.parse(st.dato + 'T00:00:00Z') + st.min * 60000 - (st.dato.slice(5) > '03-29' && st.dato.slice(5) < '10-25' ? 2 : 1) * 3600000;
+function start() {
+  hus = lagHus3d($('scene'), { data: st.data, naa, onVelg: v => { $('logg').textContent = 'onVelg: ' + JSON.stringify(v); } });
+  hus.settLag(st.lag); hus.settEtasje(st.etasje); hus.settKurs(st.kurs || null); window.hus = hus;
+}
+const tid = () => { $('tidut').textContent = String(Math.floor(st.min / 60)).padStart(2, '0') + ':' + String(st.min % 60).padStart(2, '0'); if (hus) hus.settLag({ sol: st.lag.sol }); };
+for (const [e, n] of [[null, 'Hele huset'], ['2. etasje', '2. etasje'], ['Kjeller / sokkel', 'Sokkel'], ['1. etasje', '1. etasje'], ['Loft', 'Loft'], ['Ute', 'Ute']]) knapp('etasjer', n, () => { st.etasje = e; hus.settEtasje(e); }, () => st.etasje === e);
+for (const [k, n] of [['tak', 'Tak'], ['el', 'Strøm'], ['nett', 'Nett'], ['saker', 'Åpne saker'], ['sol', 'Sol']]) knapp('lag', n, () => { st.lag[k] = !st.lag[k]; hus.settLag({ ...st.lag }); }, () => st.lag[k]);
+$('kurs').append(new Option('Alle', ''), ...Object.entries(eksempelhus.kurser).map(([id, k]) => new Option(`Kurs ${k.nr} ${k.navn}`, id)));
+$('kurs').addEventListener('change', e => { st.kurs = e.target.value; hus.settKurs(st.kurs || null); });
+$('dato').value = st.dato; $('tid').value = st.min; $('dato').addEventListener('change', e => { if (e.target.value) { st.dato = e.target.value; tid(); } }); $('tid').addEventListener('input', e => { st.min = Number(e.target.value); tid(); });
+for (const [n, v] of [['Stue', { type: 'rom', id: 'stue' }], ['Ukjent kurs', { type: 'punkt', id: 'p10' }], ['Uten plassering', { type: 'punkt', id: 'p12' }], ['Ruter', { type: 'nett', id: 'n2' }], ['I sokkelen', { type: 'punkt', id: 'p20' }], ['Ingenting', null]]) knapp('velg', n, () => hus.velg(v));
+for (const [n, d] of [['Eksempelhus', eksempelhus], ['Rom uten mål', utenMal], ['Data med hull', medHull], ['Bare omriss', bareOmriss], ['Helt tomt', {}]]) knapp('sett', n, () => { st.data = d; hus.oppdater(d); }, () => st.data === d);
+knapp('annet', 'Stopp', () => { if (hus) { hus.stopp(); hus = null; } }); knapp('annet', 'Start på nytt', () => { if (hus) hus.stopp(); start(); });
+knapp('annet', 'Lyst / mørkt', () => { const d = document.documentElement; d.dataset.theme = d.dataset.theme === 'dark' ? 'light' : 'dark'; });
+/* Uten hus skal knappene ikke gjøre noe. */
+hus = new Proxy({}, { get: () => () => {} }); start(); tid();
+document.addEventListener('click', () => { if (!hus) hus = new Proxy({}, { get: () => () => {} }); });
+</script>
+</body>
+</html>

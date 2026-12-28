@@ -643,7 +643,7 @@ function sammenlignAlder(slekt, a, b) {
   return aar(a) - aar(b);
 }
 
-/** «Jan Eriks», «Tobias'» */
+/** «Nils Olavs», «Tobias'» */
 function genitiv(p) {
   const navn = ((p && (p.fornavn || p.kortnavn)) || 'Ukjent').trim();
   return /[sxz]$/i.test(navn) ? `${navn}'` : `${navn}s`;
@@ -658,7 +658,7 @@ export function forMeg(r) {
   return `${/(barn|søsken)$/.test(hode) ? 'Ditt' : 'Din'} ${tekst.charAt(0).toLowerCase()}${tekst.slice(1)}`;
 }
 
-/** Generasjonen sett fra den i midten. `midten` er «Min» når det er meg, ellers f.eks. «Jan Eriks». */
+/** Generasjonen sett fra den i midten. `midten` er «Min» når det er meg, ellers f.eks. «Nils Olavs». */
 function generasjonsnavn(gen, midten = 'Min') {
   if (gen > 0) {
     return ['', 'Foreldre', 'Besteforeldre', 'Oldeforeldre', 'Tippoldeforeldre'][gen] ||
