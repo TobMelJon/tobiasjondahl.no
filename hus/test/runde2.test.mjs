@@ -90,7 +90,7 @@ test('dører og vinduer: ny på valgt vegg, sjekk av plass, og de flytter seg me
   await s.mouse.move(x, y); await s.mouse.down(); await s.mouse.move(x + m, y + m, { steps: 5 }); await s.mouse.move(x + 2 * m, y + m, { steps: 5 }); await s.mouse.up();
   assert.deepEqual(await s.evaluate(([i]) => { const { S } = window.SV, p = S.rom.gjest.plan, q = S.apninger[i]; return [p.x, p.y, q.x1, q.y1]; }, a), [8.5, 5, 12, 6]);
   if (process.env.BILDER) await s.screenshot({ path: process.env.BILDER + '/rediger.png', fullPage: true });
-  await s.click('.vhead >> text=Angre'); assert.deepEqual(await s.evaluate(([i]) => { const { S } = window.SV; return [S.rom.gjest.plan.x, S.apninger[i].x1]; }, a), [6.5, 10]);
+  await s.click('.kart-redrad >> text=Angre'); assert.deepEqual(await s.evaluate(([i]) => { const { S } = window.SV; return [S.rom.gjest.plan.x, S.apninger[i].x1]; }, a), [6.5, 10]);
 });
 
 test('punkter: høyde i skjemaet, og dra beholder høyden. Nettutstyr kan også dras', async () => {

@@ -310,6 +310,7 @@ function renderChrome() {
   for (const [id, n2] of [['sakAntall2', n], ['vedAntall2', vn]]) { const x = $(id); if (x) { x.textContent = n2 ? String(n2) : ''; x.hidden = !n2; } }
   const iBunn = [...document.querySelectorAll('#bunn a')].some(a => a.hasAttribute('aria-current'));
   if (iBunn || !klar()) $('mer').removeAttribute('aria-current'); else $('mer').setAttribute('aria-current', 'page');
+  document.body.classList.toggle('helkart', klar() && ui.view === 'plan' && !!document.querySelector('.kart'));
   document.body.classList.toggle('fullskjerm', klar() && ui.view === 'kartlegg' && !!document.querySelector('.kl-rom'));
   const [st, txt] = syncStatus(); for (const s of [$('sync'), $('kl_sync')]) if (s) { s.dataset.s = st; s.textContent = txt; s.hidden = !txt; }
 }
@@ -322,7 +323,8 @@ function render() {
   const a = document.activeElement; const fid = a && view.contains(a) ? a.id : '';
   const fn = { oversikt: vOversikt, kurser: vKurser, rom: vRom, saker: vSaker, vedlikehold: vVedlikehold, maling: vMaling, ai: vAi, ...SV.views }[ui.view] || vOversikt;
   const nodes = [klar() && ui.demo ? demoBanner() : null, klar() ? fn() : (ui.skjerm || vLaster())].flat(Infinity).filter(Boolean);
-  view.replaceChildren(...nodes);
+  /* etasjekartet er samme element hver gang, og skal ikke tas ut og inn igjen */
+  if (nodes.length !== view.children.length || nodes.some((n, i) => n !== view.children[i])) view.replaceChildren(...nodes);
   renderChrome();
   if (ui.sisteView !== ui.view) {
     ui.sisteView = ui.view;
@@ -1081,10 +1083,10 @@ function redigerKurs(id, skapId) {
     onDelete: id ? () => toast('Kursen er slettet.', slettKurs(id)) : null
   });
 }
-function redigerRom(id) {
+function redigerRom(id, preset) {
   const old = id ? S.rom[id] : {};
   openForm({
-    title: id ? 'Rediger rom' : 'Nytt rom', values: id ? old : { etasje: '1. etasje', del: 'Hoveddel' },
+    title: id ? 'Rediger rom' : 'Nytt rom', values: id ? old : { etasje: '1. etasje', del: 'Hoveddel', ...preset },
     fields: [
       { key: 'navn', label: 'Navn', required: true, placeholder: 'Stue' },
       { key: 'etasje', label: 'Etasje', type: 'select', options: ETASJER, half: true },
