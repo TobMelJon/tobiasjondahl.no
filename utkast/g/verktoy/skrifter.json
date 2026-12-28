@@ -1,0 +1,5 @@
+{
+ "anybody": {"heter": "Anybody", "fil": "anybody-latin-standard-normal.woff2", "fast": {}, "vekt": [100, 400, 900], "bredde": [50, 100, 150], "navn": 850, "tittel": 850, "tett": 0},
+ "science-gothic": {"heter": "Science Gothic", "fil": "science-gothic-latin-full-normal.woff2", "fast": {"CTRS": 0, "slnt": 0}, "vekt": [100, 400, 900], "bredde": [50, 100, 200], "navn": 850, "tittel": 850, "tett": 0},
+ "roboto-serif": {"heter": "Roboto Serif", "fil": "roboto-serif-latin-full-normal.woff2", "fast": {"opsz": 144, "GRAD": 0}, "vekt": [100, 400, 900], "bredde": [50, 100, 150], "navn": 800, "tittel": 800, "tett": 0}
+}
