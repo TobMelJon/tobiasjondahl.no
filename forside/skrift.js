@@ -1,15 +1,28 @@
 // Bokstaver som kan ha hver sin vekt og bredde. Omrissene kommer fra bokstaver.js.
 const Skrift = (() => {
-    const { em, vekt, bredde, stor, tegn, tall } = BOKSTAVER;
-    const raa = atob(tall);
-    let T = new Int16Array(raa.length / 2);
-    for (let i = 0; i < T.length; i++) T[i] = raa.charCodeAt(2 * i) | raa.charCodeAt(2 * i + 1) << 8;
+    const { em, vekt, bredde, stor, tegn } = BOKSTAVER;
+    /* Omrissene er pakket av utkast/g/verktoy/pakk.mjs: hver verdi er avstanden fra det punktet før og de andre vektene og breddene tilsier */
+    const pakkUt = ({ tegn, pakket: t }) => {
+        let lengde = 0, i = 0;
+        for (const c in tegn) lengde = Math.max(lengde, tegn[c][0] + 9 * (1 + 2 * tegn[c][2].length));
+        const T = new Int16Array(lengde), neste = () => { const x = t.charCodeAt(i++) - 35; return x > 57 ? x - 1 : x; };
+        for (const c in tegn) {
+            const n = 1 + 2 * tegn[c][2].length;
+            for (let m = 0, p = tegn[c][0]; m < 9; m++) for (let k = 0; k < n; k++, p++) {
+                let v = neste(); if (v >= 84) { v = (v - 84) * 91 + neste(); v = v * 91 + neste() + 84; }
+                const opp = m >= 3, ved = m % 3 > 0, q = p - 3 * n, r = p - n, s = p - 4 * n;
+                let g = (opp ? T[q] : 0) + (ved ? T[r] : 0) - (opp && ved ? T[s] : 0);
+                if (k > 2) g += T[p - 2] - (opp ? T[q - 2] : 0) - (ved ? T[r - 2] : 0) + (opp && ved ? T[s - 2] : 0);
+                T[p] = g + (v & 1 ? -(v + 1) / 2 : v / 2);
+            }
+        }
+        return T;
+    };
+    let T = pakkUt(BOKSTAVER);
     /** Legger til flere tegn, i samme format som bokstaver.js */
     const utvid = flere => {
-        const nye = atob(flere.tall), n = T.length, alle = new Int16Array(n + nye.length / 2);
-        alle.set(T);
-        for (let i = 0; i < nye.length / 2; i++) alle[n + i] = nye.charCodeAt(2 * i) | nye.charCodeAt(2 * i + 1) << 8;
-        T = alle;
+        const nye = pakkUt(flere), n = T.length, alle = new Int16Array(n + nye.length);
+        alle.set(T); alle.set(nye, n); T = alle;
         for (const c in flere.tegn) tegn[c] = [flere.tegn[c][0] + n, flere.tegn[c][1], flere.tegn[c][2]];
     };
     const B = bredde.length;
