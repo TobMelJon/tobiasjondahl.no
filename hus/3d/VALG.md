@@ -55,3 +55,7 @@ Er en Homey koblet til, styrer trykkene i «Lys» de ekte lysene. I utseendet «
 ## Eksempelmøbler
 
 `/hus/?mobler=1#3d` eller knappen «Eksempelmøbler». Hvert rom får vanlige møbler etter navnet, lagt der det er plass og klar av dører og trapp. De er ikke fra dataene og er av som standard.
+
+## Årstider
+
+`/hus/?aarstid=vaar#3d`, `sommer`, `host`, `vinter`, eller `naa` som følger datoen. Bakken får blomster, løv eller snø, og taket får snø om vinteren. Gjelder Naturtro og Kveld. «Vanlig» er standard.

@@ -48,7 +48,8 @@ function smartBrikke() {
   const b = st.smart && st.brikke; if (!b) return null;
   return h('p', { class: 'tre-d-smart', role: 'status' }, Smart.kilde() === 'eksempel' ? h('b', { text: 'Eksempel' }) : null, b.tekst ? h('span', { text: b.tekst }) : null, b.skala ? [h('span', { text: '15°' }), h('i', { 'aria-hidden': 'true' }), h('span', { text: '26°' })] : null);
 }
-st.utseende = husket('utseende', NAVN); st.ferd = husket('ferd', FERD);
+const AAR = [['', 'Vanlig'], ['naa', 'Som nå'], ['vaar', 'Vår'], ['sommer', 'Sommer'], ['host', 'Høst'], ['vinter', 'Vinter']];
+st.aarstid = husket('aarstid', AAR); st.utseende = husket('utseende', NAVN); st.ferd = husket('ferd', FERD);
 if (new URLSearchParams(location.search).get('mobler') === '1') st.lag.mobler = true;
 /* Kart og gange viser én etasje. Er hele huset valgt, begynner vi i 1. etasje, eller den øverste. */
 function settFerd(v) { st.ferd = v; if (!st.hus || !st.hus.settFerd) return; if (v !== 'snu' && !st.etasje) { const l = etasjene(); st.etasje = l.includes('1. etasje') ? '1. etasje' : l[0] || null; st.hus.settEtasje(st.etasje); } if (v !== 'snu') st.lag.spreng = false; st.hus.settLag({ ...st.lag }); st.ferd = st.hus.settFerd(v); }
@@ -80,6 +81,7 @@ async function last() {
       /* skjermkortet kom ikke tilbake: start på nytt med samme etasje, kurs og lag */
       onTapt: () => { stopp(); if (st.tapt++ < 2) SV.scheduleRender(); else { st.tapt = 0; st.tilstand = 'feil'; SV.scheduleRender(); } } });
     st.nr = SV.dataNr; st.tilstand = 'klar';
+    if (st.aarstid && st.hus.settAarstid) st.hus.settAarstid(st.aarstid);
     st.hus.settLag({ ...st.lag }); st.hus.settEtasje(st.etasje); st.hus.settKurs(st.kurs || null); if (st.ferd !== 'snu') settFerd(st.ferd); sistSmart = ''; if (st.smart) visSmart(true);
     if (innerWidth > 760 && innerHeight < 520) setTimeout(() => vert.closest('.tre-d')?.scrollIntoView({ block: 'end' }), 0);
   } catch (e) { console.warn('3D-visningen startet ikke:', e); stopp(); st.tilstand = 'feil'; }
@@ -166,6 +168,7 @@ SV.views['3d'] = () => {
             valg('tre_ferd', 'Bevegelse', FERD, st.ferd, klar, (v) => { settFerd(v); husk('ferd', v); }),
             valg('tre_smart', 'Smart', SMART, st.smart, klar, (v) => { st.smart = v; husk('smart', v); visSmart(true); }),
             valg('tre_utseende', 'Utseende', NAVN, st.smart === 'lys' ? 'kveld' : st.utseende, klar, (v) => { if (st.smart === 'lys') { st.smart = ''; husk('smart', ''); visSmart(true); } st.utseende = v; husk('utseende', v); if (st.hus.settUtseende) st.hus.settUtseende(v); }),
+            valg('tre_aarstid', 'Årstid', AAR, st.aarstid, klar, (v) => { st.aarstid = v; husk('aarstid', v); if (st.hus.settAarstid) st.hus.settAarstid(v); }),
             rw(btn('Høyder og tak', () => SV.redigerBygg(), 'mini lagknapp bare-tlf'))), smartBrikke()),
         valgtKort()),
       borte.length ? h('p', { class: 'small' }, h('b', { text: 'Ikke plassert: ' }), borte.map((r) => r.navn).join(', ') + '. Rom uten mål vises ikke i modellen.') : null),
