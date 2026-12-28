@@ -1,6 +1,7 @@
 // Starter appen: velger datakilde, slipper inn den som har tilgang, og holder dataene ferske.
 import { lagApi, vilHaDemo } from './api.js';
-import { Lager, koLager } from './lager.js';
+import { Lager, koLager, frist, iKoTotalt } from './lager.js';
+import { lesKopi, skrivKopi, slettKopier } from './kopi.js';
 import { brukFiler, venterFiler, glemFiler, sendFiler } from './filer.js';
 import { sporOm, settNavn } from './endringer.js';
 import { brukInnstillinger, friskOpp } from './innstillinger.js';
@@ -36,15 +37,24 @@ async function start() {
   ui.mode = 'starter'; ui.skjerm = null; SV.render();
   try {
     if (!api) { api = await lagApi(); api.paaInnloggingEndret(start); }
-    const bruker = await api.hentBruker(); if (avbrutt()) return;
+    /* Er det en kopi her og serveren ikke svarer, åpnes den. Uten kopi er det ingenting å vise. */
+    const lokal = api.lokalBruker ? api.lokalBruker() : null, kopi = lokal && await lesKopi(lokal.id);
+    let utenNett = !!kopi && navigator.onLine === false;
+    const spor = async (kall, ellers) => {
+      if (!kopi) return kall();
+      if (!utenNett) try { return await frist(kall(), 6000); } catch (e) { if (e.kode !== 'nett') throw e; utenNett = true; }
+      return ellers;
+    };
+    const bruker = await spor(() => api.hentBruker(), lokal); if (avbrutt()) return;
+    if (!api.erDemo) await slettKopier(bruker ? bruker.id : ''); if (avbrutt()) return;
     if (!bruker) { vis(innlogging({ api, invitert, melding, ferdig: async () => { if (!avbrutt()) await start(); } })); return; }
     const ko = koLager(bruker.id);
     const loggUt = async () => {
       if (((lager && !await lager.ferdig()) || await venterFiler()) && !confirm('Noe er ikke sendt ennå, og blir borte hvis du logger ut nå. Logge ut likevel?')) return;
-      steng(); ko.tom(); await glemFiler(bruker.id); await api.loggUt(); start();
+      steng(); ko.tom(); await slettKopier(); await glemFiler(bruker.id); await api.loggUt(); start();
     };
-    const meg = await api.start(); if (avbrutt()) return;
-    if (!meg || !meg.rolle) { vis(ingenTilgang({ epost: bruker.epost, provIgjen: start, loggUt })); return; }
+    const meg = await spor(() => api.start(), kopi && { rolle: kopi.rolle }); if (avbrutt()) return;
+    if (!meg || !meg.rolle) { await slettKopier(); vis(ingenTilgang({ epost: bruker.epost, provIgjen: start, loggUt })); return; }
 
     ui.readOnly = meg.rolle === 'leser'; ui.demo = api.erDemo;
     brukFiler(api, bruker.id);
@@ -52,7 +62,11 @@ async function start() {
     const hentTilgang = async () => { const t = await api.hentTilgang(); folk = new Map(t.medlemmer.map((m) => [m.brukerId, m.epost])); return t; };
     settNavn((id) => (id === bruker.id ? 'Du' : folk.get(id)));
     lager = new Lager({
-      api, ko, sporOm, vedRad: SV.settRad,
+      api, ko, sporOm,
+      kopi: api.erDemo ? null : { fra: kopi && { ...kopi, utenNett }, skriv: (k) => skrivKopi(bruker.id, { rolle: meg.rolle, ...k }) },
+      /* rollen kom fra kopien, så den sjekkes når nettet er tilbake */
+      vedKontakt: () => { if (utenNett) api.start().then((m) => { utenNett = false; if (!avbrutt() && (!m || m.rolle !== meg.rolle)) start(); }, () => {}); },
+      vedRad: SV.settRad,
       vedStatus: () => { SV.renderChrome(); if (lager && lager.status() === 'lagret') friskOpp(); },
       vedFlett: () => SV.toast('Slått sammen med en endring fra en annen.'),
       vedFeil: (e) => {
@@ -71,7 +85,8 @@ async function start() {
     if (api.lytt && !api.lytter) { api.lytter = true; api.lytt(() => { if (lager) lager.oppdater(); }); }
   } catch (e) {
     if (avbrutt()) return;
-    vis(ikkeKontakt({ tekst: e.kode === 'nett' ? 'Får ikke kontakt med serveren. Sjekk nettet og prøv igjen.' : e.message || 'Noe gikk galt.', provIgjen: start }));
+    const n = iKoTotalt();
+    vis(ikkeKontakt({ tekst: e.kode === 'nett' ? 'Får ikke kontakt med serveren. Sjekk nettet og prøv igjen.' + (n ? ` ${n === 1 ? 'Én endring' : n + ' endringer'} ligger trygt her og sendes når du er inne igjen.` : '') : e.message || 'Noe gikk galt.', provIgjen: start }));
     if (e.kode === 'nett') addEventListener('online', () => { if (!avbrutt()) start(); }, { once: true });
   }
 }
@@ -81,5 +96,6 @@ addEventListener('focus', friskt);
 addEventListener('online', () => { if (lager) lager.prov(); sendFiler(); friskt(); });
 
 // Lenkene i appen beholder ?demo, siden de bare bytter det bak #
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => { /* sperret: appen virker, men kan ikke åpnes uten nett */ });
 document.title = vilHaDemo() ? 'Eksempelhuset' : 'Huset';
 start();

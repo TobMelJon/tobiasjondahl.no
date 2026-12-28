@@ -8,6 +8,10 @@
 // blir du spurt. Ingenting overskrives stille.
 import { flett, like } from './flett.js';
 
+/** Gir feilen «nett» når svaret lar vente på seg */
+export const frist = (p, ms) => new Promise((ok, feil) => { const t = setTimeout(() => feil(Object.assign(new Error('Får ikke kontakt med serveren.'), { kode: 'nett' })), ms); p.then(ok, feil).finally(() => clearTimeout(t)); });
+
+const FRIST = 8000, KOPI_ETTER = 800, KOPI_HVERT = 60000;
 const VENT = [2000, 5000, 15000, 30000];
 const nokkel = (samling, id) => samling + '/' + id;
 const kopi = (o) => JSON.parse(JSON.stringify(o));
@@ -17,9 +21,11 @@ export class Lager {
    * api: { hent, skriv }. vedRad(samling, id, data | null) når en rad skal vises annerledes.
    * vedStatus(status). sporOm({ type, samling, id, min, deres, felt, av }) → 'min' eller 'deres'.
    * vedFeil(feil) når noe ikke kan lagres. ko: { les, skriv } for å huske køen.
+   * kopi: { fra, skriv } der fra er kopien av huset fra sist, som brukes når nettet er borte.
    */
-  constructor({ api, vedRad, vedStatus = () => {}, sporOm, vedFeil = () => {}, vedFlett = () => {}, ko = null }) {
-    Object.assign(this, { api, vedRad, vedStatus, sporOm, vedFeil, vedFlett, lagretKo: ko });
+  constructor({ api, vedRad, vedStatus = () => {}, sporOm, vedFeil = () => {}, vedFlett = () => {}, vedKontakt = () => {}, ko = null, kopi = null }) {
+    Object.assign(this, { api, vedRad, vedStatus, sporOm, vedFeil, vedFlett, vedKontakt, lagretKo: ko, kopi });
+    this.sistHentet = 0;       // når dataene sist kom fra databasen
     this.lagret = new Map();   // sti → { data | null, versjon, av }
     this.vist = new Map();
     this.siste = 0;
@@ -37,9 +43,25 @@ export class Lager {
 
   /** Henter alt, og legger på det som lå usendt fra sist */
   async start() {
-    this.taImot(await this.api.hent(0));
+    const k = this.kopi && this.kopi.fra;
+    try { this.taImot(await (k ? frist(this.api.hent(0), k.utenNett ? 0 : FRIST) : this.api.hent(0))); this.hentet(); }
+    catch (e) {
+      if (e.kode !== 'nett' || !k) throw e;
+      this.taImot({ rader: k.rader, slettet: [], siste: k.siste }); this.sistHentet = k.tid; this.uteAvKontakt = true;
+    }
     const gammel = this.lagretKo ? await this.lagretKo.les() : [];
     if (gammel.length) { this.ko.push(...gammel); for (const g of gammel) for (const o of g.ops) this.tegn(o.samling, o.id); this.send(); }
+  }
+
+  /** Tar vare på en kopi litt etter at noe kom fra databasen, eller ble lagret der */
+  hentet() {
+    this.sistHentet = Date.now();
+    if (!this.kopi || this.stoppet || this.kopiKlokke || (!this.kopiGammel && Date.now() - (this.kopiTid || 0) < KOPI_HVERT)) return;
+    this.kopiKlokke = setTimeout(() => {
+      this.kopiKlokke = 0; if (this.stoppet) return;
+      this.kopiGammel = false; this.kopiTid = Date.now();
+      this.kopi.skriv({ tid: this.sistHentet, siste: this.siste, rader: [...this.lagret].map(([k, r]) => { const i = k.indexOf('/'); return { samling: k.slice(0, i), id: k.slice(i + 1), ...r }; }) });
+    }, KOPI_ETTER);
   }
 
   taImot(svar) {
@@ -51,7 +73,7 @@ export class Lager {
   settLagret(r) {
     const k = nokkel(r.samling, r.id), f = this.lagret.get(k);
     if (f && f.versjon >= r.versjon) return;
-    this.lagret.set(k, { data: r.data || null, versjon: r.versjon, av: r.av || null });
+    this.lagret.set(k, { data: r.data || null, versjon: r.versjon, av: r.av || null }); this.kopiGammel = true;
     this.tegn(r.samling, r.id);
   }
 
@@ -64,7 +86,8 @@ export class Lager {
       // Uten tilgang svarer databasen som om huset var tomt
       if (svar.siste < this.siste) throw Object.assign(new Error('Du har ikke lenger tilgang til huset.'), { kode: 'utestengt' });
       this.taImot(svar);
-      if (this.uteAvKontakt) { this.uteAvKontakt = false; this.vedStatus(); }
+      this.hentet();
+      if (this.uteAvKontakt) { this.uteAvKontakt = false; this.vedStatus(); this.vedKontakt(); }
       if (this.ko.length && this.forsok) this.prov();
     } catch (e) {
       if (e.kode === 'nett') { this.uteAvKontakt = true; this.vedStatus(); } else this.vedFeil(e);
@@ -130,6 +153,7 @@ export class Lager {
           this.ko.shift();
           const ny = new Map(svar.rader.map((r) => [nokkel(r.samling, r.id), r.versjon]));
           for (const o of ops) this.settLagret({ samling: o.samling, id: o.id, data: o.data, versjon: ny.get(nokkel(o.samling, o.id)) });
+          this.hentet();
         } else this.ko.shift();
         for (const o of g.ops) this.tegn(o.samling, o.id);
         this.husk();
@@ -181,7 +205,7 @@ export class Lager {
   }
   byggerPaaNyeste(o) { const n = this.lagret.get(nokkel(o.samling, o.id)); return like(n ? n.data : null, o.grunn); }
 
-  stopp() { this.stoppet = true; clearTimeout(this.klokke); }
+  stopp() { this.stoppet = true; clearTimeout(this.klokke); clearTimeout(this.kopiKlokke); }
 }
 
 /**
@@ -209,4 +233,11 @@ export function koLager(bruker, lagring = localStorage) {
     },
     tom() { for (const k of Object.keys(lagring).filter((x) => x.startsWith(forstavelse))) lagring.removeItem(k); }
   };
+}
+
+/** Hvor mange endringer som ligger usendt på denne enheten */
+export function iKoTotalt(lagring = localStorage) {
+  let n = 0;
+  for (const k of Object.keys(lagring)) if (k.startsWith('hus-ko/')) try { n += JSON.parse(lagring.getItem(k)).length; } catch { /* ødelagt kø */ }
+  return n;
 }

@@ -35,5 +35,36 @@ function paaVegg(a, v) {
     return u > -0.06 && u < ut && langs > -0.06 && langs < v.l + 0.06;
   });
 }
-window.SV.geo = { cm, harPlan, harPos, hjorner, areal, inni, vegger, sideNavn, medMal, paaVegg };
+/* Vegger som vender mot hverandre i to rom i samme etasje, med en vegg imellom eller ingenting */
+function naboer(rom) {
+  const ut = [];
+  for (let i = 0; i < rom.length; i++) for (let j = i + 1; j < rom.length; j++) {
+    if (rom[i].etasje !== rom[j].etasje) continue;
+    vegger(rom[i].plan).forEach((v, vi) => vegger(rom[j].plan).forEach((w, wi) => { const a = avstand(v, w); if (a != null && a > -0.3) ut.push({ i, j, vi, wi }); }));
+  }
+  return ut;
+}
+/* Avstanden fra v til w når de vender mot hverandre og går langs hverandre i minst 30 cm. Ellers null. */
+function avstand(v, w) {
+  if (v.nx * w.nx + v.ny * w.ny > -0.99) return null;
+  const t = q => [[q.x1, q.y1], [q.x2, q.y2]].map(([x, y]) => x * -v.ny + y * v.nx).sort((a, b) => a - b), a = t(v), b = t(w), m = (w.mx - v.mx) * v.nx + (w.my - v.my) * v.ny;
+  return Math.min(a[1], b[1]) - Math.max(a[0], b[0]) >= 0.3 && m < 0.5 ? m : null;
+}
+const mellom = (a, b, n) => { const v = vegger(a)[n.vi], w = vegger(b)[n.wi]; return (w.mx - v.mx) * v.nx + (w.my - v.my) * v.ny; };
+/* Er rommene i etasjen tegnet med innvendige mål? Da er det luft til veggene mellom dem, eller til omrisset. */
+function innvendig(etasje) {
+  const S = window.SV.S, rom = Object.values(S.rom || {}).filter(r => r.etasje === etasje && harPlan(r));
+  if (naboer(rom).some(n => mellom(rom[n.i].plan, rom[n.j].plan, n) > 0.03)) return true;
+  const om = (((S.meta || {}).bygg || {}).omriss || {})[etasje]; if (!Array.isArray(om) || om.length < 3 || !rom.length) return false;
+  /* minst to sider der rommene ligger en veggtykkelse innenfor omrisset */
+  const p = rom.flatMap(r => hjorner(r.plan)), inn = [0, 1].flatMap(i => [Math.min(...p.map(q => q[i])) - Math.min(...om.map(q => q[i])), Math.max(...om.map(q => q[i])) - Math.max(...p.map(q => q[i]))]);
+  return inn.filter(m => m > 0.05 && m < 0.6).length >= 2;
+}
+/* Hvor langt utenfor rommets innside midten av veggen ligger */
+function halvVegg(v, etasje) {
+  const S = window.SV.S, l = Object.values(S.rom || {}).filter(r => r.etasje === etasje && harPlan(r)).flatMap(r => vegger(r.plan)).map(w => avstand(v, w)).filter(m => m != null && m > -0.01);
+  if (l.length) return Math.max(0, Math.min(...l)) / 2;
+  return innvendig(etasje) ? (((S.meta || {}).bygg || {}).yttervegg || 0.2) / 2 : 0;
+}
+window.SV.geo = { cm, harPlan, harPos, hjorner, areal, inni, vegger, sideNavn, medMal, paaVegg, naboer, mellom, innvendig, halvVegg };
 })();

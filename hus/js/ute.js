@@ -1,7 +1,7 @@
 // Terrasser, carport, plattinger og trapper (uteplasser) i plantegningen, og skjemaene for dem.
 const SV = window.SV;
 const { S, h, s, btn, rw, liste, clone, nyId, nb2, write, remove, toast, openForm } = SV;
-const { cm, harPlan, hjorner, areal } = SV.geo;
+const { cm, harPlan, harPos, hjorner, areal } = SV.geo;
 const TYPER = [['terrasse', 'Terrasse'], ['carport', 'Carport'], ['platting', 'Platting']];
 const tall = (v) => typeof v === 'number' && Number.isFinite(v), par = (p) => Array.isArray(p) && tall(p[0]) && tall(p[1]);
 
@@ -22,8 +22,16 @@ export function etasjerFor(u, etasjer) {
   if (u.type === 'trapp') return [...new Set([u.fra, u.til].filter((p) => Array.isArray(p) && tall(p[2])).map((p) => naer(p[2])))];
   return tall(u.hoyde) ? [naer(u.hoyde)] : [];
 }
+/* laveste først, så en terrasse tegnes over carporten under den */
+const nivaa = (u) => (u.type === 'trapp' ? 99 : tall(u.hoyde) ? u.hoyde : 0);
+/* Der navnet kan stå: midt på, ellers der flaten ikke er dekket av en høyere. null når hele er dekket. */
+function navnested(u) {
+  const f = flate(u), g = grense(f), over = liste('uteplasser').filter((o) => o.id !== u.id && o.type !== 'trapp' && nivaa(o) > nivaa(u) && flate(o)).map(flate), x = (g.x0 + g.x1) / 2;
+  for (const d of [0.5, 0.75, 0.25, 0.87, 0.13]) { const y = g.y0 + (g.y1 - g.y0) * d; if (d === 0.5 && u.type === 'trapp') return [x, y]; if ([-0.3, 0, 0.3].every((e) => SV.geo.inni({ hjorner: f }, x, y + e) && !over.some((o) => SV.geo.inni({ hjorner: o }, x, y + e)))) return [x, y]; }
+  return over.length ? null : [x, (g.y0 + g.y1) / 2];
+}
 const erInne = (u) => u.type === 'trapp' && !!u.rom;
-const synlige = (etasje) => liste('uteplasser').filter((u) => flate(u) && (etasje === 'Ute' ? !erInne(u) : etasjerFor(u, (S.meta.bygg || {}).etasjer || []).includes(etasje)));
+const synlige = (etasje) => liste('uteplasser').filter((u) => flate(u) && (etasje === 'Ute' ? !erInne(u) : etasjerFor(u, (S.meta.bygg || {}).etasjer || []).includes(etasje))).sort((a, b) => nivaa(a) - nivaa(b));
 const grense = (l) => { const x = l.map((p) => p[0]), y = l.map((p) => p[1]); return { x0: Math.min(...x), y0: Math.min(...y), x1: Math.max(...x), y1: Math.max(...y) }; };
 /* På «Ute» vises huset dempet, så du ser hvor uteplassene ligger */
 function huset() {
@@ -32,7 +40,19 @@ function huset() {
 }
 const alleFlater = (etasje) => [...(etasje === 'Ute' ? huset() : []), ...synlige(etasje).map(flate)];
 
+/* Flatene punkter kan stå på, med samme form som et rom på arket. Trapper er ikke med. */
+const flater = () => liste('uteplasser').filter((u) => u.type !== 'trapp' && flate(u)).sort((a, b) => nivaa(a) - nivaa(b)).map((u) => { const f = flate(u), g = grense(f); return { id: u.id, navn: u.navn || 'Uten navn', navnested: navnested(u), type: u.type, plan: { x: g.x0, y: g.y0, b: cm(g.x1 - g.x0), d: cm(g.y1 - g.y0), hjorner: f } }; }).filter((q) => q.plan.b > 0 && q.plan.d > 0);
+/* Rammen pos regnes i: uteplassen når uteplassId er satt, ellers rommet. null når den ikke finnes. */
+SV.rammeFor = (x) => { if (x.uteplassId) { const q = flater().find((y) => y.id === x.uteplassId); return q ? q.plan : null; } const r = S.rom[x.romId]; return r && harPlan(r) ? r.plan : null; };
+/** Stedet på arket i meter, eller null når punktet ikke er plassert */
+SV.sted = (x) => { const q = harPos(x) && SV.rammeFor(x); return q ? { x: q.x + x.pos.x * q.b, y: q.y + x.pos.y * q.d } : null; };
+
 SV.ute = {
+  flater, huset: () => huset(),
+  /* Et «rom» ute uten egne mål: punktene i det står på uteplassene */
+  uten: (r) => !!r && r.etasje === 'Ute' && !harPlan(r) && flater().length > 0,
+  /* Der de uplasserte punktene samles: den største terrassen, ellers den største flaten */
+  samleflate: () => flater().sort((a, b) => (b.type === 'terrasse') - (a.type === 'terrasse') || areal(b.plan) - areal(a.plan))[0],
   finnes: () => liste('uteplasser').some((u) => !erInne(u)),
   grenser: (etasje) => { const f = alleFlater(etasje).flat(); return f.length ? grense(f) : null; },
   tegn(etasje, M, rediger, F) {
@@ -43,9 +63,9 @@ SV.ute = {
       if (u.type === 'trapp') { const n = Math.max(2, Math.round(Math.hypot(u.til[0] - u.fra[0], u.til[1] - u.fra[1]) / 0.28)); for (let i = 1; i < n; i++) { const t = i / n, m = (a, b) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; k.push(s('path', { d: vei([m(f[0], f[1]), m(f[3], f[2])], false), class: 'p-trinn' })); } }
       for (const r of u.rekkverk || []) if (par(r.fra) && par(r.til)) k.push(s('path', { d: vei([r.fra, r.til], false), class: 'p-rekkverk' + (r.tett ? ' tett' : '') }));
       for (const p of u.stolper || []) if (par(p)) k.push(s('rect', { x: p[0] * M - 3, y: p[1] * M - 3, width: 6, height: 6, class: 'p-stolpe' }));
-      const b = grense(f), navn = u.navn || 'Uten navn', plass = (b.x1 - b.x0) * M - 8;
+      const b = grense(f), navn = u.navn || 'Uten navn', plass = (b.x1 - b.x0) * M - 8, sted = navnested(u);
       /* står ellers i veien for romnavnene, så dempede flater får bare navn når det er god plass */
-      if (navn.length * 13 * F * 0.58 < plass && (b.y1 - b.y0) * M > 20 * F) k.push(s('text', { x: (b.x0 + b.x1) / 2 * M, y: (b.y0 + b.y1) / 2 * M + 4 * F, 'text-anchor': 'middle', class: 'p-utenavn', style: `font-size:${(13 * F).toFixed(1)}px` }, navn));
+      if (navn.length * 13 * F * 0.58 < plass && (b.y1 - b.y0) * M > 20 * F && sted) k.push(s('text', { x: sted[0] * M, y: sted[1] * M + 4 * F, 'text-anchor': 'middle', class: 'p-utenavn', style: `font-size:${(13 * F).toFixed(1)}px` }, navn));
       const el = s('g', { class: 'p-ute' + (etasje === 'Ute' ? '' : ' dempet') + (rediger && etasje === 'Ute' ? ' kanred' : ''), 'data-ute': u.id }, s('title', null, navn), k);
       if (rediger && etasje === 'Ute') el.addEventListener('click', () => rediger_(u.id));
       g.push(el);
