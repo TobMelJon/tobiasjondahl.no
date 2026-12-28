@@ -1,3 +1,3 @@
 - Ferdig: runde 1–15. Siste: vindu følger veggen, ekte bilde av huset på Hjem, kontrast i alle farger og kartstiler, uplasserte punkter som ett merke, bare antall langt unna.
-- I arbeid: finpuss side for side på telefon.
+- I arbeid: bildet på Hjem tatt fra bakken. Venter på `bakke: true` i `3d/husbilde.js` fra 3D-huset.
 - Neste: det som kommer fra kontrolløren, og prøve med lange navn og mange rom på nytt.

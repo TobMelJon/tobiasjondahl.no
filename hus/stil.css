@@ -955,3 +955,7 @@ body.stengt:has(.inn) .top{display:none}
 .dok-navn{min-height:36px}
 .p-antall{pointer-events:none}.p-antall circle{fill:var(--ink);stroke:var(--surface);stroke-width:1.5}.p-antall text{fill:var(--surface);font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}.p-antall.los circle{fill:var(--surface);stroke:var(--warn);stroke-width:2;stroke-dasharray:3.5 3}.p-antall.los text{fill:var(--ink)}
 @media (max-width:760px){.nm{grid-template-columns:minmax(0,1fr) minmax(0,.8fr) auto auto;column-gap:12px}.nm-c > span:not(.chip){white-space:nowrap;font-size:14px}}
+/* på telefon er hele bildet lenken til 3D, så knappen skal ikke dekke huset */
+@media (max-width:760px){.hero.eget .hero-3d{display:none}}
+/* i de lyse tegnemåtene får merkene en mørk ytterkant, så de skiller seg fra gulvet */
+:root:is([data-kart=illustrert],[data-kart=flat]) .p-punkt:not(.ukjent,.los) circle:not(.p-puls){stroke:#241a12;stroke-width:1.2}
