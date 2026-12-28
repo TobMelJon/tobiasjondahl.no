@@ -13,6 +13,26 @@
     <link rel="icon" href="ikon/ikon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="ikon/ikon-180.png">
     <link rel="stylesheet" href="stil.css">
+    <!-- hentes med én gang, så de ikke må vente på hverandre -->
+    <link rel="modulepreload" href="js/oppstart.js">
+    <link rel="modulepreload" href="js/api.js">
+    <link rel="modulepreload" href="js/lager.js">
+    <link rel="modulepreload" href="js/kopi.js">
+    <link rel="modulepreload" href="js/filer.js">
+    <link rel="modulepreload" href="js/flett.js">
+    <link rel="modulepreload" href="js/endringer.js">
+    <link rel="modulepreload" href="js/innstillinger.js">
+    <link rel="modulepreload" href="js/import.js">
+    <link rel="modulepreload" href="js/tre-d.js">
+    <link rel="modulepreload" href="js/kartlegg.js">
+    <link rel="modulepreload" href="js/ute.js">
+    <link rel="modulepreload" href="js/malestokk.js">
+    <link rel="modulepreload" href="js/innlogging.js">
+    <script>
+    for (const [rel, href] of new URLSearchParams(location.search).has('demo') ? [['modulepreload', 'js/api-demo.js'], ['modulepreload', 'js/demo-data.js']] : [['modulepreload', 'js/api-supabase.js'], ['preload', '../slektstre/vendor/supabase.js']]) {
+      const l = document.createElement('link'); l.rel = rel; l.href = href; if (rel === 'preload') l.as = 'script'; document.head.append(l);
+    }
+    </script>
 </head>
 <body class="stengt">
 <header class="top">
