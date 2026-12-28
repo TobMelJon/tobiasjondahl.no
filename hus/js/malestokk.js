@@ -2,24 +2,8 @@
 // Høyder røres ikke. Rom som er merket målt, beholder målene sine.
 const SV = window.SV;
 const { S, h, btn, nb, nb2, write, toast, clone } = SV;
-const { cm, harPlan, vegger, paaVegg, sideNavn, hjorner } = SV.geo;
+const { cm, harPlan, vegger, paaVegg, sideNavn, hjorner, naboer, mellom } = SV.geo;
 const tall = (v) => typeof v === 'number' && Number.isFinite(v);
-
-/* Hvor langt det er mellom vegger som vender mot hverandre i to rom */
-function naboer(rom) {
-  const ut = [];
-  for (let i = 0; i < rom.length; i++) for (let j = i + 1; j < rom.length; j++) {
-    if (rom[i].etasje !== rom[j].etasje) continue;
-    vegger(rom[i].plan).forEach((v, vi) => vegger(rom[j].plan).forEach((w, wi) => {
-      if (v.nx * w.nx + v.ny * w.ny > -0.99) return;
-      const t = (q) => [q.x1, q.x2].map((x, n) => x * -v.ny + [q.y1, q.y2][n] * v.nx).sort((a, b) => a - b), a = t(v), b = t(w);
-      const mellom = (w.mx - v.mx) * v.nx + (w.my - v.my) * v.ny;
-      if (Math.min(a[1], b[1]) - Math.max(a[0], b[0]) >= 0.3 && mellom > -0.3 && mellom < 0.5) ut.push({ i, j, vi, wi });
-    }));
-  }
-  return ut;
-}
-const mellom = (a, b, n) => { const v = vegger(a)[n.vi], w = vegger(b)[n.wi]; return (w.mx - v.mx) * v.nx + (w.my - v.my) * v.ny; };
 
 /** { endringer: [[samling, id, ny rad]], rom: [{ id, navn, for, etter, beholdt }], advarsler: [{ type, a, b, m }] }. Ren funksjon av dataene. */
 export function juster(D, f) {
@@ -43,8 +27,10 @@ export function juster(D, f) {
     if (!['x1', 'y1', 'x2', 'y2'].every((k) => tall(a[k]))) continue;
     /* står åpningen bare i et rom som er målt, flyttes den med rommet og beholder bredden */
     const i = alle.filter(([, r]) => r.etasje === a.etasje && vegger(r.plan).some((v) => paaVegg(a, v))), fast = i.length && i.every(([, r]) => r.plan.malt) ? i[0] : null;
+    /* i en yttervegg ligger åpningen en halv vegg utenfor rommet. Veggen blir ikke tykkere av at målestokken endres. */
+    const v = i.length === 1 && !fast ? vegger(i[0][1].plan).find((w) => paaVegg(a, w)) : null, u = v ? ((a.x1 - v.x1) * v.nx + (a.y1 - v.y1) * v.ny) * (1 - f) : 0, ux = v ? v.nx * u : 0, uy = v ? v.ny * u : 0;
     const dx = fast && ny[fast[0]].x - fast[1].plan.x, dy = fast && ny[fast[0]].y - fast[1].plan.y;
-    endringer.push(['apninger', id, { ...clone(a), ...(fast ? { x1: cm(a.x1 + dx), x2: cm(a.x2 + dx), y1: cm(a.y1 + dy), y2: cm(a.y2 + dy) } : { x1: x(a.x1), y1: x(a.y1), x2: x(a.x2), y2: x(a.y2) }) }]);
+    endringer.push(['apninger', id, { ...clone(a), ...(fast ? { x1: cm(a.x1 + dx), x2: cm(a.x2 + dx), y1: cm(a.y1 + dy), y2: cm(a.y2 + dy) } : { x1: cm(a.x1 * f + ux), y1: cm(a.y1 * f + uy), x2: cm(a.x2 * f + ux), y2: cm(a.y2 * f + uy) }) }]);
   }
   for (const [id, u] of Object.entries(D.uteplasser || {})) {
     const n = clone(u);
@@ -79,7 +65,9 @@ const st = { valg: '', tekst: '' };
 function valg(etasje) {
   const rom = Object.entries(S.rom).filter(([, r]) => r.etasje === etasje && harPlan(r)), ut = [], om = ((S.meta.bygg || {}).omriss || {})[etasje];
   const l = Array.isArray(om) && om.length > 2 ? om : rom.flatMap(([, r]) => hjorner(r.plan));
-  if (l.length && !rom.some(([, r]) => r.plan.malt)) for (const [i, n] of [[0, 'Hele etasjen, fra venstre til høyre'], [1, 'Hele etasjen, fra baksiden til forsiden']]) { const v = l.map((p) => p[i]); ut.push(['hele' + i, n, Math.max(...v) - Math.min(...v)]); }
+  /* omrisset går utenpå ytterveggene, rommene er målt innvendig */
+  const hvor = l.length && rom.length && SV.geo.innvendig(etasje) ? (l === om ? ' utvendig' : ' innvendig') : '';
+  if (l.length && !rom.some(([, r]) => r.plan.malt)) for (const [i, n] of [[0, `Hele etasjen${hvor}, fra venstre til høyre`], [1, `Hele etasjen${hvor}, fra baksiden til forsiden`]]) { const v = l.map((p) => p[i]); ut.push(['hele' + i, n, Math.max(...v) - Math.min(...v)]); }
   for (const [id, r] of rom.sort((a, b) => SV.navnSort(a[1], b[1]))) if (!r.plan.malt) vegger(r.plan).forEach((v, i) => { if (v.l >= 0.3) ut.push([id + '#' + i, `${r.navn}: ${sideNavn(v)}`, v.l]); });
   return ut;
 }

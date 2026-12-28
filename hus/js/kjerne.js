@@ -293,7 +293,11 @@ function syncStatus() {
   if (st === 'lagrer') return ['saving', 'Lagrer'];
   return ['live', ui.readOnly ? 'Kun lesing' : ui.demo ? 'Lagret her' : 'Lagret'];
 }
+/* «kl. 14.05», eller med dato når det ikke er i dag */
+const naarHentet = t => { const d = new Date(t), kl = `kl. ${String(d.getHours()).padStart(2, '0')}.${String(d.getMinutes()).padStart(2, '0')}`, dag = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(x => String(x).padStart(2, '0')).join('-'); return dag === today() ? kl : `${fmtDato(dag)} ${kl}`; };
+const utenNettTekst = () => (klar() && lager && lager.uteAvKontakt && lager.sistHentet && !ui.demo ? `Uten nett. Du ser huset slik det var ${naarHentet(lager.sistHentet)}.${ui.readOnly ? '' : ' Det du endrer, sendes når nettet er tilbake.'}` : '');
 function renderChrome() {
+  const un = $('utennett'); if (un) { const t = utenNettTekst(); if (un.textContent !== t) un.textContent = t; un.hidden = !t; }
   document.body.classList.toggle('stengt', !klar());
   for (const a of document.querySelectorAll('#tabs a, #bunn a')) {
     if (a.getAttribute('href') === '#' + (ui.view === 'maling' ? 'kurser' : ui.view)) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
@@ -1122,7 +1126,7 @@ function redigerPunkt(id, preset) {
       { key: 'watt', label: 'Effekt (W)', type: 'number', hint: 'Påstemplet effekt. Brukes til å regne last på kursen.' },
       hoydefelt(old),
       { key: 'notat', label: 'Notat', type: 'textarea', rows: 2 }].filter(Boolean),
-    onSave: v => write('punkter', id || nyId(), { ...clone(old), ...medHoyde(v.romId === old.romId ? old : {}, v), ...(v.romId === old.romId ? {} : { pos: undefined }), bekreftet: v.kursId ? v.bekreftet : false }),
+    onSave: v => write('punkter', id || nyId(), { ...clone(old), ...medHoyde(v.romId === old.romId ? old : {}, v), ...(v.romId === old.romId ? {} : { pos: undefined, uteplassId: undefined }), bekreftet: v.kursId ? v.bekreftet : false }),
     onDelete: id ? () => toast('Punktet er slettet.', remove('punkter', id)) : null
   });
 }
@@ -1170,6 +1174,6 @@ const SV = window.SV = {
   S, ui, $, h, s, btn, rw, toast, openForm, write, remove, render, scheduleRender, go, liste, clone, nyId, today, fmtDato, nb, stor,
   slettKnapp, navnSort, kursKort, kursTittel, erEl, ETASJER, romSortert, stedValg, skapSortert, kurserI, sakSort, oppgaver, fristTekst, statusTekst,
   redigerRom, redigerPunkt, redigerSak, fremdrift, views: {}, forlat: {}, eksport: [], nb2, dataNr: 0, aktiv: '', hoydefelt, medHoyde,
-  COLLS, klar, renderChrome, ruteFraHash, settRad, kobleTil, tomAlt, bilde, lastNed, jsonKopi, taUt, lager: null, angre: () => {}
+  COLLS, klar, utenNettTekst, renderChrome, ruteFraHash, settRad, kobleTil, tomAlt, bilde, lastNed, jsonKopi, taUt, lager: null, angre: () => {}
 };
 })();

@@ -90,7 +90,8 @@ test('uteplasser: tegnes, legges inn og flyttes med skjema, også med negative m
   await s.click('.segment >> text=Sokkel'); assert.equal(await s.locator('.p-ute.dempet').count(), 3); await s.click('.segment >> text=2. etasje'); assert.equal(await s.locator('.p-ute').count(), 0);
 });
 test('Z-formet rom der midten er utenfor: navn og areal står inne i rommet', async () => {
-  for (const o of [MOBIL, PC]) { const s = await side(o, 'plan'); await s.evaluate(() => { const { S, write } = window.SV; for (const p of ['p19', 'p20']) write('punkter', p, null); write('rom', 'kontor', { ...S.rom.kontor, plan: { x: 6.5, y: 0, b: 3.5, d: 4, malt: true, hjorner: [[6.5, 0], [8, 0], [8, 2.6], [10, 2.6], [10, 4], [7.4, 4], [7.4, 1.2], [6.5, 1.2]] } }); window.SV.render(); });
+  for (const o of [MOBIL, PC]) { const s = await side(o, 'plan'); await s.evaluate(() => { const { S, write } = window.SV; for (const p of ['p19', 'p20']) write('punkter', p, null); write('rom', 'kontor', { ...S.rom.kontor, plan: { x: 6.5, y: 0, b: 3.5, d: 4, malt: true, hjorner: [[6.5, 0], [8, 0], [8, 2.6], [10, 2.6], [10, 4], [7.4, 4], [7.4, 1.2], [6.5, 1.2]] } }); });
+    await s.waitForFunction(() => /6,3/.test(document.querySelector('.p-tekst[data-navn=kontor]').textContent));
     const ut = await s.evaluate(() => { const g = document.querySelector('.p-tekst[data-navn=kontor]'), p = window.SV.S.rom.kontor.plan; return { tekst: g.textContent, ute: [...g.children].flatMap((x) => { const b = x.getBBox(); return [[b.x + 2, b.y + b.height / 2], [b.x + b.width / 2, b.y + b.height / 2], [b.x + b.width - 2, b.y + b.height / 2]]; }).filter(([x, y]) => !window.SV.geo.inni(p, x / 40, y / 40)).length }; }); assert.match(ut.tekst, /^Kontor/); assert.equal(ut.ute, 0); }
 });
 test('meldingen med Angre forsvinner når du bytter side', async () => {
@@ -100,9 +101,10 @@ test('den ekte 3D-modulen åpnes med dataene, og ryddes opp', async () => {
   const n = feil.length, s = await side(MOBIL, '3d'); await s.waitForSelector('.segment button:enabled', { timeout: 20000 }); assert.equal(await s.locator('.tre-d canvas').count(), 1); await s.click('#bunn a[href="#plan"]'); await s.waitForSelector('.planark'); assert.equal(await s.locator('canvas').count(), 0);
   assert.deepEqual(feil.splice(n).filter((x) => !/GPU stall|swiftshader/i.test(x)), []);
 });
-test('en ny utgave av 3D-huset vises med en gang, selv om nettleseren husker den gamle', async () => {
-  let utgave = 'gammel'; const q = await tjener({ husk: true, endre: (sti, b) => (sti.endsWith('/hus/3d/ute.js') ? b + '\n// utgave: ' + utgave : b) }); after(() => q.stopp()); const s = await (await b.newContext(MOBIL)).newPage(), klar = () => s.waitForSelector('.segment button:enabled', { timeout: 20000 });
-  const lest = () => s.evaluate(async () => (await (await fetch('3d/ute.js', { cache: 'force-cache' })).text()).split('utgave: ')[1]);
+/* Uten service worker er det som ved Ctrl+Shift+R, som går utenom den */
+for (const serviceWorkers of ['block', 'allow']) test('en ny utgave av 3D-huset vises med en gang, selv om nettleseren husker den gamle (service worker: ' + serviceWorkers + ')', async () => {
+  let utgave = 'gammel'; const q = await tjener({ husk: true }); after(() => q.stopp()); q.styr.bytt['/hus/3d/ute.js'] = (x) => x + '\n// utgave: ' + utgave;
+  const s = await (await b.newContext({ ...MOBIL, serviceWorkers })).newPage(), klar = () => s.waitForSelector('.segment button:enabled', { timeout: 20000 }), lest = () => s.evaluate(async () => (await (await fetch('3d/ute.js', { cache: 'force-cache' })).text()).split('utgave: ')[1]);
   await s.goto(q.url + '?demo#3d'); await klar(); assert.equal(await lest(), 'gammel'); utgave = 'ny'; await s.reload(); await klar(); assert.equal(await lest(), 'ny');
 });
 test('ingen feil i konsollen', () => assert.deepEqual(feil, []));

@@ -11,7 +11,7 @@ const { S, ui, h, s, btn, rw, openForm, write, remove, liste, clone, nyId, nb, n
 const M = 40;            /* tegneenheter per meter */
 const GHOST = 3;         /* side på rom som ikke er plassert, i meter */
 const st = ui.plan = { etasje: '', valgt: null, rediger: false, stokk: false, lag: { el: true, nett: false, sol: false }, kurs: '', angre: [] };
-const { harPlan, harPos, cm, hjorner, areal, inni, vegger, sideNavn, medMal, paaVegg } = SV.geo;
+const { harPlan, cm, hjorner, areal, inni, vegger, sideNavn, medMal, paaVegg, innvendig, halvVegg } = SV.geo;
 let drag = null, svgEl = null, boks = null;
 
 const nokkel = e => ({ 'Kjeller / sokkel': 'sokkel', '1. etasje': 'etasje-1', '2. etasje': 'etasje-2', Loft: 'loft', Ute: 'ute' }[e] || 'annet');
@@ -27,7 +27,7 @@ function etasjer() {
 }
 /* Rommene i en etasje med mål. Uplasserte rom legges i en rad under de andre, og lagres ikke før de flyttes. */
 function oppsett(etasje) {
-  const rom = liste('rom').filter(r => r.etasje === etasje).sort(SV.navnSort);
+  const rom = liste('rom').filter(r => r.etasje === etasje && !SV.ute.uten(r)).sort(SV.navnSort);
   const paa = rom.filter(harPlan).map(r => ({ r, ...r.plan, ghost: false }));
   let y = paa.length ? Math.max(...paa.map(q => q.y + q.d)) + 1.2 : 0;
   let x = paa.length ? Math.min(...paa.map(q => q.x)) : 0;
@@ -49,8 +49,9 @@ function vPlan() {
   if (!et.includes(st.etasje)) st.etasje = et.includes('2. etasje') ? '2. etasje' : et[0];
   if (st.valgt && !(S.rom[st.valgt] && S.rom[st.valgt].etasje === st.etasje)) st.valgt = null;
   const os = oppsett(st.etasje), ghosts = os.filter(q => q.ghost).length;
-  const m2 = os.filter(q => !q.ghost).reduce((a, q) => a + areal(q), 0);
-  const iEt = x => S.rom[x.romId] && S.rom[x.romId].etasje === st.etasje && !harPos(x);
+  const uterom = st.etasje === 'Ute' ? liste('rom').filter(SV.ute.uten) : [];
+  const m2 = os.filter(q => !q.ghost).reduce((a, q) => a + areal(q), 0) + (st.etasje === 'Ute' ? SV.ute.flater().reduce((a, q) => a + areal(q.plan), 0) : 0);
+  const iEt = x => S.rom[x.romId] && S.rom[x.romId].etasje === st.etasje && !SV.sted(x);
   const losse = (st.lag.el ? liste('punkter').filter(p => SV.erEl(p.type) && iEt(p)).length : 0) + (st.lag.nett ? liste('nett').filter(iEt).length : 0);
   const lagKnapp = (k, navn) => h('button', { type: 'button', class: 'btn mini lagknapp', 'aria-pressed': String(st.lag[k]), onclick: () => { st.lag[k] = !st.lag[k]; SV.render(); } }, navn);
   svgEl = s('svg', { class: 'planark' + (st.rediger ? ' redigerer' : ''), role: 'group', 'aria-label': 'Plantegning av ' + st.etasje });
@@ -85,7 +86,7 @@ function vPlan() {
             losse ? `${losse} ${losse === 1 ? 'punkt' : 'punkter'} med stiplet kant: plassering ikke satt` : '',
             ghosts ? `${ghosts} rom med stiplet kant er ikke plassert` : '',
             'én rute er 1 m'].filter(Boolean).join(' · '))),
-        h('div', { class: 'plan-side' }, st.rediger && st.stokk ? SV.malestokk(st.etasje, () => { st.stokk = false; st.angre = []; boks = null; SV.render(); }) : null, st.etasje === 'Ute' ? SV.ute.panel() : null, st.valgt ? panel(st.valgt) : hint(ghosts), apningsboks(), bildeboks())))
+        h('div', { class: 'plan-side' }, st.rediger && st.stokk ? SV.malestokk(st.etasje, () => { st.stokk = false; st.angre = []; boks = null; SV.render(); }) : null, st.etasje === 'Ute' ? SV.ute.panel() : null, st.valgt ? panel(st.valgt) : uterom.length ? uterom.map(r => panel(r.id)) : hint(ghosts), apningsboks(), bildeboks())))
   ];
 }
 function hint(ghosts) {
@@ -95,19 +96,19 @@ function hint(ghosts) {
   return h('div', { class: 'sheet blk forst' }, h('p', { class: 'small', text: 'Velg et rom i tegningen for å se mål, kurser og åpne saker.' }), rw(h('div', { class: 'acts' }, btn('Nytt rom', () => SV.redigerRom()))));
 }
 function panel(id) {
-  const r = S.rom[id], p = harPlan(r) ? r.plan : null;
+  const r = S.rom[id], p = harPlan(r) ? r.plan : null, uten = SV.ute.uten(r);
   const ps = liste('punkter').filter(q => q.romId === id).sort(SV.navnSort);
   const saker = liste('saker').filter(q => q.romId === id && q.status !== 'løst').sort(SV.sakSort);
   const nett = liste('nett').filter(q => q.romId === id), mal = SV.nett ? SV.nett.sisteFor(id) : null;
   return h('div', { class: 'sheet' },
     h('div', { class: 'blk forst' },
       h('h2', { text: r.navn || 'Rom' }),
-      h('p', { class: 'meta', text: p ? `${nb2(p.b)} × ${nb2(p.d)} m, ${nb(rund(areal(p)))} m²` + (p.hoyde ? `, ${nb2(p.hoyde)} m under taket` : '') + (p.malt ? ' · målt opp' : ' · omtrentlige mål') : 'Ikke plassert på tegningen' }),
+      h('p', { class: 'meta', text: p ? `${nb2(p.b)} × ${nb2(p.d)} m, ${nb(rund(areal(p)))} m²` + (p.hoyde ? `, ${nb2(p.hoyde)} m under taket` : '') + (p.malt ? ' · målt opp' : ' · omtrentlige mål') : uten ? 'Punktene plasseres på uteplassene' : 'Ikke plassert på tegningen' }),
       r.notat ? h('p', { class: 'note', text: r.notat }) : null,
-      rw(h('div', { class: 'acts' }, btn('Sett mål', () => redigerMal(id), 'mini'), p ? btn('Sett ut punkter', () => SV.kartlegg(id), 'mini primary') : null, btn('Nytt punkt', () => SV.redigerPunkt(null, { romId: id }), 'mini'), btn('Rediger rom', () => SV.redigerRom(id), 'mini ghost')))),
+      rw(h('div', { class: 'acts' }, uten ? null : btn('Sett mål', () => redigerMal(id), 'mini'), p || uten ? btn('Sett ut punkter', () => SV.kartlegg(id), 'mini primary') : null, btn('Nytt punkt', () => SV.redigerPunkt(null, { romId: id }), 'mini'), btn('Rediger rom', () => SV.redigerRom(id), 'mini ghost')))),
     saker.length ? h('div', { class: 'blk' }, h('h3', { text: 'Åpne saker' }), saker.map(q => h('a', { href: '#saker', class: 'plan-lenke', onclick: e => { e.preventDefault(); SV.go('saker', () => { ui.sakId = q.id; }); } }, q.tittel))) : null,
     h('div', { class: 'blk' }, h('h3', { text: 'Punkter' }),
-      ps.length ? h('ul', { class: 'plan-liste' }, ps.map(q => { const k = S.kurser[q.kursId]; return h('li', null, h('span', { text: q.navn }), h('span', { class: 'dim', text: (SV.erEl(q.type) ? (k ? SV.kursKort(k) : 'ukjent kurs') : q.type) + (harPos(q) ? '' : ', plassering ikke satt') })); })) : h('p', { class: 'small dim', text: 'Ingen punkter lagt inn.' })),
+      ps.length ? h('ul', { class: 'plan-liste' }, ps.map(q => { const k = S.kurser[q.kursId]; return h('li', null, h('span', { text: q.navn }), h('span', { class: 'dim', text: (SV.erEl(q.type) ? (k ? SV.kursKort(k) : 'ukjent kurs') : q.type) + (SV.sted(q) ? '' : ', plassering ikke satt') })); })) : h('p', { class: 'small dim', text: 'Ingen punkter lagt inn.' })),
     nett.length || mal ? h('div', { class: 'blk' }, h('h3', { text: 'Nett' }), nett.map(q => h('p', { class: 'small', text: q.navn })), mal ? h('p', { class: 'small', text: `Sist målt ${mal.dbm} dBm, ${nb(mal.ping)} ms til ruteren` }) : null) : null);
 }
 function redigerMal(id) {
@@ -134,7 +135,7 @@ function redigerMal(id) {
     onSave: v => {
       let { x, y } = v;
       const q = v.ved && naboer.find(n => n.r.id === v.ved);
-      if (q) { x = v.side === 'h' ? q.x + q.b : v.side === 'v' ? q.x - v.b : q.x; y = v.side === 'u' ? q.y + q.d : v.side === 'o' ? q.y - v.d : q.y; }
+      const t = veggtykk(r.etasje); if (q) { x = v.side === 'h' ? q.x + q.b + t : v.side === 'v' ? q.x - v.b - t : q.x; y = v.side === 'u' ? q.y + q.d + t : v.side === 'o' ? q.y - v.d - t : q.y; }
       const ny = medMal(p ? clone(p) : null, { x: cm(x), y: cm(y), b: cm(v.b), d: cm(v.d) });
       ny.malt = !!v.malt; if (v.hoyde == null) delete ny.hoyde; else ny.hoyde = cm(v.hoyde);
       husk([['rom', id, 'plan']]); st.valgt = id; lagrePlan(id, ny);
@@ -171,7 +172,7 @@ function redigerApning(id) {
   const alle = rom.flatMap(q => vegger(q).map((v, i) => ({ ...v, id: q.r.id + '#' + i, navn: `${q.r.navn}: ${sideNavn(v)} (${nb2(cm(v.l))} m)` })));
   const paa = id ? alle.find(v => paaVegg(old, v)) : null;
   /* av de to endene er den til venstre eller øverst nærmest hjørnet */
-  const fra = paa ? cm(Math.min(...[[old.x1, old.y1], [old.x2, old.y2]].map(([x, y]) => Math.hypot(x - paa.x1, y - paa.y1)))) : null;
+  const fra = paa ? cm(Math.min(...[[old.x1, old.y1], [old.x2, old.y2]].map(([x, y]) => ((x - paa.x1) * (paa.x2 - paa.x1) + (y - paa.y1) * (paa.y2 - paa.y1)) / paa.l))) : null;
   const standard = { dør: [0.9, 0, 2.05], vindu: [1.2, 0.9, 2.1], åpning: [1.2, 0, 2.1] };
   openForm({
     title: id ? 'Rediger dør eller vindu' : 'Ny dør eller vindu',
@@ -195,7 +196,7 @@ function redigerApning(id) {
     onSave: v => {
       const s0 = standard[v.type], w = alle.find(x => x.id === v.vegg), br = v.bredde == null ? s0[0] : v.bredde;
       const d = { ...clone(old), etasje: old.etasje || st.etasje, type: v.type, notat: v.notat, bunn: v.bunn == null ? s0[1] : v.bunn, topp: v.topp == null ? s0[2] : v.topp };
-      if (w) { const ux = (w.x2 - w.x1) / w.l, uy = (w.y2 - w.y1) / w.l; Object.assign(d, { x1: cm(w.x1 + ux * v.fra), y1: cm(w.y1 + uy * v.fra), x2: cm(w.x1 + ux * (v.fra + br)), y2: cm(w.y1 + uy * (v.fra + br)) }); }
+      if (w) { const ux = (w.x2 - w.x1) / w.l, uy = (w.y2 - w.y1) / w.l, u = paa && paa.id === w.id ? (old.x1 - w.x1) * w.nx + (old.y1 - w.y1) * w.ny : halvVegg(w, d.etasje), X = w.x1 + w.nx * u, Y = w.y1 + w.ny * u; /* åpningen ligger midt i veggen */ Object.assign(d, { x1: cm(X + ux * v.fra), y1: cm(Y + uy * v.fra), x2: cm(X + ux * (v.fra + br)), y2: cm(Y + uy * (v.fra + br)) }); }
       write('apninger', id || nyId(), d);
     },
     onDelete: id ? () => toast('Slettet.', remove('apninger', id)) : null
@@ -292,6 +293,7 @@ function tegn() {
   }
   /* punktene ligger over dørene, så de alltid kan leses og dras */
   for (const q of os) g.push(...tingTegn(q));
+  if (st.etasje === 'Ute') for (const r of liste('rom').filter(SV.ute.uten)) g.push(...tingTegn({ r, ...SV.ute.samleflate().plan, ute: true }));
   if (st.lag.sol) g.push(solPil(sol, solOppe, inn));
   svgEl.replaceChildren(...g);
 }
@@ -323,7 +325,7 @@ const tingI = romId => [...(st.lag.el ? elPunkter(romId).map(x => ({ c: 'punkter
    De uplasserte samles i en egen ramme, så det ikke ser ut som om de står et bestemt sted. */
 function fordel(q, F) {
   const { r } = q, X = q.x * M, Y = q.y * M, B = q.b * M, D = q.d * M, R = 11 * F, alle = tingI(r.id);
-  const faste = alle.filter(t => harPos(t.x)).map(t => ({ x: X + t.x.pos.x * B, y: Y + t.x.pos.y * D })), losse = alle.filter(t => !harPos(t.x));
+  const faste = alle.map(t => SV.sted(t.x)).filter(Boolean).map(p => ({ x: p.x * M, y: p.y * M })), losse = alle.filter(t => !SV.sted(t.x));
   const inne = b => [[0, 0], [1, 0], [1, 1], [0, 1], [0.5, 0], [0.5, 1]].every(([u, v]) => inni(q, (b.x + 1 + u * (b.b - 2)) / M, (b.y + 1 + v * (b.h - 2)) / M));
   /* hvor stor del av teksten som havner utenfor rommet */
   const utenfor = b => { let n = 0; for (let i = 0; i < 7; i++) for (let j = 0; j < 3; j++) if (!inni(q, (b.x + (i + 0.5) / 7 * b.b) / M, (b.y + (j + 0.5) / 3 * b.h) / M)) n++; return n / 21; };
@@ -355,17 +357,19 @@ function fordel(q, F) {
   };
   const en = [kort(navn, Math.max(3, Math.floor(plass / (str * 0.58))))];
   let valg = null; for (const [l, u] of [[linjer, under], [linjer, ''], [en, '']]) { const v = legg(l, u); if (!valg || v.u < valg.u) valg = v; if (!v.u) break; }
-  const { tekst, ramme } = valg, los = new Map();
+  let { tekst, ramme } = valg; const los = new Map();
+  /* uteplassene har alt navnet sitt på midten */
+  if (q.ute) { const n = { x: X + B * 0.2, y: Y + D / 2 - 10 * F, b: B * 0.6, h: 20 * F }; tekst = { linjer: [], under: '' }; ramme = losse.length ? finn(prRad * steg + 4, rader * steg + 4, [...faste, n], true) : null; }
   losse.forEach((t, i) => los.set(t.x.id, { x: ramme.x + 4 + R + (i % prRad) * steg, y: ramme.y + 4 + R + Math.floor(i / prRad) * steg }));
   return { tekst, ramme, los, R };
 }
 /* Punktene, nettutstyret og navnet i et rom. Stiplet kant: plasseringen er ikke satt. */
 function tingTegn(q) {
-  const { r } = q, X = q.x * M, Y = q.y * M, B = q.b * M, D = q.d * M, k = [], F = forstorr(), { tekst, ramme, los, R } = fordel(q, F);
+  const { r } = q, k = [], F = forstorr(), { tekst, ramme, los, R } = fordel(q, F);
   if (ramme) k.push(s('rect', { x: ramme.x, y: ramme.y, width: ramme.b, height: ramme.h, rx: R + 4, class: 'p-losse' }));
   for (const { c, x: p } of tingI(r.id)) {
-    const dp = drag && drag.ting && drag.ting.samling === c && drag.ting.id === p.id && drag.pos ? drag.pos : harPos(p) ? p.pos : null;
-    const { x, y } = dp ? { x: X + dp.x * B, y: Y + dp.y * D } : los.get(p.id), felles = { 'data-ting': c, 'data-id': p.id, 'data-rom': r.id }, ikke = harPos(p) ? '' : ' (plassering ikke satt)';
+    const dp = drag && drag.ting && drag.ting.samling === c && drag.ting.id === p.id && drag.pos ? SV.sted({ ...p, ...drag.pos }) : SV.sted(p);
+    const { x, y } = dp ? { x: dp.x * M, y: dp.y * M } : los.get(p.id), felles = { 'data-ting': c, 'data-id': p.id, 'data-rom': r.id }, ikke = SV.sted(p) ? '' : ' (plassering ikke satt)';
     if (c === 'punkter') {
       const ku = S.kurser[p.kursId], nr = ku ? (String(ku.nr || '').trim() || '•') : '?', av = st.kurs && p.kursId !== st.kurs;
       k.push(s('g', { class: 'p-punkt' + (ku ? '' : ' ukjent') + (av ? ' av' : '') + (st.kurs && !av ? ' paa' : '') + (dp ? '' : ' los'), ...felles },
@@ -401,24 +405,32 @@ function flytt(e) {
   if (!drag.flyttet && Math.hypot(e.clientX - drag.px, e.clientY - drag.py) < 5) return;
   drag.flyttet = true;
   const a = tilArk(e), f = drag.fra, dx = a.x - drag.start.x, dy = a.y - drag.start.y;
-  if (drag.ting) { const kl = v => Math.max(0.06, Math.min(0.94, v)); drag.pos = { x: kl((a.x - f.x) / f.b), y: kl((a.y - f.y) / f.d) }; }
+  if (drag.ting) {
+    /* ute følger punktet den flaten det slippes på, ellers den nærmeste */
+    const kl = v => Math.max(0.06, Math.min(0.94, v)), av = p => Math.hypot(a.x - Math.max(p.x, Math.min(p.x + p.b, a.x)), a.y - Math.max(p.y, Math.min(p.y + p.d, a.y)));
+    const u = f ? null : SV.ute.flater().sort((p, q) => inni(q.plan, a.x, a.y) - inni(p.plan, a.x, a.y) || av(p.plan) - av(q.plan))[0], q = f || u.plan;
+    drag.pos = { pos: { x: kl((a.x - q.x) / q.b), y: kl((a.y - q.y) / q.d) }, uteplassId: u ? u.id : undefined };
+  } else if (!f) return;
   else {
     const p = drag.hjorne ? { x: f.x, y: f.y, b: Math.max(0.8, f.b + dx), d: Math.max(0.8, f.d + dy) } : { x: f.x + dx, y: f.y + dy, b: f.b, d: f.d };
     drag.plan = medMal(f.ghost ? null : S.rom[drag.id].plan, fest(p, drag.id, drag.hjorne));
   }
   tegn();
 }
-/* Fester kanter til naborom når de er nærmere enn 25 cm. */
+/* Tykkelsen på veggen mellom to rom, når rommene er tegnet med innvendige mål */
+const veggtykk = etasje => (innvendig(etasje) ? (S.meta.bygg || {}).innervegg || 0.1 : 0);
+/* Fester kanter til naborom når de er nærmere enn 25 cm. Med innvendige mål blir det plass til veggen imellom. */
 function fest(p, id, hjorne) {
-  const xs = [], ys = [];
-  for (const o of oppsett(st.etasje)) if (!o.ghost && o.r.id !== id) { xs.push(o.x, o.x + o.b); ys.push(o.y, o.y + o.d); }
+  /* v: kanter som passer for rommets venstre og øverste side, h: for høyre og nederste */
+  const xs = { v: [], h: [] }, ys = { v: [], h: [] }, t = veggtykk(st.etasje);
+  for (const o of oppsett(st.etasje)) if (!o.ghost && o.r.id !== id) for (const [l, a, b] of [[xs, o.x, o.x + o.b], [ys, o.y, o.y + o.d]]) { l.v.push(a, b + t); l.h.push(b, a - t); }
   const naer = (v, l) => { let b = null; for (const x of l) if (Math.abs(x - v) < 0.25 && (b == null || Math.abs(x - v) < Math.abs(b - v))) b = x; return b; };
   if (hjorne) {
-    const hx = naer(p.x + p.b, xs), hy = naer(p.y + p.d, ys);
+    const hx = naer(p.x + p.b, xs.h), hy = naer(p.y + p.d, ys.h);
     return { x: p.x, y: p.y, b: hx == null ? rund(p.b) : cm(hx - p.x), d: hy == null ? rund(p.d) : cm(hy - p.y) };
   }
-  const v = naer(p.x, xs), hh = naer(p.x + p.b, xs), t = naer(p.y, ys), u = naer(p.y + p.d, ys);
-  return { x: v != null ? cm(v) : hh != null ? cm(hh - p.b) : rund(p.x), y: t != null ? cm(t) : u != null ? cm(u - p.d) : rund(p.y), b: p.b, d: p.d };
+  const v = naer(p.x, xs.v), hh = naer(p.x + p.b, xs.h), o = naer(p.y, ys.v), u = naer(p.y + p.d, ys.h);
+  return { x: v != null ? cm(v) : hh != null ? cm(hh - p.b) : rund(p.x), y: o != null ? cm(o) : u != null ? cm(u - p.d) : rund(p.y), b: p.b, d: p.d };
 }
 function opp(e) {
   if (!drag) return;
@@ -427,7 +439,7 @@ function opp(e) {
   if (!x.flyttet) { velg(x.id); return; }
   if (x.ting && x.pos) {
     const { samling, id } = x.ting, p = S[samling][id] && clone(S[samling][id]);
-    if (p) { husk([[samling, id, 'pos']]); p.pos = { ...(p.pos || {}), x: Math.round(x.pos.x * 1000) / 1000, y: Math.round(x.pos.y * 1000) / 1000 }; write(samling, id, p); }
+    if (p) { husk([[samling, id, 'pos', 'uteplassId']]); const { pos, uteplassId } = x.pos; p.pos = { ...(p.pos || {}), x: Math.round(pos.x * 1000) / 1000, y: Math.round(pos.y * 1000) / 1000 }; p.uteplassId = uteplassId; write(samling, id, p); }
   } else if (x.plan && S.rom[x.id]) {
     const gml = harPlan(S.rom[x.id]) ? S.rom[x.id].plan : null, dx = gml ? x.plan.x - gml.x : 0, dy = gml ? x.plan.y - gml.y : 0;
     const sammeMal = gml && gml.b === x.plan.b && gml.d === x.plan.d;

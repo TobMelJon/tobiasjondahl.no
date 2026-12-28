@@ -83,7 +83,7 @@ function redigerEnhet(id) {
       { key: 'status', label: 'Status', type: 'select', options: [['bekreftet', 'Bekreftet'], ['antatt', 'Antatt']] },
       SV.hoydefelt(old),
       { key: 'notat', label: 'Notat', type: 'textarea', rows: 3 }].filter(Boolean),
-    onSave: v => write('nett', id || nyId(), { sort: 50, ...clone(old), ...SV.medHoyde(v.romId === old.romId ? old : {}, v), ...(v.romId === old.romId ? {} : { pos: undefined }) }),
+    onSave: v => write('nett', id || nyId(), { sort: 50, ...clone(old), ...SV.medHoyde(v.romId === old.romId ? old : {}, v), ...(v.romId === old.romId ? {} : { pos: undefined, uteplassId: undefined }) }),
     onDelete: id ? () => { for (const b of barn(id)) write('nett', b.id, { ...clone(S.nett[b.id]), forelderId: old.forelderId || '' }); toast('Enheten er slettet.', remove('nett', id)); } : null
   });
 }
