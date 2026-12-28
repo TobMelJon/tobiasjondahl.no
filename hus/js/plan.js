@@ -195,6 +195,7 @@ function vPlan() {
   K.rot.dataset.ark = st.ark; K.rot.classList.toggle('valgtrom', !!st.valgt); K.tak.setAttribute('aria-expanded', String(st.ark !== 'liten'));
   solrad(); kompass();
   if (kam.w) tegn();
+  if (st.sokNaa) { st.sokNaa = false; setTimeout(() => K.sok.focus(), 0); }
   return [K.rot];
 }
 function rediger(paa) { st.rediger = paa; st.stokk = false; st.apning = null; st.sett = ''; st.ting = null; st.kurs = ''; st.kursliste = false; st.ark = 'liten'; lukkTreff(); SV.render(); if (!kam.rort) visAlt(); }
@@ -249,7 +250,7 @@ function romark(id) {
 const verktoyRomVed = id => btn('Nytt rom ved siden av', () => nyttRom(id), 'mini');
 function apningsark() {
   const a = { id: st.apning, ...S.apninger[st.apning] }, l = cm(Math.hypot(a.x2 - a.x1, a.y2 - a.y1)), os = oppsett(st.etasje).filter(q => !q.ghost), v = veggFor(a), sl = a.type === 'dør' ? SV.kart.slag(a, SV.kart.bandet(a, os)) : null;
-  const endre = f => { write('apninger', a.id, { ...clone(S.apninger[a.id]), ...f }); SV.render(); }, bredde = d => { const n = leggPaa(v, v ? langs(v, (a.x1 + a.x2) / 2, (a.y1 + a.y2) / 2) : 0, cm(l + d)); if (n) endre(n); };
+  const endre = f => { write('apninger', a.id, { ...clone(S.apninger[a.id]), ...f }); SV.render(); }, bredde = d => { const n = leggPaa(v, v ? langs(v, (a.x1 + a.x2) / 2, (a.y1 + a.y2) / 2) : 0, cm(l + d)); if (n) SV.steg.samlet('bredde/' + a.id, () => endre(n)); };
   const fra = v ? cm(langs(v, (a.x1 + a.x2) / 2, (a.y1 + a.y2) / 2) - l / 2) : null;
   return [arkHode(stor(a.type || 'åpning'), h('p', { class: 'meta', text: v ? `${v.romNavn}, ${sideNavn(v)}. ${nb2(fra)} m fra hjørnet` : 'Står ikke på en vegg' }), true),
     h('div', { class: 'blk ark-acts' }, v ? h('div', { class: 'steller' }, h('span', { text: 'Bredde' }), h('div', null, ikKnapp('minus', 'Smalere', () => bredde(-0.1)), h('b', { text: nb2(l) + ' m' }), ikKnapp('pluss', 'Bredere', () => bredde(0.1)))) : null,

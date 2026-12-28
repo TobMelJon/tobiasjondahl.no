@@ -82,26 +82,27 @@ function status() {
     ['rom', 'Rom og punkter', `${liste('rom').length} rom, ${liste('punkter').length} punkter`]
   ];
 }
-SV.hjemTopp = () => {
+SV.hjemBilde = () => {
   const inn = SV.sol.innst(), p = SV.sol.pos(Date.now(), inn.lat, inn.lon), t = SV.sol.tider(today(), inn.lat, inn.lon);
   const dato = new Intl.DateTimeFormat('nb-NO', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Oslo' }).format(Date.now());
-  return [
-    h('section', { class: 'hero' + (p.alt < 3 ? ' mork' : '') }, bilde(p, window.innerWidth < 760),
-      h('div', { class: 'hero-tekst' }, h('h1', { text: (S.meta.hus || {}).navn || 'Huset' }), h('p', { text: SV.stor(dato) + '. ' + solTekst(p, t) + '.' })), h('a', { class: 'btn hero-3d', href: '#3d' }, 'Se huset i 3D')),
-    h('nav', { class: 'sheet systemer', 'aria-label': 'Alt om huset' }, status().map(([v, navn, tekst, niva]) => h('a', { href: '#' + v, class: niva || null }, h('b', { text: navn }), h('span', { text: tekst })))),
-    SV.kartleggKort()
-  ];
+  return h('div', { class: 'hjem-topp' }, h('section', { class: 'hero' + (p.alt < 3 ? ' mork' : '') }, bilde(p, window.innerWidth < 760),
+    h('div', { class: 'hero-tekst' }, h('h1', { text: (S.meta.hus || {}).navn || 'Huset' }), h('p', { text: SV.stor(dato) + '. ' + solTekst(p, t) + '.' })), h('a', { class: 'btn hero-3d', href: '#3d' }, 'Se huset i 3D')),
+  liste('rom').length ? h('button', { type: 'button', class: 'hjem-sok', onclick: () => SV.go('plan', () => { ui.plan.sokNaa = true; }) }, s('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true', class: 'ik' }, s('path', { d: 'M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14M16 16l5 5' })), 'Hvor er …') : null);
 };
+SV.systemer = () => h('section', null, h('h2', { text: 'Status' }), h('nav', { class: 'sheet systemer', 'aria-label': 'Alt om huset' }, status().map(([v, navn, tekst, niva]) => h('a', { href: '#' + v, class: niva || null }, h('b', { text: navn }), h('span', { text: tekst })))));
 
 /* ---------- hvis noe skjer ---------- */
 const NOD = [['hovedkran', 'Stoppe vannet'], ['hovedbryter', 'Slå av strømmen'], ['slukkere', 'Brannslukkere'], ['nettselskap', 'Strømbrudd, nettselskap'], ['rorlegger', 'Rørlegger'], ['elektriker', 'Elektriker'], ['forsikring', 'Forsikring']];
 SV.nodinfo = () => {
-  const n = S.meta.nod || {};
+  const n = S.meta.nod || {}, fylt = NOD.filter(([k]) => n[k]), mangler = NOD.filter(([k]) => !n[k]);
+  /* et telefonnummer i teksten kan ringes */
+  const medTlf = x => String(x).split(/((?:\+47\s?)?\b\d(?:\s?\d){7}\b)/).map((d, i) => (i % 2 ? h('a', { href: 'tel:' + d.replace(/\s/g, '') }, d) : d));
   return h('section', null,
-    h('div', { class: 'vhead' }, h('div', null, h('h2', { text: 'Hvis noe skjer' })), rw(btn('Fyll ut', redigerNod))),
+    h('div', { class: 'vhead' }, h('h2', { text: 'Hvis noe skjer' }), rw(btn(fylt.length ? 'Rediger' : 'Fyll ut', redigerNod, 'mini'))),
     h('div', { class: 'sheet nod' },
       h('div', { class: 'nod-tlf' }, [['110', 'Brann'], ['112', 'Politi'], ['113', 'Ambulanse']].map(([nr, t]) => h('a', { href: 'tel:' + nr }, h('b', { text: nr }), h('span', { text: t })))),
-      h('dl', null, NOD.map(([k, t]) => h('div', null, h('dt', { text: t }), h('dd', { class: n[k] ? null : 'dim', text: n[k] || 'Ikke fylt ut' }))))));
+      fylt.length ? h('dl', null, fylt.map(([k, t]) => h('div', null, h('dt', { text: t }), h('dd', null, medTlf(n[k]))))) : null,
+      mangler.length && !ui.readOnly ? h('p', { class: 'nod-mangler', text: fylt.length ? 'Ikke fylt ut: ' + mangler.map(([, t]) => t.toLowerCase()).join(', ') + '.' : 'Skriv hvor hovedkranen og hovedbryteren er, så alle i huset finner dem når det haster.' }) : null));
 };
 function redigerNod() {
   const hint = { hovedkran: 'Hvor er hovedkranen, og hvilken vei stenges den?', hovedbryter: 'Hvor står skapet, og hvilken bryter tar alt? Husk utleiedelen.', nettselskap: 'Navn og telefonnummer.' };
