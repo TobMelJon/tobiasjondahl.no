@@ -191,10 +191,26 @@ export function utvid(p, t) {
   });
 }
 
-function lagVegger(rom, mal) {
+/* Biter av romkanter mot det fri når omrisset av etasjen er oppgitt: det som ligger inntil ytterveggen, er dekket av den.
+   Resten er vegg mot et areal ingen har målt, og får en vanlig innervegg. */
+function motUmaalt(biter, ytre, mal) {
+  const ut = [];
+  for (const p of biter) {
+    const L = Math.hypot(p.b[0] - p.a[0], p.b[1] - p.a[1]), dx = (p.b[0] - p.a[0]) / L, dy = (p.b[1] - p.a[1]) / L, n = Math.max(1, Math.round(L / 0.1)); let start = null;
+    const fri = s => { const x = p.a[0] + dx * s, y = p.a[1] + dy * s; return inni(ytre, x, y) && naermest(ytre, x, y).d > mal.yttervegg + 0.3; };
+    for (let i = 0; i <= n; i++) {
+      const f = i < n && fri((i + 0.5) * L / n); if (f && start == null) start = i * L / n;
+      if (!f && start != null) { const s1 = i * L / n, t = mal.innervegg, q = s => [p.a[0] + dx * s + dy * t / 2, p.a[1] + dy * s - dx * t / 2]; if (s1 - start > 0.15) ut.push({ a: q(start), b: q(s1), dx, dy, L: s1 - start, t, rom: [p.rom] }); start = null; }
+    }
+  }
+  return ut;
+}
+function lagVegger(rom, mal, gitt) {
   const { ute, inne } = delKanter(rom, mal.innervegg);
+  if (gitt) inne.push(...motUmaalt(ute, gitt, mal));
   const vegger = [], omriss = [], hull = [], massiv = [];
-  for (const l of kjed(ute)) {
+  if (gitt) omriss.push({ indre: utvid(gitt, -mal.yttervegg), ytre: gitt });
+  else for (const l of kjed(ute)) {
     if (areal(l) > 0) omriss.push({ indre: l, ytre: utvid(l, mal.yttervegg) });
     else if (Math.abs(areal(l)) < 0.7) massiv.push(l.slice().reverse());
     else hull.push(l);
@@ -253,6 +269,24 @@ function settApninger(vegger, apn, H) {
 /* ---------- tak ---------- */
 /* Et tak er det laveste av et sett skråplan y = c + gx·x + gy·y. Det gir sal, valm, pult og flatt tak med samme regnestykke. */
 export const takHoyde = (tak, x, y) => Math.min(...tak.plan.map(p => p.c + p.gx * x + p.gy * y));
+/* Hovedrektangelet i et omriss. Små innhuk regnes med, for taket går rett over dem. Små utbygg holdes utenfor og får eget lokk.
+   Gir null når bygget er så vinklet at taket må følge omrisset. */
+function hovedrekt(p) {
+  const r = ramme(p), ks = kanter(p), side = (nx, ny, bredde) => {
+    const l = ks.filter(k => k.nx * nx + k.ny * ny > 0.999).map(k => ({ o: k.a[0] * nx + k.a[1] * ny, L: k.L })).sort((a, b) => b.o - a.o); let s = 0;
+    for (const k of l) { s += k.L; if (s >= bredde * 0.35) return k.o; } return null;
+  };
+  const v = side(-1, 0, r.y1 - r.y0), h = side(1, 0, r.y1 - r.y0), b = side(0, -1, r.x1 - r.x0), f = side(0, 1, r.x1 - r.x0);
+  if ([v, h, b, f].includes(null)) return null;
+  const R = [[-v, -b], [h, -b], [h, f], [-v, f]], A = areal(R); if (h + v < 1 || f + b < 1) return null;
+  let q = p; for (const g of [x => x[0] + v, x => h - x[0], x => x[1] + b, x => f - x[1]]) q = klipp(q, g);
+  return (A - Math.abs(areal(q))) / A > 0.1 ? null : R;
+}
+export function klipp(poly, f) {
+  const ut = [];
+  poly.forEach((a, i) => { const b = poly[(i + 1) % poly.length], fa = f(a), fb = f(b); if (fa >= -1e-9) ut.push(a); if ((fa > 1e-9 && fb < -1e-9) || (fa < -1e-9 && fb > 1e-9)) { const t = fa / (fa - fb); ut.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); } });
+  return ut;
+}
 function lagTak(bygg, r, etasje, erLoft, anslag) {
   const t = bygg.tak && typeof bygg.tak === 'object' ? bygg.tak : {}, form = ['sal', 'valm', 'pult', 'flat'].includes(t.form) ? t.form : 'ukjent';
   if (form === 'ukjent') anslag.push('Takformen er ikke kjent. Huset har et flatt lokk til den er lagt inn.');
@@ -270,10 +304,26 @@ function lagTak(bygg, r, etasje, erLoft, anslag) {
   else if (form === 'pult') plan.push(mone === 'x' ? fra.f : fra.v);
   else if (form === 'valm') plan.push(fra.b, fra.f, fra.v, fra.h);
   else plan.push(...(mone === 'x' ? [fra.b, fra.f] : [fra.v, fra.h]));
-  return { form, plan, raft, topp: raft + stig, utstikk: mellom(t.utstikk, 0, 2) ? t.utstikk : skra ? STD.utstikk : 0.25, tykk: STD.takflat, skra };
+  return { form, plan, raft, topp: raft + stig, utstikk: mellom(t.utstikk, 0, 2) ? t.utstikk : skra ? STD.utstikk : 0.25, tykk: STD.takflat, skra, farge: farge(t.farge) };
 }
 
 /* ---------- hele huset ---------- */
+const farge = v => (typeof v === 'string' && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(v.trim()) ? v.trim() : null);
+/* En flate gitt med hjørner, eller null. */
+const flateForm = l => { const p = Array.isArray(l) && l.length >= 3 ? l.map(q => (Array.isArray(q) ? q.slice(0, 2) : q && typeof q === 'object' ? [q.x, q.y] : [])) : []; if (p.length < 3 || !p.every(q => tall(q[0]) && tall(q[1]) && Math.abs(q[0]) < 500 && Math.abs(q[1]) < 500)) return null;
+  const f = p.filter((q, i) => { const n = p[(i + p.length - 1) % p.length]; return Math.hypot(q[0] - n[0], q[1] - n[1]) > 0.01; }); if (f.length < 3 || Math.abs(areal(f)) < 0.2) return null; if (areal(f) < 0) f.reverse(); return f; };
+const punkt3 = q => (Array.isArray(q) && q.length >= 3 && q.slice(0, 3).every(tall) ? q.slice(0, 3) : null), punkt2 = q => (Array.isArray(q) && tall(q[0]) && tall(q[1]) ? [q[0], q[1]] : null);
+function lesUteplasser(D) {
+  const ut = [];
+  for (const u of liste(D.uteplasser)) {
+    const type = String(u.type || '').toLowerCase(), m = { id: u.id, navn: u.navn || '', type, farge: farge(u.farge), rom: u.rom || null };
+    if (type === 'trapp') { const a = punkt3(u.fra), b = punkt3(u.til); if (a && b && Math.hypot(a[0] - b[0], a[1] - b[1]) > 0.2 && Math.abs(a[2] - b[2]) > 0.05) ut.push({ ...m, fra: a, til: b, bredde: mellom(u.bredde, 0.3, 10) ? u.bredde : 0.9, hoyde: Math.max(a[2], b[2]) }); continue; }
+    const form = flateForm(u.hjorner); if (!form || !['terrasse', 'carport', 'platting'].includes(type)) continue;
+    ut.push({ ...m, form, hoyde: mellom(u.hoyde, -10, 30) ? u.hoyde : 0, stolper: (Array.isArray(u.stolper) ? u.stolper : []).map(punkt2).filter(Boolean),
+      rekkverk: (Array.isArray(u.rekkverk) ? u.rekkverk : []).filter(q => q && punkt2(q.fra) && punkt2(q.til)).map(q => ({ fra: punkt2(q.fra), til: punkt2(q.til), tett: q.tett === true, hoyde: mellom(q.hoyde, 0.2, 4) ? q.hoyde : q.tett === true ? 1.8 : 1 })) });
+  }
+  return ut;
+}
 export function lesHus(data) {
   const D = data && typeof data === 'object' ? data : {}, meta = D.meta || {}, bygg = meta.bygg && typeof meta.bygg === 'object' ? meta.bygg : {}, anslag = [];
   const alleRom = liste(D.rom).sort(navnSort);
@@ -283,7 +333,7 @@ export function lesHus(data) {
   /* Hvilke etasjer finnes, nedenfra og opp */
   const rang = {}; ETASJER.forEach((n, i) => { rang[n] = i; });
   byggEt.forEach((e, i) => { if (rang[e.navn] == null) rang[e.navn] = (i ? rang[byggEt[i - 1].navn] : -1) + 0.5; });
-  const navn = Object.keys(rang).filter(n => byggEt.some(e => e.navn === n) || alleRom.some(r => r.etasje === n)).sort((a, b) => rang[a] - rang[b]);
+  const navn = Object.keys(rang).filter(n => byggEt.some(e => e.navn === n) || alleRom.some(r => r.etasje === n) || flateForm((bygg.omriss || {})[n])).sort((a, b) => rang[a] - rang[b]);
 
   const plassert = [], uplassert = [];
   for (const r of alleRom) {
@@ -312,7 +362,9 @@ export function lesHus(data) {
     e.hoyde = Math.min(e.hoyde, Math.max(1, maks));
     e.H = Math.min(Math.max(e.hoyde, ...e.rom.map(r => r.hoyde || 0)), Math.max(1, maks));
     for (const r of e.rom) r.h = Math.min(r.hoyde || e.hoyde, e.H);
-    Object.assign(e, lagVegger(e.rom, mal));
+    const gitt = flateForm((bygg.omriss || {})[e.navn]), fa = (bygg.fasade || {})[e.navn] || {};
+    e.fasade = { type: ['mur', 'panel', 'kledning'].includes(fa.type) ? fa.type : 'ukjent', farge: farge(fa.farge) };
+    Object.assign(e, lagVegger(e.rom, mal, gitt));
     for (const v of e.vegger) v.H = v.slag === 'inner' ? Math.max(...v.rom.map(r => r.h)) : e.H;
     utenVegg.push(...settApninger(e.vegger, apn.filter(a => a.etasje === e.navn), e.H));
   });
@@ -324,18 +376,29 @@ export function lesHus(data) {
   const topp = med[med.length - 1];
   if (topp) {
     const erLoft = topp.navn === 'Loft', under = erLoft && med.length > 1 ? med[med.length - 2] : null;
-    const flater = [...topp.omriss, ...(under ? under.omriss : [])].map(o => o.ytre);
-    tak = lagTak(bygg, ramme(flater.flat()), topp, erLoft, anslag);
-    tak.over = topp; tak.loft = erLoft && tak.skra; tak.flater = under && tak.skra ? under.omriss : topp.omriss;
+    const under2 = under && ['sal', 'valm', 'pult'].includes((bygg.tak || {}).form) ? under : topp, skall = under2.omriss.map(o => hovedrekt(o.ytre) || o.ytre);
+    tak = lagTak(bygg, ramme(skall.flat()), topp, erLoft, anslag);
+    tak.over = topp; tak.loft = erLoft && tak.skra; tak.skall = skall; tak.lokk = under2.omriss.map(o => o.ytre); tak.vegg = mal.yttervegg;
   }
   const cirka = plassert.filter(r => !r.malt).length;
   if (cirka) anslag.unshift(cirka === plassert.length ? 'Målene på rommene er omtrentlige.' : `${cirka} av ${plassert.length} rom har omtrentlige mål.`);
   else if (plassert.length && bygg.malt === false && !anslag.length) anslag.push('Høyder og vegger er ikke målt på stedet.');
 
-  const rammer = [...med.flatMap(e => e.omriss.flatMap(o => o.ytre)), ...ute.flatMap(r => r.form)];
+  const uteplasser = lesUteplasser(D).filter(u => !u.rom || plassert.some(r => r.id === u.rom));
+  /* Det som ligger i høyde med en etasje over bakken, hører til den og løftes sammen med den. */
+  for (const u of uteplasser) { u.inne = !!u.rom; const l = med.filter(e => Math.abs(e.gulv - u.hoyde) < 1.3).sort((a, b) => Math.abs(a.gulv - u.hoyde) - Math.abs(b.gulv - u.hoyde))[0]; u.etasje = u.inne ? null : l && l !== etasjer[0] ? l.navn : null; if (u.type === 'carport') u.etasje = null; }
+  for (const r of ute) { const u = uteplasser.filter(q => q.form && inni(q.form, r.midt.x, r.midt.y)).sort((a, b) => b.hoyde - a.hoyde)[0]; if (u) { r.flate = u.hoyde; r.paa = u.etasje; } }
+  const husramme = med.length ? ramme(med.flatMap(e => e.omriss.flatMap(o => o.ytre))) : null, th = (bygg.terreng || {}).hoyder;
+  const terreng = husramme && Array.isArray(th) && th.length === 4 && th.every(v => mellom(v, -15, 15)) ? { r: husramme, h: th } : null;
+  const pb = bygg.pipe, pipe = husramme && pb && tall(pb.x) && tall(pb.y) && mellom(pb.topp, 0.5, 40) ? { x: pb.x, y: pb.y, b: mellom(pb.b, 0.1, 4) ? pb.b : 0.6, d: mellom(pb.d, 0.1, 4) ? pb.d : 0.6, topp: pb.topp, farge: farge(pb.farge) } : null;
+  if (med.some(e => e.fasade.type === 'ukjent')) anslag.push('Kledningen er ikke lagt inn for hele huset.');
+  if (med.length && !terreng) anslag.push('Bakken er tegnet flat.');
+
+  const ekstra = uteplasser.filter(u => !u.inne).flatMap(u => u.form || [u.fra, u.til]).concat(pipe ? [[pipe.x, pipe.y], [pipe.x + pipe.b, pipe.y + pipe.d]] : []);
+  const rammer = [...(med.length ? ekstra : []), ...med.flatMap(e => e.omriss.flatMap(o => o.ytre)), ...ute.flatMap(r => r.form)];
   return {
-    etasjer, ute, rom: plassert, uplassert, antallRom: alleRom.length, utenVegg, tak, anslag,
-    ramme: rammer.length ? ramme(rammer) : null, topp: tak ? tak.topp + tak.tykk : ute.length ? 1 : 0
+    etasjer, ute, rom: plassert, uplassert, antallRom: alleRom.length, utenVegg, tak, anslag, uteplasser: med.length ? uteplasser : [], terreng, pipe, terrengFarge: farge((bygg.terreng || {}).farge),
+    ramme: rammer.length ? ramme(rammer) : null, topp: Math.max(tak ? tak.topp + tak.tykk : ute.length ? 1 : 0, pipe ? pipe.topp : 0)
   };
 }
 
