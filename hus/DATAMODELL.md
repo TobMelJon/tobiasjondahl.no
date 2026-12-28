@@ -21,6 +21,7 @@ Hver samling er et oppslag `{ id: rad }`. Tall lagres som tall. Ukjent er `null`
 | `rom` | navn, etasje, del (Hoveddel, Utleiedel), notat, plan |
 | `punkter` | navn, romId, type, kursId, bekreftet, watt, notat, pos |
 | `apninger` | **ny**, dører og vinduer, se under |
+| `uteplasser` | **ny**, terrasser, carport og trapper ute, se under |
 | `saker` | tittel, system, alvor, status, romId, symptom, nesteSteg, hypoteser, logg, opprettet, oppdatert |
 | `vedlikehold` | tittel, kategori, romId, antall, enhet, maaned, notat, historikk, engang, forslag |
 | `plan` | bilde å tegne etter, per etasje |
@@ -35,6 +36,7 @@ Etasjene heter `Kjeller / sokkel`, `1. etasje`, `2. etasje`, `Loft`, `Ute` og `I
 Alle mål er i meter. På arket går **x mot høyre** og **y nedover**. Nederste kant av arket er husets **forside**.
 Alle etasjer deler samme origo, så et rom i 2. etasje med samme x og y ligger rett over rommet i sokkelen.
 Høyder regnes fra gulvet i den nederste etasjen, som er 0.
+Origo er husets ytre hjørne øverst til venstre på arket. Terrasser og carport kan ha negative mål.
 
 ## Rom: `rom.plan`
 
@@ -57,10 +59,19 @@ Et rom uten `plan` er ikke plassert. Det skal vises som «ikke plassert», aldri
   ],
   "yttervegg": 0.2,
   "innervegg": 0.1,
-  "tak": { "form": "sal", "mone": "x", "vinkel": 22, "utstikk": 0.5 },
+  "omriss": { "2. etasje": [[0, 0], [12, 0], [12, 7.5], [6, 7.5], [6, 7], [0, 7]] },
+  "tak": { "form": "sal", "mone": "x", "vinkel": 22, "utstikk": 0.5, "farge": "#5b4a3f" },
+  "fasade": { "Kjeller / sokkel": { "type": "mur", "farge": "#ececea" }, "2. etasje": { "type": "panel", "farge": "#8a5a44" } },
+  "pipe": { "x": 12.2, "y": 3.6, "b": 0.6, "d": 0.6, "topp": 7.4, "farge": "#ececea" },
+  "terreng": { "farge": "#6f8f5a", "hoyder": [0, 0, 1.2, 0.6] },
   "malt": false
 }
 ```
+
+- `omriss`: ytterkanten av etasjen. Mangler den, regnes den ut fra rommene.
+- `fasade.type`: `mur`, `panel` (stående), `kledning` (liggende) eller `ukjent`.
+- `pipe.topp` er høyden over gulvet i nederste etasje. Pipa kan stå utenfor veggen.
+- `terreng.hoyder`: bakken ved husets fire hjørner, i samme rekkefølge som arket: øverst til venstre, øverst til høyre, nederst til høyre, nederst til venstre.
 
 - `tak.form`: `sal`, `valm`, `pult`, `flat` eller `ukjent`. `tak.mone`: `x` når mønet går langs forsiden, ellers `y`.
 - Alt er valgfritt. Mangler noe, bruker visningen en nøytral standard og sier at det er anslått.
@@ -71,6 +82,16 @@ Et rom uten `plan` er ikke plassert. Det skal vises som «ikke plassert», aldri
 
 - `type`: `dør`, `vindu` eller `åpning`.
 - `x1, y1` til `x2, y2` er strekningen langs veggen på arket. `bunn` og `topp` er høyde over gulvet i etasjen.
+
+## Ute: `uteplasser/<id>`
+
+`{ navn, type, hoyde, hjorner, rekkverk, stolper, farge, notat }`
+
+- `type`: `terrasse`, `carport`, `platting` eller `trapp`.
+- `hjorner`: liste av `[x, y]` rundt flaten. `hoyde`: overflaten i meter over gulvet i nederste etasje.
+- `rekkverk`: liste av strekninger `{ fra: [x, y], til: [x, y], hoyde, tett }`. `tett: true` er levegg.
+- `stolper`: liste av `[x, y]`. En carport under en terrasse har bare stolper og gulv, og ikke eget tak.
+- En `trapp` har `fra: [x, y, z]`, `til: [x, y, z]` og `bredde`. Trapper inne bruker det samme, med `rom` satt til rommet.
 
 ## Punkter og nettutstyr: `pos`
 
@@ -86,7 +107,7 @@ Mangler hele `pos`, er punktet ikke plassert. Vis det i rommet, men tydelig som 
 import { lagHus3d } from './3d/hus3d.js';
 
 const hus = lagHus3d(element, {
-  data,                       // { meta, rom, punkter, kurser, nett, nettmal, saker, apninger }
+  data,                       // { meta, rom, punkter, kurser, nett, nettmal, saker, apninger, uteplasser }
   onVelg: ({ type, id }) => {} // type: 'rom', 'punkt' eller 'nett'. null når ingenting er valgt
 });
 hus.oppdater(data);
