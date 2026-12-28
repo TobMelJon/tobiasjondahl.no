@@ -1,3 +1,3 @@
-Ferdig: runde 1 etasjene, runde 2 punktene, runde 3 telefon, runde 4 utseende, runde 5 ytelse (målt med 40 rom og 400 punkter, tapt skjermkort, nye bilder).
-I arbeid: runde 6, finpuss: gå gjennom hver visning på telefon og PC og rett det som skurrer.
-Neste: rettelser etter tilbakemelding fra styringsøkten.
+Ferdig: runde 1–5 (etasjene, punktene, telefon, utseende, ytelse) og fem utseender med egen lenke (VALG.md).
+I arbeid: runde 7, måter å bevege seg på: snu, kart rett ned som vippes til 3D, og gå inne i øyehøyde.
+Neste: målt fart for hvert utseende på telefonstørrelse, og finpuss.
