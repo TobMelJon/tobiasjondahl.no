@@ -11,9 +11,9 @@ const { S, ui, h, s, btn, rw, openForm, write, remove, liste, clone, nyId, nb, n
 
 const M = SV.kart.M;     /* tegneenheter per meter */
 const GHOST = 3;         /* side på rom som ikke er plassert, i meter */
-const LAG = [['el', 'El'], ['vann', 'Vann'], ['nett', 'Nett'], ['sol', 'Sol'], ['saker', 'Saker'], ['mal', 'Mål'], ['smart', 'Smart']];
+const LAG = [['el', 'El'], ['vann', 'Vann'], ['nett', 'Nett'], ['sol', 'Sol'], ['saker', 'Saker'], ['mal', 'Mål'], ['mobler', 'Eksempelmøbler'], ['smart', 'Smart']];
 const husket = (() => { try { return JSON.parse(localStorage.getItem('hus-kart')) || {}; } catch { return {}; } })();
-const st = ui.plan = { etasje: '', valgt: null, ting: null, rediger: false, stokk: false, lag: { el: true, vann: true, nett: false, sol: false, saker: true, mal: false, smart: false, ...husket.lag }, kurs: '', kursliste: false, ark: 'liten', solMin: null, apning: null, sett: '', settPkt: null, snuValg: husket.snu ?? null, snudd: false };
+const st = ui.plan = { etasje: '', valgt: null, ting: null, rediger: false, stokk: false, lag: { el: true, vann: true, nett: false, sol: false, saker: true, mal: false, mobler: false, smart: false, ...husket.lag, ...(new URLSearchParams(location.search).get('mobler') === '1' ? { mobler: true } : {}) }, kurs: '', kursliste: false, ark: 'liten', solMin: null, apning: null, sett: '', settPkt: null, snuValg: husket.snu ?? null, snudd: false };
 const huskLag = () => { try { localStorage.setItem('hus-kart', JSON.stringify({ lag: st.lag, snu: st.snuValg })); } catch { /* privat vindu */ } };
 const { harPlan, cm, hjorner, areal, inni, vegger, sideNavn, medMal, paaVegg, innvendig, halvVegg } = SV.geo;
 let drag = null, svgEl = null;
@@ -203,7 +203,7 @@ function vPlan() {
   if (st.kurs && !S.kurser[st.kurs]) st.kurs = '';
   svgEl.setAttribute('aria-label', 'Plantegning av ' + st.etasje); svgEl.classList.toggle('redigerer', st.rediger); K.rot.classList.toggle('red', st.rediger); K.rot.classList.toggle('setter', !!st.sett); K.rot.classList.toggle('setterpkt', !!st.settPkt); if (st.apning && !S.apninger[st.apning]) st.apning = null;
   SV.smartStand = SV.smartLag ? SV.smartLag(!!st.lag.smart && !st.rediger) : null; if (SV.smartStand && SV.smartEksempel()) for (const l of LAG) if (l[0] === 'smart') l[1] = 'Smart (eksempel)'; if (!SV.smartStand) LAG.at(-1)[1] = 'Smart';
-  const lagKnapp = ([k, navn]) => h('button', { type: 'button', class: 'lagknapp', 'aria-pressed': String(st.lag[k] !== false), onclick: () => { st.lag[k] = st.lag[k] === false; if (k === 'el' && !st.lag.el) { st.kurs = ''; st.kursliste = false; } huskLag(); SV.render(); } }, navn);
+  const lagKnapp = ([k, navn]) => h('button', { type: 'button', class: 'lagknapp', 'aria-pressed': String(st.lag[k] !== false), onclick: () => { st.lag[k] = st.lag[k] === false; if (k === 'el' && !st.lag.el) { st.kurs = ''; st.kursliste = false; } huskLag(); SV.render(); } }, k === 'mobler' && !st.lag.mobler ? 'Møbler' : navn);
   const ku = st.kurs && S.kurser[st.kurs];
   const kursKnapp = st.lag.el && liste('kurser').length && !st.rediger ? h('button', { type: 'button', class: 'lagknapp kursknapp', 'aria-pressed': String(!!ku), style: ku ? `--kf:${SV.kursFarge(st.kurs)}` : null, onclick: () => { if (ku) { st.kurs = ''; st.kursliste = false; if (!st.valgt) st.ark = 'liten'; } else { st.kursliste = true; st.valgt = st.ting = null; st.ark = 'halv'; } SV.render(); if (!kam.rort) visAlt(); } }, ku ? SV.kursKort(ku) : 'Følg en kurs', ku ? ik('lukk') : null) : null;
   const rulle = K.lag ? K.lag.scrollLeft : 0;
@@ -399,7 +399,7 @@ function tegnNaa() {
   if (!svgEl || !kam.w) return;
   const ny = K.etasje !== st.etasje, gml = K.etg;
   const os = oppsett(st.etasje).map(q => (drag && drag.id === q.r.id && drag.plan ? { ...q, ...drag.plan, ghost: false } : q)), paa = os.filter(q => !q.ghost), F = kam.u, apn = apningerI(st.etasje);
-  const nk = drag ? '' : [SV.dataNr, st.etasje, st.rediger, JSON.stringify(st.lag), JSON.stringify(st.settPkt), st.lag.smart ? SV.smartNr : '', st.valgt, st.ting && st.ting.id, st.kurs, F.toFixed(4), st.solMin, st.lag.sol ? Math.floor(Date.now() / 60000) : ''].join();
+  const nk = drag ? '' : [SV.dataNr, st.etasje, st.rediger, JSON.stringify(st.lag), JSON.stringify(st.settPkt), st.lag.smart ? SV.smartNr : '', st.lag.mobler ? SV.moblerNr : '', st.valgt, st.ting && st.ting.id, st.kurs, F.toFixed(4), st.solMin, st.lag.sol ? Math.floor(Date.now() / 60000) : ''].join();
   if (nk && nk === K.nokkel) return; K.nokkel = nk; kam.tegnetU = F;
   const g = [], bi = S.plan[nokkel(st.etasje)], bu = bi && bi.bilde ? SV.filUrl(bi.bilde) : null, r0 = rammeRundt(st.etasje);
   /* rutenettet: én rute er én meter */
@@ -414,6 +414,7 @@ function tegnNaa() {
   if (bu) g.push(s('image', { href: bu, x: bi.x * M, y: bi.y * M, width: bi.b * M, opacity: st.rediger ? bi.styrke || 0.5 : 0, class: 'p-bilde' }));
   if (solOppe) g.push(...SV.kart.sollys(paa, apn, so.sol, so.inn.forside));
   g.push(...SV.kart.delevegger(st.etasje, paa));
+  if (st.lag.mobler && !st.rediger && SV.moblerTegn) g.push(...SV.moblerTegn(st.etasje, st.valgt).filter(Boolean));
   if (solOppe) for (const q of paa) for (const v of vegger(q)) {
     /* yttervegger som vender mot sola. Arkets nederste kant er forsiden. */
     const az = so.inn.forside + Math.atan2(-v.nx, v.ny) * 180 / Math.PI, t = SV.kart.ytter();

@@ -265,3 +265,14 @@ test('flere slike: etter det første stikket er det ett trykk per stikk, med sam
   let l = await P(); assert.equal(l.length, 4); assert.equal(new Set(l.map((p) => p.kursId)).size, 1); assert.ok(l[0].kursId); assert.equal(new Set(l.map((p) => p.navn)).size, 4); await s.waitForSelector('text=3 satt ut');
   await s.tap('#kl_angre'); assert.equal((await P()).length, 3); await s.tap('.kl-hode >> text=Ferdig'); await sett(0.5, 0.3); await s.waitForSelector('text=Hva er her?'); assert.equal((await P()).length, 3);
 });
+
+test('Eksempelmøbler er av fra start, sier at de er eksempler, står inne i rommene sine og fanger ikke trykk', async () => {
+  const s = await side(MOBIL); assert.equal(await s.locator('.p-mobel').count(), 0);
+  await s.evaluate(() => [...document.querySelectorAll('.lagknapp')].find((k) => k.textContent === 'Møbler').click()); await s.waitForSelector('.p-mobel');
+  assert.equal(await s.locator('.lagknapp', { hasText: 'Eksempelmøbler' }).count(), 1);
+  const ut = await s.evaluate(() => { const r = [...document.querySelectorAll('.p-gruppe .p-rom')].map((e) => e.getBoundingClientRect()); return [...document.querySelectorAll('.p-mobel')].filter((e) => { const b = e.getBoundingClientRect(); return !r.some((q) => b.left >= q.left - 2 && b.right <= q.right + 2 && b.top >= q.top - 2 && b.bottom <= q.bottom + 2); }).map((e) => e.dataset.mobel); });
+  assert.deepEqual(ut, []);
+  const seng = await s.locator('.p-mobel[data-mobel=sofa]').boundingBox(); await s.mouse.click(seng.x + 12, seng.y + seng.height - 8); await s.waitForSelector('.p-gruppe[data-rom=stue].valgt');
+  await s.reload(); await s.waitForSelector('.p-gruppe'); await s.click('.segment >> text=1. etasje'); await s.waitForSelector('.p-mobel');
+  await s.context().close();
+});

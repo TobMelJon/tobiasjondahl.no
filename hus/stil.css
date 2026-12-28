@@ -942,7 +942,7 @@ body.stengt:has(.inn) .top{display:none}
 /* på telefon fører hele bildet på Hjem til 3D. På PC åpner etasjene i bildet plantegningen, så der er bare knappen lenke. */
 @media (max-width:760px){.hero-lenke{position:absolute;inset:0;border-radius:14px}}.hero-lenke:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
 @media (max-width:760px){.hero-3d{display:inline-flex;top:auto;bottom:38px;right:12px;min-height:34px;padding:4px 12px;font-size:14px}}
-.hero img{position:absolute;right:3%;bottom:0;height:100%;width:auto;aspect-ratio:1080/460;object-fit:contain;-webkit-mask-image:linear-gradient(90deg,transparent,#000 13%,#000 94%,transparent),linear-gradient(#000 80%,transparent);mask-image:linear-gradient(90deg,transparent,#000 13%,#000 94%,transparent),linear-gradient(#000 80%,transparent);-webkit-mask-composite:source-in;mask-composite:intersect}
+.hero img{position:absolute;right:3%;bottom:0;height:100%;width:auto;aspect-ratio:1080/460;object-fit:contain}
 @media (max-width:760px){.hero img{right:0;left:0;bottom:16px;width:100%;height:auto}.hero.eget .hero-3d{bottom:34px}}
 .hero.eget .hero-lenke{position:absolute;inset:0;border-radius:14px}
 /* Drømmen: kortene pakkes i kolonner, så et langt kort ikke lager hull ved siden av de korte */
@@ -960,5 +960,10 @@ body.stengt:has(.inn) .top{display:none}
 /* i de lyse tegnemåtene får merkene en mørk ytterkant, så de skiller seg fra gulvet */
 :root:is([data-kart=illustrert],[data-kart=flat]) .p-punkt:not(.ukjent,.los) circle:not(.p-puls){stroke:#241a12;stroke-width:1.2}
 /* tatt fra bakken: bildet fyller feltet i hele bredden, og himmelen møter horisonten */
-.hero.bakke img{right:auto;left:0;bottom:0;width:125%;max-width:none;height:100%;object-fit:cover;object-position:50% 100%;-webkit-mask-image:none;mask-image:none}
+.hero.bakke img{right:auto;left:0;bottom:0;width:125%;max-width:none;height:100%;object-fit:cover;object-position:50% 100%}
 @media (max-width:760px){.hero.bakke{height:270px}.hero.bakke img{width:100%;height:196px}}
+/* eksempelmøbler: tynne streker, lyse flater, og svakere i rom som ikke er valgt */
+.p-mobel{pointer-events:none}.p-mobel path{fill:var(--mob,var(--surface));fill-opacity:.72;stroke:var(--mobs,var(--ink-2));stroke-width:1.1;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.p-mobel .inni{fill:none;stroke-width:.8;stroke-opacity:.75}.p-mobel.svak{opacity:.4}.langt .p-mobel .inni{stroke-opacity:.45}
+:root[data-kart=illustrert]{--mob:#f6ead6;--mobs:#4a3420}:root[data-kart=illustrert] .p-mobel path:not(.inni){fill-opacity:.92}
+:root[data-kart=blaakopi] .p-mobel path{fill-opacity:.35}
