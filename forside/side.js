@@ -281,6 +281,7 @@
             slor: former[0].slor, lag: [[0, N, 1 - jamn(klem(p * 1.6 - .2)), bland(.92, .85, klem(p * 1.4 - .2))]],
             hinne: jamn(klem(1 - p * 2.2)) * jamn(klem(inn * 2.2 - 1.1)), // den finnes bare i skyen
         });
+        if (window.VED_BILDE) VED_BILDE({ p, former, A, N, M, W, H, smal, marg: sted.navn.x }); // for sider som legger noe oppå tegningen
     };
 
     /* ---------- Menyen ---------- */

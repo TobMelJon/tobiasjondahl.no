@@ -1,0 +1,3 @@
+/* «Om» har mer tekst enn de andre delene */
+.levende .prosjekt:nth-child(3) .tekst { max-width: min(38em, 92vw); }
+.levende .prosjekt:nth-child(3) .tekst p { text-wrap: pretty; }

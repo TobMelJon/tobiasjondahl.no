@@ -96,7 +96,7 @@ function apning(a, os, treff) {
 /* ---------- mål ---------- */
 /* F: tegneenheter per piksel. Mål som ikke får plass, utelates. */
 function maal(etasje, os, F) {
-  const g = [], tekst = (x, y, t, loddrett, cls) => s('text', { x: x * M, y: y * M, class: 'p-maal ' + (cls || ''), 'text-anchor': 'middle', 'dominant-baseline': 'central', transform: loddrett ? `rotate(-90 ${x * M} ${y * M})` : null }, t);
+  const g = [], tekst = (x, y, t, loddrett, cls) => s('text', { x: x * M, y: y * M, class: 'p-maal ' + (cls || ''), 'text-anchor': 'middle', 'dominant-baseline': 'central', transform: loddrett || SV.kartSnudd ? `rotate(${loddrett ? -90 : 180} ${x * M} ${y * M})` : null }, t);
   for (const q of os) {
     const vs = vegger(q), rett = !Array.isArray(q.hjorner), inn = 10 * F / M;
     vs.forEach((v, i) => {

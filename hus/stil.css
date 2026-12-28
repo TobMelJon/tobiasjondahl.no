@@ -735,7 +735,7 @@ path.p-mur[d]{fill:none}
   .kart-redrad{border-radius:10px}
   .kart .kart-et{left:10px;right:10px;top:auto;bottom:88px;flex-direction:row;max-width:none;overflow:hidden}.kart .kart-et button{flex:1 1 auto;min-width:0;min-height:44px;padding:0 4px;font-size:13.5px;text-align:center;white-space:nowrap;border-top:0;border-left:1px solid var(--line)}.kart .kart-et button:first-child{border-left:0}
   .et-treff{top:3px;right:3px;transform:none;min-width:16px;line-height:16px;font-size:12px;padding:0 3px}.kart-et button:has(.et-treff){padding-right:12px}
-  .kart-knapper{right:10px;top:104px;bottom:auto}.kart-zoom .kart-ik:not(:last-child){display:none}.kart-zoom{position:static}
+  .kart-knapper{right:10px;top:104px;bottom:auto}.kart-zoom .kart-ik:not(:last-child):not(.snu){display:none}.kart-zoom{position:static}
   .kart-nede{left:10px;bottom:auto;top:104px}
   .kart-nede .kart-stav{display:none}
   .kart-sol{left:10px;right:10px;bottom:142px;transform:none;width:auto;min-width:0}
@@ -869,7 +869,7 @@ path.p-mur[d]{fill:none}
 @media (min-width:761px) and (max-height:500px){
   .kart-topp{flex-wrap:nowrap;top:8px;left:8px;right:8px}.kart-sok{flex:0 0 150px;width:150px}.kart-lag{flex:1 1 auto;min-width:0}
   .kart .kart-flate .kart-et{top:auto;bottom:8px;left:8px;flex-direction:row}.kart .kart-et button{min-width:0;min-height:40px;padding:0 10px;font-size:13px;border-top:0;border-left:1px solid var(--line)}.kart .kart-et button:first-child{border-left:0}
-  .kart-nede{display:none}.kart-knapper{right:8px;bottom:8px}.kart-knapper > a.btn,.kart-zoom .kart-ik:not(:last-child){display:none}
+  .kart-nede{display:none}.kart-knapper{right:8px;bottom:8px}.kart-knapper > a.btn,.kart-zoom .kart-ik:not(:last-child):not(.snu){display:none}
 }
 
 /* ---------- valg: tegnemåter i kartet ---------- */
@@ -922,3 +922,19 @@ path.p-mur[d]{fill:none}
 @media (prefers-reduced-motion:reduce){.vippe i,.vippe i::after{transition:none}}
 .sm-merke a{color:var(--accent)}.sm-homey input{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line-strong);border-radius:6px;background:var(--surface);font-size:16px}.sm-homey .field{display:flex;flex-direction:column;gap:4px}
 @media (min-width:761px){@container flate (min-width:930.1px){.kart-topp{flex-wrap:nowrap}.kart-sok{flex:0 1 260px;min-width:180px}.kart-lag{flex:1 1 auto;min-width:0}}}
+/* telefon: snu og vis alt ligger i søkeraden, og kompasset i hjørnet dekker bare yttermuren */
+@media (max-width:760px){.kart:not(.red) .kart-knapper{top:8px;right:10px}.kart:not(.red) .kart-zoom{flex-direction:row;height:42px;border-radius:21px;overflow:hidden}.kart:not(.red) .kart-zoom .kart-ik{width:44px;height:40px}.kart:not(.red) .kart-sok{flex:0 1 calc(100% - 98px);margin-right:98px}
+  .kart-nede{top:98px;left:4px}.kart-kompass svg{width:40px;height:40px}}
+/* blåkopi: merkene uten fast plass har mørk kursfarge på mørk bunn, så streken lysnes */
+:root[data-kart=blaakopi] :is(.p-punkt.ukjent,.p-punkt.los,.p-nett.los){--ms:color-mix(in srgb,var(--mf) 30%,#fff)}
+:root[data-kart=blaakopi] :is(.p-punkt.ukjent circle,.los.p-punkt circle,.los.p-nett rect){stroke:var(--ms)}:root[data-kart=blaakopi] :is(.p-punkt.ukjent .p-ik,.los .p-ik){stroke:var(--ms)}
+
+/* ---------- innloggingen ser ut som forsiden ---------- */
+@font-face{font-family:"Tittel";src:url("/forside/skrift/tittel.woff2") format("woff2");font-display:swap}
+body.stengt:has(.inn){color-scheme:light;--ink:#15120c;--ink-2:#4b4536;--ink-3:#6a624e;--surface:#fffaf0;--surface-2:#f3e8c9;--line:#ddd0ac;--line-strong:#8c8266;--accent:#15120c;--accent-ink:#f7efd8;--accent-soft:#eadfbd;--crit:#a11d1d;--crit-soft:#f8dcd3;--warn:#6b4a00;--warn-soft:#f5e2ae;background:#f7efd8;color:var(--ink)}
+html:has(body.stengt .inn){background:#f7efd8}
+body.stengt:has(.inn) .top{display:none}
+.inn{flex-direction:column;align-items:center;gap:26px;padding-top:9vh}.inn-kort{padding:0;border:0;background:transparent;gap:16px}
+.inn h1{font-family:"Tittel",system-ui,sans-serif;font-weight:400;font-size:clamp(60px,24vw,112px);line-height:.86;white-space:nowrap}.inn h1::after{content:"";display:block;height:5px;margin-top:.22em;background:linear-gradient(90deg,#ffd35c,#ffa866 18%,#ff8aa3 34%,#ffb072 48%,#ffe58a 60%,#ff8fa6 72%,#c9a3f0 82%,#94d0f5 92%,#98f0d2)}
+.inn h1.lang{white-space:normal;font-size:clamp(38px,11vw,56px);line-height:1}
+.inn .btn.ghost{color:var(--ink)}.inn-ut,.inn a.small{color:var(--ink);text-decoration:underline;text-underline-offset:3px;min-height:44px;display:inline-flex;align-items:center}.inn-ut{width:min(420px,100%)}

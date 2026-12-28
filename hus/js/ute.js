@@ -68,7 +68,7 @@ SV.ute = {
       for (const p of u.stolper || []) if (par(p)) k.push(s('rect', { x: p[0] * M - 3, y: p[1] * M - 3, width: 6, height: 6, class: 'p-stolpe' }));
       const b = grense(f), navn = u.navn || 'Uten navn', plass = (b.x1 - b.x0) * M - 8, sted = navnested(u);
       /* står ellers i veien for romnavnene, så dempede flater får bare navn når det er god plass */
-      if (u.type !== 'trapp' && navn.length * 13 * F * 0.58 < plass && (b.y1 - b.y0) * M > 20 * F && sted) k.push(s('text', { x: sted[0] * M, y: sted[1] * M + 4 * F, 'text-anchor': 'middle', class: 'p-utenavn', style: `font-size:${(13 * F).toFixed(1)}px` }, navn));
+      if (u.type !== 'trapp' && navn.length * 13 * F * 0.58 < (SV.kartSnudd ? (b.y1 - b.y0) * M - 8 : plass) && (SV.kartSnudd ? b.x1 - b.x0 : b.y1 - b.y0) * M > 20 * F && sted) k.push(s('text', { x: sted[0] * M, y: sted[1] * M + 4 * F, transform: SV.kartSnudd ? `rotate(-90 ${sted[0] * M} ${sted[1] * M})` : null, 'text-anchor': 'middle', class: 'p-utenavn', style: `font-size:${(13 * F).toFixed(1)}px` }, navn));
       const el = s('g', { class: 'p-ute t-' + (u.type || 'annet') + (erInne(u) ? ' inne' : etasje === 'Ute' ? '' : ' dempet') + (rediger && etasje === 'Ute' ? ' kanred' : ''), 'data-ute': u.id }, s('title', null, navn), k);
       if (rediger && etasje === 'Ute') el.addEventListener('click', () => rediger_(u.id));
       g.push(el);

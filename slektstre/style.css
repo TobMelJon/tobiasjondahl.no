@@ -913,31 +913,26 @@ span.vedlegg-forhand.ikon { cursor: default; }
 }
 
 /* ---------- Innlogging ---------- */
-.innlogging {
-    position: fixed;
-    inset: 0;
-    z-index: 40;
-    display: grid;
-    place-items: center;
-    padding: 20px;
-    overflow-y: auto;
-    background-color: var(--papir);
-    background-image: radial-gradient(rgba(74, 50, 33, 0.09) 1px, transparent 1.2px);
-    background-size: 22px 22px;
+/* Samme papir, skrift og tre som på forsiden, så det føles som ett sted */
+@font-face { font-family: "Tittel"; src: url("../forside/skrift/tittel.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Google Sans Flex"; src: url("../forside/skrift/google-sans-flex.woff2") format("woff2"); font-weight: 300 700; font-display: swap; }
+.innlogging, .til-forsiden { --papir: #f7efd8; --blekk: #15120c; --dempet: #5c5546; --marg: clamp(18px, 2.8vw, 56px); font-family: "Google Sans Flex", var(--sans); color: var(--blekk); }
+.innlogging { position: fixed; inset: 0; z-index: 40; overflow: hidden auto; background: var(--papir); }
+.innlogging-kort { display: grid; grid-template-columns: minmax(0, 430px); min-height: 100%; align-content: start; padding: 0 var(--marg) 40px; }
+/* Treet står på en strek som går ut til venstre. Det er symbolet over tittelen, tegnet på nytt. */
+.innlogging-logo { width: 100vw; height: min(56vh, 62vw); height: min(56svh, 62vw); margin: 0 calc(-1 * var(--marg)) 0; font-size: 0; background: url("tre.svg") 100% 100% / auto 94% no-repeat; }
+.innlogging-kort h1 { z-index: 1; margin: calc(-1 * min(56vh, 62vw) * .067 - 34px - .8em) 0 calc(min(56vh, 62vw) * .067 + 44px); font: 400 clamp(44px, 6.6vw, 112px)/.8 "Tittel", var(--sans); white-space: nowrap; }
+.innlogging-kort > p { margin: 0 0 12px; font-size: 1.1rem; line-height: 1.4; text-wrap: pretty; }
+.innlogging-kort > .hint { font-size: 1rem; }
+.innlogging-kort > .knapp { justify-self: start; }
+.til-forsiden { display: none; position: fixed; z-index: 41; left: 0; top: 0; padding: 18px var(--marg) 14px; font-size: 15px; line-height: 20px; text-decoration: none; }
+.til-forsiden:hover { text-decoration: underline; text-underline-offset: 4px; }
+.innlogging:not([hidden]) + .til-forsiden { display: block; }
+@media (max-width: 699px) {
+    .innlogging-logo { height: min(38vh, 90vw); height: min(38svh, 90vw); margin-top: 48px; background-size: auto 100%; }
+    .innlogging-kort h1 { margin: 22px 0 16px; font-size: min(14.6vw, 84px); line-height: .92; white-space: normal; }
 }
-.innlogging-kort {
-    width: 100%;
-    max-width: 430px;
-    padding: 40px 36px 34px;
-    border-radius: 24px;
-    background: #fff;
-    border: 1px solid var(--strek);
-    box-shadow: 0 24px 70px rgba(43, 42, 38, 0.12);
-    text-align: center;
-}
-.innlogging-kort h1 { margin: 8px 0 10px; font-family: var(--serif); font-size: 2rem; }
-.innlogging-kort > p { color: var(--dempet); line-height: 1.5; }
-.innlogging-logo { font-size: 2.6rem; }
+@media (max-height: 480px) { .innlogging-logo { height: 52vh; } .innlogging-kort h1 { margin: calc(-52vh * .067 - 22px - .8em) 0 34px; } }
 .invitasjon-info {
     padding: 12px 16px;
     border-radius: 12px;
@@ -945,10 +940,16 @@ span.vedlegg-forhand.ikon { cursor: default; }
     color: var(--blekk) !important;
 }
 .invitasjon-info.ugyldig { background: #fbeceb; }
-.innlogging .skjema { margin-top: 22px; }
+.innlogging .skjema { margin-top: 14px; gap: 10px; }
 .innlogging .skjema p { margin: 0; line-height: 1.5; }
-.innlogging .knapp.primar { width: 100%; padding: 12px; }
-#kode { font-size: 1.4rem; letter-spacing: 0.3em; text-align: center; }
+.innlogging .skjema label { font-size: 1rem; }
+.innlogging .skjema input[type="text"], .innlogging .skjema input[type="email"] { padding: 4px 0 10px; border: 0; border-bottom: 1.5px solid var(--blekk); border-radius: 0; background: none; font-size: 1.3rem; }
+.innlogging .skjema input[type="text"]:focus, .innlogging .skjema input[type="email"]:focus { outline: none; box-shadow: 0 1.5px 0 var(--blekk); }
+.innlogging .knapp { background: none; border-color: var(--blekk); font-size: 1.05rem; }
+.innlogging .knapp.primar { width: 100%; margin-top: 10px; padding: 13px; background: var(--blekk); }
+.innlogging .knapp:focus-visible, .til-forsiden:focus-visible { outline: 2px solid var(--blekk); outline-offset: 3px; }
+#kode { letter-spacing: 0.3em; }
+.innlogging .lenkeknapp { justify-self: start; }
 
 /* ---------- Lasting og meldinger ---------- */
 .laster {
@@ -1077,7 +1078,6 @@ span.vedlegg-forhand.ikon { cursor: default; }
     .profil-kolonner { grid-template-columns: 1fr; }
     .rediger .handlinger .fare { margin-left: 0; }
     .galleri-last-opp { flex-direction: column; }
-    .innlogging-kort { padding: 32px 22px 26px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
