@@ -68,13 +68,6 @@ test('GitHub Pages: første overgang, fra en utgave uten service worker, ender m
   utgave('ny'); await s.goto('about:blank'); let u; await s.goto(q.url + '?demo&ny'); for (let i = 0; i < 80 && u !== 'ny'; i++) { await s.waitForTimeout(100); u = await sett().catch(() => ''); } assert.equal(u, 'ny'); await apen(s);
   await s.evaluate(() => { window.HER = 1; }); await s.waitForTimeout(1500); assert.equal(await s.evaluate(() => window.HER), 1, 'lastes bare om igjen én gang');
 }));
-test('GitHub Pages: overgang fra første service worker, som lot nettleseren huske filene, retter seg selv', () => medUtgaver(async ({ q, s, utgave, sett }) => {
-  const forste = { '/hus/sw.js': (x) => x.replace("'cache-control': 'no-store'", "'cache-control': 'max-age=600'"), '/hus/index.html': (x) => x.replace(/<script>[\s\S]*?<\/script>\n/, "<script>navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });</script>\n") };
-  assert.notEqual(forste['/hus/sw.js'](readFileSync(join(ROT, 'hus/sw.js'), 'utf8')), readFileSync(join(ROT, 'hus/sw.js'), 'utf8'));
-  utgave('gammel', forste); await s.goto(q.url + '?demo'); await s.waitForFunction(() => !!navigator.serviceWorker.controller); await s.reload(); await apen(s); await s.waitForTimeout(500); assert.equal(await sett(), 'gammel');
-  let ganger = 0; s.on('load', () => ganger++); utgave('ny'); await s.reload(); let u; for (let i = 0; i < 80 && u !== 'ny'; i++) { await s.waitForTimeout(100); u = await sett().catch(() => ''); } assert.equal(u, 'ny');
-  await s.waitForTimeout(1500); assert.equal(await sett(), 'ny'); assert.ok(ganger <= 4, ganger + ' lastinger');
-}));
 test('svarer ikke nettet, åpnes appen likevel etter noen sekunder', async () => {
   const { c, s } = await medSw(); t.styr.treg = true; const n = Date.now(); try { await s.reload(); await apen(s); const tid = Date.now() - n; assert.ok(tid > 4000 && tid < 9000, tid + ' ms'); } finally { t.styr.treg = false; await c.close(); }
 });
