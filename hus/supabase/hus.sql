@@ -59,7 +59,7 @@ create table if not exists public.hus_rader (
 );
 alter table public.hus_rader drop constraint if exists hus_rader_samling_check;
 alter table public.hus_rader add constraint hus_rader_samling_check check (samling in (
-  'meta', 'skap', 'kurser', 'rom', 'punkter', 'apninger', 'saker', 'vedlikehold', 'plan', 'nett', 'nettmal', 'dokumenter'));
+  'meta', 'skap', 'kurser', 'rom', 'punkter', 'apninger', 'uteplasser', 'saker', 'vedlikehold', 'plan', 'nett', 'nettmal', 'dokumenter'));
 alter table public.hus_rader drop constraint if exists hus_rader_id_check;
 alter table public.hus_rader add constraint hus_rader_id_check check (length(id) between 1 and 200 and id not like '%/%');
 alter table public.hus_rader drop constraint if exists hus_rader_data_check;

@@ -87,7 +87,7 @@ SV.hjemTopp = () => {
   const dato = new Intl.DateTimeFormat('nb-NO', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Oslo' }).format(Date.now());
   return [
     h('section', { class: 'hero' + (p.alt < 3 ? ' mork' : '') }, bilde(p, window.innerWidth < 760),
-      h('div', { class: 'hero-tekst' }, h('h1', { text: (S.meta.hus || {}).navn || 'Huset' }), h('p', { text: SV.stor(dato) + '. ' + solTekst(p, t) + '.' }))),
+      h('div', { class: 'hero-tekst' }, h('h1', { text: (S.meta.hus || {}).navn || 'Huset' }), h('p', { text: SV.stor(dato) + '. ' + solTekst(p, t) + '.' })), h('a', { class: 'btn hero-3d', href: '#3d' }, 'Se huset i 3D')),
     h('nav', { class: 'sheet systemer', 'aria-label': 'Alt om huset' }, status().map(([v, navn, tekst, niva]) => h('a', { href: '#' + v, class: niva || null }, h('b', { text: navn }), h('span', { text: tekst }))))
   ];
 };

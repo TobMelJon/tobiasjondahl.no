@@ -61,6 +61,9 @@ export function demoData() {
       p19: pkt('PC-plass', 'kontor', 'Stikkontakt', 'k8', 0.8, 0.12, { watt: 450, bekreftet: false }), p20: pkt('Taklys', 'kontor', 'Lys', 'k8', 0.5, 0.5, { bekreftet: false, watt: 30 }),
       p21: pkt('Kokeplate', 'hybel', 'Apparat', 'h2', 0.15, 0.1, { watt: 3000, bekreftet: false }), p22: pkt('Stikk ved senga', 'hybel', 'Stikkontakt', 'h1', 0.9, 0.7, { bekreftet: false }), p23: pkt('Utestikk', 'terrasse', 'Stikkontakt', 'k3', 0.3, 0.07)
     },
+    uteplasser: {
+      carport: { navn: 'Carport', type: 'carport', hoyde: 0, hjorner: [[10, 1.5], [13, 1.5], [13, 7], [10, 7]], rekkverk: [], stolper: [[12.9, 1.6], [12.9, 6.9]], farge: null, notat: '' }
+    },
     apninger: {
       a1: apn(K, 'dør', 2, 8, 3, 8, 0, 2.1, 'Kjellerdør'), a2: apn(K, 'dør', 7, 8, 7.9, 8, 0, 2.1, 'Inngang hybel'), a3: apn(K, 'vindu', 8.4, 8, 9.6, 8, 1, 2), a4: apn(K, 'dør', 1, 4.5, 1.8, 4.5, 0, 2), a5: apn(K, 'dør', 4, 4.5, 4.9, 4.5, 0, 2),
       a6: apn(E1, 'dør', 4.7, 0, 5.7, 0, 0, 2.1, 'Inngangsdør'), a7: apn(E1, 'vindu', 1, 0, 2.6, 0, 1.05, 2.1), a8: apn(E1, 'vindu', 1, 8, 3.4, 8, 0.7, 2.1), a9: apn(E1, 'dør', 4.2, 8, 5.2, 8, 0, 2.1, 'Terrassedør'),

@@ -99,6 +99,8 @@ test('mister du tilgangen, stenges appen', async () => {
 
 for (const [navn, valg] of [['telefon', MOBIL], ['PC', PC]]) test('demo på ' + navn + ': alle visningene, uten kall ut og uten vannrett rulling', async () => {
   const c = await b.newContext(valg), s = await c.newPage(); vokt(s, feil); const ut = []; s.on('request', (r) => { if (!r.url().startsWith(t.url) && !/^(blob|data):/.test(r.url())) ut.push(r.url()); });
+  /* 3D-modulen lages for seg selv, så her står en tom i stedet */
+  await c.route('**/hus/3d/hus3d.js*', (r) => r.fulfill({ contentType: 'text/javascript', body: "export const lagHus3d = () => Object.fromEntries(['oppdater','settEtasje','settLag','settKurs','velg','stopp'].map((n) => [n, () => {}]));" }));
   await s.goto(t.url + '?demo'); await apen(s);
   for (const v of await s.evaluate(() => [...document.querySelectorAll('#tabs a')].map((a) => a.hash))) {
     await s.goto(t.url + '?demo' + v); await s.waitForTimeout(150);

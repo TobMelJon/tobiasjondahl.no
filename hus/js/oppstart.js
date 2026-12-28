@@ -4,6 +4,8 @@ import { Lager, koLager } from './lager.js';
 import { brukFiler } from './filer.js';
 import { sporOm, settNavn } from './endringer.js';
 import { brukInnstillinger, friskOpp } from './innstillinger.js';
+import './import.js';
+import './tre-d.js';
 import { innlogging, ingenTilgang, ikkeKontakt } from './innlogging.js';
 
 const SV = window.SV, { ui } = SV;

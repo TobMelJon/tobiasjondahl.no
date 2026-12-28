@@ -2,8 +2,8 @@
 'use strict';
 
 /* ---------- konstanter ---------- */
-const COLLS = ['meta', 'skap', 'kurser', 'rom', 'punkter', 'apninger', 'saker', 'vedlikehold', 'plan', 'nett', 'nettmal', 'dokumenter'];
-const VIEWS = ['oversikt', 'plan', 'sol', 'kurser', 'nett', 'rom', 'saker', 'vedlikehold', 'maling', 'dokumenter', 'ai', 'innstillinger'];
+const COLLS = ['meta', 'skap', 'kurser', 'rom', 'punkter', 'apninger', 'uteplasser', 'saker', 'vedlikehold', 'plan', 'nett', 'nettmal', 'dokumenter'];
+const VIEWS = ['oversikt', 'plan', 'sol', 'kurser', 'nett', 'rom', 'saker', 'vedlikehold', 'maling', 'dokumenter', 'ai', 'innstillinger', '3d'];
 const KATEGORIER = ['Utvendig', 'Tak', 'El og brann', 'Vann og avløp', 'Varme og ventilasjon', 'Innvendig', 'Hage og uteområde', 'Annet'];
 const MND = ['januar', 'februar', 'mars', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'desember'];
 const MND_KORT = ['jan', 'feb', 'mar', 'apr', 'mai', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'des'];
@@ -41,6 +41,8 @@ const today = () => { const d = new Date(); return d.getFullYear() + '-' + Strin
 const fmtDato = s => { const m = /^(\d{4})-(\d{2})(?:-(\d{2}))?/.exec(s || ''); return !m ? 'ukjent dato' : m[3] ? `${m[3]}.${m[2]}.${m[1]}` : `${MND_KORT[+m[2] - 1]} ${m[1]}`; };
 const nbf = new Intl.NumberFormat('nb-NO', { maximumFractionDigits: 1 });
 const nb = n => nbf.format(n);
+const nbf2 = new Intl.NumberFormat('nb-NO', { maximumFractionDigits: 2 });
+const nb2 = n => nbf2.format(n);   /* mål i meter */
 const fmtA = a => nb(Math.round(a * 10) / 10) + ' A';
 const fmtW = w => nb(Math.round(w)) + ' W';
 const stor = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : '';
@@ -275,10 +277,11 @@ const remove = (coll, id) => (S[coll][id] ? lagre(coll, id, null) : null);
 function settRad(coll, id, data) {
   if (!S[coll]) return;
   if (data) S[coll][id] = data; else delete S[coll][id];
+  SV.dataNr++;
   if (klar()) scheduleRender();
 }
 function kobleTil(l) { lager = SV.lager = l; }
-function tomAlt() { for (const c of COLLS) S[c] = {}; ui.sakId = null; ui.kartlegg = null; }
+function tomAlt() { for (const c of COLLS) S[c] = {}; SV.dataNr++; ui.sakId = null; ui.kartlegg = null; }
 function endreSak(id, fn) { const x = clone(S.saker[id]); fn(x); x.oppdatert = today(); return write('saker', id, x); }
 
 /* ---------- tegning ---------- */
@@ -308,6 +311,8 @@ function renderChrome() {
 function render() {
   if (ui.raf) { cancelAnimationFrame(ui.raf); ui.raf = 0; }
   ui.dirty = false;
+  const aktiv = klar() ? ui.view : '';
+  if (SV.aktiv !== aktiv) { const f = SV.forlat[SV.aktiv]; SV.aktiv = aktiv; if (f) f(); }
   const view = $('view');
   const a = document.activeElement; const fid = a && view.contains(a) ? a.id : '';
   const fn = { oversikt: vOversikt, kurser: vKurser, rom: vRom, saker: vSaker, vedlikehold: vVedlikehold, maling: vMaling, ai: vAi, ...SV.views }[ui.view] || vOversikt;
@@ -1086,6 +1091,14 @@ function redigerRom(id) {
     } : null
   });
 }
+/* Høyden ligger i pos.z, og gir bare mening når punktet er plassert i rommet. */
+const harPos = x => !!x.pos && typeof x.pos.x === 'number' && typeof x.pos.y === 'number';
+const hoydefelt = old => harPos(old) ? { key: 'z', label: 'Høyde over gulvet (m)', type: 'number', hint: 'Tomt gir vanlig høyde: stikk 0,3, bryter 1,1, lys i taket, alt annet 0,8.' } : null;
+function medHoyde(old, v) {
+  const { z, ...rad } = v;
+  if (harPos(old)) { rad.pos = { ...old.pos }; if (z == null) delete rad.pos.z; else rad.pos.z = z; }
+  return rad;
+}
 function redigerPunkt(id, preset) {
   const rom = romSortert();
   if (!rom.length) { toast('Legg inn et rom først.'); redigerRom(); return; }
@@ -1094,7 +1107,7 @@ function redigerPunkt(id, preset) {
   for (const s of skapSortert()) for (const k of kurserI(s.id)) kursvalg.push([k.id, `${s.navn}: ${kursTittel(k)}${k.status === 'planlagt' ? ' (planlagt)' : ''}`]);
   openForm({
     title: id ? 'Rediger punkt' : 'Nytt punkt',
-    values: id ? old : { type: 'Stikkontakt', kursId: '', bekreftet: false, ...(preset || {}) },
+    values: id ? { ...old, z: harPos(old) ? old.pos.z : null } : { type: 'Stikkontakt', kursId: '', bekreftet: false, ...(preset || {}) },
     fields: [
       { key: 'navn', label: 'Navn', required: true, placeholder: 'Stikk ved vinduet' },
       { key: 'romId', label: 'Rom', type: 'select', half: true, options: rom.map(r => [r.id, r.navn + (r.del === 'Utleiedel' ? ' (utleiedel)' : '')]) },
@@ -1102,8 +1115,9 @@ function redigerPunkt(id, preset) {
       { key: 'kursId', label: 'Kurs', type: 'select', options: kursvalg },
       { key: 'bekreftet', label: 'Testet: sikringen var av og punktet var dødt', type: 'checkbox' },
       { key: 'watt', label: 'Effekt (W)', type: 'number', hint: 'Påstemplet effekt. Brukes til å regne last på kursen.' },
-      { key: 'notat', label: 'Notat', type: 'textarea', rows: 2 }],
-    onSave: v => write('punkter', id || nyId(), { ...clone(old), ...v, bekreftet: v.kursId ? v.bekreftet : false }),
+      hoydefelt(old),
+      { key: 'notat', label: 'Notat', type: 'textarea', rows: 2 }].filter(Boolean),
+    onSave: v => write('punkter', id || nyId(), { ...clone(old), ...medHoyde(v.romId === old.romId ? old : {}, v), ...(v.romId === old.romId ? {} : { pos: undefined }), bekreftet: v.kursId ? v.bekreftet : false }),
     onDelete: id ? () => toast('Punktet er slettet.', remove('punkter', id)) : null
   });
 }
@@ -1148,7 +1162,7 @@ $('tabs').addEventListener('click', e => {
 const SV = window.SV = {
   S, ui, $, h, s, btn, rw, toast, openForm, write, remove, render, scheduleRender, go, liste, clone, nyId, today, fmtDato, nb, stor,
   slettKnapp, navnSort, kursKort, kursTittel, erEl, ETASJER, romSortert, stedValg, skapSortert, kurserI, sakSort, oppgaver, fristTekst, statusTekst,
-  redigerRom, redigerPunkt, redigerSak, views: {}, eksport: [],
+  redigerRom, redigerPunkt, redigerSak, views: {}, forlat: {}, eksport: [], nb2, dataNr: 0, aktiv: '', hoydefelt, medHoyde,
   COLLS, klar, renderChrome, ruteFraHash, settRad, kobleTil, tomAlt, bilde, lastNed, jsonKopi, taUt, lager: null, angre: () => {}
 };
 })();

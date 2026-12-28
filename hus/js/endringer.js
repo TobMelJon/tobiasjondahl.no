@@ -4,7 +4,7 @@ import { like } from './flett.js';
 const SV = window.SV;
 const { S, h, btn } = SV;
 
-const SAMLING = { meta: 'Innstilling', skap: 'Sikringsskap', kurser: 'Kurs', rom: 'Rom', punkter: 'Punkt', apninger: 'Dør eller vindu', saker: 'Sak', vedlikehold: 'Vedlikehold', plan: 'Bilde å tegne etter', nett: 'Nettutstyr', nettmal: 'Nettmåling', dokumenter: 'Dokument' };
+const SAMLING = { meta: 'Innstilling', skap: 'Sikringsskap', kurser: 'Kurs', rom: 'Rom', punkter: 'Punkt', apninger: 'Dør eller vindu', uteplasser: 'Uteplass', saker: 'Sak', vedlikehold: 'Vedlikehold', plan: 'Bilde å tegne etter', nett: 'Nettutstyr', nettmal: 'Nettmåling', dokumenter: 'Dokument' };
 const META = { hus: 'Husfakta', nod: 'Hvis noe skjer', sol: 'Sol', bygg: 'Bygget', veiledning: 'Veiledning' };
 const FELT = {
   navn: 'Navn', tittel: 'Tittel', notat: 'Notat', etasje: 'Etasje', del: 'Del av huset', plan: 'Plassering og mål', pos: 'Plassering', kursId: 'Kurs', romId: 'Rom', skapId: 'Sikringsskap', forelderId: 'Koblet til', sakId: 'Sak',
@@ -12,6 +12,7 @@ const FELT = {
   status: 'Status', type: 'Type', system: 'System', alvor: 'Alvor', symptom: 'Symptom', nesteSteg: 'Neste steg', hypoteser: 'Hypoteser', logg: 'Logg', historikk: 'Utført', kategori: 'Kategori', antall: 'Gjentas etter', enhet: 'Enhet', maaned: 'Fast måned', forslag: 'Forslag', engang: 'Engangsjobb',
   dato: 'Dato', tid: 'Klokkeslett', sted: 'Sted', dbm: 'Signal', ping: 'Ping', ned: 'Ned', opp: 'Opp', node: 'Node', kanal: 'Kanal', tap: 'Tap', merke: 'Modell', kobling: 'Kobling', lenke: 'Lenke', fil: 'Fil', bilde: 'Bilde', farge: 'Farge', fakta: 'Fakta',
   forside: 'Retning', lat: 'Breddegrad', lon: 'Lengdegrad', hinder: 'Hindringer', etasjer: 'Høyder', yttervegg: 'Yttervegg', innervegg: 'Innervegg', tak: 'Tak', malt: 'Målt', bunn: 'Bunn', topp: 'Topp',
+  omriss: 'Omriss', fasade: 'Fasade', pipe: 'Pipe', terreng: 'Terreng', hoyde: 'Høyde', hjorner: 'Hjørner', rekkverk: 'Rekkverk', stolper: 'Stolper', fra: 'Fra', til: 'Til', bredde: 'Bredde',
   hovedkran: 'Hovedkran', hovedbryter: 'Hovedbryter', slukkere: 'Slukkere', nettselskap: 'Nettselskap', rorlegger: 'Rørlegger', elektriker: 'Elektriker', forsikring: 'Forsikring'
 };
 const PEKER = { romId: 'rom', kursId: 'kurser', skapId: 'skap', forelderId: 'nett', sakId: 'saker' };

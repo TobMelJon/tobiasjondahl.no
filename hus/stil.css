@@ -535,3 +535,32 @@ code{font-family:var(--font-mono);font-size:13px;overflow-wrap:anywhere}
   .tilg .rad-main{grid-column:1 / -1}
   .tilg-ny{grid-template-columns:minmax(0,1fr)}
 }
+
+/* sikkerhetskopi */
+.imp-tabell{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px 24px;padding:10px 16px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+.imp-tabell > :nth-child(3n+2),.imp-tabell > :nth-child(3n){text-align:right}
+.imp-liste{padding-left:18px}
+
+/* dører, vinduer og ting uten plassering */
+.p-apning line{fill:none}
+.p-hull{stroke:var(--surface);stroke-width:7}
+.p-blad{stroke-width:2.5;stroke:var(--ink-2)}
+.dor .p-blad{stroke:var(--warn);stroke-width:4}
+.vindu .p-blad{stroke:var(--accent);stroke-width:3}
+.p-treff{stroke:transparent;stroke-width:26;cursor:pointer;pointer-events:stroke}
+.p-punkt,.p-nett{cursor:pointer}
+.redigerer .p-punkt,.redigerer .p-nett{cursor:grab}
+.p-punkt.los circle{fill:var(--surface);stroke:var(--accent);stroke-dasharray:3 3}
+.p-punkt.los text{fill:var(--accent)}
+.p-punkt.los.ukjent circle{stroke:var(--warn)}
+.p-punkt.los.ukjent text{fill:var(--warn)}
+.p-nett.los rect{fill:var(--surface);stroke:var(--ink);stroke-width:1.5;stroke-dasharray:3 3}
+.p-nett.los path{stroke:var(--ink)}
+.knapplenke{border:0;background:transparent;padding:6px 0;text-align:left}
+
+/* 3D */
+.hero-3d{position:absolute;right:14px;bottom:14px;box-shadow:0 1px 6px rgba(0,0,0,.3)}
+.tre-d{position:relative;height:min(66vh,620px);min-height:320px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface-2)}
+.tre-d-flate{position:absolute;inset:0}
+.tre-d-venter{position:absolute;inset:0;display:grid;place-items:center;color:var(--ink-2);pointer-events:none}
+@media (max-width:760px){.segment{max-width:100%;overflow-x:auto}.segment button{flex:none;padding:0 12px}.tre-d{height:50vh}}
