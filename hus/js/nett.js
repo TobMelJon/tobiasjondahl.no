@@ -72,7 +72,7 @@ function etterkommere(id, ut) { ut = ut || new Set([id]); for (const b of barn(i
 function redigerEnhet(id) {
   const old = id ? S.nett[id] : {}, sperr = id ? etterkommere(id) : new Set();
   openForm({
-    title: id ? 'Rediger enhet' : 'Ny enhet', values: id ? old : { type: 'PC', kobling: 'wifi', status: 'bekreftet', forelderId: (liste('nett').find(n => n.type === 'Ruter') || {}).id || '' },
+    title: id ? 'Rediger enhet' : 'Ny enhet', values: id ? { ...old, z: old.pos ? old.pos.z : null } : { type: 'PC', kobling: 'wifi', status: 'bekreftet', forelderId: (liste('nett').find(n => n.type === 'Ruter') || {}).id || '' },
     fields: [
       { key: 'navn', label: 'Navn', required: true, placeholder: 'TV i stua' },
       { key: 'type', label: 'Type', type: 'select', options: TYPER, half: true },
@@ -81,9 +81,10 @@ function redigerEnhet(id) {
       { key: 'kobling', label: 'Med', type: 'select', half: true, options: KOBLING },
       { key: 'merke', label: 'Modell, MAC eller IP', hint: 'Valgfritt. De fire siste tegnene i MAC-adressen holder for å kjenne igjen en node.' },
       { key: 'status', label: 'Status', type: 'select', options: [['bekreftet', 'Bekreftet'], ['antatt', 'Antatt']] },
-      { key: 'notat', label: 'Notat', type: 'textarea', rows: 3 }],
-    onSave: v => write('nett', id || nyId(), { sort: 50, ...clone(old), ...v }),
-    onDelete: id ? () => { for (const b of barn(id)) write('nett', b.id, { ...clone(S.nett[b.id]), forelderId: old.forelderId || '' }); remove('nett', id); toast('Enheten er slettet.'); } : null
+      SV.hoydefelt(old),
+      { key: 'notat', label: 'Notat', type: 'textarea', rows: 3 }].filter(Boolean),
+    onSave: v => write('nett', id || nyId(), { sort: 50, ...clone(old), ...SV.medHoyde(v.romId === old.romId ? old : {}, v), ...(v.romId === old.romId ? {} : { pos: undefined, uteplassId: undefined }) }),
+    onDelete: id ? () => { for (const b of barn(id)) write('nett', b.id, { ...clone(S.nett[b.id]), forelderId: old.forelderId || '' }); toast('Enheten er slettet.', remove('nett', id)); } : null
   });
 }
 function redigerMaling(id) {
@@ -101,7 +102,7 @@ function redigerMaling(id) {
       { key: 'opp', label: 'Opp (Mbps)', type: 'number', half: true },
       { key: 'notat', label: 'Notat', type: 'textarea', rows: 2 }],
     onSave: v => write('nettmal', id || nyId(), { ...clone(old), ...v, dbm: tall(v.dbm) ? -Math.abs(v.dbm) : v.dbm }),
-    onDelete: id ? () => { remove('nettmal', id); toast('Målingen er slettet.'); } : null
+    onDelete: id ? () => toast('Målingen er slettet.', remove('nettmal', id)) : null
   });
 }
 /* Leser formatet fra wifi-maalinger.csv: tid;rom;dbm;…;kanal;…;ap;…;ping_ms;tap_pst;ned_mbps;opp_mbps */
@@ -137,6 +138,7 @@ function importer() {
   });
 }
 SV.nett.lesCsv = lesCsv;
+SV.redigerEnhet = redigerEnhet;
 SV.nett.siste = siste;
 
 SV.views.nett = vNett;

@@ -1,0 +1,62 @@
+# Huset i 3D
+
+Modellen bygger seg selv av det som er lagt inn i husappen. Rom uten mål vises aldri inne i huset, de står i lista nede til venstre. Mangler en høyde eller takvinkel, brukes en nøytral standard, og modellen sier at det er anslått.
+
+`prov.html` viser et oppdiktet eksempelhus med knapper for alt. Den må åpnes gjennom en nettadresse, ikke som fil.
+
+## Hva bør måles hjemme
+
+Ta med målebånd eller laser, telefon og plantegningen hvis du har den. Mål **innvendig, fra vegg til vegg**, i meter med to desimaler. Tegningen har forsiden av huset nederst.
+
+**1. Rommene. Dette trengs for å se noe.**
+- Bredde (langs forsiden) og dybde (innover) på hvert rom.
+- Hvilke rom som ligger vegg i vegg. La gjerne det være luft mellom rommene på tegningen der veggen står. Er avstanden under 40 cm, blir det én felles vegg.
+- Rom med nisje eller L-form: mål hver vegg etter tur rundt rommet, så kan hjørnene legges inn.
+- Rom i ulike etasjer må ha samme nullpunkt. Trappa eller en yttervegg som går gjennom begge etasjer, er fin å måle fra.
+
+**2. Høydene. Gir riktig hus utenfra.**
+- Takhøyde i hver etasje, og i rom som skiller seg ut.
+- Høyden fra gulv til gulv mellom etasjene. Mål den i trappa: antall trinn ganger høyden på ett trinn.
+
+**3. Veggene.**
+- Tykkelsen på en yttervegg og en innervegg. Mål i en døråpning eller et vindu.
+
+**4. Dører og vinduer. Gir mest liv, og lyset inn.**
+- Avstand fra nærmeste hjørne til åpningen, og bredden.
+- For vinduer: høyden fra gulvet til underkanten og til overkanten. For dører holder det med høyden.
+
+**5. Taket.**
+- Form: saltak, valmtak, pulttak eller flatt. Går mønet langs forsiden eller på tvers?
+- Vinkel: legg telefonen med vater-app mot vindskia på gavlen. Omtrent er godt nok.
+- Hvor langt taket stikker ut fra veggen.
+
+**6. Utsiden.**
+- Lengden på hver yttervegg rundt huset, med innhuk. Da blir huset riktig utenfra før alle rommene er målt.
+- Kledning og farge per etasje, og hvor pipa står. Et bilde av hver side er nok.
+- Terrasser: lengden på hver kant, høyden over bakken, og hvor det er stolper, rekkverk og levegg.
+- Hvor høyt bakken står på veggen i hvert av husets fire hjørner.
+
+**7. Retningen. Gir riktig sol.**
+- Stå med ryggen mot forsiden, hold telefonen flatt og les av kompasset. 180 er rett sør. Gå noen meter fra huset og bilen, for stål forstyrrer.
+
+**8. Stikkontakter og annet.**
+- Plasser punktet i rommet på plantegningen. Høyden trengs bare når den er uvanlig, for eksempel over kjøkkenbenken.
+- Punkter uten plassering samles i ett merke med antallet i når du ser ned i etasjen. De vises ikke på huset utenfra. Er kursen ukjent, får de et gult spørsmålstegn.
+
+Har du liten tid: ta punkt 1 for én etasje, én takhøyde og retningen. Da har du allerede et hus å snu på.
+
+## For den som kobler modulen til appen
+
+Avtalen står i `../DATAMODELL.md`. Dette kommer i tillegg:
+
+- `naa`: valgfri funksjon i `lagHus3d(element, { data, onVelg, naa })` som gir tiden i millisekunder. Den styrer laget `sol`. Uten den brukes klokka på enheten, og sola flytter seg hvert minutt.
+- `velg({ type, id })` bytter til etasjen det valgte står i, hvis den ikke vises. Den kaller ikke `onVelg`. `velg(null)` fjerner valget.
+- `onVelg` kalles når noen trykker i modellen. Trykk på det samme en gang til, eller Esc, gir `null`. Et trykk på en åpen sak, eller på merket for flere punkter uten plass, velger rommet.
+- Rom uten mål kan velges fra lista nede til venstre. Uteplasser kan ikke velges.
+- Navn med bad, dusj, vask, toalett, WC eller do gir fliser på gulvet. Andre rom får bord. Rom i Utleiedel har en egen, dempet farge.
+- Taket går rett over innhuk i fasaden som er grunnere enn 1,5 meter. Er innhuket større, følger taket fasaden. Et smalt utbygg får eget lokk.
+- En trapp med `rom` lager hull i dekket over når øverste høyde passer med gulvet i en etasje.
+- Fargene i dataene er slik flata ser ut i sol. I skyggen blir den mørkere.
+- Bildene i `bilder/` er eksempelhuset i kveldssol, lyst og mørkt, til forsiden.
+- `uteplassId` på et punkt eller nettutstyr går foran `romId`. Finnes ikke uteplassen, gjelder rommet. En trapp kan ikke ha punkter.
+- Når det finnes `uteplasser`, regnes ikke rom i etasjen Ute som rom uten mål.

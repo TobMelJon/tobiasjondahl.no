@@ -81,7 +81,7 @@ function lenkeMd(app, id) {
 
 /**
  * Innledningen øverst, slik et oppslagsverk begynner en artikkel:
- * «Jan Erik Jondahl (født 1962 i Arna) er far til Tobias. Han er gift med Tove. De har fem barn.»
+ * «Ola Nordmann (født 1950 i Bergen) er far til Nils. Han er gift med Kari. De har to barn.»
  * Lages som tekst i samme format som resten av artikkelen, så den kan tas med inn i redigeringen
  * og skrives om for hånd. Slektskapet («er mor til …») regnes fra den som er logget inn.
  */

@@ -6,24 +6,10 @@ const SV = window.SV;
 const { S, ui, h, btn, rw, openForm, write, remove, liste, clone, nyId, toast, slettKnapp, today } = SV;
 
 const KAT = ['Bilde', 'Kvittering', 'Samsvarserklæring', 'Tegning', 'Takst og salgsoppgave', 'Garanti', 'Bruksanvisning', 'Rapport', 'Annet'];
-const TYPER = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml', pdf: 'application/pdf', mp4: 'video/mp4', webm: 'video/webm', csv: 'text/csv', md: 'text/markdown', json: 'application/json', txt: 'text/plain' };
+SV.FILTYPER = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', pdf: 'application/pdf', mp4: 'video/mp4', webm: 'video/webm', csv: 'text/csv', md: 'text/markdown', json: 'application/json', txt: 'text/plain' };
 const st = ui.dok = { sok: '', kat: '' };
 
-SV.assets = null;
-SV.oppstart.push(c => Promise.resolve(c.use('assets')).then(a => { if (a) { SV.assets = a; SV.scheduleRender(); } }).catch(() => {}));
-
-SV.lastOpp = async f => {
-  const ext = (/\.([a-z0-9]+)$/i.exec(f.name || '') || [])[1], type = TYPER[(ext || '').toLowerCase()] || f.type;
-  if (/heic|heif/i.test(ext + ' ' + f.type)) { toast('HEIC-bilder går ikke. Ta et skjermbilde av det, eller lagre det som JPEG først.'); return null; }
-  try { return await SV.assets.upload(f, type ? { type } : undefined); }
-  catch (e) {
-    const k = e && e.code;
-    toast(k === 'too_large' ? 'Filen er for stor. Grensen er 32 MB.' : k === 'unsupported_type' ? (e.message || 'Filtypen støttes ikke.') : k === 'quota_or_state' ? 'Lagringen er full.' : 'Fikk ikke lastet opp filen. Prøv igjen.');
-    return null;
-  }
-};
-SV.slettFil = id => { if (SV.assets && id) SV.assets.delete(id).catch(() => toast('Raden er borte, men filen ble liggende i lageret.')); };
-
+/* SV.filUrl(id), SV.lastOpp(fil) og SV.harFil(id) kommer fra filer.js. Filen slettes ikke sammen med raden, så sletting kan angres. */
 const trygg = u => /^https:\/\//i.test(u || '');
 const mb = n => (n > 1048576 ? SV.nb(Math.round(n / 104857.6) / 10) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' kB');
 
@@ -33,15 +19,26 @@ function treff() {
     .sort((a, b) => String(b.dato || '').localeCompare(String(a.dato || '')) || String(a.tittel || '').localeCompare(String(b.tittel || ''), 'nb'));
 }
 function rad(d) {
-  const r = S.rom[d.romId], sak = S.saker[d.sakId], url = d.fil ? '/_blob/' + encodeURIComponent(d.fil) : trygg(d.lenke) ? d.lenke : '';
-  const erBilde = d.fil && /^image\//.test(d.filtype || '');
+  const r = S.rom[d.romId], sak = S.saker[d.sakId], filUrl = d.fil ? SV.filUrl(d.fil) : null, url = d.fil ? filUrl || '' : trygg(d.lenke) ? d.lenke : '';
+  const erBilde = filUrl && /^image\//.test(d.filtype || '');
   return h('div', { class: 'dok' },
     erBilde ? h('a', { href: url, target: '_blank', rel: 'noopener', class: 'dok-bilde' }, h('img', { src: url, alt: d.tittel || 'Bilde', loading: 'lazy' })) : h('span', { class: 'dok-bilde dok-type', 'aria-hidden': 'true', text: d.fil ? ((d.filtype || '').split('/')[1] || 'fil').slice(0, 4) : 'lenke' }),
     h('div', { class: 'rad-main' },
       url ? h('a', { href: url, target: '_blank', rel: 'noopener', class: 'dok-navn' }, d.tittel || 'Uten tittel') : h('b', { text: d.tittel || 'Uten tittel' }),
       h('span', { class: 'meta', text: [d.kategori, d.dato ? SV.fmtDato(d.dato) : '', r && r.navn, sak && 'sak: ' + sak.tittel, d.storrelse ? mb(d.storrelse) : ''].filter(Boolean).join(' · ') }),
+      d.fil && filUrl === null ? h('p', { class: 'flag warn', text: 'Filen ligger ikke her. Last den opp på nytt.' }) : null,
       d.notat ? h('p', { class: 'note', text: d.notat }) : null),
-    rw(btn('Rediger', () => rediger(d.id), 'ghost mini')));
+    rw(h('div', { class: 'kurs-act' }, d.fil && filUrl === null ? btn('Last opp', () => lastPaaNytt(d.id), 'mini') : null, btn('Rediger', () => rediger(d.id), 'ghost mini'))));
+}
+/* Raden finnes, men ikke filen. Slik er det for dokumenter som er hentet fra en sikkerhetskopi. */
+function lastPaaNytt(id) {
+  const inp = h('input', { type: 'file', onchange: async () => {
+    const f = inp.files[0]; if (!f) return;
+    toast(`Laster opp ${f.name} …`);
+    const r = await SV.lastOpp(f); if (!r || !S.dokumenter[id]) return;
+    write('dokumenter', id, { ...clone(S.dokumenter[id]), fil: r.id, filtype: r.contentType, storrelse: r.sizeBytes }); SV.render(); toast('Filen er lastet opp.');
+  } });
+  inp.click();
 }
 function tegnListe() {
   const el = SV.$('dok_liste'); if (!el) return;
@@ -50,7 +47,7 @@ function tegnListe() {
 }
 function vDokumenter() {
   const alle = liste('dokumenter'), har = KAT.filter(k => alle.some(d => d.kategori === k));
-  const inp = h('input', { type: 'file', id: 'dok_fil', multiple: true, hidden: true, accept: Object.keys(TYPER).map(x => '.' + x).join(','), onchange: async e => {
+  const inp = h('input', { type: 'file', id: 'dok_fil', multiple: true, hidden: true, accept: Object.keys(SV.FILTYPER).map(x => '.' + x).join(','), onchange: async e => {
     const filer = [...e.target.files]; e.target.value = '';
     let sist = null, n = 0;
     for (const f of filer) {
@@ -66,7 +63,7 @@ function vDokumenter() {
   return [
     h('div', { class: 'vhead' },
       h('div', null, h('h1', { text: 'Dokumenter' }), h('p', { class: 'lede', text: 'Kvitteringer, samsvarserklæringer, bilder av åpne vegger og alt annet du kommer til å lete etter om fem år.' })),
-      rw(h('div', { class: 'acts' }, inp, btn('Legg til lenke', () => rediger()), SV.assets ? btn('Last opp', () => inp.click(), 'primary') : null))),
+      rw(h('div', { class: 'acts' }, inp, btn('Legg til lenke', () => rediger()), btn('Last opp', () => inp.click(), 'primary')))),
     h('section', null,
       alle.length > 4 ? h('div', { class: 'plan-verktoy' },
         h('input', { type: 'text', id: 'dok_sok', placeholder: 'Søk i dokumentene', 'aria-label': 'Søk', value: st.sok, oninput: e => { st.sok = e.target.value; tegnListe(); } }),
@@ -90,7 +87,7 @@ function rediger(id) {
       if (v.lenke && !trygg(v.lenke)) { v.lenke = 'https://' + v.lenke.replace(/^[a-z]+:\/*/i, ''); }
       write('dokumenter', id || nyId(), { ...clone(old), ...v });
     },
-    onDelete: id ? () => { remove('dokumenter', id); SV.slettFil(old.fil); toast('Dokumentet er slettet.'); } : null
+    onDelete: id ? () => toast('Dokumentet er slettet.', remove('dokumenter', id)) : null
   });
 }
 SV.views.dokumenter = vDokumenter;

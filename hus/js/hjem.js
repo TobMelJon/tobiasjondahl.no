@@ -65,7 +65,7 @@ function solTekst(p, t) {
   return n < t.ned ? 'Sola er oppe til ' + kl(t.ned) : 'Sola gikk ned ' + kl(t.ned);
 }
 function status() {
-  const rom = liste('rom'), plass = rom.filter(r => r.plan && typeof r.plan.b === 'number').length;
+  const rom = liste('rom').filter(r => r.etasje !== 'Ute'), plass = rom.filter(r => r.plan && typeof r.plan.b === 'number').length;
   const inn = SV.sol.innst(), t = SV.sol.tider(today(), inn.lat, inn.lon), kl = m => SV.sol.kl(SV.sol.veggMin(m));
   const k = liste('kurser').filter(x => x.status !== 'planlagt'), saker = liste('saker').filter(x => x.status !== 'løst'), hoy = saker.filter(x => x.alvor === 'høy' || x.alvor === 'kritisk').length;
   const mal = SV.nett.siste().filter(m => typeof m.ping === 'number').sort((a, b) => b.ping - a.ping)[0];
@@ -79,7 +79,7 @@ function status() {
     ['sol', 'Sol', t.opp ? `${kl(t.opp)}–${kl(t.ned)}, ${SV.sol.varighet(t.lengde)}` : '–'],
     ['plan', 'Plantegning', rom.length ? `${plass} av ${rom.length} rom plassert` : 'Ingen rom ennå'],
     ['dokumenter', 'Dokumenter', dok ? `${dok} lagt inn` : 'Ingen ennå'],
-    ['rom', 'Rom og punkter', `${rom.length} rom, ${liste('punkter').length} punkter`]
+    ['rom', 'Rom og punkter', `${liste('rom').length} rom, ${liste('punkter').length} punkter`]
   ];
 }
 SV.hjemTopp = () => {
@@ -87,8 +87,9 @@ SV.hjemTopp = () => {
   const dato = new Intl.DateTimeFormat('nb-NO', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Oslo' }).format(Date.now());
   return [
     h('section', { class: 'hero' + (p.alt < 3 ? ' mork' : '') }, bilde(p, window.innerWidth < 760),
-      h('div', { class: 'hero-tekst' }, h('h1', { text: (S.meta.hus || {}).navn || 'Huset' }), h('p', { text: SV.stor(dato) + '. ' + solTekst(p, t) + '.' }))),
-    h('nav', { class: 'sheet systemer', 'aria-label': 'Alt om huset' }, status().map(([v, navn, tekst, niva]) => h('a', { href: '#' + v, class: niva || null }, h('b', { text: navn }), h('span', { text: tekst }))))
+      h('div', { class: 'hero-tekst' }, h('h1', { text: (S.meta.hus || {}).navn || 'Huset' }), h('p', { text: SV.stor(dato) + '. ' + solTekst(p, t) + '.' })), h('a', { class: 'btn hero-3d', href: '#3d' }, 'Se huset i 3D')),
+    h('nav', { class: 'sheet systemer', 'aria-label': 'Alt om huset' }, status().map(([v, navn, tekst, niva]) => h('a', { href: '#' + v, class: niva || null }, h('b', { text: navn }), h('span', { text: tekst })))),
+    SV.kartleggKort()
   ];
 };
 

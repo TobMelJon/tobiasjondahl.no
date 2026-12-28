@@ -2,9 +2,8 @@
 'use strict';
 
 /* ---------- konstanter ---------- */
-const COLLS = ['meta', 'skap', 'kurser', 'rom', 'punkter', 'saker', 'vedlikehold', 'plan', 'nett', 'nettmal', 'dokumenter'];
-const VIEWS = ['oversikt', 'plan', 'sol', 'kurser', 'nett', 'rom', 'saker', 'vedlikehold', 'maling', 'dokumenter', 'ai'];
-const LENKE = location.origin + location.pathname;
+const COLLS = ['meta', 'skap', 'kurser', 'rom', 'punkter', 'apninger', 'uteplasser', 'saker', 'vedlikehold', 'plan', 'nett', 'nettmal', 'dokumenter'];
+const VIEWS = ['oversikt', 'plan', 'sol', 'kurser', 'nett', 'rom', 'saker', 'vedlikehold', 'maling', 'dokumenter', 'ai', 'innstillinger', '3d', 'kartlegg'];
 const KATEGORIER = ['Utvendig', 'Tak', 'El og brann', 'Vann og avløp', 'Varme og ventilasjon', 'Innvendig', 'Hage og uteområde', 'Annet'];
 const MND = ['januar', 'februar', 'mars', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'desember'];
 const MND_KORT = ['jan', 'feb', 'mar', 'apr', 'mai', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'des'];
@@ -16,6 +15,8 @@ const SYSTEMER = ['El', 'VVS', 'Fukt', 'Bygg', 'Nett', 'Smarthus', 'Annet'];
 const ALVOR = ['kritisk', 'høy', 'middels', 'lav'];
 const SAKSTATUS = ['åpen', 'pågår', 'løst'];
 const LOGGTYPER = ['Observasjon', 'Måling', 'Tiltak', 'Notat'];
+/* Fjerner x fra lista på id, eller på plass for gamle punkter uten id. Lista kan ha endret seg siden den ble tegnet. */
+function taUt(l, x, i) { const n = x.id != null ? l.findIndex(y => y.id === x.id) : i; if (n >= 0) l.splice(n, 1); }
 const HYPSTATUS = ['åpen', 'bekreftet', 'avkreftet'];
 /* Tommelfingerregel for boliginstallasjoner: største vanlige sikring per tverrsnitt. */
 const KABEL_MAKS = { 1.5: 13, 2.5: 16, 4: 25, 6: 32, 10: 50, 16: 63 };
@@ -23,13 +24,14 @@ const KABEL_MAKS = { 1.5: 13, 2.5: 16, 4: 25, 6: 32, 10: 50, 16: 63 };
 /* ---------- tilstand ---------- */
 const S = Object.fromEntries(COLLS.map(c => [c, {}]));
 const ui = {
-  view: 'oversikt', db: null, sample: null, downloads: null, mode: 'connecting', readOnly: false,
-  loaded: {}, kartlegg: null, sakId: null, bareUkjent: false, visLoste: false, medLoste: false,
+  view: 'oversikt', mode: 'starter', skjerm: null, readOnly: false, demo: false,
+  kartlegg: null, sakId: null, bareUkjent: false, visLoste: false, medLoste: false,
   maling: { l1: '', l2: '', l3: '', l12: '', l13: '', l23: '', av: '', avTekst: '', sak: '' },
   draft: { hyp: '', loggTekst: '', loggType: 'Observasjon', loggDato: '' },
-  ai: {}, raf: 0, dirty: false, keep: false, alleUtfort: false, sisteView: '', laas: false
+  raf: 0, dirty: false, keep: false, alleUtfort: false, sisteView: '', laas: false
 };
-const pending = {};
+/* Laget mot demo eller Supabase (lager.js). Settes i oppstart.js når noen er sluppet inn. */
+let lager = null;
 
 /* ---------- hjelpere ---------- */
 const $ = id => document.getElementById(id);
@@ -39,12 +41,14 @@ const today = () => { const d = new Date(); return d.getFullYear() + '-' + Strin
 const fmtDato = s => { const m = /^(\d{4})-(\d{2})(?:-(\d{2}))?/.exec(s || ''); return !m ? 'ukjent dato' : m[3] ? `${m[3]}.${m[2]}.${m[1]}` : `${MND_KORT[+m[2] - 1]} ${m[1]}`; };
 const nbf = new Intl.NumberFormat('nb-NO', { maximumFractionDigits: 1 });
 const nb = n => nbf.format(n);
+const nbf2 = new Intl.NumberFormat('nb-NO', { maximumFractionDigits: 2 });
+const nb2 = n => nbf2.format(n);   /* mål i meter */
 const fmtA = a => nb(Math.round(a * 10) / 10) + ' A';
 const fmtW = w => nb(Math.round(w)) + ' W';
 const stor = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : '';
 const liste = c => Object.entries(S[c]).map(([id, d]) => ({ id, ...d }));
 const erEl = t => { const x = TYPER.find(y => y[0] === t); return x ? x[1] === 1 : true; };
-const klar = () => COLLS.every(c => ui.loaded[c]);
+const klar = () => ui.mode === 'klar';
 const navnSort = (a, b) => String(a.navn || '').localeCompare(String(b.navn || ''), 'nb');
 
 function h(tag, attrs, ...kids) {
@@ -77,9 +81,12 @@ function s(tag, attrs, ...kids) {
 const btn = (label, fn, cls) => h('button', { type: 'button', class: 'btn ' + (cls || ''), onclick: fn }, label);
 const rw = node => ui.readOnly ? null : node;
 
-function toast(t) {
-  const el = $('toast'); el.textContent = t; el.dataset.on = '1';
-  clearTimeout(toast.t); toast.t = setTimeout(() => { delete el.dataset.on; }, 3200);
+/* gruppe: det write() eller remove() ga tilbake. Da får meldingen en Angre-knapp. */
+function toast(t, gruppe) {
+  const el = $('toast');
+  el.replaceChildren(h('span', { text: t }), gruppe ? h('button', { type: 'button', onclick: () => { delete el.dataset.on; SV.angre(gruppe); } }, 'Angre') : '');
+  el.dataset.on = gruppe ? 'knapp' : '1'; toast.tid = Date.now();
+  clearTimeout(toast.t); toast.t = setTimeout(() => { delete el.dataset.on; }, gruppe ? 8000 : 3200);
 }
 
 function slettKnapp(fn, label, cls) {
@@ -256,92 +263,43 @@ function byggEksport(D, opt) {
 }
 
 /* ---------- lagring ---------- */
-function setSync() { renderChrome(); }
-function write(coll, id, data) {
-  data = clone(data);
-  S[coll][id] = data;
-  scheduleRender();
-  if (!ui.db) return Promise.resolve();
-  const path = coll + '/' + id;
-  let ref;
-  try { ref = ui.db.collection(coll).doc(id); } catch (e) { toast('Ugyldig navn på raden.'); return Promise.resolve(); }
-  const p = (pending[path] || Promise.resolve()).then(() => ref.set(data));
-  const done = p.then(() => {}, e => skrivefeil(e));
-  pending[path] = done;
-  done.then(() => { if (pending[path] === done) delete pending[path]; setSync(); });
-  setSync();
-  return done;
+/* Et skjema bygger på radene slik de var da det ble åpnet. Har noen andre lagret i mellomtiden, flettes det (lager.js). */
+let grunnlag = null;
+const bilde = () => Object.fromEntries(COLLS.map(c => [c, { ...S[c] }]));
+function lagre(coll, id, data) {
+  if (!lager || ui.readOnly) { toast('Du kan bare lese her.'); return null; }
+  return lager.skriv(coll, id, data, (grunnlag || S)[coll][id] || null);
 }
-function remove(coll, id) {
-  delete S[coll][id];
-  scheduleRender();
-  if (!ui.db) return Promise.resolve();
-  const path = coll + '/' + id;
-  const ref = ui.db.collection(coll).doc(id);
-  const done = (pending[path] || Promise.resolve()).then(() => ref.delete()).then(() => {}, e => skrivefeil(e));
-  pending[path] = done;
-  done.then(() => { if (pending[path] === done) delete pending[path]; setSync(); });
-  setSync();
-  return done;
+/* Begge gir gruppen endringen havnet i. Den kan angres med toast(tekst, gruppe). */
+const write = (coll, id, data) => lagre(coll, id, data);
+const remove = (coll, id) => (S[coll][id] ? lagre(coll, id, null) : null);
+/* Kalles av laget når en rad skal vises annerledes: egne endringer med en gang, andres når de kommer. */
+function settRad(coll, id, data) {
+  if (!S[coll]) return;
+  if (data) S[coll][id] = data; else delete S[coll][id];
+  SV.dataNr++;
+  if (klar()) scheduleRender();
 }
-function skrivefeil(e) {
-  const code = e && e.code;
-  if (code === 'invalid_argument') { ui.readOnly = true; toast('Du har ikke skrivetilgang til journalen.'); scheduleRender(); }
-  else if (code === 'quota_exceeded') toast('Lagringen er full. Slett noe før du legger til mer.');
-  else toast('Fikk ikke lagret. Prøv igjen.');
-}
+function kobleTil(l) { lager = SV.lager = l; }
+function tomAlt() { for (const c of COLLS) S[c] = {}; SV.dataNr++; ui.sakId = null; ui.kartlegg = null; }
 function endreSak(id, fn) { const x = clone(S.saker[id]); fn(x); x.oppdatert = today(); return write('saker', id, x); }
-
-function start(d) {
-  if (d && d.maling) {
-    Object.assign(ui.maling, d.maling); Object.assign(ui.draft, d.draft); ui.sakId = d.sakId || null;
-    Object.assign(ui.sol, d.sol); Object.assign(ui.plan, d.plan); Object.assign(ui.dok, d.dok);
-  }
-  const hot = window.claude && window.claude.hot;
-  if (hot && hot.snapshot) hot.snapshot(() => ({
-    maling: ui.maling, draft: ui.draft, sakId: ui.sakId, sol: { dato: ui.sol.dato, min: ui.sol.min },
-    plan: { etasje: ui.plan.etasje, lag: ui.plan.lag, kurs: ui.plan.kurs, rediger: ui.plan.rediger }, dok: ui.dok
-  }));
-  ruteFraHash();
-  render();
-  const c = window.claude;
-  if (!c || typeof c.use !== 'function') { lokalModus(); return; }
-  setTimeout(() => { if (!klar() && ui.mode === 'connecting') { ui.mode = 'timeout'; render(); } }, 10000);
-  Promise.resolve(c.use('db')).then(db => {
-    if (!db) { lokalModus(); return; }
-    ui.db = db;
-    for (const coll of COLLS) {
-      db.collection(coll).onSnapshot(snap => {
-        const m = {};
-        for (const d of snap.docs) { const v = d.data(); if (v) m[d.id] = v; }
-        S[coll] = m; ui.loaded[coll] = true;
-        if (klar() && ui.mode !== 'error') ui.mode = 'live';
-        scheduleRender();
-      }, () => { ui.mode = 'error'; ui.loaded[coll] = true; scheduleRender(); });
-    }
-  }, lokalModus);
-  Promise.resolve(c.use('user')).then(async u => {
-    if (!u) return;
-    const kan = await u.can('data.write');
-    if (kan === false) { ui.readOnly = true; scheduleRender(); }
-  }).catch(() => {});
-  Promise.resolve(c.use('sample')).then(s => { if (s) { ui.sample = s; scheduleRender(); } }).catch(() => {});
-  Promise.resolve(c.use('downloads')).then(d => { if (d) { ui.downloads = d; scheduleRender(); } }).catch(() => {});
-  for (const f of SV.oppstart) f(c);
-}
-function lokalModus() { ui.mode = 'local'; for (const c of COLLS) ui.loaded[c] = true; render(); }
 
 /* ---------- tegning ---------- */
 function syncStatus() {
-  if (ui.mode === 'connecting') return ['wait', 'Kobler til'];
-  if (ui.mode === 'timeout') return ['error', 'Ingen kontakt med lagringen'];
-  if (ui.mode === 'error') return ['error', 'Lagringen svarer ikke'];
-  if (ui.mode === 'local') return ['wait', 'Lagres ikke her'];
-  if (Object.keys(pending).length) return ['saving', 'Lagrer'];
-  return ['live', ui.readOnly ? 'Kun lesing' : 'Lagret'];
+  if (!klar() || !lager) return ['wait', ''];
+  const st = lager.status();
+  if (st === 'venter') return ['error', 'Venter på nett'];
+  if (st === 'frakoblet') return ['error', 'Ingen kontakt'];
+  if (st === 'lagrer') return ['saving', 'Lagrer'];
+  return ['live', ui.readOnly ? 'Kun lesing' : ui.demo ? 'Lagret her' : 'Lagret'];
 }
+/* «kl. 14.05», eller med dato når det ikke er i dag */
+const naarHentet = t => { const d = new Date(t), kl = `kl. ${String(d.getHours()).padStart(2, '0')}.${String(d.getMinutes()).padStart(2, '0')}`, dag = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(x => String(x).padStart(2, '0')).join('-'); return dag === today() ? kl : `${fmtDato(dag)} ${kl}`; };
+const utenNettTekst = () => (klar() && lager && lager.uteAvKontakt && lager.sistHentet && !ui.demo ? `Uten nett. Du ser huset slik det var ${naarHentet(lager.sistHentet)}.${ui.readOnly ? '' : ' Det du endrer, sendes når nettet er tilbake.'}` : '');
 function renderChrome() {
-  for (const a of document.querySelectorAll('#tabs a')) {
+  const un = $('utennett'); if (un) { const t = utenNettTekst(); if (un.textContent !== t) un.textContent = t; un.hidden = !t; }
+  document.body.classList.toggle('stengt', !klar());
+  for (const a of document.querySelectorAll('#tabs a, #bunn a')) {
     if (a.getAttribute('href') === '#' + (ui.view === 'maling' ? 'kurser' : ui.view)) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   }
   $('husNavn').textContent = (S.meta.hus && S.meta.hus.navn) || 'Huset';
@@ -349,15 +307,21 @@ function renderChrome() {
   const b = $('sakAntall'); b.textContent = n ? String(n) : ''; b.hidden = !n;
   const vn = oppgaver().filter(o => o.f && o.f.niva !== 'senere').length;
   const vb = $('vedAntall'); vb.textContent = vn ? String(vn) : ''; vb.hidden = !vn;
-  const [st, txt] = syncStatus(); const s = $('sync'); s.dataset.s = st; s.textContent = txt;
+  for (const [id, n2] of [['sakAntall2', n], ['vedAntall2', vn]]) { const x = $(id); if (x) { x.textContent = n2 ? String(n2) : ''; x.hidden = !n2; } }
+  const iBunn = [...document.querySelectorAll('#bunn a')].some(a => a.hasAttribute('aria-current'));
+  if (iBunn || !klar()) $('mer').removeAttribute('aria-current'); else $('mer').setAttribute('aria-current', 'page');
+  document.body.classList.toggle('fullskjerm', klar() && ui.view === 'kartlegg' && !!document.querySelector('.kl-rom'));
+  const [st, txt] = syncStatus(); for (const s of [$('sync'), $('kl_sync')]) if (s) { s.dataset.s = st; s.textContent = txt; s.hidden = !txt; }
 }
 function render() {
   if (ui.raf) { cancelAnimationFrame(ui.raf); ui.raf = 0; }
   ui.dirty = false;
+  const aktiv = klar() ? ui.view : '';
+  if (SV.aktiv !== aktiv) { const f = SV.forlat[SV.aktiv]; SV.aktiv = aktiv; if (f) f(); }
   const view = $('view');
   const a = document.activeElement; const fid = a && view.contains(a) ? a.id : '';
   const fn = { oversikt: vOversikt, kurser: vKurser, rom: vRom, saker: vSaker, vedlikehold: vVedlikehold, maling: vMaling, ai: vAi, ...SV.views }[ui.view] || vOversikt;
-  const nodes = [ui.mode === 'local' ? h('p', { class: 'banner', text: 'Denne visningen lagrer ikke endringer. Åpne siden i Claude for å lagre.' }) : null, klar() ? fn() : vLaster()].flat(Infinity).filter(Boolean);
+  const nodes = [klar() && ui.demo ? demoBanner() : null, klar() ? fn() : (ui.skjerm || vLaster())].flat(Infinity).filter(Boolean);
   view.replaceChildren(...nodes);
   renderChrome();
   if (ui.sisteView !== ui.view) {
@@ -373,18 +337,22 @@ function scheduleRender() {
   if (a && $('view').contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type !== 'checkbox') { ui.dirty = true; renderChrome(); return; }
   if (!ui.raf) ui.raf = requestAnimationFrame(render);
 }
-function ruteFraHash() { const hsh = location.hash.replace(/^#/, ''); ui.view = VIEWS.includes(hsh) ? hsh : 'oversikt'; }
+/* «#kartlegg/stue» er visningen kartlegg med ui.sub = 'stue' */
+function ruteFraHash() {
+  const [v, ...sub] = location.hash.replace(/^#/, '').split('/'); ui.view = VIEWS.includes(v) ? v : 'oversikt';
+  try { ui.sub = decodeURIComponent(sub.join('/')); } catch { ui.sub = ''; }
+}
 function go(view, pre) {
   if (pre) pre();
-  if (location.hash === '#' + view) { ui.view = view; render(); }
+  if (location.hash === '#' + view) { ruteFraHash(); render(); }
   else { ui.keep = true; location.hash = view; }
   window.scrollTo(0, 0);
 }
 function vLaster() {
-  const sen = ui.mode === 'timeout';
-  return h('div', { class: 'empty' },
-    h('h2', { text: sen ? 'Får ikke kontakt med lagringen ennå' : 'Henter huset' }),
-    h('p', { text: sen ? 'Siden prøver videre av seg selv. Kurser, rom og saker dukker opp her så snart lagringen svarer.' : 'Kurser, rom og saker dukker opp her om et øyeblikk.' }));
+  return h('div', { class: 'empty' }, h('h2', { text: 'Henter huset' }), h('p', { text: 'Kurser, rom og saker dukker opp her om et øyeblikk.' }));
+}
+function demoBanner() {
+  return h('p', { class: 'banner' }, 'Dette er et oppdiktet eksempelhus. Endringer lagres bare i denne nettleseren. ', h('a', { href: location.pathname }, 'Logg inn'));
 }
 function sev(a) { return h('span', { class: 'sev', dataset: { a: a || 'lav' }, text: a || 'lav' }); }
 function bar(ratio, niva) {
@@ -455,7 +423,7 @@ function sakRad(s, forste) {
     sev(s.alvor),
     h('span', { class: 'rad-main' },
       h('b', { text: s.tittel || 'Uten tittel' }),
-      h('span', { class: 'meta', text: [s.system, r && r.navn, `${(s.hypoteser || []).length} hypoteser`, `${(s.logg || []).length} i loggen`].filter(Boolean).join(' · ') }),
+      h('span', { class: 'meta', text: [s.system, r && r.navn, `${(s.hypoteser || []).length} ${(s.hypoteser || []).length === 1 ? 'hypotese' : 'hypoteser'}`, `${(s.logg || []).length} i loggen`].filter(Boolean).join(' · ') }),
       s.nesteSteg ? h('span', { class: 'small', text: 'Neste: ' + s.nesteSteg }) : null),
     h('span', { class: 'rad-side' }, h('span', { class: 'chip' + (s.status === 'løst' ? ' ok' : s.status === 'pågår' ? ' accent' : ''), text: stor(s.status || 'åpen') })));
 }
@@ -521,7 +489,7 @@ function vKartlegg(kid) {
   const mine = pts.filter(p => p.kursId === kid).length;
   const rom = romSortert();
   const ferdig = () => {
-    if (k.status !== 'bekreftet') { write('kurser', kid, { ...clone(k), status: 'bekreftet' }); toast(kursKort(k) + ' er merket som bekreftet.'); }
+    if (S.kurser[kid] && S.kurser[kid].status !== 'bekreftet') { write('kurser', kid, { ...clone(S.kurser[kid]), status: 'bekreftet' }); toast(kursKort(k) + ' er merket som bekreftet.'); }
     ui.kartlegg = null; render(); window.scrollTo(0, 0);
   };
   return [
@@ -654,9 +622,9 @@ function vSak(id) {
       h('div', { class: 'sheet' },
         hyp.length ? hyp.map((x, i) => h('div', { class: 'hyp', dataset: { s: x.status || 'åpen' }, style: i === 0 ? 'border-top:0' : null },
           ui.readOnly ? h('span', { class: 'chip', text: stor(x.status || 'åpen') }) :
-            h('button', { type: 'button', class: 'btn mini hypst', title: 'Bytt status', onclick: () => endreSak(id, y => { const z = y.hypoteser[i]; z.status = HYPSTATUS[(HYPSTATUS.indexOf(z.status || 'åpen') + 1) % HYPSTATUS.length]; }) }, stor(x.status || 'åpen')),
+            h('button', { type: 'button', class: 'btn mini hypst', title: 'Bytt status', onclick: () => endreSak(id, y => { const z = (x.id != null && y.hypoteser.find(q => q.id === x.id)) || y.hypoteser[i]; z.status = HYPSTATUS[(HYPSTATUS.indexOf(z.status || 'åpen') + 1) % HYPSTATUS.length]; }) }, stor(x.status || 'åpen')),
           h('p', { text: x.tekst }),
-          rw(slettKnapp(() => endreSak(id, y => { y.hypoteser.splice(i, 1); }), 'Fjern', 'mini')))) :
+          rw(slettKnapp(() => endreSak(id, y => { taUt(y.hypoteser, x, i); }), 'Fjern', 'mini')))) :
           h('p', { class: 'sheet-empty', style: 'border-top:0', text: 'Ingen hypoteser ennå. Skriv ned hva du tror kan være årsaken, så kan du krysse dem av etter hvert.' }),
         rw(h('form', { class: 'addrow', onsubmit: e => { e.preventDefault(); leggHyp(); } },
           h('input', { type: 'text', id: 'hyp_ny', placeholder: 'Mulig årsak', value: d.hyp, autocomplete: 'off', oninput: e => { d.hyp = e.target.value; } }),
@@ -673,71 +641,11 @@ function vSak(id) {
         logg.length ? logg.map(x => h('div', { class: 'logg' },
           h('time', { text: fmtDato(x.dato) }),
           h('div', { class: 'rad-main' }, h('span', { class: 'meta', text: x.type || 'Notat' }), h('p', { class: 'pre', text: x.tekst })),
-          rw(slettKnapp(() => endreSak(id, y => { y.logg.splice(x.i, 1); }), 'Fjern', 'mini')))) :
+          rw(slettKnapp(() => endreSak(id, y => { taUt(y.logg, x, x.i); }), 'Fjern', 'mini')))) :
           h('p', { class: 'sheet-empty', text: 'Ingenting loggført ennå.' }))),
-    vAiBoks(id),
-    rw(h('div', null, slettKnapp(() => { remove('saker', id); ui.sakId = null; render(); toast('Saken er slettet.'); }, 'Slett saken')))
+    rw(h('div', null, slettKnapp(() => { const g = remove('saker', id); ui.sakId = null; render(); toast('Saken er slettet.', g); }, 'Slett saken')))
   ];
 }
-function vAiBoks(id) {
-  if (!ui.sample) return h('section', null, h('h2', { text: 'Spør en AI om saken' }),
-    h('p', { class: 'lede' }, 'Kopier journalen under ', h('a', { href: '#ai' }, 'For AI'), ' og lim den inn sammen med spørsmålet ditt.'));
-  const st = ui.ai[id];
-  const jobber = st && (st.status === 'tenker' || st.status === 'skriver');
-  return h('section', null,
-    h('h2', { text: 'Spør Claude om saken' }),
-    h('p', { class: 'lede', text: 'Claude får denne saken og resten av journalen, og foreslår hva du bør teste videre. Svaret bruker av din egen Claude-kvote.' }),
-    h('div', { class: 'acts' },
-      jobber ? btn('Stopp', () => { if (st.ctl) st.ctl.abort(); }) : btn(st && st.tekst ? 'Spør på nytt' : 'Foreslå neste steg', () => sporClaude(id), 'primary')),
-    st ? h('div', { class: 'sheet' },
-      h('div', { class: 'blk', style: 'border-top:0' },
-        h('pre', { class: 'ai-out', id: 'ai_out', text: st.tekst || (jobber ? 'Tenker …' : '') }),
-        st.feil ? h('p', { class: 'flag warn', text: st.feil }) : null,
-        st.kuttet ? h('p', { class: 'flag warn', text: 'Svaret ble kuttet. Spør om mindre om gangen.' }) : null,
-        st.status === 'ferdig' && st.tekst ? h('div', { class: 'acts' },
-          rw(btn('Legg svaret i loggen', () => { const t = st.tekst; endreSak(id, x => { (x.logg = x.logg || []).push({ id: nyId(), dato: today(), type: 'Notat', tekst: 'Forslag fra Claude:\n' + t }); }); delete ui.ai[id]; render(); toast('Lagt i loggen.'); })),
-          btn('Fjern svaret', () => { delete ui.ai[id]; render(); }, 'ghost')) : null)) : null);
-}
-function byggSporsmal(id) {
-  const s = S.saker[id];
-  return [
-    'Du hjelper en huseier i Norge med å feilsøke et problem i eget hus. Svar på norsk, kort og konkret.',
-    'Bygg bare på opplysningene under. Si fra hvis en måling eller opplysning mangler. Si tydelig når noe krever autorisert elektriker eller rørlegger, og foreslå ikke at eieren gjør slikt arbeid selv.',
-    'Svar i dette formatet, uten annen innledning:',
-    'Mest sannsynlig årsak: (1–2 setninger, og hvor sikker du er)',
-    'Neste steg: (inntil 4 nummererte, konkrete tester eller målinger i den rekkefølgen de bør gjøres, med hva hvert resultat betyr)',
-    'Stopp og ring fagperson hvis: (1–2 punkter)',
-    '',
-    'SAKEN DET GJELDER: ' + (s.tittel || ''),
-    '',
-    'HELE HUSJOURNALEN:',
-    byggEksport(S, { medLoste: false })
-  ].join('\n');
-}
-async function sporClaude(id) {
-  const st = ui.ai[id] = { status: 'tenker', tekst: '' };
-  const ctl = st.ctl = new AbortController();
-  render();
-  try {
-    const r = await ui.sample(byggSporsmal(id), {
-      signal: ctl.signal, cache: false,
-      onText: ({ text }) => { st.status = 'skriver'; st.tekst = text; const el = $('ai_out'); if (el && ui.sakId === id) el.textContent = text; }
-    });
-    st.tekst = r.text; st.status = 'ferdig'; st.kuttet = !!r.truncated;
-  } catch (e) {
-    const code = e && e.code;
-    if (code === 'cancelled') st.status = st.tekst ? 'ferdig' : 'av';
-    else if (['not_granted', 'sampling_disabled', 'not_declared', 'capability_disabled', 'capability_removed'].includes(code)) { ui.sample = null; delete ui.ai[id]; toast('Claude er ikke tilgjengelig i denne visningen.'); }
-    else {
-      st.status = 'feil'; st.tekst = code === 'refused' ? '' : ((e && e.text) || st.tekst);
-      st.feil = code === 'rate_limited' ? 'For mange spørsmål på kort tid. Prøv igjen om litt.' : code === 'session_expired' ? 'Du må logge inn på nytt.' : code === 'refused' ? 'Claude svarte ikke på dette. Prøv å endre på saken.' : 'Noe gikk galt underveis. Prøv igjen.';
-    }
-  }
-  delete st.ctl;
-  if (ui.ai[id] === st && st.status === 'av') delete ui.ai[id];
-  render();
-}
-
 /* ---------- Vedlikehold ---------- */
 function parseIso(s) { const m = /^(\d{4})-(\d{2})(?:-(\d{2}))?/.exec(s || ''); return m ? { y: +m[1], m: +m[2], d: m[3] ? +m[3] : 1 } : null; }
 function isoDato(y, m, d) { return y + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0'); }
@@ -875,7 +783,7 @@ function vUtfortRad(x) {
       x.notat ? h('p', { class: 'pre', text: x.notat }) : null),
     rw(slettKnapp(() => {
       const t = clone(S.vedlikehold[x.oppgId] || {});
-      (t.historikk = t.historikk || []).splice(x.i, 1);
+      taUt(t.historikk = t.historikk || [], x, x.i);
       if (t.engang && !t.historikk.length) remove('vedlikehold', x.oppgId); else write('vedlikehold', x.oppgId, t);
     }, 'Fjern', 'mini')));
 }
@@ -920,8 +828,8 @@ function redigerOppgave(id) {
       write('vedlikehold', id || nyId(), d);
     },
     onDelete: id ? () => {
-      if (harHist) { write('vedlikehold', id, { ...clone(old), engang: true }); toast('Oppgaven er fjernet. Historikken står igjen under Utført.'); }
-      else { remove('vedlikehold', id); toast('Oppgaven er slettet.'); }
+      if (harHist) { toast('Oppgaven er fjernet. Historikken står igjen under Utført.', write('vedlikehold', id, { ...clone(old), engang: true })); }
+      else { toast('Oppgaven er slettet.', remove('vedlikehold', id)); }
     } : null
   });
 }
@@ -1023,44 +931,33 @@ function vMaling() {
 /* ---------- For AI ---------- */
 function vAi() {
   const tekst = byggEksport(S, { medLoste: ui.medLoste });
-  const kopierFra = id => {
-    const ta = $(id);
+  const kopier = () => {
+    const ta = $('eksport');
     const ok = () => toast('Kopiert. Lim den inn i chatten.');
-    const fallback = () => { ta.focus(); ta.select(); toast('Teksten er markert. Kopier den med Ctrl+C eller Kopier-menyen.'); };
+    const fallback = () => { ta.focus(); ta.select(); toast('Teksten er markert. Kopier den fra menyen.'); };
     try { navigator.clipboard.writeText(ta.value).then(ok, fallback); } catch (e) { fallback(); }
-  };
-  const kopier = () => kopierFra('eksport');
-  const instruks = `Alt om huset vårt, Huset, ligger i denne appen: ${LENKE}
-Bruk den som eneste fasit når vi snakker om huset.
-
-1. Les før du svarer. Hent siden, og les databasen til den. Start med dokumentet meta/veiledning, som forklarer samlingene og feltene.
-2. Skriv tilbake i databasen når vi finner ut noe nytt: målinger, tiltak, utført arbeid, nye enheter og rettelser. Les raden på nytt før du endrer den, og behold feltene du ikke skal røre.
-3. Merk det som ikke er kontrollert på stedet som antatt. Er to opplysninger uenige, si fra i stedet for å velge selv.
-4. Ikke lag egne artefakter eller dokumenter om huset når det hører hjemme i appen.
-5. Skriv aldri inn passord eller koder. Ikke slett noe uten at jeg ber om det.`;
-  const lagre = (filnavn, data) => {
-    ui.downloads.save({ filename: filnavn, data }).then(() => toast('Filen er lagret.'), e => { if (!e || e.code !== 'declined') toast('Fikk ikke lagret filen her. Bruk Kopier i stedet.'); });
   };
   return [
     h('div', { class: 'vhead' }, h('div', null,
-      h('h1', { text: 'Én app, alle chatter' }),
-      h('p', { class: 'lede', text: 'Lim instruksen inn i en ny chat om huset, eller legg den i prosjektinstruksene i Claude. Da leser chatten herfra og skriver det den finner tilbake hit.' }))),
-    h('section', null,
-      h('div', { class: 'vhead' }, h('div', null, h('h2', { text: 'Instruks til Claude' })), btn('Kopier instruksen', () => kopierFra('instruks'), 'primary')),
-      h('textarea', { class: 'eksport instruks', id: 'instruks', style: 'white-space:pre-wrap;font-family:var(--font-body)', readonly: '', spellcheck: 'false', 'aria-label': 'Instruks til Claude', value: instruks })),
-    h('div', { class: 'veier' },
-      h('div', { class: 'vei' }, h('h3', { text: 'Andre AI-er' }), h('p', { class: 'small', text: 'De får ikke åpnet siden. Kopier hele teksten under, lim den inn og still spørsmålet ditt etterpå.' })),
-      h('div', { class: 'vei' }, h('h3', { text: 'Her på siden' }), h('p', { class: 'small', text: ui.sample ? 'Åpne en sak og velg Foreslå neste steg. Da får Claude saken og journalen direkte.' : 'Åpne en sak for å se hypoteser og logg samlet før du spør.' }))),
+      h('h1', { text: 'For AI' }),
+      h('p', { class: 'lede', text: 'Hele journalen som tekst. Kopier den, lim den inn i en chat og still spørsmålet ditt etterpå. Da har AI-en det samme grunnlaget som du har her.' }))),
     h('section', null,
       h('div', { class: 'vhead' },
         h('div', null, h('h2', { text: 'Alt som tekst' })),
         h('div', { class: 'acts' },
           h('label', { class: 'inline' }, h('input', { type: 'checkbox', id: 'medLoste', checked: ui.medLoste, onchange: e => { ui.medLoste = e.target.checked; render(); } }), 'Ta med løste saker'),
           btn('Kopier', kopier, 'primary'),
-          ui.downloads ? btn('Last ned som .md', () => lagre('huset.md', tekst)) : null,
-          ui.downloads ? btn('Sikkerhetskopi (.json)', () => lagre('huset.json', JSON.stringify({ eksportert: today(), ...S }, null, 2))) : null)),
-      h('textarea', { class: 'eksport', id: 'eksport', readonly: '', spellcheck: 'false', 'aria-label': 'Journalen som tekst', value: tekst }))
+          btn('Last ned som .md', () => lastNed('huset.md', tekst, 'text/markdown')),
+          btn('Last ned som .json', () => lastNed('huset.json', jsonKopi(), 'application/json')))),
+      h('textarea', { class: 'eksport', id: 'eksport', readonly: '', spellcheck: 'false', 'aria-label': 'Journalen som tekst', value: tekst }),
+      h('p', { class: 'small dim', text: 'Teksten inneholder alt du har skrevet inn, også nødinfo og dokumentlenker. Tenk over hvor du limer den inn.' }))
   ];
+}
+/* Sikkerhetskopien har samme form som i den gamle appen: { eksportert, meta: { id: rad }, rom: { … }, … } */
+const jsonKopi = () => JSON.stringify({ eksportert: today(), ...S }, null, 2);
+function lastNed(navn, tekst, type) {
+  const url = URL.createObjectURL(new Blob([tekst], { type: type + ';charset=utf-8' })), a = h('a', { href: url, download: navn });
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
 
 /* ---------- skjema ---------- */
@@ -1085,7 +982,8 @@ function les(f) {
   return raw;
 }
 function openForm(cfg) {
-  const dlg = $('dlg');
+  const dlg = $('dlg'), saa = bilde();
+  const medGrunnlag = fn => { grunnlag = saa; try { return fn(); } finally { grunnlag = null; } };
   const vals = cfg.values || {};
   const rows = cfg.fields.map(f => {
     const id = 'f_' + f.key;
@@ -1100,7 +998,7 @@ function openForm(cfg) {
     h('header', { class: 'form-head' }, h('h2', { text: cfg.title }), btn('Lukk', () => dlg.close(), 'ghost')),
     h('div', { class: 'form-body' }, rows),
     h('footer', { class: 'form-foot' },
-      cfg.onDelete ? slettKnapp(() => { cfg.onDelete(); dlg.close(); }, 'Slett') : null,
+      cfg.onDelete ? slettKnapp(() => { medGrunnlag(cfg.onDelete); dlg.close(); render(); }, cfg.slettTekst || 'Slett') : null,
       h('span', { class: 'spacer' }),
       btn('Avbryt', () => dlg.close()),
       h('button', { type: 'submit', class: 'btn primary' }, 'Lagre')));
@@ -1115,11 +1013,15 @@ function openForm(cfg) {
       if (msg && !bad) bad = f;
       out[f.key] = v;
     }
+    /* cfg.sjekk(verdier) kan gi { felt: melding } for regler som gjelder flere felt */
+    if (!bad && cfg.sjekk) for (const [k, msg] of Object.entries(cfg.sjekk(out) || {})) {
+      const e2 = $('f_' + k + '_e'); e2.textContent = msg; e2.hidden = false; bad = bad || { key: k };
+    }
     if (bad) { $('f_' + bad.key).focus(); return; }
-    cfg.onSave(out); dlg.close(); render();
+    dlg.close(); medGrunnlag(() => cfg.onSave(out)); render();
   });
   dlg.replaceChildren(form);
-  if (typeof dlg.showModal === 'function') { if (dlg.open) dlg.close(); dlg.showModal(); } else dlg.setAttribute('open', '');
+  if (!dlg.open) dlg.showModal();
   const first = form.querySelector('input:not([type=checkbox]),textarea,select');
   if (first && !('ontouchstart' in window)) first.focus();
 }
@@ -1148,13 +1050,13 @@ function redigerSkap(id) {
     onSave: v => write('skap', id || nyId(), { ...clone(old), ...v, sort: old.sort != null ? old.sort : liste('skap').reduce((m, s) => Math.max(m, s.sort || 0), 0) + 1 }),
     onDelete: id ? () => {
       for (const k of liste('kurser').filter(k => k.skapId === id)) slettKurs(k.id);
-      remove('skap', id); toast('Skapet og kursene i det er slettet.');
+      toast('Skapet og kursene i det er slettet.', remove('skap', id));
     } : null
   });
 }
 function slettKurs(id) {
   for (const p of liste('punkter').filter(p => p.kursId === id)) write('punkter', p.id, { ...clone(S.punkter[p.id]), kursId: '', bekreftet: false });
-  remove('kurser', id);
+  return remove('kurser', id);
 }
 function redigerKurs(id, skapId) {
   const old = id ? S.kurser[id] : {};
@@ -1176,7 +1078,7 @@ function redigerKurs(id, skapId) {
       const tv = v.tverrsnitt === '' ? null : Number(v.tverrsnitt);
       write('kurser', id || nyId(), { ...clone(old), ...v, skapId: v.skapId || old.skapId || skapId, tverrsnitt: Number.isFinite(tv) ? tv : null });
     },
-    onDelete: id ? () => { slettKurs(id); toast('Kursen er slettet.'); } : null
+    onDelete: id ? () => toast('Kursen er slettet.', slettKurs(id)) : null
   });
 }
 function redigerRom(id) {
@@ -1193,9 +1095,18 @@ function redigerRom(id) {
       for (const p of liste('punkter').filter(p => p.romId === id)) remove('punkter', p.id);
       for (const s of liste('saker').filter(s => s.romId === id)) write('saker', s.id, { ...clone(S.saker[s.id]), romId: '' });
       for (const t of liste('vedlikehold').filter(t => t.romId === id)) write('vedlikehold', t.id, { ...clone(S.vedlikehold[t.id]), romId: '' });
-      remove('rom', id); toast('Rommet og punktene i det er slettet.');
+      for (const c of ['nett', 'nettmal', 'dokumenter']) for (const x of liste(c).filter(x => x.romId === id)) write(c, x.id, { ...clone(S[c][x.id]), romId: '' });
+      toast('Rommet og punktene i det er slettet.', remove('rom', id));
     } : null
   });
+}
+/* Høyden ligger i pos.z, og gir bare mening når punktet er plassert i rommet. */
+const harPos = x => !!x.pos && typeof x.pos.x === 'number' && typeof x.pos.y === 'number';
+const hoydefelt = old => harPos(old) ? { key: 'z', label: 'Høyde over gulvet (m)', type: 'number', hint: 'Tomt gir vanlig høyde: stikk 0,3, bryter 1,1, lys i taket, alt annet 0,8.' } : null;
+function medHoyde(old, v) {
+  const { z, ...rad } = v;
+  if (harPos(old)) { rad.pos = { ...old.pos }; if (z == null) delete rad.pos.z; else rad.pos.z = z; }
+  return rad;
 }
 function redigerPunkt(id, preset) {
   const rom = romSortert();
@@ -1205,7 +1116,7 @@ function redigerPunkt(id, preset) {
   for (const s of skapSortert()) for (const k of kurserI(s.id)) kursvalg.push([k.id, `${s.navn}: ${kursTittel(k)}${k.status === 'planlagt' ? ' (planlagt)' : ''}`]);
   openForm({
     title: id ? 'Rediger punkt' : 'Nytt punkt',
-    values: id ? old : { type: 'Stikkontakt', kursId: '', bekreftet: false, ...(preset || {}) },
+    values: id ? { ...old, z: harPos(old) ? old.pos.z : null } : { type: 'Stikkontakt', kursId: '', bekreftet: false, ...(preset || {}) },
     fields: [
       { key: 'navn', label: 'Navn', required: true, placeholder: 'Stikk ved vinduet' },
       { key: 'romId', label: 'Rom', type: 'select', half: true, options: rom.map(r => [r.id, r.navn + (r.del === 'Utleiedel' ? ' (utleiedel)' : '')]) },
@@ -1213,9 +1124,10 @@ function redigerPunkt(id, preset) {
       { key: 'kursId', label: 'Kurs', type: 'select', options: kursvalg },
       { key: 'bekreftet', label: 'Testet: sikringen var av og punktet var dødt', type: 'checkbox' },
       { key: 'watt', label: 'Effekt (W)', type: 'number', hint: 'Påstemplet effekt. Brukes til å regne last på kursen.' },
-      { key: 'notat', label: 'Notat', type: 'textarea', rows: 2 }],
-    onSave: v => write('punkter', id || nyId(), { ...clone(old), ...v, bekreftet: v.kursId ? v.bekreftet : false }),
-    onDelete: id ? () => { remove('punkter', id); toast('Punktet er slettet.'); } : null
+      hoydefelt(old),
+      { key: 'notat', label: 'Notat', type: 'textarea', rows: 2 }].filter(Boolean),
+    onSave: v => write('punkter', id || nyId(), { ...clone(old), ...medHoyde(v.romId === old.romId ? old : {}, v), ...(v.romId === old.romId ? {} : { pos: undefined, uteplassId: undefined }), bekreftet: v.kursId ? v.bekreftet : false }),
+    onDelete: id ? () => toast('Punktet er slettet.', remove('punkter', id)) : null
   });
 }
 function redigerSak(id) {
@@ -1241,10 +1153,18 @@ function redigerSak(id) {
 /* ---------- oppstart ---------- */
 $('view').addEventListener('focusout', () => { if (ui.dirty) setTimeout(() => { if (ui.dirty) scheduleRender(); }, 0); });
 $('dlg').addEventListener('click', e => { if (e.target === $('dlg')) $('dlg').close(); });
-$('dlg').addEventListener('close', () => { $('dlg').replaceChildren(); });
+$('dlg').addEventListener('close', () => { if (!$('dlg').open) $('dlg').replaceChildren(); });
+$('mer').addEventListener('click', () => {
+  const lenker = [...document.querySelectorAll('#tabs a')].map(a => { const b = a.cloneNode(true); b.querySelectorAll('[id]').forEach(x => x.removeAttribute('id')); b.addEventListener('click', () => $('dlg').close()); return b; });
+  $('dlg').replaceChildren(h('div', { class: 'form' }, h('header', { class: 'form-head' }, h('h2', { text: 'Alt om huset' }), btn('Lukk', () => $('dlg').close(), 'ghost')), h('nav', { class: 'mer-liste', 'aria-label': 'Alle visninger' }, lenker)));
+  $('dlg').showModal();
+});
 window.addEventListener('hashchange', () => {
+  if ($('dlg').open && !ui.keep) $('dlg').close();
   if (!ui.keep) { ui.sakId = null; ui.kartlegg = null; }
   ui.keep = false; ruteFraHash(); render();
+  /* meldinger hører til siden de kom på. Er den helt fersk, gjelder den byttet selv. Angring finnes også under Siste endringer. */
+  if (Date.now() - toast.tid > 600) delete $('toast').dataset.on;
 });
 $('tabs').addEventListener('click', e => {
   const a = e.target.closest('a');
@@ -1253,6 +1173,7 @@ $('tabs').addEventListener('click', e => {
 const SV = window.SV = {
   S, ui, $, h, s, btn, rw, toast, openForm, write, remove, render, scheduleRender, go, liste, clone, nyId, today, fmtDato, nb, stor,
   slettKnapp, navnSort, kursKort, kursTittel, erEl, ETASJER, romSortert, stedValg, skapSortert, kurserI, sakSort, oppgaver, fristTekst, statusTekst,
-  redigerRom, redigerPunkt, redigerSak, start, views: {}, eksport: [], oppstart: []
+  redigerRom, redigerPunkt, redigerSak, fremdrift, views: {}, forlat: {}, eksport: [], nb2, dataNr: 0, aktiv: '', hoydefelt, medHoyde,
+  COLLS, klar, utenNettTekst, renderChrome, ruteFraHash, settRad, kobleTil, tomAlt, bilde, lastNed, jsonKopi, taUt, lager: null, angre: () => {}
 };
 })();

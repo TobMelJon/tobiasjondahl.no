@@ -5,18 +5,27 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>Huset</title>
     <meta name="robots" content="noindex">
+    <meta name="description" content="Privat app om huset. Krever innlogging.">
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#1a2029" media="(prefers-color-scheme: dark)">
+    <meta name="apple-mobile-web-app-title" content="Huset">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" href="ikon/ikon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="ikon/ikon-180.png">
     <link rel="stylesheet" href="stil.css">
 </head>
-<body>
+<body class="stengt">
 <header class="top">
   <div class="wrap top-in">
     <div class="brand">
       <span class="brand-name" id="husNavn">Huset</span>
-      <span class="sync" id="sync" data-s="wait">Kobler til</span>
+      <span class="sync" id="sync" data-s="wait" role="status" hidden></span>
     </div>
     <nav class="tabs" id="tabs" aria-label="Visninger">
       <a href="#oversikt">Hjem</a>
       <a href="#plan">Plan</a>
+      <a href="#3d">3D</a>
+      <a href="#kartlegg">Kartlegg</a>
       <a href="#sol">Sol</a>
       <a href="#kurser">El</a>
       <a href="#nett">Nett</a>
@@ -25,23 +34,47 @@
       <a href="#vedlikehold">Vedlikehold <span class="count warn" id="vedAntall" hidden></span></a>
       <a href="#dokumenter">Dokumenter</a>
       <a href="#ai">For AI</a>
+      <a href="#innstillinger">Innstillinger</a>
     </nav>
   </div>
+  <p class="wrap utennett" id="utennett" role="status" hidden></p>
 </header>
 
 <main class="wrap" id="view">
   <div class="empty"><h2>Henter huset</h2><p>Alt som er lagt inn, dukker opp her om et øyeblikk.</p></div>
 </main>
 
+<nav class="bunn" id="bunn" aria-label="Snarveier">
+  <a href="#oversikt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Hjem</a>
+  <a href="#plan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM4 12h7M11 4v5M11 15v5M15 12h5"/></svg>Plan</a>
+  <a href="#kurser"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></svg>El</a>
+  <a href="#saker"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Saker<span class="count" id="sakAntall2" hidden></span></a>
+  <button type="button" id="mer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Mer<span class="count warn" id="vedAntall2" hidden></span></button>
+</nav>
+
 <dialog id="dlg"></dialog>
+<dialog id="spor"></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
 
+<script>
+/* Lar appen åpnes uten nett (sw.js). Ligger her, så den også virker når skriptene under er gamle: første gang kan nettleseren
+   blande nye filer med noen den har husket i opptil ti minutter. Da lastes siden én gang til, og service workeren gir alt nytt. */
+if ('serviceWorker' in navigator) window.addEventListener('load', function () {
+  var sw = navigator.serviceWorker, husket = !sw.controller && performance.getEntriesByType('resource').some(function (x) { return /\.(js|css)$/.test(x.name) && x.transferSize === 0 && x.decodedBodySize > 0; });
+  sw.addEventListener('controllerchange', function () {
+    if (husket && !document.querySelector('dialog[open]') && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName)) location.reload();
+    husket = false;
+  });
+  sw.register('sw.js', { updateViaCache: 'none' }).catch(function () { /* sperret: appen virker, men kan ikke åpnes uten nett */ });
+});
+</script>
 <script src="js/kjerne.js"></script>
+<script src="js/geometri.js"></script>
 <script src="js/sol.js"></script>
 <script src="js/nett.js"></script>
 <script src="js/plan.js"></script>
 <script src="js/dokumenter.js"></script>
 <script src="js/hjem.js"></script>
-<script>window.SV.start({});</script>
+<script type="module" src="js/oppstart.js"></script>
 </body>
 </html>
