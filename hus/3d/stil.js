@@ -38,6 +38,7 @@ position:relative;width:100%;height:100%;min-height:300px;overflow:hidden;border
 .h3d-hvor option{background:var(--f)}
 .h3d-vipp[hidden],.h3d-hvor[hidden]{display:none}
 .h3d-vipp input{width:min(190px,38vw);height:44px;margin:0;padding:0;border:0;background:none;accent-color:var(--a);touch-action:none}
+.h3d.lav .h3d-vipp{left:auto;right:8px;top:8px;transform:none;padding:0 10px;gap:8px;font-size:12.5px}.h3d.lav .h3d-vipp input{width:78px}
 .h3d:is([data-ferd=kart],[data-ferd=gaa]) .h3d-melding{top:calc(64px + var(--topp,0px))}
 .h3d-om[open]~.h3d-tilbake{z-index:1}
 .h3d-tomt{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(380px,calc(100% - 32px));padding:18px 22px;border-radius:10px;background:var(--f);box-shadow:0 2px 6px rgba(0,0,0,.12),0 14px 40px rgba(0,0,0,.2);text-align:center;pointer-events:none}

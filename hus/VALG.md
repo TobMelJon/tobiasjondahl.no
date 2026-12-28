@@ -20,7 +20,7 @@ Gjelder knappen «Sett ut punkter» på et rom.
 | Lenke | Hva som er annerledes |
 |---|---|
 | `/hus/?punkt=rom#plan` | Ett rom fyller skjermen. Trykk på stedet, velg type, gå til neste rom. |
-| `/hus/?punkt=kart#plan` | Samme trykk, men i selve kartet. Kursen du velger, følger med til de neste punktene. |
+| `/hus/?punkt=kart#plan` | Samme trykk, men i selve kartet. Kursen du velger, følger med til de neste punktene. Velger du typen først, er hvert trykk et ferdig punkt, og kartet blir dobbelt så stort. |
 | `/hus/?punkt=liste#plan` | Tell opp med pluss og minus, uten å plassere noe. Punktene settes på plass senere. |
 
 **Jeg ville valgt Rom for rom** når plasseringen skal bli riktig, og Rask liste når du bare vil få med alt.

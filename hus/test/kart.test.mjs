@@ -306,3 +306,17 @@ test('En ny sak er åpen uten at du må velge det', async () => {
   const s = await side(MOBIL); await s.evaluate(() => { location.hash = 'oversikt'; }); await s.click('button:has-text("Ny sak")'); assert.equal(await s.locator('#f_status').count(), 0);
   await s.fill('#f_tittel', 'Drypp under vasken'); await s.click('dialog >> text=Lagre'); await s.waitForFunction(() => Object.values(window.SV.S.saker).some((x) => x.tittel === 'Drypp under vasken' && x.status === 'åpen')); await s.context().close();
 });
+
+test('Rett i kartet: med typen valgt først er hvert trykk et ferdig punkt, og kartet får plassen', async () => {
+  const s = await side(MOBIL), antall = () => s.evaluate(() => Object.values(window.SV.S.punkter).filter((p) => p.romId === 'bad' && p.type === 'Stikkontakt').length);
+  await s.evaluate(() => { window.SV.valg.sett ? window.SV.valg.sett('punkt', 'kart') : null; const les = window.SV.valg.les; window.SV.valg.les = (k) => (k === 'punkt' ? 'kart' : les(k)); window.SV.settUt('bad'); }); await s.waitForSelector('.kl-type'); await s.waitForTimeout(300);
+  const for0 = (await rom(s, 'bad')).height, n = await antall(); await s.click('.kl-type:has-text("Stikkontakt")'); await s.waitForTimeout(500); const b1 = await rom(s, 'bad'); assert.ok(b1.height >= for0);
+  for (let i = 0; i < 4; i++) { await s.touchscreen.tap(b1.x + b1.width * (0.2 + i * 0.18), b1.y + b1.height * 0.75); await s.waitForTimeout(120); }
+  assert.equal(await antall(), n + 4); await s.click('text=Bytt type'); await s.waitForSelector('.kl-type'); await s.click('.kart-ark >> text=Ferdig'); assert.equal(await s.locator('.kl-type').count(), 0); await s.context().close();
+});
+
+test('Fra toppen av Hjem er det ett trykk til hovedkranen, og til skjemaet når den ikke er fylt ut', async () => {
+  const s = await side(MOBIL); await s.evaluate(() => { location.hash = 'oversikt'; }); await s.click('.haster >> text=Stopp vannet'); await s.waitForTimeout(200);
+  const b = await s.locator('#nod-hovedkran').boundingBox(); assert.ok(b.y > 60 && b.y + b.height < 780); await s.evaluate(() => { window.SV.S.meta.nod = {}; window.SV.render(); scrollTo(0, 0); });
+  await s.click('.haster >> text=Slå av strømmen'); await s.waitForSelector('dialog[open] >> text=Hvis noe skjer'); await s.context().close();
+});
