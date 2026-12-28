@@ -4,6 +4,10 @@ Alle er samme modell, bygget av de samme dataene. Lenkene virker i appen. Valget
 
 ## Utseende
 
+![De fem utseendene på eksempelhuset](bilder/valg-utseende.webp)
+
+Øverst: naturtro, hvit modell, strektegning. Nederst: blåkopi, kveld.
+
 | Lenke | Hva som er annerledes |
 |---|---|
 | `/hus/?utseende=naturtro#3d` | Fargene og materialene fra dataene, dagslys, gress. |
@@ -18,6 +22,10 @@ Kveld bruker lyspunktene som er lagt inn. Et lys uten plassering lyser midt i ro
 
 ## Måter å bevege seg på
 
+![De tre måtene å bevege seg på](bilder/valg-bevegelse.webp)
+
+Fra venstre: snu, kart, gå inne.
+
 | Lenke | Hva som er annerledes |
 |---|---|
 | `/hus/?ferd=snu#3d` | Dra for å snu huset, knip for å zoome. |
@@ -27,5 +35,7 @@ Kveld bruker lyspunktene som er lagt inn. Et lys uten plassering lyser midt i ro
 De kan kombineres med utseendene, for eksempel `/hus/?ferd=gaa&utseende=kveld#3d`.
 
 Mitt valg som standard er **snu**: man ser hele huset og kommer til alt. **Kart** er best på telefon når man leter etter et punkt, fordi ingenting står i veien. **Gå inne** er best for å kjenne seg igjen i et rom.
+
+Har huset en innetrapp i dataene, står det «Opp til …» eller «Ned til …» ved den, og man går i trappa.
 
 Når man går, brukes dørene i dataene. Mangler det en dør mellom to rom, flyttes man rett inn i rommet når man velger det i lista.
