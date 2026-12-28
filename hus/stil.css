@@ -945,3 +945,12 @@ body.stengt:has(.inn) .top{display:none}
 .hero img{position:absolute;right:3%;bottom:0;height:100%;width:auto;aspect-ratio:1080/460;object-fit:contain}
 @media (max-width:760px){.hero img{right:0;left:0;bottom:16px;width:100%;height:auto}.hero.eget .hero-3d{bottom:34px}}
 .hero.eget .hero-lenke{position:absolute;inset:0;border-radius:14px}
+/* Drømmen: kortene pakkes i kolonner, så et langt kort ikke lager hull ved siden av de korte */
+@media (min-width:900px){.sm-romliste{display:block;columns:2;column-gap:14px}.sm-romliste .sheet{break-inside:avoid;margin:0 0 14px}}
+/* merkene skal synes på gulvet: lys ring der gulvet er mørkt, og mørk gul der gulvet er lyst også i mørk visning */
+:root:is([data-kart=illustrert],[data-kart=flat]) .planark{--warn:#8a5200}
+:root[data-kart=blaakopi] .p-punkt:not(.ukjent,.los) circle:not(.p-puls){stroke:#dcebfb;stroke-width:1.6}
+@media (prefers-color-scheme:dark){:root:is([data-kart=arkitekt],:not([data-kart])):not([data-theme=light]) .p-punkt:not(.ukjent,.los) circle:not(.p-puls){stroke:#d6dde6;stroke-width:1.4}}
+:root[data-theme=dark]:is([data-kart=arkitekt],:not([data-kart])) .p-punkt:not(.ukjent,.los) circle:not(.p-puls){stroke:#d6dde6;stroke-width:1.4}
+.dok-navn{min-height:36px}
+.p-antall{pointer-events:none}.p-antall circle{fill:var(--ink);stroke:var(--surface);stroke-width:1.5}.p-antall text{fill:var(--surface);font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}.p-antall.los circle{fill:var(--surface);stroke:var(--warn);stroke-width:2;stroke-dasharray:3.5 3}.p-antall.los text{fill:var(--ink)}

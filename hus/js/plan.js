@@ -497,8 +497,10 @@ function midten(q) {
 function deling(n) { const m = /^(.{2,}-)(.+)$/.exec(n) || /^(.{3,}?)(rom|stue|kjøkken|gang|garasje|kontor|bad|bod|loft)$/i.exec(n); return m ? [m[1].endsWith('-') ? m[1] : m[1] + '-', m[2]] : [n]; }
 function fordel(q, F) {
   /* alt regnes slik det ligger på skjermen, også når tegningen er snudd */
-  const { r } = q, v = synsramme(q), X = v.x * M, Y = v.y * M, B = v.b * M, D = v.d * M, R = 12 * F * merkeFaktor(), alle = tingI(r.id), [mx, my] = tilV(...midten(q)).map(z => z * M), inniV = (x, y) => inni(q, ...fraV(x, y));
-  const faste = alle.map(t => SV.sted(t.x)).filter(Boolean).map(p => { const [x, y] = tilV(p.x, p.y); return { x: x * M, y: y * M }; }), losse = alle.filter(t => !SV.sted(t.x));
+  const { r } = q, v = synsramme(q), X = v.x * M, Y = v.y * M, B = v.b * M, D = v.d * M, R = 12 * F * merkeFaktor(), alt = tingI(r.id), rolig0 = !st.kurs && !st.rediger && !(st.settPkt && st.settPkt.romId === r.id) && !(st.ting && st.ting.id && alt.some(t => t.x.id === st.ting.id)),
+    /* langt unna: bare antallet i hvert rom */
+    fjernt = rolig0 && ppm() < 29 && alt.length > 1, alle = fjernt ? [] : alt, [mx, my] = tilV(...midten(q)).map(z => z * M), inniV = (x, y) => inni(q, ...fraV(x, y));
+  const faste = alle.map(t => SV.sted(t.x)).filter(Boolean).map(p => { const [x, y] = tilV(p.x, p.y); return { x: x * M, y: y * M }; }), losse0 = alle.filter(t => !SV.sted(t.x)); let losse = losse0;
   /* varselet i hjørnet er også noe navnet og merkene må vike for */
   const k13 = 13 * F, sak = !st.lag.saker || !register().saker.get(r.id) ? null : [[X + B - k13, Y + k13], [X + k13, Y + k13], [X + B - k13, Y + D - k13], [X + k13, Y + D - k13]].map(([x, y]) => ({ x, y, fri: (inniV(x / M, y / M) ? 0 : -1e4) + Math.min(30 * F, ...faste.map(f => Math.hypot(f.x - x, f.y - y))) })).reduce((a, c) => (c.fri > a.fri + 1 ? c : a));
   if (sak) faste.push(sak);
@@ -534,18 +536,23 @@ function fordel(q, F) {
     return { tekst, ramme, u: (tekst.u || 0) + (ramme ? ramme.u || 0 : 0) };
   };
   const en = delt && linjer.length > 1 ? linjer : [kort(navn, Math.max(3, Math.floor(plass / (str * 0.58))))];
+  const samlet = fjernt ? alt.length : rolig0 && losse0.length > 2 ? losse0.length : 0; if (samlet) losse = [];
   let valg = null; for (const [l, u] of [[linjer, under], [linjer, ''], [en, '']]) { const v = legg(l, u); if (!valg || v.u < valg.u) valg = v; if (!v.u) break; }
   let { tekst, ramme } = valg; const los = new Map();
   /* uteplassene har alt navnet sitt på midten */
   if (q.ute) { const n = { x: X + B * 0.2, y: Y + D / 2 - 10 * F, b: B * 0.6, h: 20 * F }; tekst = { linjer: [], under: '' }; ramme = losse.length ? finn(prRad * steg + 4, rader * steg + 4, [...faste, n], true) : null; }
   losse.forEach((t, i) => { const [x, y] = fraV(ramme.x + 4 + R + (i % prRad) * steg, ramme.y + 4 + R + Math.floor(i / prRad) * steg); los.set(t.x.id, { x, y }); });
-  return { tekst, ramme, los, R, sak };
+  /* mange uten fast plass blir ett merke med antallet, så de ikke dekker rommet */
+  const s0 = 26 * F * merkeFaktor(), tall = samlet ? { ...finn(s0, s0, [...faste, ...(tekst.linjer.length ? [tekst] : [])], true), n: samlet, fjernt } : null;
+  return { tekst, ramme, los, R, sak, tall };
 }
 /* Punktene, nettutstyret og navnet i et rom. Stiplet kant: plasseringen er ikke satt. */
 function tingTegn(q, F) {
-  const { r } = q, k = [], { tekst, ramme, los, R, sak } = fordel(q, F), naer = ppm() > 95, rett = st.snudd ? 'rotate(-90)' : null, sr = synsramme(q), her = (x, y) => fraV(x, y).map(z => z.toFixed(1) + 'px').join(',');
+  const { r } = q, k = [], { tekst, ramme, los, R, sak, tall } = fordel(q, F), naer = ppm() > 95, rett = st.snudd ? 'rotate(-90)' : null, sr = synsramme(q), her = (x, y) => fraV(x, y).map(z => z.toFixed(1) + 'px').join(',');
   if (ramme) k.push(s('rect', { transform: rett, x: ramme.x, y: ramme.y, width: ramme.b, height: ramme.h, rx: R + 4, class: 'p-losse' }));
+  if (tall) k.push(s('g', { class: 'p-antall' + (tall.fjernt ? '' : ' los'), 'data-antall': tall.n, style: `transform:translate(${her(tall.x + tall.b / 2, tall.y + tall.h / 2)}) ${RETT} scale(var(--mk))` }, s('title', null, tall.fjernt ? `${tall.n} punkter. Zoom inn for å se dem.` : `${tall.n} punkter uten fast plass`), s('circle', { r: 13 }), s('text', { y: 4.5, 'text-anchor': 'middle' }, String(tall.n))));
   for (const { c, x: p } of tingI(r.id)) {
+    if (tall && (tall.fjernt || !SV.sted(p))) continue;
     const dp = drag && drag.ting && drag.ting.samling === c && drag.ting.id === p.id && drag.pos ? SV.sted({ ...p, ...drag.pos }) : SV.sted(p), valgt = st.ting && st.ting.id === p.id;
     const { x, y } = dp ? { x: dp.x * M, y: dp.y * M } : los.get(p.id), ikke = SV.sted(p) ? '' : ' (plassering ikke satt)', ku = S.kurser[p.kursId], av = st.kurs && p.kursId !== st.kurs, farge = merkeFarge(c, p);
     const a = { class: (c === 'nett' ? 'p-nett' : 'p-punkt') + (farge ? '' : ' ukjent') + (av ? ' av' : '') + (st.kurs && !av ? ' paa' : '') + (dp ? '' : ' los') + (valgt ? ' valgt' : ''), 'data-ting': c, 'data-id': p.id, 'data-rom': r.id, style: `--mf:${farge || 'var(--warn)'};transform:translate(${x.toFixed(1)}px,${y.toFixed(1)}px) ${RETT} scale(var(--mk))` };
@@ -558,7 +565,9 @@ function tingTegn(q, F) {
     tekst.under ? s('text', { x: mx, y: tekst.y + tekst.linjer.length * tekst.str * 1.15 + tekst.as, 'text-anchor': 'middle', class: 'p-areal', style: `font-size:${tekst.as.toFixed(2)}px` }, tekst.under) : null));
   const sm = !q.ghost && SV.smartStand && SV.smartStand.get(r.id);
   if (sm) {
-    const tx = [sm.temp != null ? nb(Math.round(sm.temp * 10) / 10) + '°' : '', sm.lys.length ? 'lys på' : '', sm.apne.length ? sm.apne[0].type + ' åpen' : '', sm.varsel.length ? 'varsel!' : ''].filter(Boolean).join(' · ');
+    /* får ikke alt plass i rommet, vises det viktigste: varsel, det som står åpent, temperaturen */
+    const alle = [sm.temp != null ? nb(Math.round(sm.temp * 10) / 10) + '°' : '', sm.lys.length ? 'lys på' : '', sm.apne.length ? sm.apne[0].type + (sm.apne[0].type === 'vindu' ? ' åpent' : ' åpen') : '', sm.varsel.length ? 'varsel!' : ''], plass = sr.b * M / F - 8, bredde = t => t.length * 6.6 + 16;
+    const tx = [[0, 1, 2, 3], [0, 2, 3], [2, 3], [3], [2], [0]].map(v => v.map(i => alle[i]).filter(Boolean).join(' · ')).find(t => t && bredde(t) <= plass && (!sm.varsel.length || t.includes('varsel')));
     if (tx) k.push(s('g', { class: 'p-smart' + (sm.varsel.length ? ' varsel' : ''), style: `transform:translate(${her((sr.x + sr.b / 2) * M, (sr.y + sr.d) * M - 13 * F)}) ${RETT} scale(${F.toFixed(4)})` }, s('rect', { x: -tx.length * 3.3 - 8, y: -10, width: tx.length * 6.6 + 16, height: 20, rx: 10 }), s('text', { y: 4, 'text-anchor': 'middle' }, tx)));
     for (const e of sm.lys) { const pk = S.punkter[e.punkt], o = pk && SV.sted({ ...pk, id: e.punkt }); if (o) k.unshift(s('circle', { cx: o.x * M, cy: o.y * M, r: 34, class: 'p-lyser' })); }
   }

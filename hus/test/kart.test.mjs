@@ -251,3 +251,10 @@ test('bildet på Hjem: tas av huset i 3D, huskes på enheten, og lages på nytt 
   /* uten rom: tegningen, og ingenting tas */
   await s.evaluate(() => { const { S, write } = window.SV; for (const i of Object.keys(S.rom)) write('rom', i, null); window.SV.render(); }); await s.waitForSelector('.hero > svg');
 });
+
+test('mange punkter uten plass blir ett merke med antall, og langt unna vises bare antallet', async () => {
+  const s = await side(PC); await s.evaluate(() => { const { write } = window.SV; for (let i = 0; i < 5; i++) write('punkter', 'u' + i, { navn: 'Løs ' + i, type: 'Lys', romId: 'gang' }); window.SV.render(); });
+  await s.waitForSelector('.p-antall.los[data-antall="5"]'); assert.equal(await s.locator('.p-punkt[data-id=u0]').count(), 0);
+  await s.click('text=Rediger plan'); await s.waitForSelector('.p-punkt[data-id=u0]'); await s.click('text=Ferdig');
+  await s.locator('.planark').focus(); for (let i = 0; i < 4; i++) { await s.keyboard.press('-'); await s.waitForTimeout(260); } await s.waitForFunction(() => document.querySelectorAll('.p-antall:not(.los)').length > 2); assert.equal(await s.locator('.p-tekst[data-navn=gang]').count(), 1);
+});
