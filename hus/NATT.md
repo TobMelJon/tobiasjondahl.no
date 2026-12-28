@@ -1,0 +1,3 @@
+- Ferdig: etasjekartet tegnet på nytt (vegger, dører, vinduer, gulv, symboler, kursfarger, lag, søk, dra og knip, ark).
+- I arbeid: legge inn og rette med én hånd (flytte vegg, sette dør og vindu, sette punkt, angre og gjøre om).
+- Neste: hver side for seg (menyen, Hjem, tomme tilstander, tilgjengelighet), så ytelse med 40 rom og 400 punkter.
