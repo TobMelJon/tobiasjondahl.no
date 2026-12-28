@@ -145,7 +145,7 @@ export function lagHus3d(element, { data, onVelg, onTapt, naa, utseende, ferd: f
     H.lysrom = U.lamper ? lysrom() : null; B = byggHus(H, F, mobil); lamper = [];
     const inn = innst((D.meta || {}).sol);
     T = byggTomt(H, B.bakke, B.terreng, F, { forside: true, nord: inn.forside == null ? null : 180 - inn.forside, mobil });
-    kle(U, B, T, H.lysrom); husrot.add(T.gruppe, B.rot);
+    kle(U, B, T, H.lysrom, H.aapneDorer); husrot.add(T.gruppe, B.rot);
     const r = T.ramme; husrot.position.set(-(r.x0 + r.x1) / 2, -B.bakke, -(r.y0 + r.y1) / 2);
     sfaere = Math.hypot(r.x1 - r.x0, r.y1 - r.y0) / 2 + 1; const k = sol.shadow.camera, s = sfaere + 0.5;
     k.left = k.bottom = -s; k.right = k.top = s; k.near = 1; k.far = s * 5; k.updateProjectionMatrix();
@@ -212,7 +212,7 @@ export function lagHus3d(element, { data, onVelg, onTapt, naa, utseende, ferd: f
   function innramming(az, pol) {
     const b = boks(), M = [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2], w = Math.max(bredde, 1), h = Math.max(hoyde, 1), s = Math.sin(pol), c = Math.cos(pol), sa = Math.sin(az), ca = Math.cos(az);
     const H0 = [ca, 0, -sa], O = [-sa * c, s, -ca * c], K = [sa * s, c, ca * s], prikk = (a, q) => a[0] * q[0] + a[1] * q[1] + a[2] * q[2], th = Math.tan(FOV * RAD / 2), tw = th * w / h;
-    const luft = Math.max(16, Math.min(w, h) * (aktiv() < 0 ? 0.075 : 0.05)), side = tw * (1 - 2 * luft / w), opp = th * (1 - 2 * Math.min(luft + kant.topp, h * 0.3) / h), ned = th * (1 - 2 * Math.min(luft + 40 + kant.bunn, h * 0.34) / h), q = [];
+    const luft = Math.max(16, Math.min(w, h) * (aktiv() < 0 ? 0.075 : 0.05)), side = tw * (1 - 2 * luft / w), opp = th * (1 - 2 * Math.min(luft + kant.topp + (ferd === 'kart' ? 54 : 0), h * 0.36) / h), ned = th * (1 - 2 * Math.min(luft + 40 + kant.bunn, h * 0.34) / h), q = [];
     for (const e of utstrekning(b)) { const v = e.map((t, i) => t - M[i]); q.push([prikk(H0, v), prikk(O, v), prikk(K, v)]); }
     const storst = f => Math.max(...q.map(f)), d = Math.max(4, (storst(v => v[0] + side * v[2]) + storst(v => -v[0] + side * v[2])) / (2 * side), (storst(v => v[1] + opp * v[2]) + storst(v => -v[1] + ned * v[2])) / (opp + ned));
     const flytt = (i, a, e) => (storst(v => v[i] - a * (d - v[2])) - storst(v => -v[i] - e * (d - v[2]))) / 2, fx = flytt(0, side, side), fy = flytt(1, opp, ned);
@@ -250,7 +250,7 @@ export function lagHus3d(element, { data, onVelg, onTapt, naa, utseende, ferd: f
     }
     til.dist = Math.min(til.dist, Math.max(kam.dist, utsyn().dist));
     /* midt i det som er ledig mellom knappene, ikke midt i lerretet */
-    const f = (kant.bunn + (kant.bunn ? Math.max(kant.kort, 100) : kant.kort) - kant.topp) / 2 * 2 * th * til.dist / hoyde, c0 = Math.cos(til.pol); til.x += Math.sin(til.az) * c0 * f; til.z += Math.cos(til.az) * c0 * f; til.y -= Math.sin(til.pol) * f;
+    const f = (kant.bunn + (kant.bunn ? Math.max(kant.kort, 100) : kant.kort) - kant.topp - (ferd === 'kart' ? 54 : 0)) / 2 * 2 * th * til.dist / hoyde, c0 = Math.cos(til.pol); til.x += Math.sin(til.az) * c0 * f; til.z += Math.cos(til.az) * c0 * f; til.y -= Math.sin(til.pol) * f;
  styring.stans(); rort = true; tilbake.hidden = false; gaTil(til, true);
   }
   const navnGulv = r => (r.uteplass ? r.flate : B.romflater.get(r.id).y);
@@ -266,8 +266,8 @@ export function lagHus3d(element, { data, onVelg, onTapt, naa, utseende, ferd: f
     const e = aapenEtasje() || [...H.etasjer].reverse().find(q => q.rom.length), g = e && lagGange(H, e); if (!g) return false;
     const r = (valgt && valgt.type === 'rom' && e.rom.find(q => q.id === valgt.id)) || [...e.rom].sort((a, b) => b.areal - a.areal)[0], f = gaar && gaar.g.ledig(gaar.x, gaar.z) ? [gaar.x, gaar.z] : null, s = f && g.ledig(...f) ? f : g.start(r); if (!s) return false;
     /* start med blikket dit det er langt å se, og helst mot en dør */
-    const az = blikkInn(g, r, ...s);
-    gaar = { g, x: s[0], z: s[1], y: e.gulv + OYE, az: gaar ? gaar.az : az, se: -0.06, vei: [], taster: new Set(), igang: false, t: 0, rom: g.rom(...s), mot: null, blikk: null }; return true;
+    const ny = !gaar || gaar.g.gulv !== g.gulv, az = blikkInn(g, g.rom(...s), ...s, gaar ? gaar.az : null);
+    gaar = { g, x: s[0], z: s[1], y: e.gulv + OYE, az: ny ? az : gaar.az, se: -0.06, vei: [], taster: new Set(), igang: false, t: 0, rom: g.rom(...s), mot: null, blikk: null }; return true;
   }
   function gaaTilSted(x, z, blikk) { if (!gaar) return; styring.stans(); gaar.vei = gaar.g.vei([gaar.x, gaar.z], [x, z]); gaar.blikk = blikk || null; gaar.slutt = null; gaar.t = 0; if (rolig()) { const s = gaar.vei.at(-1), f = gaar.vei.at(-2) || [gaar.x, gaar.z]; if (s) { gaar.x = s[0]; gaar.z = s[1]; if (!blikk && Math.hypot(s[0] - f[0], s[1] - f[1]) > 0.2) gaar.az = Math.atan2(f[0] - s[0], f[1] - s[1]); } gaar.vei = []; } gaar.igang = true; be(); }
   /* Til et rom: gå hvis dørene i dataene gir en vei dit, ellers flytt rett inn i rommet. */

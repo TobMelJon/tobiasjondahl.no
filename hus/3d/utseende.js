@@ -37,8 +37,11 @@ function kanter(p, ut) {
   for (const v of tynn) ut.push(v);
 }
 
+/* Lange streker som går forbi kameraet, kan falle helt bort når de tegnes. Inne deles de derfor i biter på høyst 0,6 m. */
+function delOpp(l) { const ut = []; for (let i = 0; i < l.length; i += 6) { const a = l.slice(i, i + 3), b = l.slice(i + 3, i + 6), n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 0.6)), p = t => a.map((q, j) => q + (b[j] - q) * t); for (let k = 0; k < n; k++) ut.push(...p(k / n), ...p((k + 1) / n)); } return ut; }
+
 /* Kler modellen i utseendet. Kalles én gang etter at den er bygget. */
-export function kle(U, B, T, lysrom) {
+export function kle(U, B, T, lysrom, inne) {
   if (U.lamper) for (const q of B.romflater.values()) if (lysrom.has(q.rom.id) && !q.bareMerket) { q.glod = new Color('#ffb262').multiply(q.farge).multiplyScalar(0.26); q.mesh.material.emissive.copy(q.glod); }
   if (!U.flate) return;
   const f = new Color(U.flate), sett = new Set(), glod = (m, c) => { if (U.glød) { m.emissive.copy(c).multiplyScalar(U.glød); m.color.copy(c).multiplyScalar(1 - U.glød * 0.55); } else m.color.copy(c); };
@@ -47,8 +50,10 @@ export function kle(U, B, T, lysrom) {
   for (const q of B.romflater.values()) { q.farge = q.mesh.material.color.clone(); q.glod = q.mesh.material.emissive.clone(); }
   if (U.glød) T.gruppe.traverse(x => { const m = x.material; if (!m || !m.emissive) return; const c = m.map ? new Color('#ffffff') : m.color.clone(); glod(m, c); if (m.map) m.emissiveMap = m.map; m.needsUpdate = true; });
   if (!U.strek) return;
-  const skjult = new Set([...B.romflater.values()].filter(q => q.bareMerket).map(q => q.mesh)), tegn = (g, meshes, mats, op = 0.85) => { const ut = []; for (const x of meshes) if (!skjult.has(x)) kanter(x.geometry.getAttribute('position').array, ut); if (!ut.length) return; const geo = new BufferGeometry(); geo.setAttribute('position', new Float32BufferAttribute(ut, 3)); const m = new LineBasicMaterial({ color: U.strek, transparent: true, opacity: op }), l = new LineSegments(geo, m); l.raycast = () => {}; l.userData.strek = true; B.rydd.push(geo, m); if (mats) mats.push(m); g.add(l); };
+  const skjult = new Set([...B.romflater.values()].filter(q => q.bareMerket).map(q => q.mesh)), tegn = (g, meshes, mats, op = 0.85) => { const ut = []; for (const x of meshes) if (!skjult.has(x)) kanter(x.geometry.getAttribute('position').array, ut); if (!ut.length) return; const geo = new BufferGeometry(); geo.setAttribute('position', new Float32BufferAttribute(inne ? delOpp(ut) : ut, 3)); const m = new LineBasicMaterial({ color: U.strek, transparent: true, opacity: op }), l = new LineSegments(geo, m); l.raycast = () => {}; l.userData.strek = true; B.rydd.push(geo, m); if (mats) mats.push(m); g.add(l); };
   const vanlig = x => x.isMesh && x.material.colorWrite !== false && !(x.material.transparent && x.material.opacity < 0.9);
   for (const e of [...B.etasjer, B.tak]) if (e) { const l = e.gruppe.children.filter(vanlig), ute = new Set(e.uteMesh || []); tegn(e.gruppe, l.filter(x => !ute.has(x)), e.mats); if (ute.size) tegn(e.gruppe, l.filter(x => ute.has(x)), e.mats2, 0.4); }
+  /* inne: streken der veggen møter taket */
+  if (inne) B.etasjer.forEach((e, i) => { const over = B.etasjer[i + 1]; const h = over && over.himling != null ? over.himling : e.topp; if (h == null || !e.data.rom.length) return; const ut = [], y = h - 0.006; for (const v of e.data.vegger) for (const [a, b, c] of [[v.a, v.b, v.ya], [v.ya, v.yb, v.a]]) { const x = (a[0] - c[0]) / v.t * 0.006, z = (a[1] - c[1]) / v.t * 0.006; ut.push(a[0] + x, y, a[1] + z, b[0] + x, y, b[1] + z); } const geo = new BufferGeometry(), m = new LineBasicMaterial({ color: U.strek }); geo.setAttribute('position', new Float32BufferAttribute(inne ? delOpp(ut) : ut, 3)); const l = new LineSegments(geo, m); l.raycast = () => {}; B.rydd.push(geo, m); e.gruppe.add(l); });
   if (B.ute) tegn(B.ute, B.ute.children.filter(vanlig), null, 0.4);
 }
