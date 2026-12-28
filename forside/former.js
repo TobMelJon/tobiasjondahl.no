@@ -80,6 +80,11 @@ FORMER.slutt = (N, M, W, H, smal) => {
     rot.stor = true;
     return {
         rot,
+        /** Tittelen: like bred som navnet øverst, og står på streken */
+        tittel(ord, marg) {
+            const cap = Skrift.storHoyde, h = Math.min((W - 2 * marg) / ord.naturlig(Skrift.navn, smal ? 45 : 110) * cap, rot.y - 120, H * .5);
+            return { x: marg, str: h / cap, bredde: Math.min(W - 2 * marg, ord.naturlig(Skrift.navn, 138) * h / cap), y: rot.y - (smal ? 24 : 40) };
+        },
         gjor(ut) { // ti av trådene bærer streken, like tykk som bakken under huset; resten går opp i den
             for (let i = 0, o = 0; i < N; i++) for (let k = 0, b = i - N + 10; k < M; k++, o += FELT) {
                 ut[o] = bland(-W * .1, W * 1.1, k / (M - 1)); ut[o + 1] = rot.y + (b >= 0 ? (b - 4.5) * .32 : 0); ut[o + 2] = 0; ut[o + 3] = .9; ut[o + 4] = b >= 0 ? .8 : 0;
