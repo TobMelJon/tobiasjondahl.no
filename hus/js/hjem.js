@@ -86,7 +86,7 @@ SV.hjemBilde = () => {
   const inn = SV.sol.innst(), p = SV.sol.pos(Date.now(), inn.lat, inn.lon), t = SV.sol.tider(today(), inn.lat, inn.lon);
   const dato = new Intl.DateTimeFormat('nb-NO', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Oslo' }).format(Date.now());
   const eget = SV.husbilde && SV.husbilde(p.alt < -1), him = himmelFor(p.alt);
-  return h('div', { class: 'hjem-topp' }, h('section', { class: 'hero' + (p.alt < 3 ? ' mork' : '') + (eget ? ' eget' : ''), style: eget ? `background:linear-gradient(${him[0]},${him[1]})` : null }, eget ? h('img', { src: eget, alt: 'Huset slik det er tegnet inn', width: 1080, height: 460 }) : bilde(p, window.innerWidth < 760),
+  return h('div', { class: 'hjem-topp' }, h('section', { class: 'hero' + (p.alt < 3 ? ' mork' : '') + (eget ? ' eget' + (SV.husbildeBakke() ? ' bakke' : '') : ''), style: eget ? `background:linear-gradient(${him[0]},${him[1]})` : null }, eget ? h('img', { src: eget, alt: 'Huset slik det er tegnet inn', width: 1080, height: 460 }) : bilde(p, window.innerWidth < 760),
     h('div', { class: 'hero-tekst' }, h('h1', { text: (S.meta.hus || {}).navn || 'Huset' }), h('p', { text: SV.stor(dato) + '. ' + solTekst(p, t) + '.' })), h('a', { class: 'hero-lenke', href: '#3d', 'aria-label': 'Se huset i 3D' }, h('span', { class: 'btn hero-3d', 'aria-hidden': 'true' }, 'Se huset i 3D'))),
   liste('rom').length ? h('button', { type: 'button', class: 'hjem-sok', onclick: () => SV.go('plan', () => { ui.plan.sokNaa = true; }) }, s('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true', class: 'ik' }, s('path', { d: 'M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14M16 16l5 5' })), 'Hvor er …') : null);
 };
