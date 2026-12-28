@@ -1,0 +1,3 @@
+- Ferdig: etasjekartet, retting i kartet, felles angre og gjør om, kartlegging, menyen, Hjem, El, Rom, Vedlikehold, Nett, Dokumenter, første runde ytelse, kontrast og mørk modus, nytt rom med mål overalt.
+- I arbeid: gjennomgang av retting i kartet på telefon, med rare romformer og manglende mål.
+- Neste: saksbildet, Sol og Innstillinger, første åpning av Plan raskere.

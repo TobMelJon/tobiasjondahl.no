@@ -28,7 +28,7 @@ test('eieren logger inn, legger inn et rom og slipper inn Kari', async () => {
   ola = await nettleser(); await loggInn(ola.s, 'ola@eksempel.no'); await apen(ola.s);
   await ola.s.click('#tabs a[href="#rom"]'); await ola.s.click('text=Legg inn rom'); await skjema(ola.s, { navn: 'Verksted', notat: 'tomt' }); await lagret(ola.s);
   assert.equal(data('rom', 'Verksted').notat, 'tomt');
-  await ola.s.click('#tabs a[href="#innstillinger"]'); await ola.s.fill('#tilg_epost', 'kari@eksempel.no'); await ola.s.click('text=Gi tilgang');
+  await ola.s.evaluate(() => { location.hash = 'innstillinger'; }); await ola.s.fill('#tilg_epost', 'kari@eksempel.no'); await ola.s.click('text=Gi tilgang');
   await ola.s.waitForSelector('.tilg:has-text("kari@eksempel.no")');
 });
 
@@ -52,12 +52,12 @@ test('ukjent e-post slippes ikke inn uten invitasjonslenke, men med', async () =
 test('to redigerer samtidig: ulike felt flettes, samme felt gir spørsmål', async () => {
   kari = await nettleser(MOBIL); await loggInn(kari.s, 'kari@eksempel.no'); await apen(kari.s); await kari.s.goto(t.url + '#rom');
   await ola.s.click('#tabs a[href="#rom"]');
-  for (const x of [ola, kari]) await x.s.click('.sheet-head .btn:has-text("Rediger")');
+  for (const x of [ola, kari]) await x.s.click('.rom-mer .btn:has-text("Rediger")');
   await skjema(ola.s, { notat: 'fra Ola' }); await lagret(ola.s);
   await skjema(kari.s, { navn: 'Verkstedet' }); await lagret(kari.s);
   assert.equal(data('rom', 'Verkstedet').notat, 'fra Ola');
-  await kari.s.click('.sheet-head .btn:has-text("Rediger")'); await ola.s.evaluate(() => window.SV.lager.oppdater()); await ola.s.waitForSelector('text=Verkstedet');
-  await ola.s.click('.sheet-head .btn:has-text("Rediger")');
+  await kari.s.click('.rom-mer .btn:has-text("Rediger")'); await ola.s.evaluate(() => window.SV.lager.oppdater()); await ola.s.waitForSelector('text=Verkstedet');
+  await ola.s.click('.rom-mer .btn:has-text("Rediger")');
   await skjema(ola.s, { notat: 'Ola 2' }); await lagret(ola.s);
   await skjema(kari.s, { notat: 'Kari 2' }); await kari.s.waitForSelector('#spor[open]');
   const spor = await kari.s.textContent('#spor'); assert.match(spor, /ola@eksempel\.no har lagret/); assert.match(spor, /Ola 2/); assert.match(spor, /Kari 2/);
@@ -74,10 +74,13 @@ test('uten nett i kjelleren: endringen vises, overlever at appen lukkes, og send
 });
 
 test('slette rom med punkter og angre fra meldingen', async () => {
-  await kari.s.click('.sheet-head .btn:has-text("Rediger")'); await kari.s.click('#dlg .danger'); await kari.s.click('#dlg .danger');
+  await kari.s.click('.rom-mer .btn:has-text("Rediger")'); await kari.s.click('#dlg .danger'); await kari.s.click('#dlg .danger');
   await kari.s.waitForSelector('text=Ingen rom lagt inn'); await lagret(kari.s); assert.equal(data('punkter', 'Stikk i kjelleren'), null);
   await kari.s.click('#toast button'); await kari.s.waitForSelector('text=Stikk i kjelleren'); assert.ok(data('rom', 'Verkstedet'));
-  await kari.s.goto(t.url + '#innstillinger'); await kari.s.waitForSelector('text=angret en endring');
+  await lagret(kari.s); await kari.s.goto(t.url + '#innstillinger'); await kari.s.reload();
+  /* det siste i loggen angres og angres tilbake, uten hjelp av det siden husker */
+  for (const n of [1, 2]) { await kari.s.click('section:has(h2:has-text("Siste endringer")) .btn:text-is("Angre") >> nth=0'); await kari.s.waitForFunction((k) => document.body.textContent.split('angret en endring').length - 1 === k, n); }
+  assert.ok(data('rom', 'Verkstedet'));
   if (process.env.BILDER) await kari.s.screenshot({ path: process.env.BILDER + '/logg.png', fullPage: true });
 });
 
@@ -87,7 +90,7 @@ test('filer: laste opp, vise, slette raden og rydde filen', async () => {
   await ola.s.setInputFiles('#dok_fil', { name: 'bilde.png', mimeType: 'image/png', buffer: png }); await ola.s.waitForSelector('#dlg[open]'); await ola.s.click('#dlg .btn.primary'); await lagret(ola.s);
   await ola.s.waitForSelector('.dok-bilde img'); assert.equal(filer.size, 1);
   await ola.s.click('.dok .btn:has-text("Rediger")'); await ola.s.click('#dlg .danger'); await ola.s.click('#dlg .danger'); await lagret(ola.s); assert.equal(filer.size, 1);
-  await ola.s.click('#tabs a[href="#innstillinger"]'); await ola.s.click('text=Finn filer'); await ola.s.waitForSelector('text=1 fil er ikke i bruk'); await ola.s.click('text=Slett dem for godt'); await ola.s.click('text=Trykk igjen');
+  await ola.s.evaluate(() => { location.hash = 'innstillinger'; }); await ola.s.click('text=Finn filer'); await ola.s.waitForSelector('text=1 fil er ikke i bruk'); await ola.s.click('text=Slett dem for godt'); await ola.s.click('text=Trykk igjen');
   await ola.s.waitForSelector('text=Filene er slettet'); assert.equal(filer.size, 0);
 });
 

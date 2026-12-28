@@ -1,0 +1,142 @@
+/* Etasjekartet: kameraet, søket, kursene og arket. Kjøres med: node --test hus/test/kart.test.mjs */
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { tjener, chromium, MOBIL, PC, vokt } from './hjelp.mjs';
+
+let t, b; const feil = [];
+before(async () => { t = await tjener(); b = await chromium.launch(); });
+after(async () => { await b.close(); t.stopp(); assert.deepEqual(feil, []); });
+const side = async (valg) => { const c = await b.newContext(valg), s = await c.newPage(); s.setDefaultTimeout(6000); vokt(s, feil); await s.goto(t.url + '?demo#plan'); await s.waitForSelector('.p-gruppe'); await s.click('.segment >> text=1. etasje'); return s; };
+const boks = (s) => s.evaluate(() => document.querySelector('.planark').getAttribute('viewBox').split(' ').map(Number));
+const rom = (s, id) => s.locator(`.p-gruppe[data-rom=${id}] .p-rom`).boundingBox();
+
+test('tegningen fyller skjermen, og siden kan ikke rulle', async () => {
+  for (const valg of [MOBIL, PC]) {
+    const s = await side(valg), m = await s.evaluate(() => { const k = document.querySelector('.planark').getBoundingClientRect(); return { k: k.width * k.height / (innerWidth * innerHeight), rull: document.documentElement.scrollHeight - innerHeight, bredde: document.documentElement.scrollWidth - innerWidth }; });
+    assert.ok(m.k > 0.6, 'kartet dekker ' + m.k); assert.ok(m.rull <= 0 && m.bredde <= 0, JSON.stringify(m));
+  }
+});
+
+test('dra, hjul og knapper flytter og zoomer, og huset kan hentes fram igjen', async () => {
+  const s = await side(PC), a = await boks(s);
+  await s.mouse.move(500, 400); await s.mouse.down(); await s.mouse.move(560, 440, { steps: 4 }); await s.mouse.up(); const c = await boks(s); assert.ok(c[0] < a[0] - 10 && c[1] < a[1] - 10); assert.equal(await s.locator('.p-gruppe.valgt').count(), 0, 'å dra kartet velger ikke et rom');
+  await s.mouse.wheel(0, -200); await s.waitForTimeout(200); assert.ok((await boks(s))[2] < c[2] * 0.8);
+  await s.click('[aria-label="Vis hele etasjen"]'); assert.deepEqual((await boks(s)).map(Math.round), a.map(Math.round));
+});
+
+test('to fingre kniper der de holder', async () => {
+  const s = await side(MOBIL), c = await s.context().newCDPSession(s), f = (x, y, id) => ({ x, y, id }), midt = await s.evaluate(() => { const m = document.querySelector('.planark').getScreenCTM(); return [(195 - m.e) / m.a, (380 - m.f) / m.a, m.a]; });
+  await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [f(165, 380, 0), f(225, 380, 1)] });
+  for (const d of [40, 60, 90]) await c.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [f(195 - d, 380, 0), f(195 + d, 380, 1)] });
+  await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await s.waitForTimeout(200);
+  const e = await s.evaluate(() => { const m = document.querySelector('.planark').getScreenCTM(); return [(195 - m.e) / m.a, (380 - m.f) / m.a, m.a]; });
+  assert.ok(e[2] / midt[2] > 2.7 && e[2] / midt[2] < 3.3, 'zoom ' + e[2] / midt[2]); assert.ok(Math.abs(e[0] - midt[0]) < 3 && Math.abs(e[1] - midt[1]) < 3); assert.equal(await s.evaluate(() => window.SV.ui.laas), false);
+});
+
+test('søk finner rom, punkt og kurs, og flyr dit', async () => {
+  const s = await side(MOBIL); await s.fill('#plan_sok', 'panel'); await s.press('#plan_sok', 'Enter');
+  assert.equal(await s.locator('.segment [aria-pressed=true]').textContent(), '2. etasje'); await s.waitForSelector('.ting-kort >> text=Panelovn');
+  const p = await s.locator('.p-punkt.valgt circle:not(.p-puls)').boundingBox(), ark = await s.locator('.kart-ark').boundingBox(); assert.ok(p.x > 0 && p.x < 390 && p.y > 180 && p.y < ark.y, 'punktet synes over arket: ' + JSON.stringify([p, ark]));
+  await s.fill('#plan_sok', 'finnes ikke'); await s.waitForSelector('text=Fant ikke');
+});
+
+test('en valgt kurs lyser opp og resten trer tilbake', async () => {
+  const s = await side(PC); await s.click('text=Følg en kurs'); await s.click('.ark-rad:has-text("Kurs 03")');
+  const r = await s.evaluate(() => { const { S } = window.SV; return [...document.querySelectorAll('.p-punkt')].every((x) => x.classList.contains('av') === (S.punkter[x.dataset.id].kursId !== window.SV.ui.plan.kurs)); }); assert.ok(r); assert.ok(await s.locator('.p-punkt.paa').count() > 1); assert.ok(await s.locator('.et-treff').count() > 0);
+  await s.click('.kursknapp'); assert.equal(await s.locator('.p-punkt.av').count(), 0);
+});
+
+test('rom: arket kommer opp, rommet blir synlig over det, og kartet går tilbake', async () => {
+  const s = await side(MOBIL), a = await boks(s), r0 = await rom(s, 'stue'); await s.touchscreen.tap(r0.x + 60, r0.y + r0.height - 70);
+  await s.waitForSelector('.kart[data-ark=halv] .ark-hode >> text=Stue'); await s.waitForTimeout(300); const r = await rom(s, 'stue'), ark = await s.locator('.kart-ark').boundingBox(); assert.ok(r.y + r.height <= ark.y + 1, 'rommet ligger over arket');
+  await s.click('.ark-hode [aria-label=Lukk]'); assert.deepEqual((await boks(s)).map(Math.round), a.map(Math.round));
+  await s.click('.lagknapp >> text=Mål'); assert.ok(await s.locator('.p-maal').count() > 4); await s.reload(); await s.waitForSelector('.p-maal', { state: 'attached' });
+});
+
+const plan = (s, ...ider) => s.evaluate((l) => l.map((i) => { const p = window.SV.S.rom[i].plan; return [p.x, p.y, p.b, p.d]; }), ider);
+const midt = async (s, sel) => { const q = await s.locator(sel).boundingBox(); return [q.x + q.width / 2, q.y + q.height / 2]; };
+const drag = async (s, sel, dx, dy) => { const [x, y] = await midt(s, sel); await s.mouse.move(x, y); await s.mouse.down(); await s.mouse.move(x + dx / 2, y + dy / 2, { steps: 3 }); await s.mouse.move(x + dx, y + dy, { steps: 3 }); await s.mouse.up(); };
+const perMeter = (s) => s.evaluate(() => 40 * document.querySelector('.planark').getScreenCTM().a);
+
+test('en vegg dras: rommene på begge sider, døra i den og punktene følger, og alt angres i ett', async () => {
+  const s = await side(PC); await s.click('text=Rediger plan'); await s.click('.p-gruppe[data-rom=stue] .p-rom'); const foer = await s.evaluate(() => JSON.stringify([window.SV.S.rom, window.SV.S.apninger, window.SV.S.punkter])), m = await perMeter(s), sted = (id) => s.evaluate((i) => { const p = window.SV.sted({ ...window.SV.S.punkter[i] }); return [p.x, p.y].map((v) => Math.round(v * 100) / 100); }, id);
+  const stueDor = await s.evaluate(() => Object.entries(window.SV.S.apninger).filter(([, a]) => a.etasje === '1. etasje' && a.y1 === 3.5 && a.y2 === 3.5).map(([i]) => i)), pkt = await s.evaluate(() => Object.keys(window.SV.S.punkter).find((i) => window.SV.S.punkter[i].romId === 'stue' && window.SV.sted(window.SV.S.punkter[i]).y > 5)), p0 = await sted(pkt); assert.ok(stueDor.length);
+  await drag(s, '.p-grep[data-vegg="0"]', 0, -0.5 * m); assert.deepEqual(await plan(s, 'stue', 'kjokken', 'gang'), [[0, 3, 10, 5], [0, 0, 4, 3], [4, 0, 2.5, 3]]);
+  assert.deepEqual(await s.evaluate((l) => l.map((i) => window.SV.S.apninger[i].y1), stueDor), stueDor.map(() => 3)); const p1 = await sted(pkt); assert.ok(Math.abs(p1[0] - p0[0]) < 0.02 && Math.abs(p1[1] - p0[1]) < 0.02, 'punktet står stille på arket');
+  await s.click('#kart_angre'); assert.equal(await s.evaluate(() => JSON.stringify([window.SV.S.rom, window.SV.S.apninger, window.SV.S.punkter])), foer);
+  await s.click('#kart_gjorom'); assert.equal((await plan(s, 'kjokken'))[0][3], 3); await s.keyboard.press('Control+z'); assert.equal((await plan(s, 'kjokken'))[0][3], 3.5);
+  await s.locator('.p-grep[data-vegg="0"]').focus(); await s.keyboard.press('ArrowDown'); assert.equal((await plan(s, 'kjokken'))[0][3], 3.55, 'piltasten flytter 5 cm');
+  await drag(s, '.p-grep[data-vegg="0"]', 0, -9 * m); assert.equal((await plan(s, 'kjokken'))[0][3], 0.4, 'rommet kan ikke dras bort');
+});
+
+test('dør: trykk på veggen, dra den, snu den og slett den', async () => {
+  const s = await side(PC); await s.click('text=Rediger plan'); await s.click('.p-gruppe[data-rom=bad] .p-rom', { position: { x: 60, y: 30 } }); await s.click('.verktoy >> text=Dør'); const r = await rom(s, 'bad'), m = await perMeter(s);
+  await s.mouse.click(r.x + 2 * m, r.y + r.height + 3); const a = () => s.evaluate(() => { const i = window.SV.ui.plan.apning; return i ? window.SV.S.apninger[i] : null; }); let d = await a(); assert.deepEqual([d.type, d.y1, d.y2, Math.round((d.x2 - d.x1) * 100)], ['dør', 5, 5, 90]);
+  const x = d.x1; await drag(s, '.p-grep[data-apngrep=m]', -m, 0); d = await a(); assert.ok(Math.abs(d.x1 - x + 1) < 0.08, 'flyttet ' + (d.x1 - x)); await drag(s, '.p-grep[data-apngrep="2"]', 0.3 * m, 0); assert.ok(Math.abs((d = await a()).x2 - d.x1 - 1.2) < 0.08);
+  await s.click('text=Slå andre veien'); const f = (await a()).slar; assert.ok(['minus', 'pluss'].includes(f)); await s.click('text=Slå andre veien'); assert.notEqual((await a()).slar, f); assert.equal(await s.locator('.p-apning.dor .p-slag:not(.antatt)').count(), 1);
+  const n = await s.evaluate(() => Object.keys(window.SV.S.apninger).length); await s.click('.ark-acts >> text=Slett'); await s.click('#toast button'); assert.equal(await s.evaluate(() => Object.keys(window.SV.S.apninger).length), n);
+});
+
+test('nytt rom med mål i ett skjema, inntil det valgte', async () => {
+  const s = await side(MOBIL); await s.click('text=Rediger plan'); const r = await rom(s, 'bad'); await s.touchscreen.tap(r.x + 20, r.y + r.height - 25); await s.waitForSelector('.ark-hode >> text=Bad'); await s.evaluate(() => { window.SV.ui.plan.ark = 'halv'; window.SV.render(); }); await s.click('text=Nytt rom ved siden av');
+  await s.fill('#f_navn', 'Prøverom'); await s.fill('#f_b', '2'); await s.click('#dlg .btn.primary'); await s.waitForSelector('text=Skriv begge målene'); await s.fill('#f_d', '1,5'); await s.click('#dlg .btn.primary'); assert.deepEqual(await s.evaluate(() => { const q = Object.values(window.SV.S.rom).find((x) => x.navn === 'Prøverom').plan; return [q.x, q.y, q.b, q.d]; }), [10, 0, 2, 1.5]);
+});
+
+test('angre rører ikke felt som er endret etterpå', async () => {
+  const s = await side(PC); const g = await s.evaluate(() => { const { S, write, clone } = window.SV; return write('rom', 'stue', { ...clone(S.rom.stue), navn: 'Storstue', notat: 'a' }); }); await s.waitForTimeout(50);
+  await s.evaluate(() => { const { S, write, clone } = window.SV; write('rom', 'stue', { ...clone(S.rom.stue), notat: 'fra en annen' }); }); await s.waitForTimeout(50); await s.evaluate((x) => window.SV.steg.bak(x), g); assert.deepEqual(await s.evaluate(() => [window.SV.S.rom.stue.navn, window.SV.S.rom.stue.notat]), ['Stue', 'fra en annen']); await s.waitForSelector('text=er ikke rørt');
+});
+
+test('et skjema som lukkes uten å lagre, kan hentes tilbake med det du skrev', async () => {
+  const s = await side(PC); await s.evaluate(() => window.SV.redigerPunkt(null, { romId: 'stue' })); await s.keyboard.press('Escape'); assert.equal(await s.locator('#toast[data-on=knapp]').count(), 0, 'ingenting skrevet, ingen melding');
+  await s.evaluate(() => window.SV.redigerPunkt(null, { romId: 'stue' })); await s.fill('#f_navn', 'Stikk bak sofaen'); await s.keyboard.press('Escape'); await s.click('#toast >> text=Hent tilbake'); assert.equal(await s.inputValue('#f_navn'), 'Stikk bak sofaen'); assert.equal(await s.inputValue('#f_romId'), 'stue');
+  await s.click('#dlg .btn.primary'); assert.ok(await s.evaluate(() => Object.values(window.SV.S.punkter).some((p) => p.navn === 'Stikk bak sofaen'))); assert.equal(await s.locator('#toast[data-on=knapp]').count(), 0);
+});
+
+test('kartlegging: kursen du brukte sist, er ett trykk unna på neste punkt', async () => {
+  const s = await side(MOBIL); await s.evaluate(() => { location.hash = 'kartlegg/bad'; }); await s.waitForSelector('.kl-rom-gulv'); const r = await s.locator('.kl-rom-gulv').boundingBox(), siste = () => s.evaluate(() => Object.values(window.SV.S.punkter).filter((p) => p.romId === 'bad' && p.type === 'Bryter').map((p) => p.kursId));
+  await s.touchscreen.tap(r.x + 40, r.y + 60); await s.click('.kl-type:has-text("Bryter")'); await s.selectOption('#kl_kurs', { index: 2 }); const k = (await siste())[0]; assert.ok(k);
+  await s.touchscreen.tap(r.x + 60, r.y + 150); await s.click('.kl-type:has-text("Bryter")'); await s.click('.kl-kurs >> nth=0'); assert.deepEqual(await siste(), [k, k]);
+  await s.click('#kl_angre'); assert.deepEqual(await siste(), [k, '']); await s.click('#kl_gjorom'); assert.deepEqual(await siste(), [k, k]);
+});
+
+test('El og Rom: en sikring viser hva som henger på den, og veien til kartet', async () => {
+  const c = await b.newContext(MOBIL), s = await c.newPage(), feil = vokt(s);
+  await s.goto(t.url + '?demo#kurser'); await s.click('.skinne .sikring >> nth=1');
+  await s.waitForSelector('.kursark >> text=Alt på samtidig'); await s.click('.kursark >> text=Vis i kartet');
+  await s.waitForSelector('.p-punkt'); assert.equal(await s.evaluate(() => location.hash), '#plan'); assert.match(await s.title(), /^Plan/); assert.ok(await s.evaluate(() => window.SV.ui.plan.kurs));
+  await s.goto(t.url + '?demo#kurser'); await s.click('.kursrad >> nth=2'); await s.click('.kursark >> text=Slå av og test'); await s.waitForSelector('.kart-top >> text=Slå av denne sikringen'); await s.waitForSelector('.pt-toggle');
+  await s.goto(t.url + '?demo#rom'); const hode = s.locator('.rom-hode', { hasText: 'Kjøkken' });
+  assert.equal(await hode.getAttribute('aria-expanded'), 'false'); await hode.click(); assert.equal(await hode.getAttribute('aria-expanded'), 'true');
+  await s.waitForSelector('.romark .rad.medmerke'); assert.deepEqual(feil, []); await c.close();
+});
+
+test('40 rom og 400 punkter: kartet åpnes og flyttes uten å regne ut siden på nytt for hver bevegelse', async () => {
+  const c = await b.newContext(MOBIL), s = await c.newPage(), feil = vokt(s);
+  await s.goto(t.url + '?demo#oversikt'); await s.waitForSelector('.hero');
+  await s.evaluate(() => {
+    const SV = window.SV, et = ['Kjeller / sokkel', '1. etasje', '2. etasje', 'Loft'], ty = ['Stikk', 'Lys', 'Bryter', 'Vann'];
+    for (let i = 0; i < 40; i++) SV.settRad('rom', 'stor' + i, { navn: 'Rom ' + i, etasje: et[i % 4], plan: { x: (Math.floor(i / 4) % 5) * 3.2, y: Math.floor(i / 20) * 4.2 + 20, b: 3, d: 4 } });
+    for (let i = 0; i < 400; i++) SV.settRad('punkter', 'sp' + i, { navn: 'Punkt ' + i, type: ty[i % 4], romId: 'stor' + (i % 40), pos: { x: (i * 7 % 10) / 10 + 0.04, y: (i * 3 % 10) / 10 + 0.04 } });
+    location.hash = 'plan';
+  });
+  await s.waitForSelector('.p-gruppe'); await s.click('.segment >> text=1. etasje'); await s.waitForSelector('.p-gruppe[data-rom=stor1]');
+  const k = await s.locator('.planark').boundingBox(), x = k.x + k.width / 2, y = k.y + k.height / 2, cdp = await c.newCDPSession(s);
+  await s.evaluate(() => { window.LEST = 0; const f = Element.prototype.getBoundingClientRect; Element.prototype.getBoundingClientRect = function () { window.LEST++; return f.call(this); }; });
+  const pek = (type, d) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: d == null ? [] : [{ x: x - d, y, id: 0 }, { x: x + d, y, id: 1 }] }), for_ = await boks(s);
+  await pek('touchStart', 30); const start = await s.evaluate(() => window.LEST); for (let d = 34; d < 110; d += 4) await pek('touchMove', d);
+  assert.equal(await s.evaluate(() => window.LEST), start, 'ingen måling av siden underveis'); await pek('touchEnd'); await s.waitForTimeout(250);
+  assert.ok((await boks(s))[2] < for_[2] * 0.6, 'kartet er zoomet inn'); assert.deepEqual(feil, []); await c.close();
+});
+
+test('tomt hus: første rom med mål er tegnet med en gang, neste legges ved siden av', async () => {
+  const c = await b.newContext(MOBIL), s = await c.newPage(), feil = vokt(s); await s.goto(t.url + '?demo#oversikt'); await s.waitForSelector('.hero');
+  await s.evaluate(() => { const q = JSON.parse(localStorage.getItem('hus-demo-v1')); q.rader = {}; q.logg = []; localStorage.setItem('hus-demo-v1', JSON.stringify(q)); }); await s.reload();
+  const nytt = async (navn, b, d) => { await s.fill('#f_navn', navn); await s.fill('#f_b', b); await s.fill('#f_d', d); await s.click('#dlg button:has-text("Lagre")'); await s.waitForFunction((n) => Object.values(window.SV.S.rom).some((r) => r.navn === n), navn); };
+  await s.click('button:has-text("Legg inn rom")'); await nytt('Første', '4', '3,5');
+  await s.evaluate(() => { location.hash = 'rom'; }); await s.click('text=Nytt rom'); await nytt('Andre', '3', '3');
+  const p = await s.evaluate(() => Object.values(window.SV.S.rom).map((r) => r.plan)); assert.deepEqual([p[0].x, p[0].b, p[0].d], [0, 4, 3.5]); assert.ok(p[1].x >= 4 && p[1].x < 4.5, JSON.stringify(p[1]));
+  await s.evaluate(() => { location.hash = 'plan'; }); await s.waitForFunction(() => document.querySelectorAll('.p-gruppe').length === 2); assert.ok(await s.locator('.kart-et').isHidden(), 'ingen etasjeknapper når det bare er én');
+  await s.click('text=Rediger plan'); await s.click('.verktoy >> text=Nytt rom'); await s.selectOption('#f_etasje', '2. etasje'); await nytt('Oppe', '4', '3'); await s.waitForSelector('.ark-hode >> text=Oppe');
+  assert.deepEqual(await s.evaluate(() => { const o = Object.values(window.SV.S.rom).find((r) => r.navn === 'Oppe'); return [o.etasje, window.SV.ui.plan.etasje]; }), ['2. etasje', '2. etasje']); assert.ok(await s.locator('.kart-et').isVisible()); assert.deepEqual(feil, []); await c.close();
+});
