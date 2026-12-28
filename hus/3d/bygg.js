@@ -38,25 +38,25 @@ function knekk(tak, a, b, h) {
 function vegg(B, v, gulv, tak) {
   const nx = v.dy, ny = -v.dx, inn = s => [v.a[0] + v.dx * s, v.a[1] + v.dy * s];
   const ut = s => (s <= 0 ? v.ya : s >= v.L ? v.yb : [v.a[0] + v.dx * s + nx * v.t, v.a[1] + v.dy * s + ny * v.t]);
-  const topp = s => { if (!tak) return v.H; const p = inn(s); return Math.max(0, Math.min(v.H, takHoyde(tak, p[0] + nx * v.t / 2, p[1] + ny * v.t / 2) - gulv)); };
+  const hoy = p => (tak ? Math.max(0, Math.min(v.H, takHoyde(tak, p[0], p[1]) - gulv)) : v.H), topp = s => Math.min(hoy(inn(s)), hoy(ut(s)));
   const kutt = [0, v.L, ...v.apn.flatMap(o => [o.s0, o.s1])];
   if (tak) kutt.push(...knekk(tak, inn(0), inn(v.L), gulv + v.H).map(t => t * v.L));
   kutt.sort((a, b) => a - b);
   const P = (q, z) => [q[0], gulv + z, q[1]], uteS = v.slag === 'ytter' ? B.ytter : B.indre;
   for (let i = 1; i < kutt.length; i++) {
     const s0 = kutt[i - 1], s1 = kutt[i]; if (s1 - s0 < 1e-4) continue;
-    const m = (s0 + s1) / 2, i0 = inn(s0), i1 = inn(s1), u0 = ut(s0), u1 = ut(s1), t0 = topp(s0), t1 = topp(s1), lav = Math.min(t0, t1);
+    const m = (s0 + s1) / 2, i0 = inn(s0), i1 = inn(s1), u0 = ut(s0), u1 = ut(s1), t0 = hoy(i0), t1 = hoy(i1), v0 = hoy(u0), v1 = hoy(u1), lav = Math.min(t0, t1, v0, v1);
     if (t0 + t1 < 0.02) continue;
     const hull = v.apn.filter(o => o.s0 <= m && o.s1 >= m && o.bunn < lav - 0.05).sort((a, b) => a.bunn - b.bunn);
     let z = 0;
-    const del = (a, b0, b1) => { if (b0 - a < 1e-4 && b1 - a < 1e-4) return; B.indre.flate(P(i0, a), P(i1, a), P(i1, b1), P(i0, b0), [-nx, 0, -ny]); uteS.flate(P(u0, a), P(u1, a), P(u1, b1), P(u0, b0), [nx, 0, ny]); };
+    const del = (a, b0, b1, c0 = b0, c1 = b1) => { if (Math.max(b0, b1, c0, c1) - a < 1e-4) return; B.indre.flate(P(i0, a), P(i1, a), P(i1, b1), P(i0, b0), [-nx, 0, -ny]); uteS.flate(P(u0, a), P(u1, a), P(u1, c1), P(u0, c0), [nx, 0, ny]); };
     let helt = true;
     for (const o of hull) {
       const ot = Math.min(o.topp, lav); del(z, o.bunn, o.bunn); z = ot;
       if (o.bunn > 0) B.indre.flate(P(i0, o.bunn), P(i1, o.bunn), P(u1, o.bunn), P(u0, o.bunn), [0, 1, 0]);
       if (ot < lav - 1e-3) B.indre.flate(P(i0, ot), P(i1, ot), P(u1, ot), P(u0, ot), [0, -1, 0]); else helt = false;
     }
-    if (helt) { del(z, t0, t1); B.snitt.flate(P(i0, t0), P(i1, t1), P(u1, t1), P(u0, t0), [0, 1, 0]); }
+    if (helt) { del(z, t0, t1, v0, v1); B.snitt.flate(P(i0, t0), P(i1, t1), P(u1, v1), P(u0, v0), [0, 1, 0]); }
   }
   for (const o of v.apn) {
     const ot = Math.min(o.topp, topp(o.s0), topp(o.s1)); if (ot - o.bunn < 0.1) continue;
@@ -142,7 +142,7 @@ export function byggHus(hus, F, mobil) {
   /* En etasje uten mål under en som er målt: et tomt, gjennomsiktig volum, så huset ikke svever og ingen rom blir funnet opp. */
   hus.etasjer.forEach((e, i) => {
     const over = hus.etasjer.slice(i + 1).find(x => x.omriss.length); if (e.omriss.length || !over) return;
-    const S = new Samler(), m = matr(F.glass, { transparent: true, opacity: 0.2, depthWrite: false }), y1 = hus.etasjer[i + 1].gulv - 0.3;
+    const S = new Samler(), m = matr(F.glass, { transparent: true, opacity: 0.38, depthWrite: false }), y1 = hus.etasjer[i + 1].gulv - 0.3;
     for (const o of over.omriss) S.kant(utvid(o.ytre, -0.02), i ? e.gulv : bakke, y1);
     legg(etasjer[i].gruppe, S, m, { skygge: false, mottar: false }); etasjer[i].mats.push(m); etasjer[i].tom = true;
   });
@@ -166,8 +166,9 @@ export function byggHus(hus, F, mobil) {
       o.indre.forEach((a, i) => {
         const n = o.indre.length, b = o.indre[(i + 1) % n], ya = o.ytre[i], yb = o.ytre[(i + 1) % n], mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
         if (T.loft && T.over.vegger.some(v => v.slag === 'ytter' && Math.abs((mx - v.a[0]) * v.dy - (my - v.a[1]) * v.dx) < 0.1 && (mx - v.a[0]) * v.dx + (my - v.a[1]) * v.dy > 0 && (mx - v.a[0]) * v.dx + (my - v.a[1]) * v.dy < v.L)) return;
-        const ny = [b[1] - a[1], 0, a[0] - b[0]];
-        strimmel(ya, yb, knekk(T, ya, yb, fot), (p, q) => { const y0 = Math.max(fot, takHoyde(T, ...p)), y1 = Math.max(fot, takHoyde(T, ...q)); gavl.flate([p[0], fot, p[1]], [q[0], fot, q[1]], [q[0], y1, q[1]], [p[0], y0, p[1]], ny); });
+        /* så vidt utenpå og nedover veggen, så skjøten ikke synes */
+        const ny = [b[1] - a[1], 0, a[0] - b[0]], L = Math.hypot(ny[0], ny[2]) || 1, ox = ny[0] / L * 0.018, oz = ny[2] / L * 0.018, ned = T.loft ? fot : fot - 0.04;
+        strimmel(ya, yb, knekk(T, ya, yb, fot), (p, q) => { const y0 = Math.max(fot, takHoyde(T, ...p)), y1 = Math.max(fot, takHoyde(T, ...q)); if (Math.max(y0, y1) - fot < 0.01) return; gavl.flate([p[0] + ox, ned, p[1] + oz], [q[0] + ox, ned, q[1] + oz], [q[0] + ox, y1, q[1] + oz], [p[0] + ox, y0, p[1] + oz], ny); });
       });
     }
     const M = [matr(F.tak), matr(F.takkant), matr(F.ytter)];
