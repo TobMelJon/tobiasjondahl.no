@@ -1,3 +1,3 @@
-- Ferdig: etasjekartet, retting i kartet, angre og gjør om, kartlegging, meny, alle sidene på telefon, nettbrett og PC, bilder, ytelse, kontrast og mørk modus, omrisset følger ytterveggene, tastatur, kortere skjemaer, neste kurs, rare data.
-- I arbeid: ingenting.
-- Neste: rettelser etter prøving mot det ekte huset.
+- Ferdig: runde 1–10, og `js/smart.js` med eksempelhus og Homey-kilde (ikke slått på, ikke prøvd mot ekte Homey).
+- I arbeid: fire tegnemåter for etasjekartet, fargesett, måter å legge inn punkter på, hver med lenke, og `VALG.md`.
+- Neste: siden «Smart». Så snu tegningen på telefon, snu dør, vindu på tvers av flyttet vegg, bildet på Hjem, skaphodet på El.
