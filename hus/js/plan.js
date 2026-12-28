@@ -32,6 +32,8 @@ const apningerI = etasje => liste('apninger').filter(a => a.etasje === etasje &&
 function etasjer() {
   const ut = [];
   for (const e of [...SV.ETASJER].reverse()) if (e !== 'Ikke plassert' && (liste('rom').some(r => r.etasje === e) || (e === 'Ute' && SV.ute.finnes()))) ut.push(e);
+  /* en etasje med et navn vi ikke kjenner, skal også kunne åpnes */
+  for (const r of liste('rom')) if (typeof r.etasje === 'string' && r.etasje && !SV.ETASJER.includes(r.etasje) && !ut.includes(r.etasje)) ut.push(r.etasje);
   return ut;
 }
 /* Rommene i en etasje med mål. Uplasserte rom legges i en rad under de andre, og lagres ikke før de flyttes. */
@@ -176,7 +178,8 @@ function vPlan() {
   if (!et.length) return [h('div', { class: 'vhead' }, h('div', null, h('h1', { text: 'Plantegning' }))),
     h('div', { class: 'empty' }, h('h2', { text: 'Ingen rom ennå' }), h('p', { text: 'Legg inn rommene først. Da kan du dra dem på plass her.' }), rw(btn('Legg inn rom', () => SV.nyttRom(), 'primary')))];
   if (!K) lagRamme();
-  if (!et.includes(st.etasje)) st.etasje = et.includes('2. etasje') ? '2. etasje' : et[0];
+  /* først etasjen med flest tegnede rom, og ute bare når det ikke finnes noe annet */
+  if (!et.includes(st.etasje)) { const antall = e => liste('rom').filter(r => r.etasje === e && harPlan(r)).length; st.etasje = et.includes('2. etasje') ? '2. etasje' : et.filter(e => e !== 'Ute').sort((a, b) => antall(b) - antall(a))[0] || et[0]; }
   if (st.valgt && !(S.rom[st.valgt] && S.rom[st.valgt].etasje === st.etasje)) st.valgt = null;
   if (st.ting && !(S[st.ting.c][st.ting.id] && S[st.ting.c][st.ting.id].romId === st.valgt)) st.ting = null;
   if (st.kurs && !S.kurser[st.kurs]) st.kurs = '';

@@ -170,3 +170,18 @@ test('nye kurser: neste nummer er fylt ut, og «Neste kurs» fortsetter i samme 
   const nr = await s.inputValue('#f_nr'); assert.match(nr, /^\d+$/); await s.fill('#f_navn', 'Prøvekurs'); await s.click('#dlg >> text=Lagre'); await s.click('#toast >> text=Neste kurs');
   assert.equal(Number(await s.inputValue('#f_nr')), Number(nr) + 1); assert.equal(await s.inputValue('#f_navn'), '');
 });
+
+test('ingenting blir usynlig: kurs uten skap, ukjent etasje, og kartet åpner ikke på Ute', async () => {
+  const s = await side(MOBIL), W = (...a) => s.evaluate((a) => { window.SV.write(...a); window.SV.render(); }, a);
+  await W('kurser', 'los', { navn: 'Løs kurs', skapId: 'finnes-ikke' }); await s.evaluate(() => { location.hash = 'kurser'; }); await s.click('.skap:has-text("Uten sikringsskap") .kursrad'); await s.click('#dlg >> text=Rediger'); await s.click('#dlg >> text=Lagre');
+  assert.ok(await s.evaluate(() => !!window.SV.S.skap[window.SV.S.kurser.los.skapId])); assert.equal(await s.locator('text=Uten sikringsskap').count(), 0);
+  await W('meta', 'bygg', { omriss: { '1. etasje': [[0, 0], null, 'x'] } });
+  await W('rom', 'mellom', { navn: 'Mellomrom', etasje: 'Mellometasje', plan: { x: 0, y: 0, b: 3, d: 3 } }); await s.evaluate(() => { for (const [id, r] of Object.entries(window.SV.S.rom)) if (r.etasje === '2. etasje') window.SV.remove('rom', id); window.SV.ui.plan.etasje = 'x'; location.hash = 'plan'; });
+  await s.waitForSelector('.p-gruppe'); assert.notEqual(await s.evaluate(() => window.SV.ui.plan.etasje), 'Ute'); await s.click('.segment >> text=Mellometasje'); await s.waitForSelector('.p-gruppe[data-rom=mellom]');
+  await s.click('.segment >> text=1. etasje'); await s.waitForSelector('.p-gruppe[data-rom=stue]');
+});
+
+test('en side som feiler, sier hva man gjør, og resten virker', async () => {
+  const s = await side(MOBIL); await s.evaluate(() => { console.error = () => {}; window.SV.views.sol = () => { throw new Error('prøvefeil'); }; location.hash = 'sol'; });
+  await s.waitForSelector('[role=alert] >> text=Siden kunne ikke vises'); await s.click('text=Se siste endringer'); await s.waitForSelector('h1:has-text("Innstillinger")'); await s.click('#bunn a[href="#plan"]'); await s.waitForSelector('.p-gruppe');
+});

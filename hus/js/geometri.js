@@ -51,11 +51,16 @@ function avstand(v, w) {
   return Math.min(a[1], b[1]) - Math.max(a[0], b[0]) >= 0.3 && m < 0.5 ? m : null;
 }
 const mellom = (a, b, n) => { const v = vegger(a)[n.vi], w = vegger(b)[n.wi]; return (w.mx - v.mx) * v.nx + (w.my - v.my) * v.ny; };
+/* Ytterkanten av etasjen. Er ett eneste hjørne ugyldig, regnes den som ikke lagt inn, så kartet tegnes likevel. */
+function omrisset(etasje) {
+  const o = (((window.SV.S.meta || {}).bygg || {}).omriss || {})[etasje];
+  return Array.isArray(o) && o.length > 2 && o.every(p => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1])) ? o : null;
+}
 /* Er rommene i etasjen tegnet med innvendige mål? Da er det luft til veggene mellom dem, eller til omrisset. */
 function innvendig(etasje) {
   const S = window.SV.S, rom = Object.values(S.rom || {}).filter(r => r.etasje === etasje && harPlan(r));
   if (naboer(rom).some(n => mellom(rom[n.i].plan, rom[n.j].plan, n) > 0.03)) return true;
-  const om = (((S.meta || {}).bygg || {}).omriss || {})[etasje]; if (!Array.isArray(om) || om.length < 3 || !rom.length) return false;
+  const om = omrisset(etasje); if (!om || !rom.length) return false;
   /* minst to sider der rommene ligger en veggtykkelse innenfor omrisset */
   const p = rom.flatMap(r => hjorner(r.plan)), inn = [0, 1].flatMap(i => [Math.min(...p.map(q => q[i])) - Math.min(...om.map(q => q[i])), Math.max(...om.map(q => q[i])) - Math.max(...p.map(q => q[i]))]);
   return inn.filter(m => m > 0.05 && m < 0.6).length >= 2;
@@ -117,7 +122,7 @@ function flyttVegg(romId, i, m) {
     }
   }
   for (const [id, a] of Object.entries(S.apninger || {})) if (a.etasje === etasje && flyttet.some(w => paaVegg(a, w))) ut.apninger[id] = { ...a, x1: cm(a.x1 + dx), y1: cm(a.y1 + dy), x2: cm(a.x2 + dx), y2: cm(a.y2 + dy) };
-  const bygg = (S.meta || {}).bygg || {}, om = (bygg.omriss || {})[etasje], ny = m && Array.isArray(om) && om.length > 2 ? flyttOmriss(om, flyttet, dx, dy, bygg.yttervegg || 0.2, bygg.innervegg || 0.1) : null;
+  const bygg = (S.meta || {}).bygg || {}, om = omrisset(etasje), ny = m && om ? flyttOmriss(om, flyttet, dx, dy, bygg.yttervegg || 0.2, bygg.innervegg || 0.1) : null;
   if (ny) ut.meta = { bygg: { ...bygg, omriss: { ...bygg.omriss, [etasje]: ny } } };
   return ut;
 }

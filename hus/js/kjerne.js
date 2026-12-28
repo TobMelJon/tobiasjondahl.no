@@ -322,6 +322,16 @@ function renderChrome() {
   document.body.classList.toggle('fullskjerm', klar() && ui.view === 'kartlegg' && !!document.querySelector('.kl-rom'));
   const [st, txt] = syncStatus(); for (const s of [$('sync'), $('kl_sync')]) if (s) { s.dataset.s = st; s.textContent = txt; s.hidden = !txt; }
 }
+/* Feiler én side, skal resten av huset virke, og det skal stå hva man gjør. */
+function tegnSide(fn) {
+  try { return fn(); } catch (e) {
+    console.error(e);
+    return h('div', { class: 'empty', role: 'alert' }, h('h1', { text: 'Siden kunne ikke vises' }),
+      h('p', { text: 'Alt du har lagt inn, ligger trygt. De andre sidene virker som før. Prøv å laste siden på nytt. Hjelper ikke det, kan du angre den siste endringen.' }),
+      h('p', { class: 'meta', text: 'Feilen: ' + (e && e.message || e) }),
+      h('div', { class: 'acts' }, btn('Last siden på nytt', () => location.reload(), 'primary'), h('a', { class: 'btn', href: '#innstillinger' }, 'Se siste endringer')));
+  }
+}
 function render() {
   if (ui.raf) { cancelAnimationFrame(ui.raf); ui.raf = 0; }
   ui.dirty = false;
@@ -332,7 +342,7 @@ function render() {
   /* knapper uten id kjennes igjen på teksten, så tastaturet ikke mister plassen sin når siden tegnes på nytt */
   const merke = e => e.tagName + '|' + (e.getAttribute('aria-label') || e.textContent), fm = a && !fid && view.contains(a) && a.matches('button,a') ? merke(a) : '';
   const fn = { oversikt: vOversikt, kurser: vKurser, rom: vRom, saker: vSaker, vedlikehold: vVedlikehold, maling: vMaling, ai: vAi, ...SV.views }[ui.view] || vOversikt;
-  const nodes = [klar() && ui.demo ? demoBanner() : null, klar() ? fn() : (ui.skjerm || vLaster())].flat(Infinity).filter(Boolean);
+  const nodes = [klar() && ui.demo ? demoBanner() : null, klar() ? tegnSide(fn) : (ui.skjerm || vLaster())].flat(Infinity).filter(Boolean);
   /* etasjekartet er samme element hver gang, og skal ikke tas ut og inn igjen */
   if (nodes.length !== view.children.length || nodes.some((n, i) => n !== view.children[i])) view.replaceChildren(...nodes);
   renderChrome();
@@ -437,6 +447,11 @@ function sakRad(s, forste) {
 }
 
 /* ---------- Kurser ---------- */
+/* Kurser som ikke hører til et skap som finnes, skal ikke bli borte */
+function vUtenSkap() {
+  const l = liste('kurser').filter(k => !S.skap[k.skapId]).sort(navnSort); if (!l.length) return null;
+  return h('section', { class: 'sheet skap' }, h('header', { class: 'sheet-head' }, h('div', { class: 'grow' }, h('h2', { text: 'Uten sikringsskap' }), h('p', { class: 'meta', text: skapSortert().length ? 'Trykk på kursen, velg Rediger og sett den i riktig skap.' : 'Legg inn skapet først. Så kan kursene settes i det.' }))), l.map(vKursRad));
+}
 function vKurser() {
   if (ui.kartlegg && S.kurser[ui.kartlegg]) return vKartlegg(ui.kartlegg);
   ui.kartlegg = null;
@@ -446,6 +461,7 @@ function vKurser() {
       h('div', null, h('h1', { text: 'Sikringsskap og kurser' }),
         h('p', { class: 'lede', text: 'Trykk på en sikring for å se hva som henger på den, finne det i kartet, eller slå den av og merke hva som dør.' })),
       h('div', { class: 'acts' }, h('a', { class: 'btn', href: '#maling' }, 'Jordfeilsjekk'), rw(btn('Nytt skap', () => redigerSkap())))),
+    vUtenSkap(),
     skap.length ? skap.map(vSkap) : h('div', { class: 'empty' },
       h('h2', { text: 'Ingen sikringsskap lagt inn' }),
       h('p', { text: 'Start med hovedskapet. Les av hovedsikring og jordfeilbryter, og legg inn kursene fra fortegnelsen i skapdøra.' }),
@@ -1093,9 +1109,9 @@ function redigerKurs(id, skapId) {
   const skap = skapSortert();
   openForm({
     title: id ? 'Rediger kurs' : 'Ny kurs',
-    values: id ? { ...old, tverrsnitt: old.tverrsnitt == null ? '' : String(old.tverrsnitt) } : { skapId, nr: nesteNr(skapId), kar: 'Ukjent', jord: 'ukjent', status: 'antatt', tverrsnitt: '' },
+    values: id ? { ...old, skapId: S.skap[old.skapId] ? old.skapId : (skap[0] || {}).id, tverrsnitt: old.tverrsnitt == null ? '' : String(old.tverrsnitt) } : { skapId, nr: nesteNr(skapId), kar: 'Ukjent', jord: 'ukjent', status: 'antatt', tverrsnitt: '' },
     fields: [
-      skap.length > 1 ? { key: 'skapId', label: 'Sikringsskap', type: 'select', options: skap.map(s => [s.id, s.navn]) } : null,
+      skap.length > 1 || (id && skap.length && !S.skap[old.skapId]) ? { key: 'skapId', label: 'Sikringsskap', type: 'select', options: skap.map(s => [s.id, s.navn]) } : null,
       { key: 'nr', label: 'Kursnummer', half: true, hint: 'Slik det står i skapet.' },
       { key: 'status', label: 'Status', type: 'select', half: true, options: [['antatt', 'Antatt'], ['bekreftet', 'Bekreftet'], ['planlagt', 'Planlagt']] },
       { key: 'navn', label: 'Hva forsyner kursen?', required: true, placeholder: 'Kjøkken, stikk og lys' },
