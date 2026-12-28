@@ -7,13 +7,14 @@ import { ROT } from './pg.mjs';
 export const { chromium } = createRequire(import.meta.url)('playwright');
 
 const TYPER = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
-/** styr.nede: ingen svar. styr.treg: svarer aldri. styr.bytt: { '/hus/js/x.js': (tekst) => ny tekst } */
-export async function tjener() {
+/** husk: svar som GitHub Pages, der nettleseren får beholde filene i ti minutter. endre(sti, innhold) kan bytte ut en fil.
+    styr.nede: ingen svar. styr.treg: svarer aldri. styr.bytt: { '/hus/js/x.js': (tekst) => ny tekst } */
+export async function tjener({ husk = false, endre = (sti, b) => b } = {}) {
   const styr = { nede: false, treg: false, bytt: {} };
   const s = http.createServer(async (req, res) => {
     if (styr.nede) { req.socket.destroy(); return; } if (styr.treg) return;
     let sti = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)); if (sti.endsWith('/')) sti += 'index.html';
-    try { let b = await readFile(join(ROT, sti)); if (styr.bytt[sti]) b = styr.bytt[sti](String(b)); res.writeHead(200, { 'content-type': TYPER[extname(sti)] || 'application/octet-stream', 'cache-control': 'no-store' }); res.end(b); }
+    try { let b = endre(sti, await readFile(join(ROT, sti))); if (styr.bytt[sti]) b = styr.bytt[sti](String(b)); res.writeHead(200, { 'content-type': TYPER[extname(sti)] || 'application/octet-stream', 'cache-control': husk ? 'max-age=600' : 'no-store' }); res.end(b); }
     catch { res.writeHead(404); res.end('Finnes ikke'); }
   });
   await new Promise((ok) => s.listen(0, '127.0.0.1', ok));

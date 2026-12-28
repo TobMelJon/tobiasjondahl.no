@@ -9,9 +9,20 @@ const LAG = [['el', 'El'], ['nett', 'Nett'], ['saker', 'Saker'], ['tak', 'Tak'],
 const data = () => ({ meta: S.meta, rom: S.rom, punkter: S.punkter, kurser: S.kurser, nett: S.nett, nettmal: S.nettmal, saker: S.saker, apninger: S.apninger, uteplasser: S.uteplasser });
 const harPlan = (r) => r.plan && ['x', 'y', 'b', 'd'].every((k) => typeof r.plan[k] === 'number');
 
+/* Modulen lastes etter at siden er åpnet, og da gjelder verken vanlig oppdatering eller Ctrl+Shift+R for den: nettleseren
+   kan vise en gammel utgave i ti minutter. Spør derfor tjeneren om nyere filer først. Uten nett brukes det som ligger der. */
+async function fersk(url, sett = new Set()) {
+  if (sett.has(url) || url.includes('/vendor/')) return; sett.add(url);
+  try {
+    const r = await fetch(url, { cache: 'no-cache', signal: AbortSignal.timeout(5000) }); if (!r.ok) return;
+    await Promise.all([...(await r.text()).matchAll(/from\s*['"](\.[^'"]+)['"]/g)].map((m) => fersk(new URL(m[1], url).href, sett)));
+  } catch { /* uten nett */ }
+}
+let sjekket = null;
 async function last() {
   st.tilstand = 'laster';
   let modul;
+  await (sjekket ||= fersk(new URL('../3d/hus3d.js', import.meta.url).href));
   try { modul = await import('../3d/hus3d.js' + (st.forsok ? '?forsok=' + st.forsok : '')); }
   catch (e) { st.tilstand = 'mangler'; st.forsok++; SV.scheduleRender(); return; }
   if (ui.view !== '3d' || !SV.klar()) { st.tilstand = 'av'; return; }
