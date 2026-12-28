@@ -8,6 +8,8 @@
     <meta name="robots" content="noindex">
     <link rel="stylesheet" href="style.css">
     <link rel="preload" href="../forside/skrift/tittel.woff2" as="font" type="font/woff2" crossorigin>
+    <!-- Forslag til ny stil: åpne siden med ?stil=ny. Uten den er alt som før. -->
+    <script>if (new URLSearchParams(location.search).get('stil') === 'ny') document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="ny.css">');</script>
 </head>
 <body>
     <header class="topp" id="topp" hidden>
