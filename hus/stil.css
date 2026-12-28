@@ -968,3 +968,9 @@ body.stengt:has(.inn) .top{display:none}
 :root[data-kart=illustrert]{--mob:#f6ead6;--mobs:#4a3420}:root[data-kart=illustrert] .p-mobel path:not(.inni){fill-opacity:.92}
 :root[data-kart=blaakopi] .p-mobel path{fill-opacity:.35}
 .treff-ny{padding:0 16px 14px}
+/* rammen rundt kartet er for tastatur, ikke for fingre */
+.planark:focus:not(:focus-visible),.planark :focus:not(:focus-visible){outline:none}
+.haster{display:flex;flex-wrap:wrap;justify-content:center;gap:0 4px;margin-top:6px}.haster button{min-height:44px;padding:0 8px;border:0;border-radius:22px;background:none;color:var(--crit);font-size:14.5px;font-weight:600;text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 35%,transparent);text-underline-offset:4px}.haster button:hover{background:var(--crit-soft)}
+.nod .blink{animation:nodblink 1.8s ease-out}.nod :focus:not(:focus-visible){outline:none}@keyframes nodblink{0%,45%{background:var(--warn-soft)}100%{background:transparent}}
+@media (prefers-reduced-motion:reduce){.nod .blink{animation:none;background:var(--warn-soft)}}
+@media (min-width:761px){.haster{display:none}}
