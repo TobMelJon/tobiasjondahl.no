@@ -1,3 +1,3 @@
-- Ferdig: runde 1–10, `js/smart.js`, og variantene: fire tegnemåter, tre farger, tre måter å legge inn punkter på (`VALG.md`).
-- I arbeid: siden «Smart»: nå, laget i kartet, og drømmen.
-- Neste: snu tegningen på telefon, snu dør, vindu på tvers av flyttet vegg, bildet på Hjem, skaphodet på El.
+- Ferdig: runde 1–10, `js/smart.js`, variantene (`VALG.md`), siden «Smart» med Nå, Drømmen, lag i kartet og oppsett av Homey.
+- I arbeid: snu tegningen på telefon, snu dør med ett trykk, vindu på tvers av flyttet vegg.
+- Neste: bildet på Hjem og lenke til 3D, skaphodet på El, teksten «mot forsiden» i kartleggingen, uplasserte punkter som ett merke, kontrast i de nye fargene.

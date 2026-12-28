@@ -62,7 +62,7 @@ if (SV) {
         h('div', { class: 'acts' }, n ? btn(`Hent inn ${antall(n, 'rad', 'rader')}`, hentInn, 'primary') : h('span', { class: 'small', text: 'Ingenting nytt å hente inn.' }), btn('Avbryt', () => { Object.assign(st, { tekst: '', v: null }); SV.render(); })))
     ];
   }
-  SV.innstillingDeler = [() => SV.valg.del(), () => {
+  SV.innstillingDeler = [() => SV.valg.del(), () => SV.vHomey(), () => {
     const inp = h('input', { type: 'file', id: 'imp_fil', accept: '.json,application/json', hidden: true, onchange: async () => { const f = inp.files[0]; if (f) les(await f.text(), f.name); } });
     return h('section', null, h('h2', { text: 'Sikkerhetskopi' }), h('p', { class: 'lede small', text: 'Hele journalen i én fil. Du kan hente inn en kopi herfra eller fra den gamle appen. Bildene og filene følger ikke med.' }),
       h('div', { class: 'sheet' }, h('div', { class: 'blk' }, h('div', { class: 'acts' }, inp,

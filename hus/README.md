@@ -15,6 +15,7 @@ Repoet er offentlig. Ekte opplysninger om huset hører bare hjemme i databasen, 
 - `js/import.js`: hent inn en kopi. Ingenting lagres før du har sett hva som kommer.
 - `js/kartlegg.js`: kartleggingsrunden på mobil. Bilder tatt uten nett ligger i en kø i `js/filer.js` til de er sendt.
 - `js/smart.js`: smarthuset, delt av kartet, 3D og forslagene. Viser oppdiktede enheter til en Homey er koblet til på enheten. Se `HOMEY.md`.
+- `js/smartside.js`: siden «Smart», laget «Smart» i kartet og oppsettet av Homey.
 - `js/valg.js`: tegnemåte, farger og måten punkter legges inn på. Se `VALG.md`.
 - `js/punkter.js`: punkter rett i kartet, og den raske lista.
 - `js/geometri.js`: vegger, hjørner og areal. `js/malestokk.js` retter tegningen etter ett mål, og `js/ute.js` tegner uteplassene.
