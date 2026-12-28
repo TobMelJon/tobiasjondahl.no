@@ -104,7 +104,8 @@ test('El og Rom: en sikring viser hva som henger på den, og veien til kartet', 
   const c = await b.newContext(MOBIL), s = await c.newPage(), feil = vokt(s);
   await s.goto(t.url + '?demo#kurser'); await s.click('.skinne .sikring >> nth=1');
   await s.waitForSelector('.kursark >> text=Alt på samtidig'); await s.click('.kursark >> text=Vis i kartet');
-  await s.waitForSelector('.p-punkt'); assert.equal(await s.evaluate(() => location.hash), '#plan'); assert.ok(await s.evaluate(() => window.SV.ui.plan.kurs));
+  await s.waitForSelector('.p-punkt'); assert.equal(await s.evaluate(() => location.hash), '#plan'); assert.match(await s.title(), /^Plan/); assert.ok(await s.evaluate(() => window.SV.ui.plan.kurs));
+  await s.goto(t.url + '?demo#kurser'); await s.click('.kursrad >> nth=2'); await s.click('.kursark >> text=Slå av og test'); await s.waitForSelector('.kart-top >> text=Slå av denne sikringen'); await s.waitForSelector('.pt-toggle');
   await s.goto(t.url + '?demo#rom'); const hode = s.locator('.rom-hode', { hasText: 'Kjøkken' });
   assert.equal(await hode.getAttribute('aria-expanded'), 'false'); await hode.click(); assert.equal(await hode.getAttribute('aria-expanded'), 'true');
   await s.waitForSelector('.romark .rad.medmerke'); assert.deepEqual(feil, []); await c.close();
@@ -126,4 +127,14 @@ test('40 rom og 400 punkter: kartet åpnes og flyttes uten å regne ut siden på
   await pek('touchStart', 30); const start = await s.evaluate(() => window.LEST); for (let d = 34; d < 110; d += 4) await pek('touchMove', d);
   assert.equal(await s.evaluate(() => window.LEST), start, 'ingen måling av siden underveis'); await pek('touchEnd'); await s.waitForTimeout(250);
   assert.ok((await boks(s))[2] < for_[2] * 0.6, 'kartet er zoomet inn'); assert.deepEqual(feil, []); await c.close();
+});
+
+test('tomt hus: første rom med mål er tegnet med en gang, neste legges ved siden av', async () => {
+  const c = await b.newContext(MOBIL), s = await c.newPage(), feil = vokt(s); await s.goto(t.url + '?demo#oversikt'); await s.waitForSelector('.hero');
+  await s.evaluate(() => { const q = JSON.parse(localStorage.getItem('hus-demo-v1')); q.rader = {}; q.logg = []; localStorage.setItem('hus-demo-v1', JSON.stringify(q)); }); await s.reload();
+  const nytt = async (navn, b, d) => { await s.fill('#f_navn', navn); await s.fill('#f_b', b); await s.fill('#f_d', d); await s.click('#dlg button:has-text("Lagre")'); await s.waitForFunction((n) => Object.values(window.SV.S.rom).some((r) => r.navn === n), navn); };
+  await s.click('button:has-text("Legg inn rom")'); await nytt('Første', '4', '3,5');
+  await s.evaluate(() => { location.hash = 'rom'; }); await s.click('text=Nytt rom'); await nytt('Andre', '3', '3');
+  const p = await s.evaluate(() => Object.values(window.SV.S.rom).map((r) => r.plan)); assert.deepEqual([p[0].x, p[0].b, p[0].d], [0, 4, 3.5]); assert.ok(p[1].x >= 4 && p[1].x < 4.5, JSON.stringify(p[1]));
+  await s.evaluate(() => { location.hash = 'plan'; }); await s.waitForFunction(() => document.querySelectorAll('.p-gruppe').length === 2); assert.deepEqual(feil, []); await c.close();
 });
