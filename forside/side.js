@@ -172,42 +172,55 @@
     const rekke = Float32Array.from({ length: M }, (_, k) => k / (M - 1));
 
     const jamn = x => x * x * x * (x * (x * 6 - 15) + 10);
-    /* Snorene: først bøyer den gamle formen seg over i en felles bue. Så løper hver tråd ut av tuppen sin, faller og går inn i den nye formen.
-       Veien er buen (M punkter), fallet (BUE punkter) og den nye formen (M punkter), og tråden er alltid M punkter av den. */
-    const Sn = new Float32Array(N * M * FELT), BUE = Math.round(M * .2), BOY = .4, LOP = .4;
-    const snorer = (t, mot) => {
-        const V = mot.veien;
+    /* Snorene: først synker den gamle formen tilbake langs seg selv, ned i streken den vokste opp av. Så løper hver tråd langs bakken
+       til sin plass og tegner sin del av den nye formen.
+       Veien er bakken (M punkter), svingen inn (STILK punkter) og den nye formen (M punkter), og tråden er alltid M punkter av den. */
+    const Sn = new Float32Array(N * M * FELT), STILK = Math.round(M * .22), LOP = .24, tatt = new Float32Array(M * FELT);
+    const synk = (t, bunn) => {
+        const s0 = klem(t / .32);
+        for (let i = 0; i < N; i++) {
+            const a0 = i * M * FELT, s = jamn(klem(s0 * 1.35 - .35 * (1 - i / N)));
+            let b = 0; // så langt ligger tråden allerede på bakken
+            while (b < M - 1 && A[a0 + b * FELT + 1] > bunn - 26) b++;
+            for (let c = 0; c < M * FELT; c++) tatt[c] = A[a0 + c];
+            for (let k = 0, o = a0; k < M; k++, o += FELT) {
+                const j = k * (1 - s * (1 - b / (M - 1))), h = Math.min(M - 2, Math.floor(j)), r = j - h, q = h * FELT;
+                for (let c = 0; c < FELT; c++) A[o + c] = tatt[q + c] + (tatt[q + FELT + c] - tatt[q + c]) * r;
+                const over = bunn - A[o + 1]; // grenene siger mens de trekkes ned
+                if (over > 0) A[o + 1] += over * .3 * s;
+            }
+        }
+    };
+    const snorer = (t, fra, mot) => {
+        synk(t, fra.rot ? fra.rot.y : H * 2);
         for (let i = 0; i < N; i++) {
             const tur = mot.tur[i];
             if (tur < 0) continue;
-            for (let k = 0, o = i * M * FELT; k < M; k++, o += FELT) { // venstre side og tuppene bøyer seg først, så bølgen ruller over
-                const e = jamn(klem((t - .01 - (1 - k / (M - 1)) * .07 - i / N * .12) / (BOY - .2)));
-                for (let c = 0; c < FELT; c++) A[o + c] += (V[o + c] - A[o + c]) * e;
+            const a0 = i * M * FELT, a = a0 + (M - 1) * FELT, x3 = Bf[a0], y3 = Bf[a0 + 1];
+            const ende = x3 - H * .2, e = jamn(klem((t - .1 - .06 * (1 - i / N)) / .19)), y0 = mot.rot.y + (i / N - .5) * 5;
+            for (let k = 0, o = a0; k < M; k++, o += FELT) { // langs bakken, tett i tett
+                A[o] += (bland(-W * .1, ende, k / (M - 1)) - A[o]) * e; A[o + 1] += (y0 - A[o + 1]) * e;
+                A[o + 2] *= 1 - e; A[o + 3] += (1 - A[o + 3]) * e; A[o + 4] += (.7 - A[o + 4]) * e;
             }
-            const s = klem((t - .28 - tur * (.7 - LOP)) / LOP), e = s * s * (3 - 2 * s) * .6 + s * .4, skyv = e * (M - 1 + BUE);
-            const a0 = i * M * FELT, a = a0 + (M - 1) * FELT, f = a - 2 * FELT;
-            const x0 = A[a], y0 = A[a + 1], x3 = Bf[a0], y3 = Bf[a0 + 1], fall = Math.hypot(x3 - x0, y3 - y0) * .4;
-            let ux = x0 - A[f], uy = y0 - A[f + 1]; const ul = Math.hypot(ux, uy) || 1; ux /= ul; uy /= ul;
-            const x1 = x0 + ux * fall, y1 = y0 + uy * fall, x2 = x3, y2 = y3 - fall;
+            const s = klem((t - .21 - tur * .07) / LOP), skyv = (s * s * (3 - 2 * s) * .6 + s * .4) * (M - 1 + STILK), x0 = A[a], xm = (x0 + x3) / 2;
             for (let k = 0, o = a0, n = i * M; k < M; k++, o += FELT, n++) {
                 let j = k + skyv;
                 if (j <= M - 1) { // fortsatt i den gamle formen
                     const h = Math.min(M - 2, Math.floor(j)), r = j - h, q = a0 + h * FELT;
                     for (let c = 0; c < FELT; c++) Sn[o + c] = A[q + c] + (A[q + FELT + c] - A[q + c]) * r;
-                    skjul[n] = 0;
-                } else if (j < M - 1 + BUE) {
-                    const r = (j - M + 1) / BUE, m = 1 - r, b0 = m * m * m, b1 = 3 * m * m * r, b2 = 3 * m * r * r, b3 = r * r * r;
-                    Sn[o] = b0 * x0 + b1 * x1 + b2 * x2 + b3 * x3; Sn[o + 1] = b0 * y0 + b1 * y1 + b2 * y2 + b3 * y3;
+                    skjul[n] = klem(t * 6 - 2.4); dyp[n] = mot.midt; continue;
+                } else if (j < M - 1 + STILK) {
+                    const r = (j - M + 1) / STILK, m = 1 - r, b0 = m * m * m, b1 = 3 * m * m * r, b2 = 3 * m * r * r, b3 = r * r * r;
+                    Sn[o] = b0 * x0 + (b1 + b2) * xm + b3 * x3; Sn[o + 1] = A[a + 1] + (y3 - A[a + 1]) * (1.5 * b1 + 1.5 * b2 + 3 * b3) / 3;
                     for (let c = 2; c < FELT; c++) Sn[o + c] = A[a + c] + (Bf[a0 + c] - A[a + c]) * r;
-                    skjul[n] = r > .92 ? (r - .92) / .08 : 0;
+                    skjul[n] = klem(t * 6 - 2.4); dyp[n] = bland(mot.midt, mot.dybde[i * M], r); continue;
                 } else {          // inne i den nye: punktene står på hjørnene, bare tuppen beveger seg
-                    j -= M - 1 + BUE;
+                    j -= M - 1 + STILK;
                     const h = Math.min(M - 1, Math.floor(j + 1e-4)), r = k === M - 1 && h < M - 1 ? j - h : 0, q = a0 + h * FELT;
                     for (let c = 0; c < FELT; c++) Sn[o + c] = r ? Bf[q + c] + (Bf[q + FELT + c] - Bf[q + c]) * r : Bf[q + c];
                     skjul[n] = 1; dyp[n] = r ? mot.dybde[i * M + h] + (mot.dybde[i * M + h + 1] - mot.dybde[i * M + h]) * r : mot.dybde[i * M + h];
                     continue;
                 }
-                dyp[n] = mot.dybde ? mot.dybde[i * M] : 0;
             }
         }
     };
@@ -244,10 +257,10 @@
         const i0 = Math.min(former.length - 1, Math.floor(p)), t = p - i0;
         const to = t > 0 && i0 + 1 < former.length, fra = former[i0], mot = to ? former[i0 + 1] : null;
         fra.gjor(A, tid, sidelengs);
-        if (to) mot.gjor(Bf, tid, sidelengs);
+        if (to) mot.gjor(Bf, tid, sidelengs, mot.tur ? t : undefined);
         const tur = snor = mot && mot.tur;
         const slipp = to && !tur && fra.losner && mot.rot ? fra.tur : null;
-        if (tur) snorer(t, mot);
+        if (tur) snorer(t, fra, mot);
         if (slipp) { losne(t, fra, mot); snor = slipp; }
         romlig = fra.flater ? fra : mot && mot.flater ? mot : null; // formen som skjuler det som ligger bak
         const ETTER = .52, R = smal ? 95 : 165, R2 = 1 / (R * R), DYTT = (smal ? 34 : 62) * pek.paa;
@@ -259,9 +272,9 @@
                 if (!(snor && snor[i] >= 0)) skjul[n] = romlig ? 1 : 0;
                 if (snor && snor[i] >= 0) { x = Sn[o]; y = Sn[o + 1]; A[o + 2] = Sn[o + 2]; A[o + 3] = Sn[o + 3]; A[o + 4] = Sn[o + 4]; } else if (to) {
                     // Roten går først, resten av tråden følger etter
-                    const e = tur ? jamn(klem((t - .05 - rekke[k] * .06) / .26)) : jamn(klem((t - (rekke[k] * .88 + nole) * ETTER) / (1 - ETTER)));
+                    const e = tur ? jamn(klem((t - .07 - rekke[k] * .05) / .2)) : jamn(klem((t - (rekke[k] * .88 + nole) * ETTER) / (1 - ETTER)));
                     const buk = snor ? 0 : e * (1 - e) * 4;
-                    if (romlig) skjul[n] = tur ? klem(t * 5 - 2.4) : romlig === mot ? klem(e * 8 - 7) : klem(1 - e * 8);
+                    if (romlig) skjul[n] = tur ? klem(t * 6 - 2.4) : romlig === mot ? klem(e * 8 - 7) : klem(1 - e * 8);
                     x = bland(x, Bf[o], e) + buk * H * .05 * Math.sin(rekke[k] * 5 + i * .02 + 1);
                     y = bland(y, Bf[o + 1], e) - buk * H * .07 * Math.sin(rekke[k] * 6.3 + i * .013);
                     A[o + 2] = bland(A[o + 2], Bf[o + 2], e); A[o + 3] = bland(A[o + 3], Bf[o + 3], e); A[o + 4] = bland(A[o + 4], Bf[o + 4], e);
