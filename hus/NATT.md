@@ -1,3 +1,3 @@
-- Ferdig: runde 1–20. Siste: eksempelmøbler på kartet, mykere overganger, bildet på Hjem fra bakken, søk som svarer når det haster (hovedkran, hovedbryter, telefonnumre) og finner skap, dokumenter og vedlikehold.
-- I arbeid: gå gjennom siden som bruker på telefon. Kart til 3D i samme rom venter på `SV.visI3D` fra 3D-huset.
-- Neste: punkter rett i kartet, finne en kurs, saker.
+- Ferdig: runde 1–22. Siste: eksempelmøbler på kartet, mykere overganger, kart til 3D i samme rom, søk og snarveier for det som haster, ett trykk per punkt rett i kartet.
+- I arbeid: ingenting. Fortsetter etter 02:50.
+- Neste: samme gjennomgang med et nesten tomt hus, lange navn og mange rom, og farten på kartet med møblene på.

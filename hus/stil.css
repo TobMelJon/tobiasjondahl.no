@@ -974,3 +974,4 @@ body.stengt:has(.inn) .top{display:none}
 .nod .blink{animation:nodblink 1.8s ease-out}.nod :focus:not(:focus-visible){outline:none}@keyframes nodblink{0%,45%{background:var(--warn-soft)}100%{background:transparent}}
 @media (prefers-reduced-motion:reduce){.nod .blink{animation:none;background:var(--warn-soft)}}
 @media (min-width:761px){.haster{display:none}}
+.p-mobel.under{opacity:.55}.p-navnbunn{fill:var(--k-bord);fill-opacity:.88;stroke:none}.p-navnbunn.g-flis{fill:var(--k-flis)}.p-navnbunn.g-rolig{fill:var(--k-rolig)}.p-navnbunn.g-dekke{fill:var(--k-dekke)}:root[data-kart=flat] .p-navnbunn{fill:var(--bruk)}

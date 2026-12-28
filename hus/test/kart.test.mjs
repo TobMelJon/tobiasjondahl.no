@@ -320,3 +320,12 @@ test('Fra toppen av Hjem er det ett trykk til hovedkranen, og til skjemaet når 
   const b = await s.locator('#nod-hovedkran').boundingBox(); assert.ok(b.y > 60 && b.y + b.height < 780); await s.evaluate(() => { window.SV.S.meta.nod = {}; window.SV.render(); scrollTo(0, 0); });
   await s.click('.haster >> text=Slå av strømmen'); await s.waitForSelector('dialog[open] >> text=Hvis noe skjer'); await s.context().close();
 });
+
+test('Romnavn viker for eksempelmøbler, eller får en bunn når rommet er for trangt', async () => {
+  for (const C of [MOBIL, PC]) {
+    const s = await side(C); await s.evaluate(() => { window.SV.ui.plan.lag.mobler = true; const r = window.SV.S.rom.sov2; r.plan = { ...r.plan, b: 2.3, d: 2.4 }; delete r.plan.hjorner; window.SV.dataNr++; window.SV.render(); }); await s.waitForSelector('.p-mobel');
+    let fri = 0, bunn = 0; for (const e of ['2. etasje', '1. etasje', 'Sokkel']) { await s.click('.kart-et >> text=' + e); await s.waitForTimeout(250);
+      for (const r of await s.evaluate(() => [...document.querySelectorAll('.p-tekst')].filter((t) => t.querySelector('text')).map((t) => { const b = t.querySelector('.p-navn').getBoundingClientRect(), paa = [...document.querySelectorAll('.p-mobel')].some((m) => { const q = m.getBoundingClientRect(); return b.left < q.right - 2 && b.right > q.left + 2 && b.top < q.bottom - 2 && b.bottom > q.top + 2; }); return [t.dataset.navn, paa, !!t.querySelector('.p-navnbunn')]; }))) { assert.ok(!r[1] || r[2], r.join()); if (r[2]) bunn++; else fri++; } }
+    assert.ok(fri > bunn, `${fri} fri, ${bunn} med bunn`); await s.context().close();
+  }
+});
