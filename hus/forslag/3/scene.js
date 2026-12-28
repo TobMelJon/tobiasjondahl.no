@@ -213,9 +213,11 @@ export class Scene {
     ring(q, over) { const c = this.c; c.strokeStyle = LAMPE; c.lineWidth = 4; c.beginPath(); c.arc(q[0], q[1], over ? 23 : 25, 0, 7); c.stroke(); }
 
     /** Lyset om kvelden: alt mørkt, og et varmt skinn i rommene der en lampe er på */
-    mork(E, lamper, styrke = 1) {
+    mork(E, lamper, styrke = 1, uvisst = []) {
         if (this.natt < .02) return; const l = this.lysl, k = l.getContext('2d'), f = 1 / 3, n = this.natt * styrke, rgb = a => a.map(x => Math.round(255 - (255 - x) * n)); k.setTransform(1, 0, 0, 1, 0, 0); k.globalCompositeOperation = 'source-over'; k.fillStyle = `rgb(${rgb([98, 112, 146])})`; k.fillRect(0, 0, l.width, l.height); k.setTransform(f, 0, 0, f, 0, 0); k.globalCompositeOperation = 'lighten';
         for (const L of lamper) { const q = this.pr(L.x, L.y, 1.1), R = Math.max(3.4, L.r) * this.kam.s * 1.15, g = k.createRadialGradient(q[0], q[1], 0, q[0], q[1], R), ute = E.ute; g.addColorStop(0, `rgb(${rgb([255, 246, 218])})`); g.addColorStop(.45, `rgb(${rgb([255, 222, 168])})`); g.addColorStop(1, `rgb(${rgb(ute ? [98, 112, 146] : [112, 104, 118])})`); k.save(); k.beginPath(); if (ute) k.rect(0, 0, this.W, this.HT); else L.p.forEach(([x, y], i) => { const a = this.pr(x, y, E.H); i ? k.lineTo(...a) : k.moveTo(...a); }); k.closePath(); k.clip(); k.fillStyle = g; k.fillRect(0, 0, this.W, this.HT); k.restore(); }
+        // Er det ikke lagt inn noe lys i rommet, vet vi ikke hvordan det er der om kvelden: halvlyst, ikke mørkt
+        k.fillStyle = `rgb(${rgb([186, 178, 180])})`; for (const p of uvisst) { k.beginPath(); p.forEach(([x, y], i) => { const a = this.pr(x, y, E.H); i ? k.lineTo(...a) : k.moveTo(...a); }); k.closePath(); k.fill(); }
         const c = this.c; c.save(); c.globalCompositeOperation = 'multiply'; c.imageSmoothingEnabled = true; c.drawImage(l, 0, 0, l.width * 3, l.height * 3); c.restore();
     }
     /** Hele etasjen. rom er rommet man står i, eller null når man ser alt ovenfra. */
@@ -223,13 +225,15 @@ export class Scene {
         const c = this.c; c.setTransform(this.D, 0, 0, this.D, 0, 0); c.fillStyle = E.ute ? '#4f6349' : '#35505c'; c.fillRect(0, 0, this.W, this.HT); if (E.ute) this.uteomrade(E);
         const naer = r => rom === null || rom === r, erAv = p => !!(av && p.kursId === av);
         for (const r of E.e.rom) { const s = slag(r); if (E.ute) { this.gulv(hjorner(r.plan), s.gulv === 'dekk' ? 'dekk' : 'betong'); continue; } this.gulv(hjorner(r.plan), s.gulv); }
+        // Dagslys inn på gulvet fra vinduene
+        if (this.natt < .95 && !E.ute) for (const w of E.vegger) for (const o of w.hull) if (!o.til && (o.type === 'vindu' || o.t1 - o.t0 > 1.4)) { const r = E.e.rom.find(r => r.id === w.rom), a = this.pr(...sted3(w, (o.t0 + o.t1) / 2, 0)), b = this.pr(...sted3(w, (o.t0 + o.t1) / 2, 2.1)), g = c.createLinearGradient(...a, ...b); g.addColorStop(0, `rgba(255,246,214,${.42 * (1 - this.natt)})`); g.addColorStop(1, 'rgba(255,246,214,0)'); c.save(); c.beginPath(); this.poly(hjorner(r.plan)); c.clip(); c.beginPath(); this.poly([sted3(w, o.t0, 0), sted3(w, o.t1, 0), sted3(w, o.t1 + .35, 2.1), sted3(w, o.t0 - .35, 2.1)]); c.fillStyle = g; c.fill(); c.restore(); }
         for (const u of E.trapper) this.trapp(u, E.H - .1);
         const flate = [], punkter = []; for (const r of E.e.rom) for (const p of punkterI(r.id)) (ting(p) === 'gulvvarme' ? flate : punkter).push(p); for (const p of flate) if (sted(p)) this.punkt(p, E, false, erAv(p));
         for (const o of this.rekkefolge([...E.vegger.filter(w => (this.kam.x - w.a[0]) * w.n[0] + (this.kam.y - w.a[1]) * w.n[1] > .02), ...E.mobler])) o.m ? this.mobel(o) : this.vegg(o, E.H);
         if (!E.ute) this.topper(E, rom);
         const treff = [], tegnP = p => { const a = erAv(p), q = this.punkt(p, E, valgt === p.id, a); if (q) treff.push({ id: p.id, x: q[0], y: q[1] }); };
         const lamper = []; for (const r of E.e.rom) for (const p of punkterI(r.id)) if (p.type === 'Lys' && !erAv(p)) { const s = sted(p); if (s) lamper.push({ x: s[0], y: s[1], p: hjorner(r.plan), r: Math.sqrt(areal(r.plan)) * .95 }); }
-        const mine = punkter.filter(p => naer(p.romId)); mine.filter(p => p.type !== 'Lys').forEach(tegnP); if (this.natt > 0) this.mork(E, lamper, E.ute ? .55 : 1); mine.filter(p => p.type === 'Lys').forEach(tegnP);
+        const mine = punkter.filter(p => naer(p.romId)); mine.filter(p => p.type !== 'Lys').forEach(tegnP); if (this.natt > 0) this.mork(E, lamper, E.ute ? .55 : 1, E.ute ? [] : E.e.rom.filter(r => !punkterI(r.id).some(p => p.type === 'Lys' && sted(p))).map(r => hjorner(r.plan))); mine.filter(p => p.type === 'Lys').forEach(tegnP);
         if (av) for (const p of mine) if (p.kursId === av) { if (p.type !== 'Lys') tegnP(p); const q = treff.findLast(t => t.id === p.id); if (q && valgt !== p.id) { c.strokeStyle = LAMPE; c.lineWidth = 2.5; c.beginPath(); c.arc(q.x, q.y, 13, 0, 7); c.stroke(); } }
         if (utkast) { const q = this.punkt({ ...utkast, _s: [utkast.x, utkast.y], pos: { z: utkast.type === 'Lys' ? undefined : utkast.z }, ny: true }, E, false, false); if (q) { this.ring(q); treff.utkast = q; } }
         return treff;
