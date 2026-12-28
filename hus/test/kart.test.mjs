@@ -293,3 +293,16 @@ test('Fra rommet på kartet går knappen til 3D, og tilbake står rommet fortsat
   const s = await side(MOBIL); await rom(s, 'bad'); await s.evaluate(() => document.querySelector('.p-gruppe[data-rom=bad]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
   await s.click('[aria-label="Se rommet i 3D"]'); await s.waitForSelector('.tre-d'); await s.goBack(); await s.waitForSelector('.p-gruppe[data-rom=bad].valgt'); await s.context().close();
 });
+
+test('Søket hjelper når det haster, finner alt som er lagt inn, og lar deg legge til det som mangler', async () => {
+  const s = await side(MOBIL), sok = async (q) => { await s.fill('#plan_sok', q); return s.locator('#plan_treff').innerText(); };
+  assert.match(await sok('stoppekran'), /Hovedkran\nPå vaskeromsveggen/); assert.match(await sok('lekkasje'), /Rørlegger/); assert.match(await sok('hovedskap'), /Hovedskap\nKjellergangen/);
+  assert.match(await sok('samsvar'), /Samsvarserklæring/); assert.match(await sok('takrenne'), /Vedlikehold/);
+  await s.evaluate(() => { window.SV.S.meta.nod = {}; }); assert.match(await sok('stoppekran'), /Ikke skrevet inn ennå/); await s.keyboard.press('Enter'); await s.waitForSelector('dialog[open] >> text=Hvis noe skjer'); await s.keyboard.press('Escape');
+  await sok('utekran nord'); await s.click('text=Legg til «utekran nord» som punkt'); assert.equal(await s.inputValue('#f_navn'), 'Utekran nord'); assert.equal(await s.inputValue('#f_type'), 'Vann'); await s.context().close();
+});
+
+test('En ny sak er åpen uten at du må velge det', async () => {
+  const s = await side(MOBIL); await s.evaluate(() => { location.hash = 'oversikt'; }); await s.click('button:has-text("Ny sak")'); assert.equal(await s.locator('#f_status').count(), 0);
+  await s.fill('#f_tittel', 'Drypp under vasken'); await s.click('dialog >> text=Lagre'); await s.waitForFunction(() => Object.values(window.SV.S.saker).some((x) => x.tittel === 'Drypp under vasken' && x.status === 'åpen')); await s.context().close();
+});

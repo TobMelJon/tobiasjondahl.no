@@ -967,3 +967,4 @@ body.stengt:has(.inn) .top{display:none}
 .p-mobel .inni{fill:none;stroke-width:.8;stroke-opacity:.75}.p-mobel.svak{opacity:.4}.langt .p-mobel .inni{stroke-opacity:.45}
 :root[data-kart=illustrert]{--mob:#f6ead6;--mobs:#4a3420}:root[data-kart=illustrert] .p-mobel path:not(.inni){fill-opacity:.92}
 :root[data-kart=blaakopi] .p-mobel path{fill-opacity:.35}
+.treff-ny{padding:0 16px 14px}

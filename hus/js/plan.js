@@ -348,6 +348,9 @@ function velgTing(c, id, flyDit = true) {
 
 /* ---------- søk ---------- */
 const vask = t => String(t || '').toLocaleLowerCase('nb');
+const TREFFIKON = { hovedkran: SV.TEGN.kran, hovedbryter: SV.TEGN.skap, skap: SV.TEGN.skap, slukkere: 'M9 8h6v13H9zM12 8V4M12 4h5M9 12h6M12 4L8 6', telefon: 'M6 3h4l1.500 5-2 1.500a11 11 0 0 0 5 5l1.500-2 5 1.500v4a2 2 0 0 1-2 2A16 16 0 0 1 4 5a2 2 0 0 1 2-2z', dok: 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6', ved: 'M14.500 6.500a4 4 0 0 1 5-1l-2.500 2.500 1 2 2 1 .5-.5a4.500 4.500 0 0 1-6 3L8 20a2.100 2.100 0 0 1-3-3l6.500-6.500a4.500 4.500 0 0 1 3-4z' };
+const HASTER = [['hovedkran', 'Hovedkran', 'stoppekran hovedstoppekran stenge stoppe vannet lekkasje lekker renner nød'], ['hovedbryter', 'Hovedbryter', 'slå av strømmen hovedsikring sikringsskap nød'], ['slukkere', 'Brannslukkere', 'brannslukker slukkeapparat slukningsapparat brann røyk nød'],
+  ['nettselskap', 'Nettselskap', 'strømbrudd strømmen er borte telefon nød'], ['rorlegger', 'Rørlegger', 'vann lekkasje telefon nød'], ['elektriker', 'Elektriker', 'strøm telefon nød'], ['forsikring', 'Forsikring', 'skade avtale telefon nød']];
 function finn(q) {
   const ord = vask(q).split(/\s+/).filter(Boolean); if (!ord.length) return [];
   const ut = [], rn = id => (S.rom[id] ? `${S.rom[id].navn}, ${kortEtasje(S.rom[id].etasje).toLowerCase()}` : 'ikke knyttet til noe rom');
@@ -358,15 +361,20 @@ function finn(q) {
   for (const k of liste('kurser')) prov(SV.kursTittel(k), 'sikring', { under: 'Vis alt på kursen', fn: () => { st.lag.el = true; st.kurs = k.id; st.valgt = st.ting = null; st.ark = 'halv'; SV.render(); visAlt(); }, farge: SV.kursFarge(k.id), nr: String(k.nr || '•'), vekt: 0.3 });
   for (const u of liste('uteplasser')) if (!u.rom) prov(u.navn, u.type, { under: 'Ute', fn: () => { tilEtasje('Ute'); }, vekt: 0.2 });
   for (const x of liste('saker')) if (x.status !== 'løst') prov(x.tittel, 'sak ' + (x.system || ''), { under: 'Sak' + (S.rom[x.romId] ? ' i ' + S.rom[x.romId].navn : ''), fn: () => SV.go('saker', () => { ui.sakId = x.id; }), sak: x, vekt: 0.4 });
-  const nod = S.meta.nod || {}; for (const [k, n] of [['hovedkran', 'Hovedkran'], ['hovedbryter', 'Hovedbryter'], ['slukkere', 'Brannslukkere']]) if (nod[k]) prov(n, 'vann stenge strøm brann nød', { under: nod[k], vekt: -0.5, langt: true });
+  for (const k of liste('skap')) prov(k.navn, 'sikringsskap skap strøm sikring ' + (k.plassering || ''), { under: k.plassering || 'Sikringsskap', fn: () => SV.go('kurser'), tegn: 'skap', vekt: 0.2 });
+  for (const d of liste('dokumenter')) prov(d.tittel, `dokument ${d.type || ''} ${d.notat || ''} ${(S.rom[d.romId] || {}).navn || ''}`, { under: [d.type || 'Dokument', (S.rom[d.romId] || {}).navn].filter(Boolean).join(' · '), fn: () => { const u = d.fil ? SV.filUrl(d.fil) : /^https?:/i.test(d.lenke || '') ? d.lenke : ''; if (u) window.open(u, '_blank', 'noopener'); else SV.go('dokumenter'); }, tegn: 'dok', vekt: 1.6 });
+  for (const o of liste('vedlikehold')) prov(o.tittel, 'vedlikehold ' + (o.system || ''), { under: 'Vedlikehold', fn: () => SV.go('vedlikehold'), tegn: 'ved', vekt: 1.7 });
+  /* det man leter etter når noe skjer, med ordene man bruker da. Mangler svaret, sier søket det. */
+  const nod = S.meta.nod || {};
+  for (const [k, n, ord2] of HASTER) { const nr = /(?:\+47 ?)?\d(?: ?\d){7}(?!\d)/.exec(['nettselskap', 'rorlegger', 'elektriker'].includes(k) && nod[k] || ''); if (nod[k]) prov(n, ord2, { under: nod[k] + (nr ? '. Trykk for å ringe.' : ''), vekt: ['hovedkran', 'hovedbryter', 'slukkere'].includes(k) ? -2.2 : -0.5, tegn: TREFFIKON[k] ? k : k === 'forsikring' ? 'dok' : 'telefon', langt: true, fn: nr ? () => { location.href = 'tel:' + nr[0].replace(/ /g, ''); } : null }); else if (!ui.readOnly && ['hovedkran', 'hovedbryter', 'slukkere'].includes(k)) prov(n, ord2, { under: 'Ikke skrevet inn ennå. Trykk for å fylle ut.', fn: () => SV.redigerNod(), tegn: k, vekt: 0.7 }); }
   return ut.sort((a, b) => a.p - b.p || SV.navnSort(a, b)).slice(0, 12);
 }
 let treffene = [], treffNr = 0;
 function visTreff() {
   const q = K.sok.value.trim(); treffene = finn(q); treffNr = 0; K.sokrad.classList.toggle('fylt', !!q); K.treff.hidden = !q; K.sok.setAttribute('aria-expanded', String(!!q));
   K.treff.replaceChildren(...(treffene.length ? treffene.map((t, i) => h('button', { type: 'button', role: 'option', id: 'treff_' + i, 'aria-selected': String(i === 0), class: 'ark-rad' + (t.langt ? ' langt' : ''), onclick: () => ta(i) },
-    t.rom ? h('i', { class: 'romprikk g-' + SV.kart.gulv(t.rom) }) : h('i', { class: 'merke' + (t.farge || (t.c && merkeFarge(t.c, t.x)) || t.sak ? '' : ' uten') + (t.sak ? ' sak a-' + t.sak.alvor : ''), style: t.sak ? null : t.farge || (t.c && merkeFarge(t.c, t.x)) ? `background:${t.farge || merkeFarge(t.c, t.x)}` : null }, t.nr || (t.x ? SV.ikon(t.x) : t.sak ? s('svg', { viewBox: '0 0 24 24' }, s('path', { d: SV.TEGN.sak })) : null)),
-    h('span', { class: 'ark-navn' }, h('b', { text: t.navn }), h('span', { class: 'meta', text: t.under })))) : q ? [h('p', { class: 'sheet-empty', text: `Fant ikke «${q}» i huset. Søk på et rom, et punkt eller en kurs.` })] : []));
+    t.rom ? h('i', { class: 'romprikk g-' + SV.kart.gulv(t.rom) }) : h('i', { class: 'merke' + (t.farge || (t.c && merkeFarge(t.c, t.x)) || t.sak || t.tegn ? '' : ' uten') + (t.sak ? ' sak a-' + t.sak.alvor : ''), style: t.sak ? null : t.farge || (t.c && merkeFarge(t.c, t.x)) ? `background:${t.farge || merkeFarge(t.c, t.x)}` : null }, t.nr || (t.tegn ? s('svg', { viewBox: '0 0 24 24' }, s('path', { d: TREFFIKON[t.tegn] })) : t.x ? SV.ikon(t.x) : t.sak ? s('svg', { viewBox: '0 0 24 24' }, s('path', { d: SV.TEGN.sak })) : null)),
+    h('span', { class: 'ark-navn' }, h('b', { text: t.navn }), h('span', { class: 'meta', text: t.under })))) : q ? [h('p', { class: 'sheet-empty', text: `Fant ikke «${q}» i huset.` }), rw(h('div', { class: 'acts treff-ny' }, btn(`Legg til «${kort(q, 22)}» som punkt`, () => { K.sok.value = ''; visTreff(); SV.redigerPunkt(null, { navn: stor(q), type: /kran|vann|bereder|utekran/i.test(q) ? 'Vann' : /sluk|avløp/i.test(q) ? 'Avløp' : /lys|lampe/i.test(q) ? 'Lys' : 'Stikkontakt', ...(st.valgt ? { romId: st.valgt } : {}) }); }, 'mini')))] : []));
   K.sok.setAttribute('aria-activedescendant', treffene.length ? 'treff_0' : '');
 }
 function lukkTreff() { if (!K) return; K.treff.hidden = true; K.sok.setAttribute('aria-expanded', 'false'); }

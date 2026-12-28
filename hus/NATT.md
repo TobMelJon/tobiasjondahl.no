@@ -1,3 +1,3 @@
-- Ferdig: runde 1–15. Siste: vindu følger veggen, ekte bilde av huset på Hjem, kontrast i alle farger og kartstiler, uplasserte punkter som ett merke, bare antall langt unna.
-- I arbeid: mykere overganger på kartet, og fra kartet til 3D i samme rom.
-- Neste: gå gjennom siden som bruker på telefon: legg inn et punkt, finn en kurs, skriv en sak, slå opp noe som haster.
+- Ferdig: runde 1–20. Siste: eksempelmøbler på kartet, mykere overganger, bildet på Hjem fra bakken, søk som svarer når det haster (hovedkran, hovedbryter, telefonnumre) og finner skap, dokumenter og vedlikehold.
+- I arbeid: gå gjennom siden som bruker på telefon. Kart til 3D i samme rom venter på `SV.visI3D` fra 3D-huset.
+- Neste: punkter rett i kartet, finne en kurs, saker.
