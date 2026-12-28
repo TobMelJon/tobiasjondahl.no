@@ -5,7 +5,7 @@ const SIDEN = './';
 /* Nye filer i appen må inn her. hus/test/uten-nett.test.mjs sier fra når noe mangler. */
 const FILER = [SIDEN, 'stil.css', 'manifest.webmanifest', 'ikon/ikon.svg', 'ikon/ikon-180.png', 'ikon/ikon-192.png', 'ikon/ikon-512.png',
   ...['kjerne', 'geometri', 'sol', 'nett', 'angre', 'symboler', 'kart', 'plan', 'dokumenter', 'hjem', 'oppstart', 'api', 'api-demo', 'api-supabase', 'demo-data', 'lager', 'flett', 'kopi', 'filer', 'endringer', 'innstillinger', 'innlogging', 'import', 'tre-d', 'kartlegg', 'ute', 'malestokk'].map((n) => `js/${n}.js`),
-  ...['hus3d', 'bygg', 'flater', 'merker', 'modell', 'sol3d', 'stil', 'styring', 'ute', 'utseende', 'vendor/three'].map((n) => `3d/${n}.js`),
+  ...['hus3d', 'bygg', 'flater', 'gange', 'merker', 'modell', 'sol3d', 'stil', 'styring', 'ute', 'utseende', 'vendor/three'].map((n) => `3d/${n}.js`),
   '../slektstre/config.js', '../slektstre/vendor/supabase.js'].map((f) => new URL(f, self.registration.scope).href);
 const FRIST = 5000, HVERT = 10 * 60 * 1000;
 

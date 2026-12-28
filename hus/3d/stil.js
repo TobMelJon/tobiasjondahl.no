@@ -26,6 +26,13 @@ position:relative;width:100%;height:100%;min-height:300px;overflow:hidden;border
 .h3d-om-inn{padding:0 13px 11px;max-height:min(300px,45vh);overflow:auto}.h3d-om h3{margin:6px 0 3px;font:600 13px/1.3 inherit;font-size:13px}.h3d-om ul{margin:0;padding:0 0 0 17px}.h3d-om li{margin:3px 0;color:var(--i2)}
 .h3d-om li button{padding:3px 0;border:0;background:none;font:inherit;font-weight:600;color:var(--a);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 .h3d-tilbake{position:absolute;right:12px;bottom:calc(12px + var(--bunn,0px));min-height:36px;padding:0 13px;border:0;border-radius:8px;background:var(--f);color:var(--i);box-shadow:0 1px 3px rgba(0,0,0,.22);font:inherit;font-size:13px;font-weight:500;cursor:pointer}
+.h3d-vipp{position:absolute;left:50%;top:calc(12px + var(--topp,0px));transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:0 14px;height:44px;border-radius:8px;background:var(--f);box-shadow:0 1px 3px rgba(0,0,0,.22);font-size:13.5px;font-weight:600;color:var(--i2)}
+.h3d-hvor{position:absolute;left:50%;top:calc(12px + var(--topp,0px));transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:0 6px 0 14px;height:44px;max-width:calc(100% - 24px);border-radius:8px;background:var(--f);box-shadow:0 1px 3px rgba(0,0,0,.22);font-size:13.5px;color:var(--i2);white-space:nowrap}
+.h3d-hvor select{height:36px;min-width:0;max-width:52vw;padding:0 6px;border:0;border-radius:6px;background:none;color:inherit;font:inherit;font-size:16px;font-weight:600}
+.h3d-hvor option{background:var(--f)}
+.h3d-vipp[hidden],.h3d-hvor[hidden]{display:none}
+.h3d-vipp input{width:min(190px,38vw);height:44px;margin:0;padding:0;border:0;background:none;accent-color:var(--a);touch-action:none}
+.h3d:is([data-ferd=kart],[data-ferd=gaa]) .h3d-melding{top:calc(64px + var(--topp,0px))}
 .h3d-om[open]~.h3d-tilbake{z-index:1}
 .h3d-tomt{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(380px,calc(100% - 32px));padding:18px 22px;border-radius:10px;background:var(--f);box-shadow:0 2px 6px rgba(0,0,0,.12),0 14px 40px rgba(0,0,0,.2);text-align:center;pointer-events:none}
 .h3d-tomt h2{margin:0 0 6px;font:700 21px/1.2 var(--font-display,"Barlow Semi Condensed","Arial Narrow",system-ui,sans-serif)}.h3d-tomt p{margin:0;text-wrap:pretty}.h3d-tomt .svak{margin-top:9px;font-size:13px;color:var(--i2)}

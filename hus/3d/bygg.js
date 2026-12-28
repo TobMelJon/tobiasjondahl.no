@@ -111,6 +111,11 @@ function fyll(B, v, o, gulv, ot) {
   if (!list && o.type === 'dør') for (const [m, r] of [[v.t + 0.008, 1], [-0.008, -1]]) { const b = 0.07, l = [o.s0 - b, o.s0 + 0.01, o.s1 - 0.01, o.s1 + b]; boks(B.list, Math.max(0, l[0]), l[1], 0, ot, 0.022, m); boks(B.list, l[2], Math.min(v.L, l[3]), 0, ot, 0.022, m); boks(B.list, Math.max(0, l[0]), Math.min(v.L, l[3]), ot, Math.min(ot + b, v.H - 0.01), 0.022, m); }
   const K = o.type === 'dør' && o.farge ? dorfat(B, o.farge) : B.ramme, k = Math.min(0.06, w / 6), glassdor = o.type === 'dør' && w > 1.35, dyp = Math.min(0.09, v.t * 0.9);
   boks(K, o.s0, o.s0 + k, o.bunn, ot, dyp); boks(K, o.s1 - k, o.s1, o.bunn, ot, dyp); boks(K, o.s0 + k, o.s1 - k, ot - k, ot, dyp);
+  if (o.type === 'dør' && !glassdor && !list && B.aapneDorer) {
+    /* døra står åpen inn i rommet */
+    const l = w - 2 * k, f = q => { const r = pkt(o.s0 + k + 0.02, q, 0); return [r[0], r[2]]; }; bjelke(dorfat(B, o.farge || 'inne'), f(midt), f(midt - l), -0.022, 0.022, gulv + 0.01, gulv + ot - k);
+    bjelke(dorfat(B, 'vrider'), f(midt - l + 0.12), f(midt - l + 0.02), -0.065, 0.065, gulv + 1, gulv + 1.03); return;
+  }
   if (o.type === 'dør' && !glassdor) {
     boks(dorfat(B, o.farge || (list ? 'ytter' : 'inne')), o.s0 + k, o.s1 - k, o.bunn + 0.01, ot - k, 0.045);
     boks(dorfat(B, 'vrider'), o.s1 - k - 0.17, o.s1 - k - 0.05, o.bunn + 1.0, o.bunn + 1.03, 0.13); return;
@@ -162,7 +167,7 @@ export function byggHus(hus, F, mobil) {
     const g = new Group(); rot.add(g);
     const ut = { navn: e.navn, gruppe: g, data: e, ytter: null, lokk: null, mats: [] }; etasjer.push(ut);
     if (!e.omriss.length) return;
-    const B = { ytter: new Samler(), indre: new Samler(), snitt: new Samler(), ramme: new Samler(), dorer: new Map(), glass: new Samler(), glassLys: new Samler(), list: new Samler(), plate: new Samler(), dekke: new Samler() };
+    const B = { aapneDorer: hus.aapneDorer, ytter: new Samler(), indre: new Samler(), snitt: new Samler(), ramme: new Samler(), dorer: new Map(), glass: new Samler(), glassLys: new Samler(), list: new Samler(), plate: new Samler(), dekke: new Samler() };
     const under = hus.etasjer[i - 1], loft = hus.tak && hus.tak.over === e && hus.tak.loft ? hus.tak : null;
     /* om kvelden lyser det i vinduene til rom med lyspunkt */
     for (const v of e.vegger) for (const o of v.apn) { const m = (o.s0 + o.s1) / 2, p = [v.a[0] + v.dx * m - v.dy * 0.4, v.a[1] + v.dy * m + v.dx * 0.4], r = hus.lysrom && v.slag === 'ytter' && e.rom.find(q => inni(q.form, ...p)); o.lys = !!r && hus.lysrom.has(r.id); }
