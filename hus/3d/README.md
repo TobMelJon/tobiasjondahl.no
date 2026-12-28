@@ -56,5 +56,6 @@ Avtalen står i `../DATAMODELL.md`. Dette kommer i tillegg:
 - Navn med bad, dusj, vask, toalett, WC eller do gir fliser på gulvet. Andre rom får bord. Rom i Utleiedel har en egen, dempet farge.
 - Taket går rett over innhuk i fasaden som er grunnere enn 1,5 meter. Er innhuket større, følger taket fasaden. Et smalt utbygg får eget lokk.
 - En trapp med `rom` lager hull i dekket over når øverste høyde passer med gulvet i en etasje.
-- `pipe.x` og `pipe.y` er øverste venstre hjørne, som for rom.
+- Fargene i dataene er slik flata ser ut i sol. I skyggen blir den mørkere.
+- Bildene i `bilder/` er eksempelhuset i kveldssol, lyst og mørkt, til forsiden.
 - Når det finnes `uteplasser`, regnes ikke rom i etasjen Ute som rom uten mål.

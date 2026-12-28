@@ -28,9 +28,11 @@ export function rekkverk(B, q, z) {
   bjelke(B.tre, a, b, -0.05, 0.05, z + h - 0.02, z + h + 0.02); bjelke(B.tre, a, b, -0.02, 0.02, z + 0.08, z + 0.12);
   const n = Math.max(1, Math.round(L / 0.125)); for (let i = 1; i < n; i++) { const t = L * i / n; bjelke(B.tre, p(t - 0.012), p(t + 0.012), -0.012, 0.012, z + 0.12, z + h - 0.02); }
 }
-/* B: { tre, levegg, dekk, betong }. alle: alle uteplassene, for å finne hva carportstolpene skal bære. */
-export function byggUteplass(B, u, alle, terreng) {
-  if (u.type === 'trapp') { trapp(B, u, true); return; }
+/* fat(stoff, farge) gir Samler-en for den fargen. alle: alle uteplassene, for å finne hva carportstolpene skal bære. */
+export function byggUteplass(fat, u, alle, terreng) {
+  const rekk = f => ({ tre: fat('tre', f), levegg: fat('levegg', f) }), rf = u.rekkverkFarge || u.farge;
+  if (u.type === 'trapp') { trapp({ tre: fat('tre', u.farge), rekk: fat('tre', rf) }, u, true); return; }
+  const B = { tre: fat('tre', u.farge), dekk: fat('dekk', u.farge), betong: fat('betong', u.farge), stolpe: fat('tre', u.stolpeFarge || u.farge) };
   const z = u.hoyde, terr = u.type === 'terrasse', bunnI = (x, y) => terreng(x, y) - 0.05;
   const w = Math.max(...u.form.map(q => q[0])) - Math.min(...u.form.map(q => q[0])), d = Math.max(...u.form.map(q => q[1])) - Math.min(...u.form.map(q => q[1]));
   const topp = u.type === 'carport' ? B.betong : B.dekk, kant = u.type === 'carport' ? B.betong : B.tre;
@@ -38,12 +40,12 @@ export function byggUteplass(B, u, alle, terreng) {
   const lav = Math.min(...u.form.map(q => bunnI(...q)));
   if (terr && z - lav > 0.5) {
     kant.kant(u.form, z - 0.2, z - 0.001); kant.felt(utvid(u.form, -0.01), z - 0.05, -1);
-    for (const [x, y] of u.stolper) stolpe(B.tre, x, y, 0.06, bunnI(x, y), z - 0.05);
+    for (const [x, y] of u.stolper) stolpe(B.stolpe, x, y, 0.06, bunnI(x, y), z - 0.05);
   } else {
     kant.kant(u.form, Math.min(lav, z - 0.05), z - 0.001);
-    for (const [x, y] of u.stolper) { const over = alle.filter(o => o !== u && o.type === 'terrasse' && o.hoyde > z + 1.5 && (inni(o.form, x, y) || inni(utvid(o.form, 0.15), x, y))).map(o => o.hoyde - 0.05); stolpe(B.tre, x, y, 0.06, Math.min(z, bunnI(x, y)), over.length ? Math.min(...over) : z + 2.3); }
+    for (const [x, y] of u.stolper) { const over = alle.filter(o => o !== u && o.type === 'terrasse' && o.hoyde > z + 1.5 && (inni(o.form, x, y) || inni(utvid(o.form, 0.15), x, y))).map(o => o.hoyde - 0.05); stolpe(B.stolpe, x, y, 0.06, Math.min(z, bunnI(x, y)), over.length ? Math.min(...over) : z + 2.3); }
   }
-  for (const q of u.rekkverk) rekkverk(B, q, z);
+  for (const q of u.rekkverk) rekkverk(rekk(q.farge || rf), q, z);
 }
 /* Trappa sett ovenfra, med litt klaring: fire hjørner fra foten og opp, og retningen. */
 export function trappehull(u) {
@@ -55,5 +57,9 @@ export function trapp(B, u, aapen) {
   const p = t => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
   for (let i = 0; i < n; i++) { const z = a[2] + dz * (i + 1) / n; bjelke(B.tre, p(Math.max(0, i / n - 0.03 / L)), p((i + 1) / n), -h, h, z - 0.045, z - (i === n - 1 ? 0.002 : 0)); if (!aapen) bjelke(B.tre, p((i + 0.1) / n), p((i + 0.2) / n), -h + 0.02, h - 0.02, z - dz / n, z - 0.045); }
   for (const s of [-1, 1]) bjelke(B.tre, p(0), p(1), s * h - 0.025, s * h + 0.025, [a[2] - 0.02, b[2] - 0.28], [a[2] + dz / n + 0.02, b[2]]);
-  if (aapen && dz > 0.6) for (const s of [-1, 1]) { bjelke(B.tre, p(0), p(1), s * h - 0.03, s * h + 0.03, [a[2] + 0.95, b[2] + 0.88], [a[2] + 0.99, b[2] + 0.92]); const m = Math.round(L / 0.14); for (let i = 0; i <= m; i++) { const t = i / m, q = p(t), v = i % 8 && i !== m ? 0.012 : 0.03, x = q[0] + (b[1] - a[1]) / L * s * h, y = q[1] - (b[0] - a[0]) / L * s * h; stolpe(B.tre, x, y, v, a[2] + dz * t, a[2] + dz * t + 0.93 - 0.05 * t); } }
+  if (aapen && dz > 0.6) for (const s of [-1, 1]) {
+    const R = B.rekk || B.tre, e = u.aapen && u.aapen.side === s ? Math.max(0.2, 1 - u.aapen.n / L) : 1, zi = (t, o0, o1) => a[2] + dz * t + o0 + (o1 - o0) * t;
+    bjelke(R, p(0), p(e), s * h - 0.03, s * h + 0.03, [zi(0, 0.95, 0.88), zi(e, 0.95, 0.88)], [zi(0, 0.99, 0.92), zi(e, 0.99, 0.92)]);
+    const m = Math.max(1, Math.round(L * e / 0.14)); for (let i = 0; i <= m; i++) { const t = e * i / m, q = p(t), v = i % 8 && i !== m ? 0.012 : 0.03, x = q[0] + (b[1] - a[1]) / L * s * h, y = q[1] - (b[0] - a[0]) / L * s * h; stolpe(R, x, y, v, a[2] + dz * t, zi(t, 0.95, 0.88) + 0.01); }
+  }
 }

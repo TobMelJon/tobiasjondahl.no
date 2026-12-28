@@ -15,11 +15,13 @@ const TEGN = {
   flis: [1.2, 1.2, 256, 256, (g, b, h) => { for (let i = 0; i < 16; i++) { g.fillStyle = sort(tilf(i + 80) * 0.06); g.fillRect((i % 4) * 64, Math.floor(i / 4) * 64, 64, 64); } g.fillStyle = sort(0.24); for (let i = 0; i < 4; i++) { g.fillRect(i * 64, 0, 2.6, h); g.fillRect(0, i * 64, b, 2.6); } }],
   dekk: [0.98, 2, 392, 32, (g, b, h) => { for (let i = 0; i < 7; i++) { g.fillStyle = sort(tilf(i + 3) * 0.12); g.fillRect(i * 56, 0, 56, h); g.fillStyle = sort(0.5); g.fillRect(i * 56, 0, 4, h); } }]
 };
+/* Hvor lyst mønsteret er i snitt, lineært. Fargen gjøres tilsvarende lysere, så flata ser ut som den fargen dataene sier. */
+const snitt = (g, b, h) => { const d = g.getImageData(0, 0, b, h).data; let s = 0, n = 0; for (let i = 0; i < d.length; i += 4 * 37) { s += Math.pow((d[i] + d[i + 1] + d[i + 2]) / 765, 2.2); n++; } return s / n; };
 export function lagMonstre(rydd) {
   const ferdig = {};
   return navn => {
     if (!TEGN[navn]) return null; if (ferdig[navn]) return ferdig[navn];
     const [bm, hm, b, h, tegn] = TEGN[navn], [c, g] = lerret(b, h); tegn(g, b, h);
-    const t = new CanvasTexture(c); t.wrapS = t.wrapT = RepeatWrapping; t.repeat.set(1 / bm, 1 / hm); t.colorSpace = SRGBColorSpace; t.anisotropy = 8; rydd.push(t); return (ferdig[navn] = t);
+    const t = new CanvasTexture(c); t.wrapS = t.wrapT = RepeatWrapping; t.repeat.set(1 / bm, 1 / hm); t.colorSpace = SRGBColorSpace; t.anisotropy = 8; rydd.push(t); t.userData.lys = snitt(g, b, h); return (ferdig[navn] = t);
   };
 }

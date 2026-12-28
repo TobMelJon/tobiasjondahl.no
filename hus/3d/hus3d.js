@@ -1,7 +1,7 @@
 /* 3D-visningen av huset. Avtalen står i hus/DATAMODELL.md. Modulen leser data og tegner, og endrer aldri noe selv.
    modell.js regner ut geometrien, bygg.js lager flatene, merker.js tegner punktene, styring.js flytter kameraet. */
 import { BufferGeometry, Color, CylinderGeometry, DirectionalLight, Float32BufferAttribute, Group, HemisphereLight, InstancedMesh, LineBasicMaterial, LineSegments, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera, Quaternion, Raycaster, Scene, SphereGeometry, Vector2, Vector3, WebGLRenderer } from './vendor/three.js';
-import { inni, lesHus, liste, naermest, plasser, tall, UTE } from './modell.js';
+import { inni, lesHus, liste, naermest, plasser, takHoyde, tall, UTE, utvid } from './modell.js';
 import { byggHus, byggTomt } from './bygg.js';
 import { Merker } from './merker.js';
 import { lagStyring, POL } from './styring.js';
@@ -9,14 +9,14 @@ import { dagsbane, himmelnavn, innst, kl, nesteOpp, solPos, synlig } from './sol
 import { STIL } from './stil.js';
 
 const LYST = {
-  ytter: '#f7f5f0', indre: '#fbfaf6', snitt: '#4b525c', ramme: '#ffffff', dor: '#b98f63', glass: '#9cc3d6', plate: '#d9d3c7', dekke: '#e9e6de',
+  ytter: '#f7f5f0', indre: '#fbfaf6', snitt: '#4b525c', ramme: '#ffffff', dor: '#b98f63', ytterdor: '#f3f1ec', glass: '#9cc3d6', plate: '#d9d3c7', dekke: '#e9e6de',
   gulv: '#dcc7a6', gulvUtleie: '#cbcbb4', flis: '#d8dcdb', flisUtleie: '#cdd6cf', tak: '#7f7a76', takkant: '#f4f1ea', ute: '#c0a680', uteKant: '#b39873',
   tomtBilde: '#c9d1bf', rute: 'rgba(255,255,255,.4)', skrift: 'rgba(52,62,48,.62)', tomtKant: '#cdb48d', stikke: '#c79a63', snor: '#c8503c', bordskygge: 0.4, merkeTom: '#ffffff',
   tre: '#a98a66', betong: '#c9c8c4', pipetopp: '#5b6068', himmel: 2.15, sol: 1.75, valgt: '#1d4f91', valgtGulv: '#9dbbe2', kurs: '#f2b134', lys: { ok: '#7fc79d', warn: '#ecc56c', crit: '#e58a7f' }, sak: '#e58a7f'
 };
 const MORKT = {
   ...LYST, mork: true, snitt: '#262b33', glass: '#7fa9bd', tomtBilde: '#5d6a5a', rute: 'rgba(255,255,255,.13)', skrift: 'rgba(235,240,230,.62)', tomtKant: '#7d6748',
-  bordskygge: 0.75, merkeTom: '#f4f1ea', himmel: 1.45, sol: 1.25, valgt: '#4f8fe0'
+  bordskygge: 0.75, merkeTom: '#f4f1ea', himmel: 1.75, sol: 1.5, valgt: '#4f8fe0'
 };
 const EL = { Vann: 0, Avløp: 0, Ventilasjon: 0, Smarthus: 0, Annet: 0 };
 const erEl = t => EL[t] !== 0;
@@ -121,12 +121,26 @@ export function lagHus3d(element, { data, onVelg, naa } = {}) {
     const pkt = e ? e.omriss.flatMap(o => o.ytre) : null, r = pkt ? { x0: Math.min(...pkt.map(q => q[0])), x1: Math.max(...pkt.map(q => q[0])), y0: Math.min(...pkt.map(q => q[1])), y1: Math.max(...pkt.map(q => q[1])) } : H.ramme;
     const u = e ? 0 : 0.7; return { x0: r.x0 - u + p.x, x1: r.x1 + u + p.x, z0: r.y0 - u + p.z, z1: r.y1 + u + p.z, y0: (e ? e.gulv : B.bakke) + p.y, y1: (e ? e.gulv + e.H : aktiv() < 0 && lag.tak ? H.topp : H.tak ? H.tak.raft : 1) + p.y };
   }
-  /* Avstanden og midtpunktet som gjør at hele boksen får plass med luft rundt, sett fra den gitte vinkelen. Nederst er det satt av plass til knappene. */
+  /* Punktene som skal være med i bildet. Hele huset: taket, pipa og det som står rundt, men ikke hjørnene av tomta. */
+  function utstrekning(b) {
+    const p = husrot.position, l = [], pt = (x, y, z) => l.push([x + p.x, y + p.y, z + p.z]);
+    if (H.husramme && aktiv() < 0) {
+      const T0 = H.tak, r = H.husramme, y1 = T0 ? T0.raft : 2;
+      for (const x of [r.x0, r.x1]) for (const z of [r.y0, r.y1]) { pt(x, B.terreng(x, z), z); pt(x, y1, z); }
+      if (T0 && lag.tak) { for (const o of T0.skall) { const u = utvid(o, T0.utstikk); u.forEach((a, i) => { const c = u[(i + 1) % u.length], m = [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2]; for (const q of [a, m]) pt(q[0], takHoyde(T0, ...q) + T0.tykk, q[1]); }); } if (H.pipe) pt(H.pipe.x + H.pipe.b / 2, H.pipe.topp, H.pipe.y + H.pipe.d / 2); }
+      for (const u of H.uteplasser) if (!u.inne) { if (u.form) { const topp = u.type === 'carport' ? 0 : Math.max(0, ...u.rekkverk.map(q => q.hoyde)); for (const q of u.form) { pt(q[0], u.hoyde + topp, q[1]); pt(q[0], B.terreng(...q), q[1]); } } else for (const q of [u.fra, u.til]) pt(q[0], q[2] + 0.5, q[1]); }
+      for (const q of H.ute) for (const a of q.form) pt(a[0], B.terreng(...a), a[1]);
+      return l;
+    }
+    for (const x of [b.x0, b.x1]) for (const y of [b.y0, b.y1]) for (const z of [b.z0, b.z1]) l.push([x, y, z]);
+    return l;
+  }
+  /* Avstanden og midtpunktet som gjør at alt sammen får plass med luft rundt, sett fra den gitte vinkelen. Nederst er det satt av plass til knappene. */
   function innramming(az, pol) {
     const b = boks(), M = [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2], w = Math.max(bredde, 1), h = Math.max(hoyde, 1), s = Math.sin(pol), c = Math.cos(pol), sa = Math.sin(az), ca = Math.cos(az);
     const H0 = [ca, 0, -sa], O = [-sa * c, s, -ca * c], K = [sa * s, c, ca * s], prikk = (a, q) => a[0] * q[0] + a[1] * q[1] + a[2] * q[2], th = Math.tan(FOV * RAD / 2), tw = th * w / h;
-    const luft = Math.max(16, Math.min(w, h) * 0.05), side = tw * (1 - 2 * luft / w), opp = th * (1 - 2 * luft / h), ned = th * (1 - 2 * Math.min(luft + 40, h * 0.2) / h), q = [];
-    for (const x of [b.x0, b.x1]) for (const y of [b.y0, b.y1]) for (const z of [b.z0, b.z1]) { const v = [x - M[0], y - M[1], z - M[2]]; q.push([prikk(H0, v), prikk(O, v), prikk(K, v)]); }
+    const luft = Math.max(16, Math.min(w, h) * (aktiv() < 0 ? 0.075 : 0.05)), side = tw * (1 - 2 * luft / w), opp = th * (1 - 2 * luft / h), ned = th * (1 - 2 * Math.min(luft + 40, h * 0.2) / h), q = [];
+    for (const e of utstrekning(b)) { const v = e.map((t, i) => t - M[i]); q.push([prikk(H0, v), prikk(O, v), prikk(K, v)]); }
     const storst = f => Math.max(...q.map(f)), d = Math.max(4, (storst(v => v[0] + side * v[2]) + storst(v => -v[0] + side * v[2])) / (2 * side), (storst(v => v[1] + opp * v[2]) + storst(v => -v[1] + ned * v[2])) / (opp + ned));
     const flytt = (i, a, e) => (storst(v => v[i] - a * (d - v[2])) - storst(v => -v[i] - e * (d - v[2]))) / 2, fx = flytt(0, side, side), fy = flytt(1, opp, ned);
     return { az, pol, dist: d, x: M[0] + H0[0] * fx + O[0] * fy, y: M[1] + O[1] * fy, z: M[2] + H0[2] * fx + O[2] * fy };
@@ -161,7 +175,7 @@ export function lagHus3d(element, { data, onVelg, naa } = {}) {
       const v = (az, alt) => { const a = (az - (kjent ? inn.forside : 180)) * RAD, c = Math.cos(alt * RAD); return new Vector3(-Math.sin(a) * c, Math.sin(alt * RAD), Math.cos(a) * c); };
       if (p.alt < -0.833) { const natt = Math.min(1, -p.alt / 9); styrke = 0; h = F.himmel * (0.72 - 0.34 * natt); hFarge = '#b9cbea'; }
       else if (!oppe) { styrke = 0; h = F.himmel * 0.8; hFarge = '#dde6f2'; }
-      else if (kjent) { ret = v(p.az, Math.max(p.alt, 1.5)); const lav = Math.min(1, Math.max(0, p.alt) / 28); styrke = 2.1 + 1.3 * lav; farge = new Color('#ffb066').lerp(new Color('#fff3df'), Math.sqrt(lav)); h = F.himmel * (inne ? 0.86 : 0.6 + 0.12 * lav); hFarge = inne ? '#f3f3f2' : '#dfe9f7'; lokk = true; }
+      else if (kjent) { ret = v(p.az, Math.max(p.alt, 1.5)); const lav = Math.min(1, Math.max(0, p.alt) / 28); styrke = inne ? 2.1 + 1.3 * lav : 2.2 + 0.7 * lav; farge = new Color('#ffb066').lerp(new Color('#fff3df'), Math.sqrt(lav)); h = F.himmel * (inne ? 0.86 : 0.78); hFarge = inne ? '#f3f3f2' : '#dfe9f7'; lokk = true; }
       if (kjent) solbane(dagsbane(ms, inn.lat, inn.lon), v, p);
       if (!solTid) solTid = setInterval(() => { if (!document.hidden) { lyssett(); visMelding(); be(); } }, 60000);
     } else if (solTid) { clearInterval(solTid); solTid = 0; }
