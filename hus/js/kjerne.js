@@ -658,6 +658,8 @@ function vSak(id) {
           h('div', { class: 'rad-main' }, h('span', { class: 'meta', text: x.type || 'Notat' }), h('p', { class: 'pre', text: x.tekst })),
           rw(slettKnapp(() => endreSak(id, y => { taUt(y.logg, x, x.i); }), 'Fjern', 'mini')))) :
           h('p', { class: 'sheet-empty', text: 'Ingenting loggført ennå.' }))),
+    (() => { const dok = liste('dokumenter').filter(x => x.sakId === id); return dok.length || !ui.readOnly ? h('section', null, h('div', { class: 'vhead' }, h('h2', { text: 'Bilder og dokumenter' }), rw(btn('Ta bilde', () => SV.taBilde({ tittel: s.tittel || 'Sak', sakId: id, romId: s.romId || '' }), 'mini'))),
+      dok.length ? h('div', { class: 'sheet blk' }, SV.bildene(dok)) : h('p', { class: 'small dim', text: 'Et bilde av det du ser, er til hjelp når du skal vise saken til en fagperson.' })) : null; })(),
     rw(h('div', null, slettKnapp(() => { const g = remove('saker', id); ui.sakId = null; render(); toast('Saken er slettet.', g); }, 'Slett saken')))
   ];
 }
