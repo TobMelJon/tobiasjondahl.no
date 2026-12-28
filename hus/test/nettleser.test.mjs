@@ -91,6 +91,21 @@ test('filer: laste opp, vise, slette raden og rydde filen', async () => {
   await ola.s.waitForSelector('text=Filene er slettet'); assert.equal(filer.size, 0);
 });
 
+test('kartlegging uten nett: punkter, bilde og angring huskes, overlever at appen lukkes, og sendes etterpå', async () => {
+  const x = await nettleser(MOBIL); await loggInn(x.s, 'ola@eksempel.no'); await apen(x.s);
+  await x.s.evaluate(() => window.SV.write('rom', 'kl1', { navn: 'Kjellerbod', etasje: 'Kjeller / sokkel', del: 'Hoveddel', notat: '', plan: { x: 0, y: 0, b: 4, d: 4, malt: true } })); await lagret(x.s); await x.s.evaluate(() => window.SV.kartlegg('kl1')); await x.s.waitForSelector('.kl-rom-gulv');
+  const trykk = async (u, v) => { const r = await x.s.locator('.kl-rom-gulv').boundingBox(); await x.s.touchscreen.tap(r.x + r.width * u, r.y + r.height * v); }, iBasen = (c) => Number(db.sql(`select count(*) from public.hus_rader where samling='${c}' and data->>'romId'='kl1'`)), n = feil.length;
+  x.sb.nede = true;
+  await trykk(0.02, 0.5); await x.s.click('.kl-type:has-text("Stikkontakt")'); await x.s.waitForSelector('#kl_sync:has-text("Venter på nett")');
+  const [velger] = await Promise.all([x.s.waitForEvent('filechooser'), x.s.click('text=Ta bilde')]); await velger.setFiles({ name: 'b.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64') }); await x.s.waitForSelector('text=Bilde (1)', { timeout: 15000 });
+  await trykk(0.5, 0.5); await x.s.click('.kl-type:has-text("Lys")'); await trykk(0.98, 0.3); await x.s.click('.kl-type:has-text("Bryter")'); await x.s.click('#kl_angre'); await x.s.waitForSelector('text=Angret: Bryter'); await x.s.click('text=Rommet er ferdig');
+  assert.equal(iBasen('punkter'), 0); const for0 = filer.size;
+  await x.s.close(); x.sb.nede = false; x.s = await x.c.newPage(); vokt(x.s, feil); await x.s.goto(t.url); await apen(x.s); await lagret(x.s);
+  assert.equal(iBasen('punkter'), 2); assert.equal(iBasen('dokumenter'), 1); assert.ok(data('rom', 'Kjellerbod').kartlagt);
+  for (let i = 0; i < 40 && filer.size === for0; i++) await x.s.waitForTimeout(100); assert.equal(filer.size, for0 + 1); assert.ok(filer.has(JSON.parse(db.sql(`select data from public.hus_rader where samling='dokumenter' and data->>'romId'='kl1'`)).fil));
+  assert.ok(feil.splice(n).every((f) => /ERR_INTERNET_DISCONNECTED/.test(f))); await x.c.close();
+});
+
 test('mister du tilgangen, stenges appen', async () => {
   db.som(uid.ola, `select public.hus_fjern_tilgang('kari@eksempel.no')`);
   await kari.s.evaluate(() => window.SV.lager.oppdater()); await kari.s.waitForSelector('text=Du er ikke med her ennå');
