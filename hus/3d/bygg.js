@@ -282,6 +282,8 @@ export function byggHus(hus, F, mobil) {
     for (const q of lop) { const x = [q.p[0] + q.n[0] * 0.075, q.p[1] + q.n[1] * 0.075], y1 = Math.min(T.over.gulv + T.over.H, T.raft) - 0.16; ror(renne, [x[0], y1 - 0.02, x[1]], [q.p[0] + q.n[0] * q.ut, q.y, q.p[1] + q.n[1] * q.ut], 0.036); }
     const M = [T.skra ? stoff('tak', T.farge || F.tak, 1.05) : matr(T.farge || F.tak), matr(F.takkant), stoff(T.gavl.type, T.gavl.farge || F.ytter), matr(T.farge || F.tak), matr(F.takkant), matr(F.takkant, { side: DoubleSide })];
     legg(g, flate, M[0], { navn: 'tak' }); legg(g, kant, M[1], { navn: 'tak' }); legg(g, gavl, M[2], { navn: 'tak' }); legg(g, rygg, M[3], { navn: 'tak' }); legg(g, lokk, M[4], { navn: 'tak' }); legg(g, renne, M[5], { navn: 'tak', mottar: false });
+    /* et lag snø over takflatene */
+    if (F.aar === 'vinter') { const sno = matr('#d6dee8', { side: DoubleSide }); M.push(sno); for (const q of [flate, kant, rygg]) if (q.p.length) legg(g, q, sno, { navn: 'tak' }).position.y = 0.11; }
     pipedel(g, T.over.gulv + T.over.H, hus.pipe ? hus.pipe.topp : 0, M, true);
     tak = { gruppe: g, mats: M, data: T };
   }
@@ -332,9 +334,11 @@ export function byggTomt(hus, bakke, terreng, F, { forside, nord, mobil }) {
   for (const [x, y, a] of [[R.x1 - c, R.y0 + c, -90], [R.x1 - c, R.y1 - c, 0], [R.x0 + c, R.y1 - c, 90], [R.x0 + c, R.y0 + c, 180]]) for (let i = 0; i <= 6; i++) { const v = (a + i * 15) * Math.PI / 180; poly.push([x + Math.cos(v) * c, y + Math.sin(v) * c]); }
   const bilde = ta(skyggebilde(R, ({ g: t, X, Y, k, uskarp }) => {
     const b2 = t.canvas.width, d2 = t.canvas.height;
-    t.fillStyle = (!F.fastTomt && hus.terrengFarge) || F.tomtBilde; t.fillRect(0, 0, 1e4, 1e4); if (hus.terrengFarge && F.mork && !F.fastTomt) { t.fillStyle = 'rgba(12,18,20,.42)'; t.fillRect(0, 0, 1e4, 1e4); }
+    const egen = hus.terrengFarge && !F.fastTomt && !F.aar; t.fillStyle = egen ? hus.terrengFarge : F.tomtBilde; t.fillRect(0, 0, 1e4, 1e4); if ((egen || F.aar) && F.mork) { t.fillStyle = 'rgba(12,18,20,.42)'; t.fillRect(0, 0, 1e4, 1e4); }
     for (let i = 0; i < 2600; i++) { const a = Math.sin(i * 91.7) * 9999, b = Math.sin(i * 47.3) * 7777, s = (0.03 + (i % 7) * 0.03) * k; t.fillStyle = i % 2 ? 'rgba(255,255,235,.02)' : 'rgba(20,40,20,.022)'; t.beginPath(); t.arc((a - Math.floor(a)) * b2, (b - Math.floor(b)) * d2, s, 0, 7); t.fill(); }
-    t.strokeStyle = F.rute; t.globalAlpha = hus.ramme ? 0.35 : 1; t.lineWidth = Math.max(1, k * 0.014); t.beginPath();
+    /* blomster, løv eller ujevn snø, alltid på samme sted */
+    if (F.aar) for (let i = 0; i < F.antall; i++) { const a = Math.sin(i * 12.99 + 4) * 43758.5, b = Math.sin(i * 78.23 + 2) * 23421.6, x = (a - Math.floor(a)) * b2, y = (b - Math.floor(b)) * d2, s = F.aar === 'vinter' ? (0.2 + (i % 5) * 0.16) * k : (0.022 + (i % 4) * 0.011) * (F.aar === 'host' ? 1.8 : 1) * k; t.fillStyle = F.prikker[i % F.prikker.length]; t.globalAlpha = F.aar === 'vinter' ? 0.16 : 0.85; t.beginPath(); t.ellipse(x, y, s, s * (F.aar === 'host' ? 0.55 : 0.85), i, 0, 7); t.fill(); }
+    t.strokeStyle = F.rute; t.globalAlpha = F.aar ? 0 : hus.ramme ? 0.35 : 1; t.lineWidth = Math.max(1, k * 0.014); t.beginPath();
     for (let x = Math.ceil(R.x0); x < R.x1; x++) { t.moveTo(X(x), 0); t.lineTo(X(x), 1e4); } for (let y = Math.ceil(R.y0); y < R.y1; y++) { t.moveTo(0, Y(y)); t.lineTo(1e4, Y(y)); } t.stroke(); t.globalAlpha = 1;
     const lav = hus.etasjer.find(e => e.omriss.length);
     if (lav) for (const o of lav.omriss) { uskarp(o.ytre, 2.4, 0.4); uskarp(o.ytre, 0.6, 0.35); }
