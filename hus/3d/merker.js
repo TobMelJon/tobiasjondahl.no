@@ -30,7 +30,7 @@ const NETTIKON = { Ruter: 'wifi', 'Wifi-node': 'wifi', Internett: 'Internett', F
 const TYPEFARGE = { Stikkontakt: '#2a64ad', Bryter: '#536377', Lys: '#a87708', Apparat: '#6a4c9c', Varme: '#ad3f55', Vann: '#14788a', Avløp: '#4d6f6b', Ventilasjon: '#3f7a5c', Smarthus: '#3f7a5c', Annet: '#626a75' };
 const NETTFARGE = '#0d6b63', SAKFARGE = { kritisk: '#a3160f', høy: '#b8371f', middels: '#96600a', lav: '#5b6777' };
 
-/* m: { slag: 'punkt' | 'nett' | 'sak', type, ukjent, uplassert, antall, alvor } */
+/* m: { slag: 'punkt' | 'nett' | 'sak' | 'samling', type, ukjent, uplassert, antall, alvor } */
 function tegnMerke(g, m, F) {
   const farge = m.slag === 'nett' ? NETTFARGE : m.slag === 'sak' ? SAKFARGE[m.alvor] || SAKFARGE.lav : TYPEFARGE[m.type] || TYPEFARGE.Annet;
   g.save(); g.translate(C / 2, C / 2); g.lineJoin = g.lineCap = 'round';
@@ -39,7 +39,8 @@ function tegnMerke(g, m, F) {
   if (m.uplassert) { g.strokeStyle = farge; g.lineWidth = 5; g.setLineDash([9, 8]); form(33); g.stroke(); g.setLineDash([]); }
   else { g.strokeStyle = '#fff'; g.lineWidth = 4; form(35); g.stroke(); }
   g.strokeStyle = g.fillStyle = m.uplassert ? farge : '#fff'; g.lineWidth = 4.2;
-  if (m.slag === 'sak') { g.font = '700 40px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(m.antall > 1 ? String(Math.min(m.antall, 99)) : '!', 0, 2); }
+  if (m.slag === 'samling') { g.font = '700 38px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(Math.min(m.antall, 99)), 0, 2); }
+  else if (m.slag === 'sak') { g.font = '700 40px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(m.antall > 1 ? String(Math.min(m.antall, 99)) : '!', 0, 2); }
   else (IKON[m.slag === 'nett' ? NETTIKON[m.type] : m.type] || IKON.Annet)(g);
   if (m.ukjent) { g.fillStyle = '#f2b134'; g.strokeStyle = m.uplassert ? F.merkeTom : '#fff'; g.lineWidth = 3; g.beginPath(); g.arc(28, -28, 16, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#2a1c00'; g.font = '800 25px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', 28, -26.5); }
   g.restore();

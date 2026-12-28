@@ -41,6 +41,22 @@ Ta med målebånd eller laser, telefon og plantegningen hvis du har den. Mål **
 
 **8. Stikkontakter og annet.**
 - Plasser punktet i rommet på plantegningen. Høyden trengs bare når den er uvanlig, for eksempel over kjøkkenbenken.
-- Punkter uten plassering vises i rommet med stiplet kant. Er kursen ukjent, får de et gult spørsmålstegn.
+- Punkter uten plassering samles i ett merke med antallet i når du ser ned i etasjen. De vises ikke på huset utenfra. Er kursen ukjent, får de et gult spørsmålstegn.
 
 Har du liten tid: ta punkt 1 for én etasje, én takhøyde og retningen. Da har du allerede et hus å snu på.
+
+## For den som kobler modulen til appen
+
+Avtalen står i `../DATAMODELL.md`. Dette kommer i tillegg:
+
+- `naa`: valgfri funksjon i `lagHus3d(element, { data, onVelg, naa })` som gir tiden i millisekunder. Den styrer laget `sol`. Uten den brukes klokka på enheten, og sola flytter seg hvert minutt.
+- `velg({ type, id })` bytter til etasjen det valgte står i, hvis den ikke vises. Den kaller ikke `onVelg`. `velg(null)` fjerner valget.
+- `onVelg` kalles når noen trykker i modellen. Trykk på det samme en gang til, eller Esc, gir `null`. Et trykk på en åpen sak, eller på merket for flere punkter uten plass, velger rommet.
+- Rom uten mål kan velges fra lista nede til venstre. Uteplasser kan ikke velges.
+- Navn med bad, dusj, vask, toalett, WC eller do gir fliser på gulvet. Andre rom får bord. Rom i Utleiedel har en egen, dempet farge.
+- Taket går rett over innhuk i fasaden som er grunnere enn 1,5 meter. Er innhuket større, følger taket fasaden. Et smalt utbygg får eget lokk.
+- En trapp med `rom` lager hull i dekket over når øverste høyde passer med gulvet i en etasje.
+- Fargene i dataene er slik flata ser ut i sol. I skyggen blir den mørkere.
+- Bildene i `bilder/` er eksempelhuset i kveldssol, lyst og mørkt, til forsiden.
+- `uteplassId` på et punkt eller nettutstyr går foran `romId`. Finnes ikke uteplassen, gjelder rommet. En trapp kan ikke ha punkter.
+- Når det finnes `uteplasser`, regnes ikke rom i etasjen Ute som rom uten mål.
