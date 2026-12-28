@@ -275,7 +275,7 @@
 
         T.bilde({
             W, H: maal.hoyde, tid, kvalitet, nf, front: inn < 1 ? klem(inn * 2.4) * 1.1 : 1e4, romlig: romlig && romlig.flater(), lys: pek,
-            lag: [[0, N, 1 - jamn(klem(p * 1.6 - .2)), bland(.92, .85, klem(p * 1.4 - .2))]],
+            slor: former[0].slor, lag: [[0, N, 1 - jamn(klem(p * 1.6 - .2)), bland(.92, .85, klem(p * 1.4 - .2))]],
             hinne: jamn(klem(1 - p * 2.2)) * jamn(klem(inn * 2.2 - 1.1)), // den finnes bare i skyen
         });
     };

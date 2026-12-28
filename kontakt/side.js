@@ -26,7 +26,7 @@
             H = lerret.offsetHeight;
             const b = Math.round(W * tett), h = Math.round(H * tett);
             if (lerret.width !== b || lerret.height !== h) { lerret.width = b; lerret.height = h; }
-            sky = FORMER.baand(N, M, W, skyH = smal ? Math.min(SH, 760) : SH, smal, 0);
+            sky = FORMER.baand(N, M, W, skyH = smal ? Math.min(SH, 760) : SH, smal, 0, SLOR.slice(0, 3));
             foersteStrek = FORMER.slutt(N, M, W, SH, smal);
         }
         plasser();
@@ -249,7 +249,7 @@
         }
         bokstaver(tid, dt, rull);
         traader(tid, dt, rull);
-        T.bilde({ W, H, tid, kvalitet, nf, front: 1e4, lys: pek, lag: [[0, SKY, 1, .92], [SKY, N, 0, .85]], hinne: jamn(klem(aapen * 2.1 - 1.1)), hinneLag: [SKY, 1] });
+        T.bilde({ W, H, tid, kvalitet, nf, front: 1e4, lys: pek, slor: sky.slor, lag: [[0, SKY, 1, .92], [SKY, N, 0, .85]], hinne: jamn(klem(aapen * 2.1 - 1.1)) });
     };
 
     /* ---------- Gangen ---------- */

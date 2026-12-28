@@ -18,8 +18,8 @@ function Tegner(lerret, N, M) {
         return p;
     };
     const PAPIR = [247 / 255, 239 / 255, 216 / 255], BLEKK = [21 / 255, 18 / 255, 12 / 255];
-    let tapt = false, feltB = 0, feltH = 0, hinneTil;
-    let hinneP, hinneV, hinneB, hinneF, hinneT, forT, skumP, skumF, skumT, hinneAntall = 0, hinneStr = 0;
+    let tapt = false, feltB = 0, feltH = 0;
+    let hinneP, hinneV, hinneB, hinneF, hinneT, forT, skumP, skumF, skumT, hinneAntall = 0, hinneStr = 0, delInn, inndeling;
     let traadP, fyllP, flateP, dybdeP, dybdeV, dybdeB, dybdeF, dybdeT, traadB, fyllB, traadV, fyllV, kantB, flate, bilde;
     const SKUM = 64; // skumringen er så myk at 64 x 64 punkter holder
     const PER = 8; // tall per hjørne: x, y, avstand fra midten, halv tykkelse, styrke, foran, dybde, hvor mye den kan skjules
@@ -85,20 +85,23 @@ function Tegner(lerret, N, M) {
         const kant = new Uint16Array(N * (M - 1) * 6);
         for (let i = 0, n = 0; i < N; i++) for (let k = 0; k < M - 1; k++) { const a = (i * M + k) * 2; kant.set([a, a + 1, a + 2, a + 1, a + 3, a + 2], n); n += 6; }
         kantB = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, kantB); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, kant, gl.STATIC_DRAW);
-        // Hvor på skyen hvert hjørne hører til: langs tråden, på tvers av sløret, og hvilket slør
-        const sted = new Float32Array(N * M * 6), hinne = [];
-        hinneTil = [];
-        SLOR.forEach(([fra, til], j) => { for (let i = fra; i < til; i++) for (let k = 0; k < M; k++) {
-            if (!k) hinneTil[i] = hinne.length;
-            const a = i * M + k; sted.set([k / (M - 1), (i - fra) / (til - fra - 1), j, k / (M - 1), (i - fra) / (til - fra - 1), j], a * 6);
-            if (i < til - 1 && k < M - 1) hinne.push(a * 2, a * 2 + 2, (a + M) * 2, a * 2 + 2, (a + M) * 2 + 2, (a + M) * 2);
-        } });
         const stedB = gl.createBuffer(), knytt = () => { gl.bindBuffer(gl.ARRAY_BUFFER, stedB); gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 0, 0); };
-        gl.bindBuffer(gl.ARRAY_BUFFER, stedB); gl.bufferData(gl.ARRAY_BUFFER, sted, gl.STATIC_DRAW); knytt();
+        knytt();
         hinneV = gl.createVertexArray(); gl.bindVertexArray(hinneV); gl.bindBuffer(gl.ARRAY_BUFFER, traadB);
         gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, PER * 4, 0);
         gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, PER * 4, 16); knytt();
-        hinneB = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, hinneB); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(hinne), gl.STATIC_DRAW); hinneAntall = hinne.length;
+        hinneB = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, hinneB);
+        // Hvor på skyen hvert hjørne hører til: langs tråden, på tvers av sløret, og hvilket slør. Slørene er delt inn på en annen måte på telefon.
+        delInn = slor => {
+            const sted = new Float32Array(N * M * 6), hinne = [];
+            slor.forEach(([fra, til], j) => { for (let i = fra; i < til; i++) for (let k = 0; k < M; k++) {
+                const a = i * M + k; sted.set([k / (M - 1), (i - fra) / (til - fra - 1), j, k / (M - 1), (i - fra) / (til - fra - 1), j], a * 6);
+                if (i < til - 1 && k < M - 1) hinne.push(a * 2, a * 2 + 2, (a + M) * 2, a * 2 + 2, (a + M) * 2 + 2, (a + M) * 2);
+            } });
+            gl.bindBuffer(gl.ARRAY_BUFFER, stedB); gl.bufferData(gl.ARRAY_BUFFER, sted, gl.STATIC_DRAW);
+            gl.bindVertexArray(hinneV); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(hinne), gl.STATIC_DRAW); hinneAntall = hinne.length;
+        };
+        inndeling = null;
         fyllV = gl.createVertexArray(); gl.bindVertexArray(fyllV);
         fyllB = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, fyllB); gl.bufferData(gl.ARRAY_BUFFER, flater.byteLength, gl.DYNAMIC_DRAW);
         gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
@@ -154,9 +157,9 @@ function Tegner(lerret, N, M) {
 
     /* W og H er størrelsen på lerretet i piksler på siden, nf hvor mange tall som er skrevet til flater, og front hvor langt fra venstre det er tegnet (1 er alt).
        lag er [fra tråd, til tråd, sky, glod]: sky 1 er pastellene i skyen og 0 mørke tråder, glod er hvor mye farge.
-       hinne er styrken på hinnen mellom trådene, hinneLag [til tråd, sky]. romlig er trekantene som skjuler det som ligger bak. */
+       slor er inndelingen av skyen (se FORMER.baand), og hinne er styrken på hinnen mellom trådene i den. romlig er trekantene som skjuler det som ligger bak. */
     const tegn = o => {
-        const { W, H, tid, kvalitet, nf, front, romlig, lys, lag, hinne, hinneLag } = o, B2 = lerret.width, H2 = lerret.height, tett = B2 / W;
+        const { W, H, tid, kvalitet, nf, front, romlig, lys, lag, slor, hinne } = o, B2 = lerret.width, H2 = lerret.height, tett = B2 / W;
         // Trådene tegnes for seg, og kan ha lavere oppløsning enn skjermen når det går tregt
         const b = Math.round(B2 * kvalitet), h = Math.round(H2 * kvalitet);
         gl.bindTexture(gl.TEXTURE_2D, bilde);
@@ -175,6 +178,7 @@ function Tegner(lerret, N, M) {
         }
         gl.bindFramebuffer(gl.FRAMEBUFFER, flate); gl.viewport(0, 0, b, h);
         gl.disable(gl.STENCIL_TEST); gl.enable(gl.BLEND); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+        if (inndeling !== slor) delInn(inndeling = slor);
         gl.useProgram(traadP); gl.bindVertexArray(traadV); gl.bindBuffer(gl.ARRAY_BUFFER, traadB); gl.bufferSubData(gl.ARRAY_BUFFER, 0, hjorner);
         const perlemor = (P, sky, glod) => {
             gl.uniform2f(P.u('str'), b, h); gl.uniform1f(P.u('tid'), tid); gl.uniform1f(P.u('sky'), sky); gl.uniform1f(P.u('glod'), glod);
@@ -189,8 +193,8 @@ function Tegner(lerret, N, M) {
             gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, hinneT);
             if (hinneStr !== hb * 1e4 + hh) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, hb, hh, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); hinneStr = hb * 1e4 + hh; }
             gl.bindFramebuffer(gl.FRAMEBUFFER, hinneF); gl.viewport(0, 0, hb, hh); gl.clear(gl.COLOR_BUFFER_BIT);
-            gl.useProgram(hinneP); gl.bindVertexArray(hinneV); perlemor(hinneP, hinneLag ? hinneLag[1] : lag[0][2], hinne * .8);
-            gl.drawElements(gl.TRIANGLES, hinneLag && hinneLag[0] < N ? hinneTil[hinneLag[0]] : hinneAntall, gl.UNSIGNED_SHORT, 0);
+            gl.useProgram(hinneP); gl.bindVertexArray(hinneV); perlemor(hinneP, lag[0][2], hinne * .8);
+            gl.drawElements(gl.TRIANGLES, hinneAntall, gl.UNSIGNED_SHORT, 0);
             gl.generateMipmap(gl.TEXTURE_2D); gl.activeTexture(gl.TEXTURE0);
             gl.bindFramebuffer(gl.FRAMEBUFFER, skumF); gl.viewport(0, 0, SKUM, SKUM); gl.disable(gl.BLEND);
             gl.useProgram(skumP); gl.uniform1f(skumP.u('hoyde'), W / H); gl.drawArrays(gl.TRIANGLES, 0, 3);
