@@ -329,7 +329,7 @@ FORMER.hus = (N, M, W, H, smal) => {
 
     let start = 0, sist = -9; // huset begynner alltid med langsiden fram
     return {
-        rot, tur, dybde, midt: (NAER - 1 / AVSTAND) / (NAER - FJERN), losner: true,
+        rot, tur, dybde, punkt(x, y, z) { se3d(x, y, z); return [vis[0], vis[1]]; }, midt: (NAER - 1 / AVSTAND) / (NAER - FJERN), losner: true,
         flater() { F.forEach((p, i) => { se3d(p[0], vokst === undefined ? p[1] : Math.min(p[1], bygd(p[0])), p[2]); trekanter.set(vis, i * 3); }); return trekanter; },
         gjor(ut, tid, pek, vokser) {
             vokst = vokser;

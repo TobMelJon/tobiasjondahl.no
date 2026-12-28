@@ -3,6 +3,7 @@
 import { S, hjorner, inni, midten, areal, sted, hoyde, ramme, apningerI, omriss, punkterI, takhoyde, etasjer } from '../felles.js';
 
 const KREM = '#fdf4e3', BRUN = '#3a2921', TAK = '#6b4637', LAMPE = '#ffc65a', KLEDNING = '#7f9aa6', TOPP = '#f3e6cd';
+const MORKT = [98, 112, 146];
 const klem = (x, a, b) => Math.max(a, Math.min(b, x));
 /** Lysere eller mørkere utgave av en farge */
 const tone = (f, m) => { const n = parseInt(f.slice(1), 16), t = m > 0 ? 255 : 0, a = Math.abs(m), k = x => Math.round(x + (t - x) * a); return `rgb(${k(n >> 16)},${k(n >> 8 & 255)},${k(n & 255)})`; };
@@ -126,7 +127,7 @@ function innred(r, st, vegger, ut) {
 
 /* ---------- Tegneren ---------- */
 export class Scene {
-    constructor(lerret) { this.l = lerret; this.c = lerret.getContext('2d'); this.kam = { x: 0, y: 0, s: 30, h: 30 }; this.natt = 0; this.lysl = document.createElement('canvas'); }
+    constructor(lerret) { this.l = lerret; this.c = lerret.getContext('2d'); this.kam = { x: 0, y: 0, s: 30, h: 30 }; this.natt = 0; this.styrke = () => (this.natt > .5 ? 1 : 0); this.lysl = document.createElement('canvas'); }
     storrelse(W, H, cx, cy) { const D = this.D = Math.min(2, devicePixelRatio || 1); Object.assign(this, { W, HT: H, cx, cy }); if (this.l.width !== Math.round(W * D) || this.l.height !== Math.round(H * D)) { this.l.width = Math.round(W * D); this.l.height = Math.round(H * D); } this.lysl.width = Math.ceil(W / 3); this.lysl.height = Math.ceil(H / 3); }
     pr(x, y, z = 0) { const k = this.kam, f = k.s * k.h / (k.h - z); return [this.cx + (x - k.x) * f, this.cy + (y - k.y) * f]; }
     fot(X, Y, z = 0) { const k = this.kam, f = (k.h - z) / k.h / k.s; return [k.x + (X - this.cx) * f, k.y + (Y - this.cy) * f]; }
@@ -196,8 +197,9 @@ export class Scene {
         let w = null; for (const x of E.vegger) if (x.rom === p.romId) { const v = Math.abs((s[0] - x.a[0]) * x.n[0] + (s[1] - x.a[1]) * x.n[1]), u = (s[0] - x.a[0]) * x.d[0] + (s[1] - x.a[1]) * x.d[1]; if (v < (['Stikkontakt', 'Bryter'].includes(p.type) ? .8 : .3) && u > -.1 && u < x.l + .1 && (!w || v < w.v)) w = { x, v, u: klem(u, .1, x.l - .1) }; }
         let q;
         if (p.type === 'Lys') {
-            q = this.pr(s[0], s[1], z); const R = Math.max(5, .17 * st * this.kam.h / (this.kam.h - z)), paa = !av && this.natt > .5, topp = this.pr(s[0], s[1], E.H || 2.4); c.strokeStyle = BRUN; c.lineWidth = 1.5; c.beginPath(); c.moveTo(...q); if (!E.ute) c.lineTo(...topp); c.stroke();
-            c.beginPath(); c.arc(q[0], q[1], R, 0, 7); c.fillStyle = paa ? LAMPE : av ? '#8d8577' : KREM; c.fill(); c.strokeStyle = paa ? '#e59a2d' : '#c9995f'; c.lineWidth = Math.max(1.2, R * .16); c.stroke(); c.beginPath(); c.arc(q[0], q[1], R * .34, 0, 7); c.fillStyle = paa ? '#fff6d8' : av ? '#5e574d' : '#f3dca6'; c.fill();
+            q = this.pr(s[0], s[1], z); const R = Math.max(5, .17 * st * this.kam.h / (this.kam.h - z)), paa = !av && (p.ny ? this.natt : this.styrke(p.id)) > .5, topp = this.pr(s[0], s[1], E.H || 2.4); c.strokeStyle = BRUN; c.lineWidth = 1.5; c.beginPath(); c.moveTo(...q); if (!E.ute) c.lineTo(...topp); c.stroke();
+            if (paa && this.natt < .5) { const g = c.createRadialGradient(...q, R, ...q, R * 5); g.addColorStop(0, 'rgba(255,214,120,.55)'); g.addColorStop(1, 'rgba(255,214,120,0)'); c.fillStyle = g; c.beginPath(); c.arc(...q, R * 5, 0, 7); c.fill(); }
+            c.beginPath(); c.arc(q[0], q[1], R, 0, 7); const mork = !paa && !av && !p.ny && this.natt > .5; c.fillStyle = paa ? LAMPE : av ? '#8d8577' : mork ? '#7d8094' : KREM; c.fill(); c.strokeStyle = paa ? '#e59a2d' : mork ? '#565a70' : '#c9995f'; c.lineWidth = Math.max(1.2, R * .16); c.stroke(); c.beginPath(); c.arc(q[0], q[1], R * .34, 0, 7); c.fillStyle = paa ? '#fff6d8' : av ? '#5e574d' : mork ? '#5f6379' : '#f3dca6'; c.fill();
         } else if (t === 'gulvvarme') {
             const rr = { ...r, id: p.romId }, f = ramme([{ plan: r.plan }]); c.save(); c.beginPath(); this.poly(hjorner(rr.plan)); c.clip(); c.strokeStyle = av ? 'rgba(90,80,70,.5)' : 'rgba(196,73,42,.55)'; c.lineWidth = Math.max(1, st * .025); c.lineJoin = 'round'; c.beginPath(); let v = 1; for (let y = f.y + .4; y < f.y + f.d - .3; y += .28) { const a = this.pr(f.x + .35, y), b = this.pr(f.x + f.b - .35, y); if (v > 0) { c.lineTo(...a); c.lineTo(...b); } else { c.lineTo(...b); c.lineTo(...a); } v = -v; } c.stroke(); c.restore(); q = this.pr(s[0], s[1]);
         } else if (w && !E.ute && ['Stikkontakt', 'Bryter', 'Smarthus', 'Annet', 'Ventilasjon'].includes(p.type)) {
@@ -215,9 +217,9 @@ export class Scene {
     /** Lyset om kvelden: alt mørkt, og et varmt skinn i rommene der en lampe er på */
     mork(E, lamper, styrke = 1, uvisst = []) {
         if (this.natt < .02) return; const l = this.lysl, k = l.getContext('2d'), f = 1 / 3, n = this.natt * styrke, rgb = a => a.map(x => Math.round(255 - (255 - x) * n)); k.setTransform(1, 0, 0, 1, 0, 0); k.globalCompositeOperation = 'source-over'; k.fillStyle = `rgb(${rgb([98, 112, 146])})`; k.fillRect(0, 0, l.width, l.height); k.setTransform(f, 0, 0, f, 0, 0); k.globalCompositeOperation = 'lighten';
-        for (const L of lamper) { const q = this.pr(L.x, L.y, 1.1), R = Math.max(3.4, L.r) * this.kam.s * 1.15, g = k.createRadialGradient(q[0], q[1], 0, q[0], q[1], R), ute = E.ute; g.addColorStop(0, `rgb(${rgb([255, 246, 218])})`); g.addColorStop(.45, `rgb(${rgb([255, 222, 168])})`); g.addColorStop(1, `rgb(${rgb(ute ? [98, 112, 146] : [112, 104, 118])})`); k.save(); k.beginPath(); if (ute) k.rect(0, 0, this.W, this.HT); else L.p.forEach(([x, y], i) => { const a = this.pr(x, y, E.H); i ? k.lineTo(...a) : k.moveTo(...a); }); k.closePath(); k.clip(); k.fillStyle = g; k.fillRect(0, 0, this.W, this.HT); k.restore(); }
+        for (const L of lamper) { const q = this.pr(L.x, L.y, 1.1), R = Math.max(3.4, L.r) * this.kam.s * 1.15, g = k.createRadialGradient(q[0], q[1], 0, q[0], q[1], R), ute = E.ute, m = a => `rgb(${rgb(a.map((x, i) => MORKT[i] + (x - MORKT[i]) * L.k))})`; g.addColorStop(0, m([255, 246, 218])); g.addColorStop(.45, m([255, 222, 168])); g.addColorStop(1, m(ute ? MORKT : [112, 104, 118])); k.save(); k.beginPath(); if (ute) k.rect(0, 0, this.W, this.HT); else L.p.forEach(([x, y], i) => { const a = this.pr(x, y, E.H); i ? k.lineTo(...a) : k.moveTo(...a); }); k.closePath(); k.clip(); k.fillStyle = g; k.fillRect(0, 0, this.W, this.HT); k.restore(); }
         // Er det ikke lagt inn noe lys i rommet, vet vi ikke hvordan det er der om kvelden: mykt og varmt, ikke mørkt
-        k.fillStyle = `rgb(${rgb([240, 205, 168])})`; for (const p of uvisst) { k.beginPath(); p.forEach(([x, y], i) => { const a = this.pr(x, y, E.H); i ? k.lineTo(...a) : k.moveTo(...a); }); k.closePath(); k.fill(); }
+        const u = this.styrke('mykt'); k.fillStyle = `rgb(${rgb([240, 205, 168].map((x, i) => MORKT[i] + (x - MORKT[i]) * u))})`; for (const p of uvisst) { k.beginPath(); p.forEach(([x, y], i) => { const a = this.pr(x, y, E.H); i ? k.lineTo(...a) : k.moveTo(...a); }); k.closePath(); k.fill(); }
         const c = this.c; c.save(); c.globalCompositeOperation = 'multiply'; c.imageSmoothingEnabled = true; c.drawImage(l, 0, 0, l.width * 3, l.height * 3); c.restore();
     }
     /** Hele etasjen. rom er rommet man står i, eller null når man ser alt ovenfra. */
@@ -232,7 +234,7 @@ export class Scene {
         for (const o of this.rekkefolge([...E.vegger.filter(w => (this.kam.x - w.a[0]) * w.n[0] + (this.kam.y - w.a[1]) * w.n[1] > .02), ...E.mobler])) o.m ? this.mobel(o) : this.vegg(o, E.H);
         if (!E.ute) this.topper(E, rom);
         const treff = [], tegnP = p => { const a = erAv(p), q = this.punkt(p, E, valgt === p.id, a); if (q) treff.push({ id: p.id, x: q[0], y: q[1] }); };
-        const lamper = []; for (const r of E.e.rom) for (const p of punkterI(r.id)) if (p.type === 'Lys' && !erAv(p)) { const s = sted(p); if (s) lamper.push({ x: s[0], y: s[1], p: hjorner(r.plan), r: Math.sqrt(areal(r.plan)) * .95 }); }
+        const lamper = []; for (const r of E.e.rom) for (const p of punkterI(r.id)) if (p.type === 'Lys' && !erAv(p)) { const s = sted(p); const styrke = this.styrke(p.id); if (s && styrke > 0) lamper.push({ k: styrke, x: s[0], y: s[1], p: hjorner(r.plan), r: Math.sqrt(areal(r.plan)) * .95 }); }
         const mine = punkter.filter(p => naer(p.romId)); mine.filter(p => p.type !== 'Lys').forEach(tegnP); if (this.natt > 0) this.mork(E, lamper, E.ute ? .55 : 1, E.ute ? [] : E.e.rom.filter(r => !punkterI(r.id).some(p => p.type === 'Lys' && (sted(p) || erAv(p)))).map(r => hjorner(r.plan))); mine.filter(p => p.type === 'Lys').forEach(tegnP);
         if (av) for (const p of mine) if (p.kursId === av) { if (p.type !== 'Lys') tegnP(p); const q = treff.findLast(t => t.id === p.id); if (q && valgt !== p.id) { c.strokeStyle = LAMPE; c.lineWidth = 2.5; c.beginPath(); c.arc(q.x, q.y, 13, 0, 7); c.stroke(); } }
         if (utkast) { const q = this.punkt({ ...utkast, _s: [utkast.x, utkast.y], pos: { z: utkast.type === 'Lys' ? undefined : utkast.z }, ny: true }, E, false, false); if (q) { this.ring(q); treff.utkast = q; } }
