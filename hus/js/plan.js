@@ -201,6 +201,8 @@ function vPlan() {
   K.rot.dataset.ark = st.ark; K.rot.classList.toggle('valgtrom', !!st.valgt); K.tak.setAttribute('aria-expanded', String(st.ark !== 'liten'));
   solrad(); kompass();
   if (kam.w) tegn();
+  /* kom du hit fra en annen side, flyr kartet dit når det har fått sin størrelse */
+  if (st.flyTil) { const f = st.flyTil; st.flyTil = null; requestAnimationFrame(() => requestAnimationFrame(() => { if (ui.view === 'plan') f(); })); }
   if (st.sokNaa) { st.sokNaa = false; setTimeout(() => K.sok.focus(), 0); }
   return [K.rot];
 }
@@ -846,10 +848,12 @@ SV.forlat.plan = () => { finger.clear(); drag = pan = knip = null; ui.laas = fal
 SV.views.plan = vPlan;
 SV.redigerBygg = redigerBygg;
 SV.redigerMal = id => { st.etasje = S.rom[id].etasje; redigerMal(id); };
-SV.apneRom = id => SV.go('plan', () => { st.etasje = S.rom[id].etasje; st.valgt = id; st.ting = null; st.ark = 'halv'; });
+SV.apneRom = id => SV.go('plan', () => { st.etasje = S.rom[id].etasje; st.valgt = id; st.ting = null; st.ark = 'halv'; st.flyTil = () => flyTilRom(id); });
 SV.apnePlan = etasje => SV.go('plan', () => { st.etasje = etasje; st.valgt = st.ting = null; });
+/* Etasjen du ser på hvis kursen finnes der, ellers den der kursen har flest punkter */
+function etasjeForKurs(id) { const n = {}; for (const p of liste('punkter')) if (p.kursId === id && S.rom[p.romId]) { const e = S.rom[p.romId].etasje; n[e] = (n[e] || 0) + 1; } return n[st.etasje] ? st.etasje : Object.keys(n).sort((a, b) => n[b] - n[a])[0]; }
 /* Vis et punkt, et nettutstyr eller en hel kurs i kartet */
-SV.visITegning = (c, id) => SV.go('plan', () => { if (c === 'kurser') { st.kurs = id; st.lag.el = true; st.valgt = st.ting = null; st.ark = 'halv'; return; } const x = S[c][id]; if (c === 'nett') st.lag.nett = true; st.etasje = S.rom[x.romId].etasje; st.valgt = x.romId; st.ting = { c, id }; st.ark = 'halv'; });
+SV.visITegning = (c, id) => SV.go('plan', () => { if (c === 'kurser') { st.kurs = id; st.lag.el = true; st.valgt = st.ting = null; st.ark = 'halv'; st.flyTil = () => visAlt(); const e = etasjeForKurs(id); if (e && e !== st.etasje) st.etasje = e; return; } const x = S[c][id]; if (c === 'nett') st.lag.nett = true; st.etasje = S.rom[x.romId].etasje; st.valgt = x.romId; st.ting = { c, id }; st.ark = 'halv'; st.flyTil = () => velgTing(c, id); });
 SV.eksport.push(D => {
   const rom = Object.entries(D.rom || {}).map(([id, r]) => ({ id, ...r })).filter(harPlan);
   if (!rom.length) return ['## Plantegning', 'Ingen rom er lagt på tegningen ennå. Ikke anta hvor rommene ligger i forhold til hverandre.'];
