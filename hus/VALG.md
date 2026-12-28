@@ -34,3 +34,9 @@ Gjelder knappen «Sett ut punkter» på et rom.
 | `/hus/?farge=leire` | Varm bunn og teglrødt. |
 
 **Jeg ville valgt Blå**, fordi grønt og rødt allerede betyr «i orden» og «haster» i appen.
+
+## Annet som kan velges
+
+- **Snudd kart:** på telefon snus et bredt hus av seg selv. Knappen med den runde pila i søkeraden snur det tilbake, og valget huskes.
+- **Lag i kartet:** El, Vann, Nett, Sol, Saker, Mål og Smart slås av og på over kartet.
+- **Siden «Smart»:** https://tobiasjondahl.no/hus/#smart

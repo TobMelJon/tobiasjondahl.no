@@ -233,3 +233,28 @@ test('snudd tegning: velges på telefon når huset er bredt, teksten står rett,
   await s.click('#kart_angre'); await s.click('text=Ferdig'); await s.click('[aria-label="Snu tegningen"]'); assert.equal(await snudd(), false); await s.reload(); await s.waitForSelector('.p-gruppe'); assert.equal(await snudd(), false, 'valget huskes'); await s.waitForTimeout(400); assert.ok(h1 > 0);
   const pc = await side(PC); assert.equal(await pc.evaluate(() => document.querySelector('.planark').classList.contains('snudd')), false);
 });
+
+test('vegg flyttes forbi et vindu: stopper litt ved kanten, og så følger vinduet med eller kortes', async () => {
+  const s = await side(PC), prov = (m, h) => s.evaluate(([m, h]) => { const { S, geo } = window.SV, i = geo.vegger(S.rom.kjokken.plan).findIndex((v) => v.nx > 0.9), u = geo.flyttVegg('kjokken', i, m, h); return { m: u.m, a7: u.apninger.a7, a11: u.apninger.a11, f: u.fulgte }; }, [m, h]);
+  assert.equal((await prov(-1.1, 0.35)).m, -1, 'stopper ved kanten av åpningen'); const v = await prov(-2.5, 0.35); assert.equal(v.m, -2.5); assert.deepEqual([v.a11.x1, v.a11.x2], [0, 1.5]); assert.deepEqual([v.a7.x1, v.a7.x2], [0, 1.5]); assert.ok(v.f.some((o) => o.type === 'vindu' && o.kortet));
+  const l = await prov(-9); assert.ok(l.a7.x2 - l.a7.x1 >= 0.29, 'det blir alltid igjen et stykke'); assert.equal((await prov(0.5)).f, undefined);
+  /* på ekte: dra, og angre alt i ett */
+  await s.click('text=Rediger plan'); await s.click('.p-gruppe[data-rom=kjokken]', { position: { x: 30, y: 60 } }); const foer = await s.evaluate(() => JSON.stringify([window.SV.S.rom, window.SV.S.apninger])), i = await s.evaluate(() => window.SV.geo.vegger(window.SV.S.rom.kjokken.plan).findIndex((v) => v.nx > 0.9));
+  await drag(s, `.p-grep[data-vegg="${i}"]`, -2.5 * await perMeter(s), 0); await s.waitForSelector('#toast >> text=Vinduet ble kortere'); await s.click('#kart_angre'); assert.equal(await s.evaluate(() => JSON.stringify([window.SV.S.rom, window.SV.S.apninger])), foer);
+});
+
+test('bildet på Hjem: tas av huset i 3D, huskes på enheten, og lages på nytt når huset endres', async () => {
+  const s = await (await b.newContext(MOBIL)).newPage(); vokt(s, feil); await s.goto(t.url + '?demo#oversikt'); await s.waitForSelector('.hero > svg'); await s.waitForSelector('.hero.eget img', { timeout: 40000 });
+  const bilde = () => s.evaluate(() => { const l = JSON.parse(localStorage.getItem('hus-bilde')); return [l.nokkel, (l.dag || l.kveld).length]; }), a = await bilde(); assert.ok(a[1] > 5000); assert.equal(await s.locator('.h3d').count(), 0, 'modellen er ryddet bort');
+  await s.reload(); await s.waitForSelector('.hero.eget img', { timeout: 3000 }); assert.equal(await s.getAttribute('.hero-lenke', 'href'), '#3d');
+  await s.evaluate(() => { const { S, write } = window.SV; write('rom', 'stue', { ...S.rom.stue, plan: { ...S.rom.stue.plan, d: 5.5 } }); window.SV.render(); }); await s.waitForFunction((n) => JSON.parse(localStorage.getItem('hus-bilde')).nokkel !== n, a[0], { timeout: 40000 });
+  /* uten rom: tegningen, og ingenting tas */
+  await s.evaluate(() => { const { S, write } = window.SV; for (const i of Object.keys(S.rom)) write('rom', i, null); window.SV.render(); }); await s.waitForSelector('.hero > svg');
+});
+
+test('mange punkter uten plass blir ett merke med antall, og langt unna vises bare antallet', async () => {
+  const s = await side(PC); await s.evaluate(() => { const { write } = window.SV; for (let i = 0; i < 5; i++) write('punkter', 'u' + i, { navn: 'Løs ' + i, type: 'Lys', romId: 'gang' }); window.SV.render(); });
+  await s.waitForSelector('.p-antall.los[data-antall="5"]'); assert.equal(await s.locator('.p-punkt[data-id=u0]').count(), 0);
+  await s.click('text=Rediger plan'); await s.waitForSelector('.p-punkt[data-id=u0]'); await s.click('text=Ferdig');
+  await s.locator('.planark').focus(); for (let i = 0; i < 4; i++) { await s.keyboard.press('-'); await s.waitForTimeout(260); } await s.waitForFunction(() => document.querySelectorAll('.p-antall:not(.los)').length > 2); assert.equal(await s.locator('.p-tekst[data-navn=gang]').count(), 1);
+});
