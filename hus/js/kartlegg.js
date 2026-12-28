@@ -78,8 +78,8 @@ let sk = null, ned = null;
 const paaSkjerm = (x, y) => [sk.ox + (x - sk.x0) * sk.k, sk.oy + (y - sk.y0) * sk.k];
 function tegn() {
   const r = S.rom[st.rom], b = flate.getBoundingClientRect(), fl = flater(r); if (!fl.length || b.width < 10) return;
-  const x0 = Math.min(...fl.map((q) => q.plan.x)), y0 = Math.min(...fl.map((q) => q.plan.y)), p = { x: x0, y: y0, b: Math.max(...fl.map((q) => q.plan.x + q.plan.b)) - x0, d: Math.max(...fl.map((q) => q.plan.y + q.plan.d)) - y0 }, kant = 34, W = b.width, H = b.height, k = Math.min((W - 2 * kant) / p.b, (H - 2 * kant) / p.d);
-  sk = { k, x0: p.x, y0: p.y, ox: (W - p.b * k) / 2, oy: (H - p.d * k) / 2 };
+  const x0 = Math.min(...fl.map((q) => q.plan.x)), y0 = Math.min(...fl.map((q) => q.plan.y)), p = { x: x0, y: y0, b: Math.max(...fl.map((q) => q.plan.x + q.plan.b)) - x0, d: Math.max(...fl.map((q) => q.plan.y + q.plan.d)) - y0 }, kant = 34, bunn = 26, W = b.width, H = b.height, k = Math.min((W - 2 * kant) / p.b, (H - 2 * kant - bunn) / p.d);
+  sk = { k, x0: p.x, y0: p.y, ox: (W - p.b * k) / 2, oy: (H - bunn - p.d * k) / 2 };
   flate.setAttribute('viewBox', `0 0 ${W} ${H}`); flate.setAttribute('aria-label', 'Tegning av ' + r.navn);
   const vei = (q) => 'M' + hjorner(q).map(([x, y]) => paaSkjerm(x, y).map((v) => v.toFixed(1)).join(' ')).join('L') + 'Z', g = [];
   /* rommet tegnes som i etasjekartet, med veggene, dørene og vinduene det har */

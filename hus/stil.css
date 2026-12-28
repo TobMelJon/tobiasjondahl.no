@@ -938,3 +938,7 @@ body.stengt:has(.inn) .top{display:none}
 .inn h1{font-family:"Tittel",system-ui,sans-serif;font-weight:400;font-size:clamp(60px,24vw,112px);line-height:.86;white-space:nowrap}.inn h1::after{content:"";display:block;height:5px;margin-top:.22em;background:linear-gradient(90deg,#ffd35c,#ffa866 18%,#ff8aa3 34%,#ffb072 48%,#ffe58a 60%,#ff8fa6 72%,#c9a3f0 82%,#94d0f5 92%,#98f0d2)}
 .inn h1.lang{white-space:normal;font-size:clamp(38px,11vw,56px);line-height:1}
 .inn .btn.ghost{color:var(--ink)}.inn-ut,.inn a.small{color:var(--ink);text-decoration:underline;text-underline-offset:3px;min-height:44px;display:inline-flex;align-items:center}.inn-ut{width:min(420px,100%)}
+
+/* på telefon fører hele bildet på Hjem til 3D. På PC åpner etasjene i bildet plantegningen, så der er bare knappen lenke. */
+@media (max-width:760px){.hero-lenke{position:absolute;inset:0;border-radius:14px}}.hero-lenke:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
+@media (max-width:760px){.hero-3d{display:inline-flex;top:auto;bottom:38px;right:12px;min-height:34px;padding:4px 12px;font-size:14px}}

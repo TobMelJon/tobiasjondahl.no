@@ -804,7 +804,7 @@ function flytt(e) {
     const v = drag.v; let m = dx * v.nx + dy * v.ny; const c = v.mx * v.nx + v.my * v.ny;
     /* fester til vegger som går på samme linje i andre rom, ellers til hele 5 cm */
     const linjer = alleVegger().filter(w => w.rom !== drag.id && Math.abs(w.nx * v.nx + w.ny * v.ny) > 0.99).map(w => { const k = w.mx * v.nx + w.my * v.ny; return w.nx * v.nx + w.ny * v.ny > 0 ? k : k - veggtykk(st.etasje); }).filter(k => Math.abs(k - c - m) < 9 / ppm() && Math.abs(k - c) > 0.02).sort((p, q) => Math.abs(p - c - m) - Math.abs(q - c - m));
-    m = linjer.length ? cm(linjer[0] - c) : Math.round(m * 20) / 20; if (drag.forhand && drag.m === m) return; drag.m = m; drag.forhand = SV.geo.flyttVegg(drag.id, drag.vegg, m); snart(); return;
+    m = linjer.length ? cm(linjer[0] - c) : Math.round(m * 20) / 20; if (drag.forhand && drag.m === m) return; drag.m = m; drag.forhand = SV.geo.flyttVegg(drag.id, drag.vegg, m, 0.35); snart(); return;
   }
   if (drag.apn) {
     const g = drag.a, l = Math.hypot(g.x2 - g.x1, g.y2 - g.y1), v0 = veggFor(g); let n = null;
@@ -857,7 +857,7 @@ function opp(e) {
   if (!drag) return;
   const x = drag; drag = null;
   if (e.type === 'pointercancel') { SV.render(); return; }
-  if (x.vegg != null || x.apn) { if (x.flyttet && x.forhand) { if (x.apn) write('apninger', x.apn, x.forhand.apninger[x.apn]); else lagreVegg(x.forhand); } SV.render(); return; }
+  if (x.vegg != null || x.apn) { if (x.flyttet && x.forhand) { if (x.apn) write('apninger', x.apn, x.forhand.apninger[x.apn]); else { lagreVegg(x.forhand); const f = x.forhand.fulgte; if (f) toast(f.map(o => `${{ dør: 'Døra', vindu: 'Vinduet' }[o.type] || 'Åpningen'} ${o.kortet ? 'ble kortere' : 'fulgte med veggen'}.`).join(' ')); } } SV.render(); return; }
   if (!x.flyttet) { if (st.rediger && !x.ting) { trykk(e); return; } if (st.rediger && x.ting && e.pointerType !== 'mouse') velgTing(x.ting.samling, x.ting.id, false); else velg(x.id); return; }
   if (x.ting && x.pos) {
     const { samling, id } = x.ting, p = S[samling][id] && clone(S[samling][id]);

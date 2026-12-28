@@ -95,7 +95,7 @@ function flyttOmriss(om, vegg, dx, dy, ytter, inner) {
   for (let igjen = true; igjen && ut.length > 3;) { igjen = false; for (let i = 0; i < ut.length; i++) { const a = ut[(i + ut.length - 1) % ut.length], b = ut[i], c = ut[(i + 1) % ut.length]; if (Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) < 0.005) { ut = ut.filter((_, j) => j !== i); igjen = true; break; } } }
   return ut;
 }
-function flyttVegg(romId, i, m) {
+function flyttVegg(romId, i, m, hakk) {
   const S = window.SV.S, etasje = S.rom[romId].etasje, alle = Object.entries(S.rom).filter(([, r]) => r.etasje === etasje && harPlan(r)).map(([id, r]) => ({ id, p: r.plan, pk: hjorner(r.plan).map(q => [...q]), v: vegger(r.plan) }));
   const v0 = alle.find(q => q.id === romId).v[i], n = [v0.nx, v0.ny], tatt = [[romId, i]], nok = (id, j) => `${id}#${j}`, sett = new Set([nok(romId, i)]);
   for (let k = 0; k < tatt.length; k++) {
@@ -108,7 +108,23 @@ function flyttVegg(romId, i, m) {
     const q = alle.find(x => x.id === id), w = q.v[j], c = w.mx * w.nx + w.my * w.ny, bak = q.pk.map(([x, y]) => c - (x * w.nx + y * w.ny)).filter(d => d > 0.05), plass = Math.max(0, (bak.length ? Math.min(...bak) : 0.4) - 0.4);
     if (w.nx * n[0] + w.ny * n[1] > 0) lo = Math.max(lo, -plass); else hi = Math.min(hi, plass);
   }
-  m = cm(Math.max(lo, Math.min(hi, m)));
+  m = Math.max(lo, Math.min(hi, m));
+  /* Dører og vinduer i veggene på tvers. De skal ikke bli stående på hver sin side av veggen som flyttes:
+     veggen stopper litt ved kanten når den dras (hakk), og går den videre, skyves åpningen foran den og kortes når det ikke er mer vegg. */
+  const langs = (x, y) => x * n[0] + y * n[1], tvers = (x, y) => -x * n[1] + y * n[0], paaTvers = [], MINST = 0.3;
+  for (const [id, a] of Object.entries(S.apninger || {})) {
+    if (a.etasje !== etasje || ![a.x1, a.y1, a.x2, a.y2].every(Number.isFinite)) continue;
+    const l = Math.hypot(a.x2 - a.x1, a.y2 - a.y1); if (l < 0.05 || Math.abs(langs(a.x2 - a.x1, a.y2 - a.y1)) < 0.98 * l) continue;
+    const s0 = Math.min(langs(a.x1, a.y1), langs(a.x2, a.y2)), s1 = Math.max(langs(a.x1, a.y1), langs(a.x2, a.y2)), t0 = tvers(a.x1, a.y1);
+    for (const [rid, j] of tatt) {
+      const q = alle.find(x => x.id === rid), w = q.v[j]; if (![[w.x1, w.y1], [w.x2, w.y2]].some(k => Math.abs(tvers(...k) - t0) < 0.35)) continue;
+      const c = langs(w.mx, w.my), f = s0 >= c - 0.03 ? 1 : s1 <= c + 0.03 ? -1 : 0, side = q.v.find((v, k) => k !== j && paaVegg(a, v)); if (!f || !side) continue;
+      const e = [langs(side.x1, side.y1), langs(side.x2, side.y2)], ende = f > 0 ? Math.max(...e) : Math.min(...e); paaTvers.push({ id, a, s0, s1, c, f, ende }); break;
+    }
+  }
+  for (const o of paaTvers) { const til = o.f * (o.ende - o.c) - MINST; if (o.f > 0) m = Math.min(m, Math.max(0, til)); else m = Math.max(m, -Math.max(0, til)); }
+  if (hakk) for (const o of paaTvers) { const kant = o.f > 0 ? o.s0 - o.c : o.s1 - o.c, over = (m - kant) * o.f; if (over > 0 && over < hakk) m = kant; }
+  m = cm(m);
   const ut = { m, rom: {}, apninger: {}, punkter: {}, nett: {} }, dx = n[0] * m, dy = n[1] * m, flyttet = tatt.map(([id, j]) => alle.find(q => q.id === id).v[j]);
   for (const q of alle) {
     const js = tatt.filter(t => t[0] === q.id).map(t => t[1]); if (!js.length) continue;
@@ -122,6 +138,12 @@ function flyttVegg(romId, i, m) {
     }
   }
   for (const [id, a] of Object.entries(S.apninger || {})) if (a.etasje === etasje && flyttet.some(w => paaVegg(a, w))) ut.apninger[id] = { ...a, x1: cm(a.x1 + dx), y1: cm(a.y1 + dy), x2: cm(a.x2 + dx), y2: cm(a.y2 + dy) };
+  for (const o of paaTvers) {
+    const vegg = o.c + m, over = o.f > 0 ? vegg - o.s0 : o.s1 - vegg; if (over <= 0.005) continue;
+    let s0 = o.s0 + o.f * over, s1 = o.s1 + o.f * over; if (o.f > 0) s1 = Math.min(s1, Math.max(o.ende, o.s1)); else s0 = Math.max(s0, Math.min(o.ende, o.s0));
+    const t0 = tvers(o.a.x1, o.a.y1), t1 = tvers(o.a.x2, o.a.y2), snudd = langs(o.a.x1, o.a.y1) > langs(o.a.x2, o.a.y2), pkt = (l, t) => [cm(l * n[0] - t * n[1]), cm(l * n[1] + t * n[0])], [x1, y1] = pkt(snudd ? s1 : s0, t0), [x2, y2] = pkt(snudd ? s0 : s1, t1);
+    ut.apninger[o.id] = { ...S.apninger[o.id], x1, y1, x2, y2 }; ut.fulgte = [...(ut.fulgte || []), { type: o.a.type, kortet: s1 - s0 < o.s1 - o.s0 - 0.01 }];
+  }
   const bygg = (S.meta || {}).bygg || {}, om = omrisset(etasje), ny = m && om ? flyttOmriss(om, flyttet, dx, dy, bygg.yttervegg || 0.2, bygg.innervegg || 0.1) : null;
   if (ny) ut.meta = { bygg: { ...bygg, omriss: { ...bygg.omriss, [etasje]: ny } } };
   return ut;
