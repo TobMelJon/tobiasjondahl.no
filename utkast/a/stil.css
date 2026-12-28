@@ -1,0 +1,162 @@
+@font-face {
+    font-family: "Schibsted Grotesk";
+    src: url("skrift/schibsted-grotesk.woff2") format("woff2");
+    font-weight: 400 900;
+    font-display: swap;
+}
+
+/* Fargene er hentet fra bildet. Lyst: ute ved sjøen. Mørkt: inne i fjellet. */
+:root {
+    color-scheme: light dark;
+    --bunn: #d3dde6;
+    --blekk: #21170d;
+    --dus: #4a4a48;
+    --strek: #21170d40;
+    --lys: #7a4a08;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --bunn: #0e0905;
+        --blekk: #e9eef4;
+        --dus: #b3a692;
+        --strek: #e9eef433;
+        --lys: #e3ad5c;
+    }
+}
+
+* { box-sizing: border-box; margin: 0; }
+
+body {
+    background: var(--bunn);
+    color: var(--blekk);
+    font-family: "Schibsted Grotesk", system-ui, sans-serif;
+    font-size: 1.0625rem;
+    line-height: 1.45;
+    -webkit-text-size-adjust: 100%;
+}
+
+/* ---------- Veggen med hullet ---------- */
+.vegg {
+    position: relative;
+    overflow: hidden;
+    height: min(118vw, 62svh);
+    background: #0e0905;
+    container-type: size;
+    /* Ujevn bruddkant mot resten av siden */
+    clip-path: polygon(0 0, 100% 0, 100% 96.7%, 97.1% 96.9%, 95.2% 97.4%, 92.9% 96.3%, 91.6% 95.8%, 88.8% 96.7%, 86.2% 95.6%, 84.6% 95.8%, 82.2% 97.0%, 79.2% 96.2%, 77.2% 96.4%, 75.2% 96.8%, 73.0% 97.1%, 70.4% 97.7%, 67.7% 98.0%, 65.3% 96.9%, 63.3% 96.8%, 61.7% 98.1%, 58.9% 96.7%, 56.5% 97.7%, 54.7% 96.6%, 52.1% 98.0%, 50.0% 97.8%, 47.3% 96.4%, 45.9% 97.8%, 43.0% 97.6%, 40.8% 97.6%, 38.1% 97.2%, 36.0% 97.6%, 34.4% 98.9%, 32.5% 99.5%, 29.2% 98.8%, 27.5% 98.9%, 25.2% 98.7%, 23.2% 98.3%, 20.4% 97.3%, 17.8% 97.3%, 15.3% 97.6%, 13.0% 97.0%, 11.5% 97.7%, 9.7% 98.1%, 6.2% 97.6%, 5.0% 96.5%, 2.0% 96.5%, 0% 97.5%);
+}
+
+.motiv {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100cqw, 77cqh);
+    aspect-ratio: 3 / 4;
+    /* Hullet ligger litt til venstre for og over midten av bildet */
+    transform: translate(-50%, -49%);
+}
+
+.motiv img { position: absolute; display: block; }
+.rett { inset: 0; width: 100%; height: 100%; }
+.side {
+    left: 26.0417%;
+    top: 19.5312%;
+    width: 54.6875%;
+    height: auto;
+    opacity: 0;
+    transition: opacity .11s linear;
+}
+
+body:has(.veier a:hover) .side,
+body:has(.veier a:focus-visible) .side,
+.motiv.ser-bort .side { opacity: 1; }
+
+/* ---------- Teksten ---------- */
+main { padding: 1.75rem max(1.25rem, env(safe-area-inset-left)) 3rem; }
+
+h1 {
+    font-size: 1.375rem;
+    font-weight: 600;
+    letter-spacing: -.01em;
+}
+
+.sporsmal { font-size: 1.375rem; color: var(--dus); }
+
+.veier { list-style: none; padding: 0; margin-top: 1.25rem; }
+.veier li { border-top: 1px solid var(--strek); }
+.veier li:last-child { border-bottom: 1px solid var(--strek); }
+
+.veier a {
+    display: grid;
+    grid-template-columns: 1fr;
+    padding: .9rem 0 1.15rem;
+    color: inherit;
+    text-decoration: none;
+}
+
+.navn {
+    font-size: clamp(3.1rem, 17vw, 5.5rem);
+    font-weight: 800;
+    letter-spacing: -.055em;
+    line-height: 1;
+    margin: 0 0 .5rem -.04em;
+    transition: color .15s, transform .25s cubic-bezier(.2, .8, .3, 1);
+}
+
+.tilgang { color: var(--dus); }
+
+.veier a:hover .navn, .veier a:focus-visible .navn { color: var(--lys); }
+.veier a:active .navn { transform: translateX(.08em); }
+.veier a:focus-visible { outline: 3px solid var(--lys); outline-offset: 4px; border-radius: 2px; }
+
+@media (min-width: 800px) {
+    body { display: grid; grid-template-columns: 48vw 1fr; }
+
+    .vegg {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        clip-path: polygon(0 0, 97.1% 0%, 97.0% 2.1%, 97.9% 3.1%, 96.7% 5.2%, 97.7% 6.4%, 97.4% 8.7%, 96.7% 9.9%, 95.7% 11.2%, 97.0% 13.1%, 96.6% 14.8%, 96.8% 16.8%, 96.2% 18.0%, 97.1% 19.6%, 96.6% 21.7%, 97.8% 23.4%, 97.1% 25.4%, 97.1% 26.2%, 97.3% 28.3%, 96.9% 29.7%, 97.3% 31.7%, 96.8% 33.2%, 97.9% 35.5%, 97.3% 36.9%, 97.1% 38.0%, 96.1% 39.5%, 97.4% 41.9%, 97.5% 42.9%, 97.0% 45.0%, 97.2% 46.5%, 97.6% 47.9%, 97.0% 50.2%, 97.6% 51.9%, 97.3% 53.6%, 97.7% 54.9%, 97.3% 57.1%, 97.7% 58.3%, 97.7% 60.4%, 97.7% 61.8%, 97.7% 63.4%, 98.4% 64.6%, 98.8% 67.2%, 99.4% 68.6%, 98.8% 70.2%, 99.2% 71.6%, 99.5% 72.9%, 99.2% 74.5%, 98.7% 76.6%, 97.8% 78.5%, 97.8% 80.1%, 98.2% 81.4%, 96.6% 83.1%, 97.5% 84.7%, 96.7% 87.1%, 97.5% 88.3%, 97.9% 89.8%, 97.6% 91.4%, 97.3% 93.6%, 98.1% 95.4%, 97.3% 96.7%, 97.2% 98.0%, 97.5% 100%, 0 100%);
+    }
+
+    main {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        min-height: 100vh;
+        padding: 3rem clamp(1.5rem, 4vw, 5rem) 3rem clamp(1.5rem, 3.5vw, 4rem);
+    }
+
+    h1, .sporsmal { font-size: clamp(1.375rem, 2vw, 1.9rem); }
+    .veier { margin-top: 2rem; }
+    .veier a { padding: 1.1rem 0 1.4rem; }
+    .navn { font-size: clamp(4rem, 8.6vw, 9rem); }
+    .veier a:hover .navn, .veier a:focus-visible .navn { transform: translateX(.08em); }
+}
+
+@media (min-width: 1150px) {
+    body { font-size: clamp(1.0625rem, 1.15vw, 1.4rem); }
+    .veier a { grid-template-columns: 1fr auto; column-gap: 1.5rem; }
+    .navn { grid-column: 1 / -1; }
+}
+
+/* I mørket går fjellet rett over i siden */
+@media (prefers-color-scheme: dark) {
+    .vegg {
+        clip-path: none;
+        -webkit-mask-image: linear-gradient(#000 78%, transparent);
+        mask-image: linear-gradient(#000 78%, transparent);
+    }
+}
+@media (prefers-color-scheme: dark) and (min-width: 800px) {
+    .vegg {
+        -webkit-mask-image: linear-gradient(90deg, #000 84%, transparent);
+        mask-image: linear-gradient(90deg, #000 84%, transparent);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .side, .navn { transition: none; }
+    .veier a .navn { transform: none !important; }
+}
