@@ -8,7 +8,7 @@
 //   rot       { x, y } der streken på bakken møter formen, og eventuelt venstre (formens venstre kant) og under (det som stikker under streken)
 //   tur       når hver tråd skal på plass, 0 først og 1 sist. Da synker den gamle formen ned i bakken, og trådene løper langs den til plassen sin.
 //             En tråd med tur -1 blir liggende på bakken. gjor får da t som fjerde tall, og formen reiser seg fra bakken selv.
-//   losner    trådene trekkes ut igjen som snorer, i motsatt rekkefølge av tur
+//   losner    formen kan synke ned i bakken igjen, og trådene trekkes ut som snorer langs den
 //   dybde     avstanden til hvert punkt, og flater() trekanter som skjuler det som ligger bak
 const FELT = 5;
 const FORMER = {};
@@ -79,7 +79,11 @@ FORMER.slutt = (N, M, W, H, smal) => {
     rot.stor = true;
     return {
         rot,
-        gjor(ut) { for (let n = 0, o = 0; n < N * M; n++, o += FELT) { ut[o] = bland(-W * .1, W * 1.1, n % M / (M - 1)); ut[o + 1] = rot.y; ut[o + 2] = 0; ut[o + 3] = 1.5; ut[o + 4] = .5; } },
+        gjor(ut) { // ti av trådene bærer streken, like tykk som bakken under huset; resten går opp i den
+            for (let i = 0, o = 0; i < N; i++) for (let k = 0, b = i - N + 10; k < M; k++, o += FELT) {
+                ut[o] = bland(-W * .1, W * 1.1, k / (M - 1)); ut[o + 1] = rot.y + (b >= 0 ? (b - 4.5) * .32 : 0); ut[o + 2] = 0; ut[o + 3] = .9; ut[o + 4] = b >= 0 ? .8 : 0;
+            }
+        },
     };
 };
 
