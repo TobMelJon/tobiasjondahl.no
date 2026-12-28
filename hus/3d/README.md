@@ -70,6 +70,8 @@ Avtalen står i `../DATAMODELL.md`. Dette kommer i tillegg:
 - `utseende` i valgene til `lagHus3d`, eller `settUtseende(navn)`, velger mellom `naturtro`, `papp`, `strek`, `blakopi` og `kveld`. De ligger i `utseende.js` og er beskrevet i `VALG.md`.
 - `ferd` i valgene, eller `settFerd(navn)`, velger mellom `snu`, `kart` og `gaa`. Den svarer med det som faktisk ble valgt: uten en etasje med rom blir det `snu`. Rutenettet man går i, ligger i `gange.js`. `onEtasje(navn)` kalles når man har gått i en trapp til en annen etasje.
 - Startbildet er sett fra bakken i øyehøyde. `lagHus3d(el, { vinkel: 'oppe' })` gir den gamle vinkelen ovenfra. Nær bakken fortsetter tomta til horisonten, ovenfra er den en plate.
+- `rundtur.js` spiller rundturen. Scenene står i `turScener()` i `hus3d.js`. `hus.rundtur(({ helt, etasje, ferd }) => {})` starter, `hus.stoppRundtur()` stopper.
+- `SV.visI3D(romId)` i `hus/js/tre-d.js` går til samme rom i 3D.
 - `husbilde.js` lager et stillbilde av huset med gjennomsiktig himmel, for andre sider enn 3D. Bruken står øverst i filen.
 - `settLag({ mobler: true })` viser eksempelmøbler, og `settAarstid('vinter')` skifter årstid på tomta.
 - Når man går inne, åpnes og lukkes en dør med et trykk på dørbladet. En lukket innedør åpner seg når man går mot den.
