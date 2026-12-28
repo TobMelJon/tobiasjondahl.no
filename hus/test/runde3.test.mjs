@@ -58,6 +58,11 @@ test('kartlegging: det som er lagt inn før, plasseres med ett trykk hver', asyn
   await s.waitForSelector('text=2 plassert'); assert.deepEqual(await S(s, 'punkter.los2'), { navn: 'Gammelt stikk 2', romId: 'bod', type: 'Stikkontakt', kursId: 'k4', bekreftet: true, watt: 5, notat: 'n', pos: await S(s, 'punkter.los2.pos') }); naer(await S(s, 'punkter.los2.pos.x'), 0.987, 0.002);
   await trykk(s, 0.4, 0.03); await s.waitForSelector('#kl_navn'); assert.equal(await s.inputValue('#kl_navn'), 'Gammelt stikk 1', 'et trykk på merket åpner det'); await s.click('text=Slett'); assert.equal(await S(s, 'punkter.los1'), null); await s.click('#kl_angre'); assert.equal(await S(s, 'punkter.los1.kursId'), 'k4');
 });
+test('kartlegging: en endring fra nettet mens fingeren er nede, tar ikke trykket', async () => {
+  const s = await side(MOBIL, 'kartlegg/sov2'); await s.waitForSelector('.kl-rom-gulv'); const c = await s.context().newCDPSession(s), r = await s.locator('.kl-rom-gulv').boundingBox(), p = [{ x: r.x + r.width / 2, y: r.y + r.height / 3 }], lapp = () => s.evaluate(() => document.querySelector('.kl-rom')?.dataset.lapp);
+  await s.evaluate(() => { document.querySelector('.kl-rom').dataset.lapp = '1'; }); await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: p }); await s.evaluate(() => { window.SV.S.rom.sov2.notat = 'x'; window.SV.scheduleRender(); }); await s.waitForTimeout(80); assert.equal(await lapp(), '1', 'tegnes ikke om under fingeren');
+  await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await s.waitForSelector('text=På gulvet eller i taket'); assert.equal(await lapp(), undefined); assert.equal(await s.evaluate(() => window.SV.ui.laas), false);
+});
 test('kartlegging: ferdig, neste rom og framdrift. Rom uten mål kan ikke gjettes på plass', async () => {
   const s = await side(MOBIL, 'kartlegg/bod'); await s.click('text=Rommet er ferdig'); await s.waitForSelector('h1:has-text("Kjellergang")'); assert.match(await S(s, 'rom.bod.kartlagt'), /^\d{4}-\d\d-\d\d$/); await s.click('text=Neste rom'); await s.waitForSelector('h1:has-text("Vaskerom")');
   await s.click('.kl-topp .btn'); await s.waitForSelector('text=1 av 15 rom er ferdige'); await s.click('.rad[data-rom=kaldtloft]'); await s.waitForSelector('h2:has-text("Mål: Kaldtloft")'); await s.click('text=Avbryt');
