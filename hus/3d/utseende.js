@@ -57,3 +57,12 @@ export function kle(U, B, T, inne) {
   if (inne) B.etasjer.forEach((e, i) => { const over = B.etasjer[i + 1]; const h = over && over.himling != null ? over.himling : e.topp; if (h == null || !e.data.rom.length) return; const ut = [], y = h - 0.006; for (const v of e.data.vegger) for (const [a, b, c] of [[v.a, v.b, v.ya], [v.ya, v.yb, v.a]]) { const x = (a[0] - c[0]) / v.t * 0.006, z = (a[1] - c[1]) / v.t * 0.006; ut.push(a[0] + x, y, a[1] + z, b[0] + x, y, b[1] + z); } const geo = new BufferGeometry(), m = new LineBasicMaterial({ color: U.strek }); geo.setAttribute('position', new Float32BufferAttribute(inne ? delOpp(ut) : ut, 3)); const l = new LineSegments(geo, m); l.raycast = () => {}; B.rydd.push(geo, m); e.gruppe.add(l); });
   if (B.ute) tegn(B.ute, B.ute.children.filter(vanlig), null, 0.4);
 }
+
+/* Årstider på tomta: farge på bakken og små prikker av det som hører til. Bare i utseendene med ekte farger. */
+export const AARSTIDER = {
+  vaar: { aar: 'vaar', tomtBilde: '#93b25f', prikker: ['#f6d84a', '#ffffff', '#c6d98a', '#a9c86f'], antall: 1500 },
+  sommer: { aar: 'sommer', tomtBilde: '#6e9a49', prikker: ['#ffffff', '#83ad5a', '#5c8840', '#d9e6b0'], antall: 900 },
+  host: { aar: 'host', tomtBilde: '#8f9158', prikker: ['#d2702a', '#b8492a', '#e0a534', '#8a5a2c'], antall: 2200 },
+  vinter: { aar: 'vinter', tomtBilde: '#dfe7ef', prikker: ['#ffffff', '#dfe8f1'], antall: 1400, skrift: 'rgba(70,86,108,.6)', tomtKant: '#e3eaf1' }
+};
+export const aarstidNaa = d => ['vinter', 'vinter', 'vinter', 'vaar', 'vaar', 'sommer', 'sommer', 'sommer', 'host', 'host', 'vinter', 'vinter'][d.getMonth()];
