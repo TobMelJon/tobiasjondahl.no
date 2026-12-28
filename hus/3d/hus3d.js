@@ -507,15 +507,29 @@ export function lagHus3d(element, { data, onVelg, onTapt, naa, utseende, ferd: f
   /* I sprengt visning på smal skjerm er det plass til navnene i én etasje: den som er valgt, ellers den nederste. */
   let fokusEtasje = null;
   const visNavnI = r => { if (!sprengt()) return true; const i = etasjeTil(r); if (fokusEtasje != null) return i === fokusEtasje; return bredde >= 640 || i === H.etasjer.findIndex(e => e.omriss.length); };
+  /* Steder i rommet navnet kan stå, med midten først. Bare de som ligger godt inne i rommet, er med. */
+  const navnesteder = q => q.steder ||= [[0, 0], ...[[0, 1], [0, -1], [-1, 0], [1, 0], [-1, 1], [1, 1], [-1, -1], [1, -1]].flatMap(([a, b]) => [0.14, 0.27].map(k => [a * k * q.r.plan.b, b * k * q.r.plan.d]))].filter(([dx, dz], i) => !i || (inni(q.r.form, q.x + dx, q.z + dz) && naermest(q.r.form, q.x + dx, q.z + dz).d > 0.45));
+  /* Flytt navnet dit det ikke dekker punktene. Det gamle stedet beholdes til et annet er klart bedre, så navnet ikke hopper mens man snur. */
+  function finnSted(q, prikker, b, h, dl, p) {
+    let best = q.sted || 0, bv = Infinity, x0 = 0, y0 = 0; const l = navnesteder(q), v = storrelse * 0.5;
+    l.forEach(([dx, dz], i) => {
+      v3.set(q.x + dx + p.x, q.y + dl + p.y, q.z + dz + p.z).project(kamera); const x = (v3.x + 1) / 2 * bredde, y = (1 - v3.y) / 2 * hoyde; if (!i) { x0 = x; y0 = y; }
+      let s = Math.hypot(x - x0, y - y0) * 1.2 - (i === (q.sted || 0) ? 60 : 0); for (const [a, c] of prikker) { const ox = Math.min(x + b, a + v) - Math.max(x - b, a - v), oy = Math.min(y + h, c + v) - Math.max(y - h, c - v); if (ox > 0 && oy > 0) s += 40 + ox * oy; }
+      if (s < bv) { bv = s; best = i; }
+    });
+    q.sted = best; return l[best];
+  }
   function plasserNavn(px) {
     const aapen = aapenEtasje(), p = husrot.position, ruter = [], skjul = bev && bev.flyttes.length; navnelag.classList.toggle('borte', !!skjul);
     const l = [...etiketter.values()].sort((a, b) => (b.kort ? 1 : 0) - (a.kort ? 1 : 0) || (b.r && erValgt('rom', b.r.id) ? 1 : 0) - (a.r && erValgt('rom', a.r.id) ? 1 : 0) || (b.plass || 0) - (a.plass || 0));
+    const prikker = []; if (aapen && !gaar && !sprengt()) for (const m of [...merker.liste, ...merker.klynger]) if (m.treff && !m.iKlynge && m.slag !== 'samling' && m.alfa > 0.3) { v3.set(m.x + p.x, m.y + (m.slag === 'klynge' ? 0 : m.loft || 0) + p.y, m.z + p.z).project(kamera); if (v3.z < 1) prikker.push([(v3.x + 1) / 2 * bredde, (1 - v3.y) / 2 * hoyde]); }
     for (const q of l) {
       if (!q.b || q.liten !== liten) { if (q.r) { q.e.classList.add('trang'); q.tb = q.e.offsetWidth; q.th = q.e.offsetHeight; q.e.classList.remove('trang'); } q.b = q.e.offsetWidth; q.h = q.e.offsetHeight; q.liten = liten; q.trang = false; }
       /* Er det synlige gulvet for lite til navn og areal, vises bare navnet, på en lapp over veggene. */
       const synlig0 = q.r ? synligDybde(q) * px : 0, dl = q.r ? loft(q.r) : q.navn ? B.etasjer[q.i].y : q.m ? loft(q.m.rom) : 0, et = q.r ? H.etasjer[etasjeTil(q.r)] : null, trang = !!q.r && q.r.etasje !== UTE && !!aapen && !!et && (q.b > bredden(q) * px * 1.02 || synlig0 < q.h * 1.35); if (q.r && trang !== q.trang) { q.trang = trang; q.e.classList.toggle('trang', trang); }
       const qb = trang ? q.tb : q.b, qh = trang ? q.th : q.h;
-      v3.set(q.x + (q.fri ? 0 : p.x), (trang ? et.gulv + et.H : q.y) + dl + (q.fri ? 0 : p.y), q.z + (q.fri ? 0 : p.z)).project(kamera);
+      let sx = 0, sz = 0; if (prikker.length && q.r && !trang && !q.samling && q.r.etasje !== UTE) [sx, sz] = finnSted(q, prikker, q.b / 2, q.h / 2, dl, p);
+      v3.set(q.x + sx + (q.fri ? 0 : p.x), (trang ? et.gulv + et.H : q.y) + dl + (q.fri ? 0 : p.y), q.z + sz + (q.fri ? 0 : p.z)).project(kamera);
       let x = (v3.x + 1) / 2 * bredde, y = (1 - v3.y) / 2 * hoyde, k = 1;
       if (q.kort) { x += (q.m.rad || 0) * storrelse; y += q.m.dy || 0; x = Math.max(q.b / 2 + 8, Math.min(bredde - q.b / 2 - 8, x)); y -= q.h / 2 + 26; if (y < q.h / 2 + 8) y += q.h + 52; }
       else if (q.navn) x = Math.max(q.b / 2 + 8, x - q.b / 2 - 8);
