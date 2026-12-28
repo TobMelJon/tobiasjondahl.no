@@ -1,3 +1,3 @@
-- Ferdig: runde 1–22. Siste: eksempelmøbler på kartet, mykere overganger, kart til 3D i samme rom, søk og snarveier for det som haster, ett trykk per punkt rett i kartet.
-- I arbeid: ingenting. Fortsetter etter 02:50.
-- Neste: samme gjennomgang med et nesten tomt hus, lange navn og mange rom, og farten på kartet med møblene på.
+- Ferdig: runde 1–24. Siste: romnavn viker for eksempelmøblene, og «Skriv ut plan» i A4 og A3 med riktig målestokk.
+- I arbeid: ark til håndverker, for en sak eller et rom.
+- Neste: «Kveld» for smarthuset, og gjennomgang med nesten tomt hus, lange navn og mange rom.
