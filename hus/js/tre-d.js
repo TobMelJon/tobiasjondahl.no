@@ -10,11 +10,11 @@ const LAG = [['el', 'El'], ['nett', 'Nett'], ['saker', 'Saker'], ['tak', 'Tak'],
 const NAVN = [['naturtro', 'Naturtro'], ['papp', 'Hvit modell'], ['strek', 'Strektegning'], ['blakopi', 'Blåkopi'], ['kveld', 'Kveld']];
 const husket = (k, l) => { let v = new URLSearchParams(location.search).get(k); if (!l.some((q) => q[0] === v)) try { v = localStorage.getItem('hus.3d.' + k); } catch { v = null; } return l.some((q) => q[0] === v) ? v : l[0][0]; };
 const husk = (k, v) => { try { localStorage.setItem('hus.3d.' + k, v); } catch { /* privat vindu */ } const u = new URL(location.href); if (u.searchParams.has(k)) { u.searchParams.delete(k); history.replaceState(history.state, '', u); } };
-const FERD = [['snu', 'Snu huset'], ['kart', 'Kart ovenfra'], ['gaa', 'Gå inne']];
+const FERD = [['snu', 'Snu huset'], ['kart', 'Kart'], ['gaa', 'Gå inne']];
 st.utseende = husket('utseende', NAVN); st.ferd = husket('ferd', FERD);
 /* Kart og gange viser én etasje. Er hele huset valgt, begynner vi i 1. etasje, eller den øverste. */
 function settFerd(v) { st.ferd = v; if (!st.hus || !st.hus.settFerd) return; if (v !== 'snu' && !st.etasje) { const l = etasjene(); st.etasje = l.includes('1. etasje') ? '1. etasje' : l[0] || null; st.hus.settEtasje(st.etasje); } if (v !== 'snu') st.lag.spreng = false; st.hus.settLag({ ...st.lag }); st.ferd = st.hus.settFerd(v); }
-const valg = (id, navn, l, verdi, klar, velg) => h('label', { class: 'tre-d-kurs' }, navn, h('select', { id, disabled: !klar, value: verdi, onchange: (e) => { const v = e.target.value; e.target.blur(); velg(v); SV.render(); } }, l.map(([v, t]) => h('option', { value: v }, t))));
+const valg = (id, navn, l, verdi, klar, velg) => h('label', { class: 'tre-d-kurs ' + id }, h('span', { text: navn }), h('select', { id, 'aria-label': navn, disabled: !klar, value: verdi, onchange: (e) => { const v = e.target.value; e.target.blur(); velg(v); SV.render(); } }, l.map(([v, t]) => h('option', { value: v }, t))));
 const data = () => ({ meta: S.meta, rom: S.rom, punkter: S.punkter, kurser: S.kurser, nett: S.nett, nettmal: S.nettmal, saker: S.saker, apninger: S.apninger, uteplasser: S.uteplasser });
 const harPlan = (r) => r.plan && ['x', 'y', 'b', 'd'].every((k) => typeof r.plan[k] === 'number');
 
@@ -63,6 +63,7 @@ const CSS = `
   html:has(.tre-d-full){overflow:hidden}.tre-d-full .top,.tre-d-full .banner{display:none}
   .tre-d-full .tre-d{position:fixed;z-index:8;left:0;right:0;top:0;bottom:calc(58px + env(safe-area-inset-bottom,0px));height:auto;min-height:0;border:0;border-radius:0}
   .tre-d-topp{padding:calc(8px + env(safe-area-inset-top,0px)) 8px 0;justify-content:center}.tre-d .segment{max-width:100%}
+  .tre_ferd{order:-1}.tre_ferd span,.tre_utseende span{display:none}.tre_ferd select,.tre_utseende select{padding-left:4px}
   .tre-d-lag{position:absolute;left:0;right:0;top:calc(100cqh - 56px);padding:4px 8px 8px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}.tre-d-lag::-webkit-scrollbar{display:none}
   .tre-d .lagknapp,.tre-d-kurs{height:44px;min-height:44px}.tre-d-kurs select{max-width:118px}.tre-d-bunn{bottom:56px;padding:0 8px 2px}.tre-d .bare-tlf{display:inline-flex}
 }
