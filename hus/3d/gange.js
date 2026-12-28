@@ -47,6 +47,8 @@ export function lagGange(H, e) {
     for (let k = 0; k < fri.length; k++) if (fri[k]) { const q = midt(k); if (!inni(r.form, ...q)) continue; const dx = q[0] - best.x, dz = q[1] - best.z, inn = dx * best.nx + dz * best.nz, side = Math.abs(dx * best.nz - dz * best.nx), v = Math.min(inn, 4.2) - Math.abs(side - 0.7) * 0.6 - Math.max(0, inn - 4.2) * 0.5; if (v > bv) { bv = v; sted = q; } }
     return sted && { sted, mot: [best.x, best.z] };
   };
+  /* Et rom uten vindu ses best fra kanten og inn mot midten */
+  const oversikt = r => { const c = r.form.reduce((a, q) => [a[0] + q[0] / r.form.length, a[1] + q[1] / r.form.length], [0, 0]); let sted = null, bv = 0.5; for (let k = 0; k < fri.length; k++) if (fri[k]) { const q = midt(k), v = Math.hypot(q[0] - c[0], q[1] - c[1]); if (v > bv && inni(r.form, ...q)) { bv = v; sted = q; } } return sted && { sted, mot: c }; };
   const start = r => { const k = naer(r.midt.x, r.midt.y); return k < 0 ? null : midt(k); };
-  return { ledig, vei, rom, ut, start, utsikt, trapp, naer: (x, y) => { const k = naer(x, y); return k < 0 ? null : midt(k); }, gulv: e.gulv };
+  return { ledig, vei, rom, ut, start, utsikt, oversikt, trapp, naer: (x, y) => { const k = naer(x, y); return k < 0 ? null : midt(k); }, gulv: e.gulv };
 }

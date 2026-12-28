@@ -2,7 +2,7 @@
    dobbelttrykk går nærmere det man trykket på, to fingre
    eller høyre museknapp flytter. Piltaster snur, Shift + piltaster flytter, + og − zoomer, 0 nullstiller, Esc velger bort. */
 const klem = (v, a, b) => Math.max(a, Math.min(b, v));
-export const POL = [0.04, 1.5];
+export const POL = [0.04, 1.62];
 
 export function lagStyring(el, kam, { grense, start, endret, trykk, dobbel, punkt, ferd = () => null, nullstill, avbryt, rolig }) {
   const av = new AbortController(), paa = (t, f, o) => el.addEventListener(t, f, { signal: av.signal, ...o });

@@ -44,6 +44,8 @@ a { color: inherit; text-decoration: none; }
 #meny .hjem { flex: none; white-space: nowrap; }
 #meny nav { min-width: 0; overflow-x: auto; scrollbar-width: none; }
 #meny nav::-webkit-scrollbar { display: none; }
+/* Menyen klipper det som stikker utenfor, så lenken man står på med tastaturet får en tykk strek i stedet for en ring */
+#meny a:focus-visible { outline: none; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; }
 #meny nav a { flex: none; }
 #meny [aria-current] { font-weight: 700; }
 #meny.trang { gap: 18px; }
