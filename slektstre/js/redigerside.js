@@ -4,7 +4,8 @@
 import { h, initialer, skalerBilde, feilmelding, melding } from './hjelp.js';
 import { sideSkall, ingressMd, ikkeFunnet, finnesFor } from './profil.js';
 import { datofelt, valg, lagFamilieRedigering, lagGalleriRedigering } from './rediger.js';
-import { domTilMd, mdTilDom, anker, tillattLenke, skillInnledning, medInnledning, renTekst } from './wiki.js';
+import { domTilMd, mdTilDom, anker, tillattLenke, skillInnledning, medInnledning, renTekst, tolkInline, escMd, noteBrikke, bildeBrikke, bildeMd, lesBrikke } from './wiki.js';
+import { erBildefil } from './vedlegg.js';
 import { aarKort, alleNavn } from './person.js';
 import { frakobletVed } from './regler.js';
 
@@ -123,6 +124,8 @@ export function visRedigerSide(app, side, id, del = null) {
   const nummer = knapp('1.', 'Nummerert liste', () => kommando('insertOrderedList'), { 'aria-pressed': 'false' });
   const personKnapp = knapp([h('span', { 'aria-hidden': 'true' }, '👤'), h('span', { class: 'verktoy-ord' }, ' Person')], 'Lenke til en person i treet', () => apnePersonVelger());
   const lenkeKnapp = knapp([h('span', { 'aria-hidden': 'true' }, '🔗'), h('span', { class: 'verktoy-ord' }, ' Lenke')], 'Lenke til en nettside', () => apneLenkeboks());
+  const noteKnapp = knapp([h('span', { 'aria-hidden': 'true' }, '¹'), h('span', { class: 'verktoy-ord' }, ' Note')], 'Note med kilde, der markøren står', () => apneNote());
+  const bildeKnapp = knapp([h('span', { 'aria-hidden': 'true' }, '🖼'), h('span', { class: 'verktoy-ord' }, ' Bilde')], 'Sett inn et av bildene i teksten', () => apneBilde());
   const fjernLenke = knapp('Fjern lenke', 'Fjern lenken der markøren står', () => kommando('unlink'), { hidden: true });
   const nySeksjon = knapp('+ Ny del', 'Legg til en ny del med overskrift nederst', () => leggTilSeksjon());
   const status = h('span', { class: 'verktoy-status', 'aria-live': 'polite' });
@@ -135,6 +138,7 @@ export function visRedigerSide(app, side, id, del = null) {
       h('span', { class: 'verktoy-gruppe' }, fet, kursiv),
       h('span', { class: 'verktoy-gruppe' }, punkter, nummer),
       h('span', { class: 'verktoy-gruppe' }, personKnapp, lenkeKnapp, fjernLenke),
+      h('span', { class: 'verktoy-gruppe' }, noteKnapp, bildeKnapp),
       nySeksjon),
     h('div', { class: 'verktoy-lagre' }, status, avbryt, lagreKnapp),
     sprett);
@@ -265,6 +269,117 @@ export function visRedigerSide(app, side, id, del = null) {
     sprett.hidden = false;
     adresse.focus();
   }
+
+  // ----- Noter og bilder: faste brikker i teksten, som åpnes med et trykk -----
+  const sprettKnapper = (tekstPa, gjor, el, ta) => h('div', { class: 'sprett-knapper' },
+    h('button', { type: 'button', class: 'knapp liten primar', onclick: gjor }, tekstPa),
+    el ? h('button', { type: 'button', class: 'knapp liten', onclick: () => { lukkSprett(); el.remove(); etterEndring(); } }, ta) : null,
+    h('button', { type: 'button', class: 'knapp liten', onclick: () => { lukkSprett(); gjenopprett(); } }, 'Avbryt'));
+  const sprettTaster = (gjor, ...inn) => inn.forEach((i) => i.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); gjor(); }
+    else if (e.key === 'Escape') { e.preventDefault(); lukkSprett(); gjenopprett(); }
+  }));
+  function apneNote(el = null) {
+    husk();
+    const forste = el ? tolkInline(el.dataset.note) : [];
+    const bareLenke = forste.length === 1 && forste[0].t === 'lenke';
+    const hva = h('input', { type: 'text', placeholder: 'f.eks. Dagen 10.07.1935, s. 3', 'aria-label': 'Kilden eller forklaringen', autocomplete: 'off', value: el ? (bareLenke ? renTekst(el.dataset.note).join(' ') : el.dataset.note) : '' });
+    const adresse = h('input', { type: 'url', placeholder: 'https://… (valgfritt)', 'aria-label': 'Lenke til kilden', autocomplete: 'off', value: bareLenke ? forste[0].href : '' });
+    const feil = h('p', { class: 'hint feil', hidden: true });
+    const visFeil = (t) => { feil.textContent = t; feil.hidden = false; };
+    const legg = () => {
+      const t = hva.value.replace(/\s+/g, ' ').trim();
+      const a = adresse.value.trim();
+      if (!t) return visFeil('Skriv hvor opplysningen kommer fra.');
+      if (a && !tillattLenke(a)) return visFeil('Adressen må begynne med https:// eller http://');
+      let md = a ? `[${escMd(t)}](${a})` : t;
+      const [note, ...mer] = tolkInline(`^[${md}]`);
+      if (mer.length || note.t !== 'note' || note.md !== md) md = escMd(t);
+      const ny = noteBrikke(md);
+      lukkSprett();
+      if (el) el.replaceWith(ny);
+      else {
+        gjenopprett();
+        const omr = omrade && iTeksten(omrade.startContainer) ? omrade : null;
+        if (omr) {
+          omr.collapse(false);
+          omr.insertNode(ny);
+        } else (tekst.lastElementChild || tekst).append(ny);
+        const sel = getSelection();
+        sel.collapse(ny.parentNode, [...ny.parentNode.childNodes].indexOf(ny) + 1);
+        husk();
+      }
+      etterEndring();
+    };
+    sprettTaster(legg, hva, adresse);
+    sprett.replaceChildren(h('p', { class: 'sprett-tittel' }, 'Note: hvor kommer opplysningen fra?'), hva, adresse, feil,
+      sprettKnapper(el ? 'Bruk' : 'Sett inn note', legg, el, 'Fjern noten'));
+    sprett.hidden = false;
+    hva.focus();
+  }
+
+  let bildene = null; // bildene personen har, når de er hentet
+  const hentBildene = () => (bildene ||= app.api.hentVedlegg(id).then((l) => l.filter(erBildefil)).catch(() => { bildene = null; return []; }));
+  /** Viser selve bildet i brikkene i teksten */
+  async function fyllBrikker() {
+    const brikker = [...tekst.querySelectorAll('[data-bilde]')].filter((el) => !el.querySelector('img'));
+    if (!brikker.length) return;
+    const liste = await hentBildene();
+    for (const el of brikker) {
+      const b = lesBrikke(el);
+      const v = liste.find((x) => x.id === b.id);
+      if (v) el.prepend(h('img', { src: v.url, alt: '' }));
+      el.querySelector('figcaption').textContent = v ? renTekst(b.tekst).join(' ') || v.tekst || '' : 'Dette bildet finnes ikke lenger, og vises ikke på siden.';
+    }
+  }
+  async function apneBilde(el = null) {
+    husk();
+    const start = el ? lesBrikke(el) : { id: null, bred: false, tekst: '' };
+    const liste = await hentBildene();
+    let valgt = start.id;
+    const bildetekst = h('input', { type: 'text', 'aria-label': 'Bildetekst', autocomplete: 'off', value: start.tekst });
+    const bred = h('input', { type: 'checkbox', checked: start.bred });
+    const utvalg = h('div', { class: 'sprett-bilder' });
+    const vis = () => {
+      const v = liste.find((x) => x.id === valgt);
+      bildetekst.placeholder = (v && v.tekst) || 'Bildetekst (valgfritt)';
+      utvalg.replaceChildren(...liste.map((x) => h('button', {
+        type: 'button', 'aria-pressed': String(x.id === valgt), title: x.tekst || '', 'aria-label': x.tekst || 'Bilde', onclick: () => { valgt = x.id; vis(); }
+      }, h('img', { src: x.url, alt: '', loading: 'lazy' }))));
+    };
+    const legg = () => {
+      if (!valgt) return;
+      const ny = bildeBrikke({ id: valgt, bred: bred.checked, tekst: bildetekst.value.trim() });
+      lukkSprett();
+      if (el) el.replaceWith(ny);
+      else {
+        // Etter avsnittet markøren står i
+        let blokk = omrade && iTeksten(omrade.startContainer) ? omrade.startContainer : tekst.lastElementChild;
+        while (blokk && blokk.parentNode !== tekst && blokk !== tekst) blokk = blokk.parentNode;
+        if (blokk && blokk !== tekst) blokk.after(ny);
+        else tekst.append(ny);
+        if (!ny.nextElementSibling) ny.after(h('p', {}, h('br')));
+      }
+      fyllBrikker();
+      etterEndring();
+    };
+    sprettTaster(legg, bildetekst);
+    vis();
+    sprett.replaceChildren(h('p', { class: 'sprett-tittel' }, 'Bilde i teksten'),
+      ...(liste.length ? [utvalg, bildetekst, h('label', { class: 'sprett-valg' }, bred, ' Fyll hele bredden')]
+        : [h('p', { class: 'hint' }, `${p.kortnavn} har ingen bilder ennå. Legg dem til under «Bilder og dokumenter» lenger nede, så kan de settes inn her.`)]),
+      liste.length ? sprettKnapper(el ? 'Bruk' : 'Sett inn', legg, el, 'Ta ut av teksten')
+        : sprettKnapper('Lukk', lukkSprett, el, 'Ta ut av teksten'));
+    sprett.hidden = false;
+  }
+  tekst.addEventListener('click', (e) => {
+    const brikke = e.target.closest('[data-note], [data-bilde]');
+    if (!brikke) return;
+    if (brikke.dataset.note) apneNote(brikke);
+    else apneBilde(brikke);
+    sprett.scrollIntoView({ block: 'nearest' });
+  });
+  fyllBrikker();
 
   // ----- Det nettleseren ellers ville gjort med teksten -----
   document.execCommand('defaultParagraphSeparator', false, 'p');

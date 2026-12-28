@@ -9,6 +9,10 @@
 //   > sitat
 //   **fet**  _kursiv_  [tekst](#/person/<id>)  [tekst](https://…)
 //   \* \_ \[ …                 tegnet slik det står
+//   ^[kilden]                  en note: et lite tall i teksten, og kilden under «Noter». Lenker virker inne i den.
+//   {{bilde: <vedlegg-id> | bred | bildetekst}}
+//                              et av bildene personen har, på egen linje. «bred» fyller hele bredden,
+//                              ellers står det til høyre. Uten bildetekst brukes teksten på vedlegget.
 //
 //   {{egen innledning}}        (første linje) innledningen er skrevet for hånd og erstatter den
 //                              som lages automatisk av faktaboksen og familien
@@ -35,7 +39,12 @@ export function medInnledning(md, egen) {
   return egen ? `${EGEN_INNLEDNING}${tekst ? `\n\n${tekst}` : ''}` : tekst;
 }
 
-/** Deler teksten i blokker: { type: 'h2'|'h3'|'p'|'ul'|'ol'|'sitat', tekst | punkter } */
+const BILDE = /^\s*\{\{\s*bilde\s*:\s*([\w-]+)\s*((?:\|[^{}]*)?)\}\}\s*$/i;
+
+/** Linja som lagres for et bilde i teksten */
+export const bildeMd = ({ id, bred, tekst }) => `{{${[`bilde: ${id}`, bred ? 'bred' : '', String(tekst || '').replace(/[{}]/g, '').replace(/\s+/g, ' ').trim()].filter(Boolean).join(' | ')}}}`;
+
+/** Deler teksten i blokker: { type: 'h2'|'h3'|'p'|'ul'|'ol'|'sitat', tekst | punkter } eller { type: 'bilde', id, bred, tekst } */
 export function tolkBlokker(md) {
   const linjer = String(md || '').replace(/\r\n?/g, '\n').split('\n').filter((l) => !erMerke(l));
   const blokker = [];
@@ -60,6 +69,14 @@ export function tolkBlokker(md) {
       avslutt();
       const niva = m[1][0] === '=' ? m[1].length : Math.max(2, m[1].length);
       if (m[2]) blokker.push({ type: niva <= 2 ? 'h2' : 'h3', tekst: m[2] });
+      continue;
+    }
+    if ((m = linje.match(BILDE))) {
+      avslutt();
+      const valg = m[2].split('|').slice(1).map((x) => x.trim());
+      const bred = /^bred$/i.test(valg[0] || '');
+      if (bred || /^smal$/i.test(valg[0] || '')) valg.shift();
+      blokker.push({ type: 'bilde', id: m[1], bred, tekst: valg.join(' | ') });
       continue;
     }
     const punkt = linje.match(/^\s*[-•]\s+(.*)$/);
@@ -138,7 +155,18 @@ function finnLenke(s, i) {
   return { tekst: s.slice(i + 1, j), href, slutt: slutt + 1 };
 }
 
-/** Gjør teksten i ett avsnitt om til biter: tekst, fet, kursiv, lenke og linjeskift */
+/** ^[…] fra posisjon i: teksten i noten, som selv kan ha lenker med klammer */
+function finnNote(s, i) {
+  let dybde = 0;
+  for (let j = i + 2; j < s.length; j++) {
+    if (s[j] === '\\') j++;
+    else if (s[j] === '[') dybde++;
+    else if (s[j] === ']' && !dybde--) return s.slice(i + 2, j).trim() ? { md: s.slice(i + 2, j).trim(), slutt: j + 1 } : null;
+  }
+  return null;
+}
+
+/** Gjør teksten i ett avsnitt om til biter: tekst, fet, kursiv, lenke, note og linjeskift */
 export function tolkInline(s) {
   const ut = [];
   let buf = '';
@@ -177,6 +205,15 @@ export function tolkInline(s) {
         continue;
       }
     }
+    if (c === '^' && s[i + 1] === '[') {
+      const n = finnNote(s, i);
+      if (n) {
+        tom();
+        ut.push({ t: 'note', md: n.md, barn: tolkInline(n.md) });
+        i = n.slutt;
+        continue;
+      }
+    }
     if (c === '[') {
       const l = finnLenke(s, i);
       if (l) {
@@ -202,10 +239,10 @@ export function tolkInline(s) {
   return ut;
 }
 
-/** Ren tekst uten merker, f.eks. til utdrag i kort info */
+/** Ren tekst uten merker, noter og bilder, f.eks. til utdrag i kort info */
 export function renTekst(md) {
-  const flat = (biter) => biter.map((b) => (b.t === 'tekst' ? b.v : b.t === 'br' ? ' ' : flat(b.barn))).join('');
-  return tolkBlokker(md).map((b) => {
+  const flat = (biter) => biter.map((b) => (b.t === 'tekst' ? b.v : b.t === 'br' ? ' ' : b.t === 'note' ? '' : flat(b.barn))).join('');
+  return tolkBlokker(md).filter((b) => b.type !== 'bilde').map((b) => {
     if (b.type === 'ul' || b.type === 'ol') return b.punkter.map((p) => flat(tolkInline(p))).join(', ');
     return flat(tolkInline(b.tekst));
   });
@@ -214,13 +251,37 @@ export function renTekst(md) {
 // ---------------- Vise teksten ----------------
 
 /**
+ * Det som samles opp mens en side vises: notene i rekkefølge ([{ md, barn }]) og plassene til bildene ([{ el, b }]).
+ * `noteNode(nr, noder)` lager tallet i teksten. Med `rediger` blir noter og bilder faste brikker som kan lagres igjen.
+ */
+export const nySamling = (valg = {}) => ({ noter: [], bilder: [], rediger: false, noteNode: null, ...valg });
+
+function noteTall(b, samling, bygg) {
+  if (samling.rediger) return noteBrikke(b.md);
+  // Samme kilde igjen får samme tall
+  let nr = samling.noter.findIndex((n) => n.md === b.md) + 1;
+  if (!nr) nr = samling.noter.push(b);
+  return h('sup', { class: 'note' }, samling.noteNode ? samling.noteNode(nr, bygg(b.barn)) : String(nr));
+}
+
+/** En note mens teksten redigeres. Tallet settes av stilarket. */
+export const noteBrikke = (md) => h('sup', { class: 'note', contenteditable: 'false', dataset: { note: md }, title: renTekst(md).join(' '), role: 'button', 'aria-label': `Note: ${renTekst(md).join(' ')}` });
+
+/** Et bilde mens teksten redigeres. Selve bildet settes inn når vedleggene er hentet. */
+export const bildeBrikke = (b) => h('figure', { class: `tekst-bilde${b.bred ? ' bred' : ''}`, contenteditable: 'false', dataset: { bilde: bildeMd(b) } }, h('figcaption', {}, renTekst(b.tekst).join(' ') || 'Bilde'));
+
+/** Noten eller bildet i en brikke, slik det skal leses */
+export const lesBrikke = (el) => tolkBlokker(el.dataset.bilde)[0];
+
+/**
  * Lager DOM-noder for tekst i ett avsnitt. Personlenker til noen som ikke finnes (lenger),
  * blir røde, slik som i et oppslagsverk.
  */
-export function inlineNoder(tekst, finnes = () => true) {
+export function inlineNoder(tekst, finnes = () => true, samling = nySamling()) {
   const bygg = (biter) => biter.map((b) => {
     if (b.t === 'tekst') return document.createTextNode(b.v);
     if (b.t === 'br') return h('br');
+    if (b.t === 'note') return noteTall(b, samling, bygg);
     if (b.t === 'fet') return h('strong', {}, bygg(b.barn));
     if (b.t === 'kursiv') return h('em', {}, bygg(b.barn));
     const intern = b.href.startsWith('#');
@@ -235,8 +296,15 @@ export function inlineNoder(tekst, finnes = () => true) {
 }
 
 /** Én blokk som et element */
-export function blokkNode(b, finnes) {
-  const inn = (t) => inlineNoder(t, finnes);
+export function blokkNode(b, finnes, samling = nySamling()) {
+  const inn = (t) => inlineNoder(t, finnes, samling);
+  if (b.type === 'bilde') {
+    if (samling.rediger) return bildeBrikke(b);
+    // Plassen er skjult til bildet er hentet, og blir borte hvis det ikke finnes eller ikke kan vises
+    const el = h('figure', { class: `tekst-bilde${b.bred ? ' bred' : ''}`, hidden: true });
+    samling.bilder.push({ el, b });
+    return el;
+  }
   if (b.type === 'h2') return h('h2', {}, inn(b.tekst));
   if (b.type === 'h3') return h('h3', {}, inn(b.tekst));
   if (b.type === 'ul' || b.type === 'ol') return h(b.type, {}, b.punkter.map((p) => h('li', {}, inn(p))));
@@ -298,7 +366,9 @@ function inlineMd(el, stil = {}) {
     }
     if (n.nodeType !== 1) continue;
     const tag = n.tagName;
-    if (tag === 'BR') s += '\n';
+    if (n.dataset && n.dataset.note) s += `^[${n.dataset.note}]`;
+    else if (n.dataset && n.dataset.bilde) s += `\n\n${n.dataset.bilde}\n\n`;
+    else if (tag === 'BR') s += '\n';
     else if ((tag === 'B' || tag === 'STRONG') && !stil.fet) s += rundt('**', inlineMd(n, { ...stil, fet: true }));
     else if ((tag === 'I' || tag === 'EM') && !stil.kursiv) s += rundt('_', inlineMd(n, { ...stil, kursiv: true }));
     else if (tag === 'A' && !stil.lenke) {
@@ -334,7 +404,10 @@ export function domTilMd(rot) {
       }
       if (n.nodeType !== 1) continue;
       const tag = n.tagName;
-      if (/^H[1-6]$/.test(tag)) {
+      if (n.dataset && n.dataset.bilde) {
+        flush();
+        ut.push(n.dataset.bilde);
+      } else if (/^H[1-6]$/.test(tag)) {
         flush();
         const t = linjeTekst(n);
         if (t) ut.push(`${tag === 'H1' || tag === 'H2' ? '##' : '###'} ${t}`);
@@ -362,5 +435,6 @@ export function domTilMd(rot) {
 /** Fyller redigeringsfeltet med teksten (personlenker beholdes som lenker) */
 export function mdTilDom(md, finnes) {
   const blokker = tolkBlokker(md);
-  return blokker.length ? blokker.map((b) => blokkNode(b, finnes)) : [h('p', {}, h('br'))];
+  const samling = nySamling({ rediger: true });
+  return blokker.length ? blokker.map((b) => blokkNode(b, finnes, samling)) : [h('p', {}, h('br'))];
 }

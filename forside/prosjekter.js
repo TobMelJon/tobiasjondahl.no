@@ -23,7 +23,7 @@ const PROSJEKTER = [
 const GAMMEL = /^\/(index\.html)?$/.test(location.pathname) ? '/arkiv/' : '/';
 const SLUTT = {
     navn: 'Kontakt',
-    lenke: GAMMEL + 'contact.html',
+    lenke: '/kontakt/',
     tekst: 'Den gamle nettsiden',
     gammel: GAMMEL,
     form: 'slutt',

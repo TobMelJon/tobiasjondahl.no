@@ -1,0 +1,56 @@
+/* Kommer etter ../forside/stil.css, som har skriftene, fargene og menyen. */
+#meny { position: absolute; }
+/* Hele siden er ett skjermbilde: de store bokstavene får det som er igjen når skjemaet har tatt sitt */
+main { display: flex; flex-direction: column; min-height: 100vh; min-height: 100svh; padding: 58px 0 max(18px, env(safe-area-inset-bottom)); }
+#skjerm { position: absolute; top: 0; width: 0; height: 100vh; height: 100svh; visibility: hidden; }
+#ord { position: relative; flex: 1 0 auto; min-height: 120px; }
+h1 { padding: 24px var(--marg) 0; font-size: min(38vw, 40vh); }
+h1::after { content: none; }
+#vanlig { position: absolute; inset: 0 var(--marg); display: none; flex-direction: column; justify-content: center; font-family: system-ui, sans-serif; font-weight: 900; line-height: 1.08; white-space: nowrap; }
+.vanlig #vanlig { display: flex; }
+.vanlig h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+#skjema { display: grid; padding: 0 max(var(--marg), env(safe-area-inset-right)) 0 max(var(--marg), env(safe-area-inset-left)); }
+.felt { display: flex; flex-direction: column; justify-content: end; min-width: 0; }
+label { font-size: 15px; line-height: 20px; padding-top: 14px; }
+.felt:focus-within label { font-weight: 700; }
+input, textarea { display: block; width: 100%; border: 0; border-radius: 0; padding: 0 0 10px; margin-top: 6px; background: none; color: inherit; font: inherit; font-size: 20px; line-height: 28px; outline: none; -webkit-appearance: none; appearance: none; caret-color: var(--blekk); }
+textarea { resize: none; overflow: hidden; height: 38px; scrollbar-width: none; }
+/* Feltet du står i, har en tykk strek under seg */
+input, textarea { background: linear-gradient(var(--blekk), var(--blekk)) 0 100% / 0 3px no-repeat; transition: background-size .35s cubic-bezier(.2, .7, .1, 1); }
+input:focus, textarea:focus { background-size: 100% 3px; outline: none; }
+.melding { margin-bottom: -4px; } /* den tykke streken ligger oppå trådene */
+#strek { display: block; height: 5px; margin: 0 calc(-1 * var(--marg)); background: linear-gradient(90deg, #ffd35c, #ffa866 18%, #ff8aa3 34%, #ffb072 48%, #ffe58a 60%, #ff8fa6 72%, #c9a3f0 82%, #94d0f5 92%, #98f0d2); }
+.levende #strek { background: none; }
+
+button { border: 0; padding: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.send button, .adresse > * { display: inline-block; padding: 10px 0 2px; background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1.5px no-repeat; transition: background-size .5s cubic-bezier(.2, .7, .1, 1); }
+.send button:hover, .adresse > :hover { background-size: 0 1.5px; background-position: 100% 100%; }
+[hidden] { display: none !important; }
+.send { display: flex; flex-wrap: wrap; align-items: baseline; align-content: start; column-gap: clamp(14px, 4vw, 26px); padding-top: 14px; }
+.send [type=submit] { font-size: clamp(19px, 1.65vw, 25px); font-weight: 700; }
+#beskjed { flex-basis: 100%; min-height: 40px; padding-top: 8px; font-size: 15px; line-height: 20px; padding-right: max(0px, 100% - 34em); text-wrap: pretty; }
+.adresse { display: flex; align-items: baseline; gap: 20px; padding-top: 6px; }
+.adresse a { font-size: clamp(18px, 1.65vw, 25px); }
+
+@media (max-width: 699px) {
+    .felt:not(.melding) input { box-shadow: inset 0 -1.5px var(--blekk); }
+    .adresse { justify-content: space-between; }
+}
+/* Når tastaturet er oppe, er det bare bokstavene og feltene som trenger plass */
+.skriver #meny { visibility: hidden; }
+.skriver main { min-height: 0; padding-top: 10px; }
+
+@media (min-width: 700px) {
+    #skjema { grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr); column-gap: clamp(28px, 4vw, 72px); }
+    input, textarea { font-size: 24px; line-height: 32px; padding-bottom: 14px; }
+    textarea { height: 46px; }
+    .felt { margin-bottom: -4px; }
+    #strek { grid-column: 1 / -1; }
+    .send { grid-area: 3 / 2; padding-top: 16px; }
+    .adresse { grid-area: 3 / 1; align-self: start; padding-top: 16px; }
+}
+@media (max-height: 480px) { #beskjed { min-height: 20px; } }
+@media (prefers-reduced-motion: reduce) { input, textarea, button, a { transition: none !important; } }
+@media (prefers-reduced-motion: no-preference) { .levende #skjema { animation: kom .7s ease-out; } }
+@keyframes kom { from { opacity: 0; } }

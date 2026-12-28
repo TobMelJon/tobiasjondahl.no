@@ -237,6 +237,8 @@ Teksten lagres som vanlig tekst med noen enkle tegn, så den kan leses også ute
 | `### Skolegang` | Underoverskrift |
 | `**fet**`, `_kursiv_` | **fet**, _kursiv_ |
 | `- punkt` / `1. punkt` | Punktliste / nummerert liste |
+| `^[Kilden, s. 3]` | Note: et lite tall i teksten, og kilden under «Noter». Lenker virker inne i noten. Samme kilde to ganger får samme tall |
+| `{{bilde: <vedlegg-id> \| Bildetekst}}` på egen linje | Et av bildene personen har, inne i teksten. `{{bilde: <id> \| bred \| Bildetekst}}` fyller hele bredden. Uten bildetekst brukes teksten på vedlegget. Finnes ikke bildet, vises ingenting |
 | `> sitat` | Sitat |
 | `[Mormor](#/person/<id>)` | Lenke til en person (rød hvis personen er slettet) |
 | `[Kilde](https://…)` eller en adresse rett i teksten | Lenke til en nettside |
