@@ -70,6 +70,26 @@ function halvVegg(v, etasje) {
    veggen på den andre siden i naborommene, dørene og vinduene i den, og punktene som sitter på den. Andre punkter står stille.
    Rommet på den andre siden kan strekke seg videre langs flere rom. Da følger hele vegglinjen med, slik en vegg er i et hus.
    Gir { m, rom, apninger, punkter, nett } med radene slik de blir. m kan bli mindre enn du ba om, så ingen rom blir borte. */
+/* Ytterkanten av huset følger med når en yttervegg flyttes. Flyttes bare en del av veggen, får kanten et hopp der. */
+function flyttOmriss(om, vegg, dx, dy, ytter, inner) {
+  const n = om.length, q = { hjorner: om }, kanter = vegger(q), skift = new Set(), deler = new Map();
+  kanter.forEach((e, i) => {
+    const ux = (e.x2 - e.x1) / e.l, uy = (e.y2 - e.y1) / e.l, l = [];
+    for (const w of vegg) {
+      const ut = (e.mx - w.mx) * w.nx + (e.my - w.my) * w.ny; if (e.nx * w.nx + e.ny * w.ny < 0.99 || ut < -0.05 || ut > 0.6) continue;
+      const s = [[w.x1, w.y1], [w.x2, w.y2]].map(([x, y]) => (x - e.x1) * ux + (y - e.y1) * uy).sort((a, b) => a - b); if (Math.min(e.l, s[1]) - Math.max(0, s[0]) > 0.3) l.push(s);
+    }
+    if (!l.length) return;
+    const utover = dx * e.nx + dy * e.ny > 0, k = utover ? ytter : inner - ytter, s0 = Math.min(...l.map(s => s[0])), s1 = Math.max(...l.map(s => s[1])), a = s0 < 0.6 ? 0 : s0 - k, b = e.l - s1 < 0.6 ? e.l : s1 + k, pkt = s => [e.x1 + ux * s, e.y1 + uy * s], med = ([x, y]) => [x + dx, y + dy];
+    if (a === 0) skift.add(i); if (b === e.l) skift.add((i + 1) % n);
+    deler.set(i, [...(a ? [pkt(a), med(pkt(a))] : []), ...(b < e.l ? [med(pkt(b)), pkt(b)] : [])]);
+  });
+  if (!deler.size) return null;
+  let ut = om.flatMap((p, i) => [skift.has(i) ? [p[0] + dx, p[1] + dy] : [p[0], p[1]], ...(deler.get(i) || [])]).map(p => p.map(cm));
+  /* punkter som ligger oppå hverandre eller midt på en rett kant, fjernes */
+  for (let igjen = true; igjen && ut.length > 3;) { igjen = false; for (let i = 0; i < ut.length; i++) { const a = ut[(i + ut.length - 1) % ut.length], b = ut[i], c = ut[(i + 1) % ut.length]; if (Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) < 0.005) { ut = ut.filter((_, j) => j !== i); igjen = true; break; } } }
+  return ut;
+}
 function flyttVegg(romId, i, m) {
   const S = window.SV.S, etasje = S.rom[romId].etasje, alle = Object.entries(S.rom).filter(([, r]) => r.etasje === etasje && harPlan(r)).map(([id, r]) => ({ id, p: r.plan, pk: hjorner(r.plan).map(q => [...q]), v: vegger(r.plan) }));
   const v0 = alle.find(q => q.id === romId).v[i], n = [v0.nx, v0.ny], tatt = [[romId, i]], nok = (id, j) => `${id}#${j}`, sett = new Set([nok(romId, i)]);
@@ -97,7 +117,9 @@ function flyttVegg(romId, i, m) {
     }
   }
   for (const [id, a] of Object.entries(S.apninger || {})) if (a.etasje === etasje && flyttet.some(w => paaVegg(a, w))) ut.apninger[id] = { ...a, x1: cm(a.x1 + dx), y1: cm(a.y1 + dy), x2: cm(a.x2 + dx), y2: cm(a.y2 + dy) };
+  const bygg = (S.meta || {}).bygg || {}, om = (bygg.omriss || {})[etasje], ny = m && Array.isArray(om) && om.length > 2 ? flyttOmriss(om, flyttet, dx, dy, bygg.yttervegg || 0.2, bygg.innervegg || 0.1) : null;
+  if (ny) ut.meta = { bygg: { ...bygg, omriss: { ...bygg.omriss, [etasje]: ny } } };
   return ut;
 }
-window.SV.geo = { flyttVegg, avstand, cm, harPlan, harPos, hjorner, areal, inni, vegger, sideNavn, medMal, paaVegg, naboer, mellom, innvendig, halvVegg };
+window.SV.geo = { flyttVegg, flyttOmriss, avstand, cm, harPlan, harPos, hjorner, areal, inni, vegger, sideNavn, medMal, paaVegg, naboer, mellom, innvendig, halvVegg };
 })();

@@ -369,7 +369,7 @@ function kompass() {
 /* Mens en vegg eller en dør dras, tegnes huset som om endringen var lagret. Den lagres når fingeren slippes. */
 function tegn() {
   const f = drag && drag.forhand; if (!f) { tegnNaa(); return; }
-  const gml = [], g0 = reg; for (const c of ['rom', 'apninger', 'punkter', 'nett']) for (const [id, x] of Object.entries(f[c] || {})) { gml.push([c, id, S[c][id]]); S[c][id] = x; }
+  const gml = [], g0 = reg; for (const c of ['rom', 'apninger', 'punkter', 'nett', 'meta']) for (const [id, x] of Object.entries(f[c] || {})) { gml.push([c, id, S[c][id]]); S[c][id] = x; }
   reg = null; try { tegnNaa(); } finally { for (const [c, id, x] of gml) S[c][id] = x; reg = g0; if (!g0) regNr = -1; }
 }
 function tegnNaa() {
@@ -438,7 +438,7 @@ function grep(paa, apn, F) {
   return g;
 }
 function lapp(x, y, t, F) { const b = t.length * 7.8 + 18; return s('g', { class: 'p-lapp', style: `transform:translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${F.toFixed(4)})` }, s('rect', { x: -b / 2, y: -14, width: b, height: 28, rx: 14 }), s('text', { y: 5, 'text-anchor': 'middle' }, t)); }
-function lagreVegg(u) { if (!u.m) return; for (const c of ['rom', 'apninger', 'punkter', 'nett']) for (const [id, x] of Object.entries(u[c])) write(c, id, clone(x)); }
+function lagreVegg(u) { if (!u.m) return; for (const c of ['rom', 'apninger', 'punkter', 'nett', 'meta']) for (const [id, x] of Object.entries(u[c] || {})) write(c, id, clone(x)); }
 function etasjeUnder(e) {
   const rekke = SV.ETASJER.filter(x => !['Ute', 'Ikke plassert'].includes(x)), i = rekke.indexOf(e);
   for (let j = i - 1; j >= 0; j--) { const l = liste('rom').filter(r => r.etasje === rekke[j] && harPlan(r)); if (l.length) return SV.kart.omrissFor(rekke[j]) ? SV.kart.vei(SV.kart.omrissFor(rekke[j])) : l.map(r => SV.kart.vei(hjorner(r.plan))).join(''); }
