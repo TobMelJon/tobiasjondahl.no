@@ -13,6 +13,8 @@ const TEGN = {
   /* gulv: lange bord med skjøter forskjøvet for hver rad */
   gulv: [3.2, 1.12, 768, 256, (g, b, h) => { for (let i = 0; i < 8; i++) { const y = i * 32, s = tilf(i + 41) * b; for (let k = 0; k < 2; k++) { const x = (s + k * b / 2) % b; for (const o of [0, -b]) { g.fillStyle = sort(tilf(i * 2 + k + 60) * 0.1); g.fillRect(x + o, y, b / 2, 32); g.fillStyle = sort(0.2); g.fillRect(x + o, y, 2, 32); } } g.fillStyle = sort(0.17); g.fillRect(0, y, b, 1.6); } }],
   flis: [1.2, 1.2, 256, 256, (g, b, h) => { for (let i = 0; i < 16; i++) { g.fillStyle = sort(tilf(i + 80) * 0.06); g.fillRect((i % 4) * 64, Math.floor(i / 4) * 64, 64, 64); } g.fillStyle = sort(0.24); for (let i = 0; i < 4; i++) { g.fillRect(i * 64, 0, 2.6, h); g.fillRect(0, i * 64, b, 2.6); } }],
+  skifer: [1.2, 1.2, 256, 256, (g, b, h) => { for (let r = 0; r < 4; r++) for (let k = 0; k < 2; k++) { const x = (k * 128 + (r % 2) * 64) % b, a = tilf(r * 2 + k + 120) * 0.16; for (const o of [0, -b]) { g.fillStyle = sort(a); g.fillRect(x + o, r * 64, 128, 64); g.fillStyle = sort(0.34); g.fillRect(x + o, r * 64, 2.4, 64); } } g.fillStyle = sort(0.34); for (let r = 0; r < 4; r++) g.fillRect(0, r * 64, b, 2.4); }],
+  betong: [2.4, 2.4, 256, 256, (g, b, h) => { for (let i = 0; i < 900; i++) { g.fillStyle = sort(0.004 + tilf(i + 0.1) * 0.007); const r = 3 + tilf(i + 0.9) * 13; g.beginPath(); g.arc(tilf(i + 0.4) * b, tilf(i + 0.6) * h, r, 0, 7); g.fill(); } }],
   dekk: [0.98, 2, 392, 32, (g, b, h) => { for (let i = 0; i < 7; i++) { g.fillStyle = sort(tilf(i + 3) * 0.12); g.fillRect(i * 56, 0, 56, h); g.fillStyle = sort(0.5); g.fillRect(i * 56, 0, 4, h); } }]
 };
 /* Hvor lyst mønsteret er i snitt, lineært. Fargen gjøres tilsvarende lysere, så flata ser ut som den fargen dataene sier. */

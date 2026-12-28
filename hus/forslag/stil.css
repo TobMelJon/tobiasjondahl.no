@@ -1,0 +1,48 @@
+@font-face { font-family: "Google Sans Flex"; src: url("../../forside/skrift/google-sans-flex.woff2") format("woff2"); font-weight: 300 700; font-display: swap; }
+@font-face { font-family: "Tittel"; src: url("../../forside/skrift/tittel.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "National Park"; src: url("skrift/national-park.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+@font-face { font-family: "Gabarito"; src: url("skrift/gabarito.woff2") format("woff2"); font-weight: 400 900; font-display: swap; }
+@font-face { font-family: "Sometype Mono"; src: url("skrift/sometype-mono.woff2") format("woff2"); font-weight: 400 700; font-display: swap; }
+* { box-sizing: border-box; margin: 0; }
+html { background: #f7efd8; -webkit-text-size-adjust: 100%; }
+body { font: 400 18px/1.35 "Google Sans Flex", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+main { display: grid; min-height: 100vh; min-height: 100svh; }
+.inn { display: grid; grid-template: auto minmax(0, 1fr) auto auto auto / 1fr; gap: 0; min-height: min(92svh, 700px); padding: 26px clamp(18px, 2.8vw, 44px) 24px; color: inherit; text-decoration: none; overflow: hidden; position: relative; }
+.inn h2 { font-weight: 400; font-size: clamp(50px, 6vw, 92px); line-height: .92; }
+.inn svg { width: 100%; height: 100%; min-height: 240px; margin: 14px 0; }
+.inn p { max-width: 34em; text-wrap: pretty; }
+.inn .prov { padding-top: 6px; font-weight: 700; }
+dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 14px; padding-top: 12px; max-width: 34em; }
+dt { font-weight: 700; } dd { text-wrap: pretty; }
+.fire dl { font-size: 17px; }
+.kombi { padding: 30px clamp(18px, 2.8vw, 44px) 36px; font-size: 20px; line-height: 1.4; color: #15120c; }
+.inn:focus-visible { outline: 3px solid currentColor; outline-offset: -8px; }
+.inn use, .inn path { fill: none; stroke: currentColor; stroke-width: .05; }
+
+.en { background: #f7efd8; color: #15120c; }
+.en h2 { font-family: "Tittel", system-ui, sans-serif; }
+.en .traader path { stroke-width: .022; opacity: .75; }
+.to { background: #f3f4f0; color: #18222c; font-family: "National Park", system-ui, sans-serif; }
+.to h2 { font-weight: 700; font-size: clamp(40px, 4.8vw, 72px); }
+.to path { stroke-width: .03; }
+.to .vegg { stroke-width: .3; stroke-linecap: square; }
+.to .indre { stroke-width: .12; stroke-linecap: butt; }
+.to text { font-size: .42px; text-anchor: middle; fill: #5a6670; }
+.to .rod path { stroke: #c92f17; stroke-width: .05; }
+.to .rod text { fill: #c92f17; font-weight: 700; font-size: .6px; }
+.tre { background: #35505c; color: #fdf4e3; font-family: "Gabarito", system-ui, sans-serif; }
+.tre h2 { font-weight: 800; font-size: clamp(44px, 5.4vw, 82px); }
+.tre svg * { stroke: none; }
+.tre .skinn { fill: url(#skinn); }
+.tre .terskel { fill: #c98f58; }
+.fire { background: #0b0d0e; color: #e8ebe6; font-family: "Sometype Mono", ui-monospace, monospace; }
+.fire h2 { font-weight: 700; font-size: clamp(38px, 4.6vw, 70px); letter-spacing: -.03em; }
+.fire p { font-size: 17px; }
+.fire path { stroke-width: .21; stroke-linecap: round; }
+.fire .v { stroke: #79868a; }
+.fire .a { stroke: #23292c; }
+.fire .b { stroke: #7a4410; }
+.fire .c { stroke: #ffb02e; }
+.fire .d { stroke: #fff2cc; }
+
+@media (min-width: 900px) { main { grid-template-columns: 1fr 1fr; } .inn:only-child { grid-column: 1 / -1; } }

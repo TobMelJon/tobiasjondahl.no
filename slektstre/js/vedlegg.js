@@ -5,6 +5,7 @@ import { h, skalerBilde, feilmelding, melding } from './hjelp.js';
 import { visDato, sorteringsverdi } from './dato.js';
 import { kobleSok } from './sok.js';
 import { datofelt, valg } from './rediger.js';
+import { inlineNoder } from './wiki.js';
 
 export const TYPER = { bilde: 'Bilde', avis: 'Avisutklipp', dokument: 'Dokument' };
 const IKON = { bilde: '🖼', avis: '📰', dokument: '📄' };
@@ -126,6 +127,28 @@ export function visVedlegg(app, p, boks, liste) {
     gruppe('Avisutklipp', avis),
     gruppe('Dokumenter', andre)
   ].filter(Boolean));
+}
+
+/** Setter bildene inn på plassene sine i teksten: { el, b } fra wiki.js. Finnes ikke bildet, blir plassen borte. */
+export function visTekstbilder(app, p, plasser, liste, finnes) {
+  for (const { el, b } of plasser) {
+    const v = liste.find((x) => x.id === b.id && erBildefil(x));
+    if (!v) {
+      el.remove();
+      continue;
+    }
+    const navn = b.tekst ? inlineNoder(b.tekst, finnes) : v.tekst;
+    el.classList.toggle('utklipp', v.type !== 'bilde');
+    el.replaceChildren(
+      h('button', { type: 'button', class: 'tekst-bilde-knapp', 'aria-label': `Vis ${navnPaVedlegg(v)} større`, onclick: () => visLysbilde(app, p, v) },
+        h('img', { src: v.url, alt: v.tekst || '', loading: 'lazy' })),
+      h('figcaption', {}, navn, v.kilde ? h('span', { class: 'tekst-bilde-kilde' }, v.lenke ? utLenke(v.lenke, v.kilde) : v.kilde) : null));
+    // Ved siden av faktaboksen står det til venstre. Til høyre ville det havnet under boksen, langt fra teksten sin.
+    const boks = !b.bred && el.closest('.wiki, .profil, article')?.querySelector('.infoboks');
+    const over = el.previousElementSibling || el.parentElement;
+    if (boks && over.getBoundingClientRect().bottom < boks.getBoundingClientRect().bottom) el.classList.add('venstre');
+    el.hidden = false;
+  }
 }
 
 export function visLysbilde(app, p, v) {

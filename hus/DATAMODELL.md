@@ -118,7 +118,7 @@ const hus = lagHus3d(element, {
 });
 hus.oppdater(data);
 hus.settEtasje('2. etasje');  // null viser hele huset
-hus.settLag({ el: true, nett: false, saker: false, tak: true, sol: false });
+hus.settLag({ el: true, nett: false, saker: false, tak: true, sol: false, spreng: false }); // spreng: løft etasjene fra hverandre
 hus.settKurs(kursId);         // fremhev alt på én kurs, null viser alle
 hus.velg({ type, id });
 hus.stopp();                  // rydder opp helt

@@ -1936,3 +1936,46 @@ a.sti-steg:hover { color: var(--blekk); text-decoration: underline; }
     .dagens-tittel { font-size: 1.45rem; }
     .merkedager li { grid-template-columns: 1fr; gap: 0; }
 }
+
+/* ---------- Noter og bilder inne i teksten om en person ---------- */
+.note { font-size: 0.72em; line-height: 0; white-space: nowrap; }
+.note .ord-forklaring { line-height: 1.5; white-space: normal; }
+.note-tall {
+    position: relative;
+    margin: 0; padding: 0 0 0 2px; border: 0; background: none;
+    color: #2f5f98; font: 600 1em/1 var(--sans); cursor: pointer;
+}
+.note-tall::after { content: ""; position: absolute; inset: -12px -6px; } /* større å treffe med fingeren */
+.note-tall:hover, .note-tall[aria-expanded="true"] { text-decoration: underline; }
+.side-innhold .note-liste { margin: 0; padding-left: 26px; font: 0.9rem/1.55 var(--sans); }
+.note-liste li { margin: 4px 0; padding-left: 4px; overflow-wrap: anywhere; }
+.note-liste li::marker { color: var(--dempet); font-variant-numeric: tabular-nums; }
+
+.tekst-bilde { position: relative; z-index: 1; float: right; clear: right; width: min(46%, 290px); margin: 5px 0 16px 26px; }
+.tekst-bilde.venstre { float: left; clear: left; width: min(40%, 250px); margin: 5px 26px 16px 0; } /* ved siden av faktaboksen */
+.wiki-seksjon, .wiki-innhold { clear: left; }
+.tekst-bilde.bred { display: flow-root; float: none; clear: none; width: auto; margin: 6px 0 22px; }
+.tekst-bilde[hidden] { display: none; }
+.tekst-bilde-knapp { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
+.tekst-bilde img { display: block; width: 100%; height: auto; border-radius: 3px; }
+.tekst-bilde:not(.bred) img { max-height: 460px; object-fit: contain; object-position: left top; }
+.tekst-bilde.bred img { max-height: 78vh; object-fit: contain; }
+.tekst-bilde.utklipp img { border: 1px solid var(--linje); background: #fff; }
+.tekst-bilde figcaption { margin-top: 8px; font: 0.86rem/1.45 var(--sans); color: #57524a; }
+.tekst-bilde-kilde { display: block; margin-top: 2px; font-size: 0.92em; color: var(--dempet); }
+.tekst-bilde-kilde a { color: inherit; }
+@media (max-width: 760px) {
+    .tekst-bilde, .tekst-bilde.venstre, .tekst-bilde.bred { float: none; width: auto; margin: 8px 0 22px; }
+    .tekst-bilde:not(.bred) img { width: auto; max-width: 100%; max-height: 62vh; }
+}
+.redigerbar { counter-reset: note; }
+.redigerbar .note { padding: 0 3px; border-radius: 4px; background: rgba(47, 95, 152, 0.12); color: #2f5f98; font-family: var(--sans); font-weight: 600; cursor: pointer; }
+.redigerbar .note::before { counter-increment: note; content: counter(note); }
+.redigerbar .tekst-bilde { cursor: pointer; outline-offset: 4px; }
+.redigerbar .tekst-bilde:hover { outline: 2px solid var(--gull); }
+.sprett-bilder { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 6px; max-height: 230px; overflow-y: auto; }
+.sprett-bilder button { aspect-ratio: 1; padding: 0; border: 2px solid transparent; border-radius: 8px; overflow: hidden; background: var(--papir-mork); cursor: pointer; }
+.sprett-bilder button[aria-pressed="true"] { border-color: var(--blekk); }
+.sprett-bilder img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.verktoy-sprett input[type=checkbox] { width: auto; }
+.sprett-valg { font-size: 0.92rem; }

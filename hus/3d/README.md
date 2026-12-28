@@ -41,6 +41,12 @@ Ta med målebånd eller laser, telefon og plantegningen hvis du har den. Mål **
 
 **8. Stikkontakter og annet.**
 - Plasser punktet i rommet på plantegningen. Høyden trengs bare når den er uvanlig, for eksempel over kjøkkenbenken.
+- Punktene har form etter type og farge etter kurs. `kursfarge(id)` gir fargen til en kurs, så appen kan vise den samme. Punkter som ikke er elektriske, er hvite med farget kant.
+- Punkter som ligger oppå hverandre på skjermen, samles i en klynge med antallet i. Trykk på den går nærmere, eller legger dem i ring hvis de står på samme sted. En klynge er ikke et valg og gir ikke `onVelg`.
+- `settKant({ topp, bunn, kort })` sier hvor mange skjermpunkter appen dekker med knapper oppå lerretet. Huset rammes inn i det som er ledig, og knappene i modulen flytter seg.
+- Dobbelttrykk går nærmere stedet man traff. Knip og hjul zoomer mot fingrene eller pekeren.
+- Trykk på et punkt eller rom, og `velg()`, flytter kameraet dit. Ute vises punkter bak en vegg svakt. En valgt kurs lyser gjennom vegger og tak.
+- Stikk og brytere som er satt innenfor 30 cm fra en vegg, tegnes på veggen.
 - Punkter uten plassering samles i ett merke med antallet i når du ser ned i etasjen. De vises ikke på huset utenfra. Er kursen ukjent, får de et gult spørsmålstegn.
 
 Har du liten tid: ta punkt 1 for én etasje, én takhøyde og retningen. Da har du allerede et hus å snu på.
@@ -53,9 +59,16 @@ Avtalen står i `../DATAMODELL.md`. Dette kommer i tillegg:
 - `velg({ type, id })` bytter til etasjen det valgte står i, hvis den ikke vises. Den kaller ikke `onVelg`. `velg(null)` fjerner valget.
 - `onVelg` kalles når noen trykker i modellen. Trykk på det samme en gang til, eller Esc, gir `null`. Et trykk på en åpen sak, eller på merket for flere punkter uten plass, velger rommet.
 - Rom uten mål kan velges fra lista nede til venstre. Uteplasser kan ikke velges.
-- Navn med bad, dusj, vask, toalett, WC eller do gir fliser på gulvet. Andre rom får bord. Rom i Utleiedel har en egen, dempet farge.
 - Taket går rett over innhuk i fasaden som er grunnere enn 1,5 meter. Er innhuket større, følger taket fasaden. Et smalt utbygg får eget lokk.
 - En trapp med `rom` lager hull i dekket over når øverste høyde passer med gulvet i en etasje.
+- Laget `spreng` (av fra start) løfter etasjene fra hverandre når hele huset vises, så man ser hva som ligger over hva. På smal skjerm vises romnavnene i én etasje om gangen. Trykk på navnet til en etasje for å bytte. Terrassene tones bort så lenge.
+- Gulvet følger navnet på rommet: fliser i våtrom, mørke heller i inngang og vindfang, betong i bod, garasje og teknisk rom, lyse bord i soverom og vanlige bord ellers. Det viser romtypen, ikke hva som faktisk ligger der.
+- Skråtak får takrenne langs vannrette kanter, nedløp ved et ledig hjørne, og vindski der kanten følger fallet. Kledde vegger får hjørnebord i samme farge. Målene er vanlige mål, ikke fra dataene.
+- Med laget `sol` følger himmelen høyden på sola.
+- Kameraet holdes utenfor veggene når huset ses utenfra, og over dem når en etasje er åpen.
+- `onTapt()` kalles hvis enheten har tatt fra oss skjermkortet i over 2,5 sekunder mens siden er synlig. Kall `stopp()` og lag modellen på nytt. Kommer skjermkortet tilbake før det, fortsetter modellen av seg selv.
+- `utseende` i valgene til `lagHus3d`, eller `settUtseende(navn)`, velger mellom `naturtro`, `papp`, `strek`, `blakopi` og `kveld`. De ligger i `utseende.js` og er beskrevet i `VALG.md`.
+- `ferd` i valgene, eller `settFerd(navn)`, velger mellom `snu`, `kart` og `gaa`. Den svarer med det som faktisk ble valgt: uten en etasje med rom blir det `snu`. Rutenettet man går i, ligger i `gange.js`. `onEtasje(navn)` kalles når man har gått i en trapp til en annen etasje.
 - Fargene i dataene er slik flata ser ut i sol. I skyggen blir den mørkere.
 - Bildene i `bilder/` er eksempelhuset i kveldssol, lyst og mørkt, til forsiden.
 - `uteplassId` på et punkt eller nettutstyr går foran `romId`. Finnes ikke uteplassen, gjelder rommet. En trapp kan ikke ha punkter.

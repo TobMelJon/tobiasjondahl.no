@@ -1,6 +1,6 @@
 /* Fra geometrien i modell.js til flater three.js kan tegne. Arkets x og y blir x og z, og høyden blir y. */
 import { BufferGeometry, CanvasTexture, Float32BufferAttribute, Group, Mesh, MeshLambertMaterial, MeshBasicMaterial, ShapeUtils, SRGBColorSpace, Vector2, DoubleSide } from './vendor/three.js';
-import { areal, erVaatrom, inni, klipp, naermest, takHoyde, utvid } from './modell.js';
+import { areal, gulvtype, inni, klipp, naermest, takHoyde, utvid } from './modell.js';
 import { bjelke, byggUteplass, lagTerreng, rekkverk, trapp, trappehull } from './ute.js';
 import { lagMonstre } from './flater.js';
 
@@ -40,6 +40,9 @@ class Samler {
   }
 }
 
+/* Plassen i bildet over hele etasjen, ut fra hvor punktet ligger på arket. */
+const planUv = (g, r) => { const p = g.getAttribute('position'), u = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i++) { u[i * 2] = (p.getX(i) - r.x0) / (r.x1 - r.x0); u[i * 2 + 1] = 1 - (p.getZ(i) - r.y0) / (r.y1 - r.y0); } return new Float32BufferAttribute(u, 2); };
+
 /* Deler strekningen a–b der taket skifter fra ett skråplan til et annet, eller krysser høyden h. */
 function knekk(tak, a, b, h) {
   const f = tak.plan.map(p => [p.c + p.gx * a[0] + p.gy * a[1], p.gx * (b[0] - a[0]) + p.gy * (b[1] - a[1])]);
@@ -56,14 +59,16 @@ function vegg(B, v, gulv, tak) {
   const kutt = [0, v.L, ...v.apn.flatMap(o => [o.s0, o.s1])];
   if (tak) kutt.push(...knekk(tak, inn(0), inn(v.L), gulv + v.H).map(t => t * v.L));
   kutt.sort((a, b) => a - b);
-  const P = (q, z) => [q[0], gulv + z, q[1]], uteS = v.slag === 'ytter' ? B.ytter : B.indre, U = (q, z) => [q[0], gulv + z, q[1], q[0] * v.dx + q[1] * v.dy, gulv + z];
+  const P = (q, z) => [q[0], gulv + z, q[1]], uteS = v.slag === 'ytter' ? B.ytter : B.indre, 
+    /* kledningen går 2 mm forbi hjørnene, så det ikke blir sprekker mellom to vegger */
+    over = (q, s) => { const d = s <= 0 ? -0.002 : s >= v.L ? 0.002 : 0; return [q[0] + v.dx * d, q[1] + v.dy * d]; }, U = (q, z) => [q[0], gulv + z, q[1], q[0] * v.dx + q[1] * v.dy, gulv + z];
   for (let i = 1; i < kutt.length; i++) {
     const s0 = kutt[i - 1], s1 = kutt[i]; if (s1 - s0 < 1e-4) continue;
     const m = (s0 + s1) / 2, i0 = inn(s0), i1 = inn(s1), u0 = ut(s0), u1 = ut(s1), t0 = hoy(i0), t1 = hoy(i1), v0 = hoy(u0), v1 = hoy(u1), lav = Math.min(t0, t1, v0, v1);
     if (t0 + t1 < 0.02) continue;
     const hull = v.apn.filter(o => o.s0 <= m && o.s1 >= m && o.bunn < lav - 0.05).sort((a, b) => a.bunn - b.bunn);
     let z = 0;
-    const del = (a, b0, b1, c0 = b0, c1 = b1) => { if (Math.max(b0, b1, c0, c1) - a < 1e-4) return; B.indre.flate(P(i0, a), P(i1, a), P(i1, b1), P(i0, b0), [-nx, 0, -ny]); uteS.flate(U(u0, a), U(u1, a), U(u1, c1), U(u0, c0), [nx, 0, ny]); };
+    const del = (a, b0, b1, c0 = b0, c1 = b1) => { if (Math.max(b0, b1, c0, c1) - a < 1e-4) return; B.indre.flate(P(i0, a), P(i1, a), P(i1, b1), P(i0, b0), [-nx, 0, -ny]); uteS.flate(U(w0, a), U(w1, a), U(w1, c1), U(w0, c0), [nx, 0, ny]); }, w0 = over(u0, s0), w1 = over(u1, s1);
     let helt = true;
     for (const o of hull) {
       const ot = Math.min(o.topp, lav); del(z, o.bunn, o.bunn); z = ot;
@@ -79,7 +84,7 @@ function vegg(B, v, gulv, tak) {
     fyll(B, v, o, gulv, ot);
   }
   /* gjæringen i hjørnene lukkes inni veggen, ellers slipper sola inn der */
-  if (v.slag !== 'inner') for (const s of [0, v.L]) for (const n of [1, -1]) B.indre.flate(P(inn(s), 0), P(ut(s), 0), P(ut(s), topp(s) - 0.004), P(inn(s), topp(s) - 0.004), [v.dx * n, 0, v.dy * n]);
+  if (v.slag !== 'inner') for (const s of [0, v.L]) for (const n of [1, -1]) { const I = inn(s), Y = ut(s).map((q, i) => I[i] + (q - I[i]) * 0.96); B.indre.flate(P(I, 0), P(Y, 0), P(Y, topp(s) - 0.004), P(inn(s), topp(s) - 0.004), [v.dx * n, 0, v.dy * n]); }
   if (v.slag === 'inner') { B.indre.flate(P(inn(0), 0), P(ut(0), 0), P(ut(0), topp(0)), P(inn(0), topp(0)), [-v.dx, 0, -v.dy]); B.indre.flate(P(inn(v.L), 0), P(ut(v.L), 0), P(ut(v.L), topp(v.L)), P(inn(v.L), topp(v.L)), [v.dx, 0, v.dy]); }
 }
 const dorfat = (B, f) => { if (!B.dorer.has(f)) B.dorer.set(f, new Samler()); return B.dorer.get(f); };
@@ -102,8 +107,15 @@ function fyll(B, v, o, gulv, ot) {
     if (!dor) boks(B.list, o.s0 - b - 0.02, o.s1 + b + 0.02, o.bunn - 0.09, o.bunn + 0.005, 0.1, f);
     if (o.type === 'åpning') return;
   }
+  /* smalt listverk på begge sider av dører inne */
+  if (!list && o.type === 'dør') for (const [m, r] of [[v.t + 0.008, 1], [-0.008, -1]]) { const b = 0.07, l = [o.s0 - b, o.s0 + 0.01, o.s1 - 0.01, o.s1 + b]; boks(B.list, Math.max(0, l[0]), l[1], 0, ot, 0.022, m); boks(B.list, l[2], Math.min(v.L, l[3]), 0, ot, 0.022, m); boks(B.list, Math.max(0, l[0]), Math.min(v.L, l[3]), ot, Math.min(ot + b, v.H - 0.01), 0.022, m); }
   const K = o.type === 'dør' && o.farge ? dorfat(B, o.farge) : B.ramme, k = Math.min(0.06, w / 6), glassdor = o.type === 'dør' && w > 1.35, dyp = Math.min(0.09, v.t * 0.9);
   boks(K, o.s0, o.s0 + k, o.bunn, ot, dyp); boks(K, o.s1 - k, o.s1, o.bunn, ot, dyp); boks(K, o.s0 + k, o.s1 - k, ot - k, ot, dyp);
+  if (o.type === 'dør' && !glassdor && !list && B.aapneDorer) {
+    /* døra står åpen inn i rommet */
+    const l = w - 2 * k, f = q => { const r = pkt(o.s0 + k + 0.02, q, 0); return [r[0], r[2]]; }; bjelke(dorfat(B, o.farge || 'inne'), f(midt), f(midt - l), -0.022, 0.022, gulv + 0.01, gulv + ot - k);
+    bjelke(dorfat(B, 'vrider'), f(midt - l + 0.12), f(midt - l + 0.02), -0.065, 0.065, gulv + 1, gulv + 1.03); return;
+  }
   if (o.type === 'dør' && !glassdor) {
     boks(dorfat(B, o.farge || (list ? 'ytter' : 'inne')), o.s0 + k, o.s1 - k, o.bunn + 0.01, ot - k, 0.045);
     boks(dorfat(B, 'vrider'), o.s1 - k - 0.17, o.s1 - k - 0.05, o.bunn + 1.0, o.bunn + 1.03, 0.13); return;
@@ -111,7 +123,8 @@ function fyll(B, v, o, gulv, ot) {
   boks(K, o.s0 + k, o.s1 - k, o.bunn, o.bunn + k, dyp);
   const felt = Math.max(1, Math.round(w / 1.05));
   for (let i = 1; i < felt; i++) { const s = o.s0 + w * i / felt; boks(K, s - k / 2, s + k / 2, o.bunn + k, ot - k, dyp * (felt > 3 ? 1.1 : 0.8)); }
-  B.glass.flate(pkt(o.s0 + k, midt, o.bunn + k), pkt(o.s1 - k, midt, o.bunn + k), pkt(o.s1 - k, midt, ot - k), pkt(o.s0 + k, midt, ot - k), [nx, 0, ny]);
+  const G = o.lys ? B.glassLys : B.glass, g0 = G.p.length / 3; if (o.lys) (G.vinduer ||= []).push({ rom: o.lys, fra: g0, til: g0 + 6 });
+  G.flate(pkt(o.s0 + k, midt, o.bunn + k), pkt(o.s1 - k, midt, o.bunn + k), pkt(o.s1 - k, midt, ot - k), pkt(o.s0 + k, midt, ot - k), [nx, 0, ny]);
 }
 
 /* Myk mørkning langs veggene, tegnet én gang til et bilde. Gir modellen tyngde uten at telefonen må regne på det. */
@@ -146,16 +159,20 @@ export function byggHus(hus, F, mobil) {
   };
   /* pipa deles ved hver etasje, så den kan skilles sammen med huset */
   const pipedel = (g, y0, y1, mats, topp) => {
-    const p = hus.pipe; if (!p || y1 - y0 < 0.02) return; const S = new Samler(), T = new Samler(), a = [p.x, p.y + p.d], b = [p.x + p.b, p.y + p.d], m = stoff('mur', p.farge || F.ytter), m2 = matr(topp ? F.pipetopp : F.snitt); mats.push(m, m2);
-    bjelke(S, a, b, 0, p.d, y0, y1 - (topp ? 0.1 : 0)); if (topp) { bjelke(T, [a[0] - 0.05, a[1]], [b[0] + 0.05, b[1]], -0.05, p.d + 0.05, y1 - 0.1, y1); } else T.felt([[p.x, p.y], [b[0], p.y], b, a], y1 + 0.004);
+    const p = hus.pipe; if (!p || y1 - y0 < 0.02) return; const S = new Samler(), T = new Samler(), a = [p.x, p.y + p.d], b = [p.x + p.b, p.y + p.d], m = stoff('mur', p.farge || F.ytter), m2 = matr(topp ? F.pipetopp : F.snitt); if (!topp) m2.userData.slag = 'snitt'; mats.push(m, m2);
+    bjelke(S, a, b, 0, p.d, y0, y1 - (topp ? 0.1 : 0)); if (topp) { bjelke(T, [a[0] - 0.05, a[1]], [b[0] + 0.05, b[1]], -0.05, p.d + 0.05, y1 - 0.1, y1); } else T.felt(utvid([[p.x, p.y], [b[0], p.y], b, a], -0.012), y1 + 0.004);
     legg(g, S, m); legg(g, T, m2);
   };
+  const lop = nedlop(hus);
   hus.etasjer.forEach((e, i) => {
     const g = new Group(); rot.add(g);
     const ut = { navn: e.navn, gruppe: g, data: e, ytter: null, lokk: null, mats: [] }; etasjer.push(ut);
     if (!e.omriss.length) return;
-    const B = { ytter: new Samler(), indre: new Samler(), snitt: new Samler(), ramme: new Samler(), dorer: new Map(), glass: new Samler(), list: new Samler(), plate: new Samler(), dekke: new Samler() };
+    const B = { aapneDorer: hus.aapneDorer, ytter: new Samler(), indre: new Samler(), snitt: new Samler(), ramme: new Samler(), dorer: new Map(), glass: new Samler(), glassLys: new Samler(), list: new Samler(), plate: new Samler(), dekke: new Samler() };
+    if (hus.tak && hus.tak.over === e) ut.topp = hus.tak.loft ? null : Math.min(hus.tak.raft, e.gulv + e.H);
     const under = hus.etasjer[i - 1], loft = hus.tak && hus.tak.over === e && hus.tak.loft ? hus.tak : null;
+    /* vinduene i ytterveggen får vite hvilket rom de hører til, så de kan lyse om kvelden */
+    for (const v of e.vegger) for (const o of v.apn) { o.lys = null; if (!hus.lysvinduer || v.slag !== 'ytter') continue; const m = (o.s0 + o.s1) / 2, p = [v.a[0] + v.dx * m - v.dy * 0.4, v.a[1] + v.dy * m + v.dx * 0.4], r = e.rom.find(q => inni(q.form, ...p)); o.lys = r ? r.id : 'vindu ' + p.map(q => q.toFixed(1)).join(); }
     for (const v of e.vegger) vegg(B, v, e.gulv, loft);
     for (const m of e.massiv) { B.indre.kant(m, e.gulv, e.gulv + e.H); B.snitt.felt(m, e.gulv + e.H); }
     /* Dekket mellom etasjene følger med den øverste, og har samme kledning. Den ligger så vidt utenpå, så skjøten ikke synes.
@@ -173,22 +190,34 @@ export function byggHus(hus, F, mobil) {
     }
     const belte = (p, S, y0, y1) => { const u = under ? utvid(p, 0.018) : p; S.kant(u, y0, y1); if (under) p.forEach((q, i) => { const j = (i + 1) % p.length, y = y1 - 0.003; S.flate([q[0], y, q[1], 0, 0], [p[j][0], y, p[j][1], 0, 0], [u[j][0], y, u[j][1], 0, 0], [u[i][0], y, u[i][1], 0, 0], [0, 1, 0]); }); if (under) B.dekke.feltMedHull(u, y0, -1, hull); };
     for (const o of e.omriss) { B.plate.feltMedHull(o.ytre, e.gulv, 1, hull); belte(o.ytre, B.ytter, hel ? bunn - (under ? 0.04 : 0) : e.gulv - 0.3, e.gulv + (under ? 0.004 : 0)); }
+    if (under) ut.himling = bunn - (hel ? 0.04 : 0);
     if (under) for (const o of under.omriss) { B.plate.feltMedHull(o.ytre, e.gulv - 0.012, 1, hull); B.dekke.kant(o.ytre, bunn, e.gulv - 0.012); B.dekke.feltMedHull(o.ytre, bunn, -1, hull); }
     for (const h of hull) B.dekke.kant([...h].reverse(), bunn - 0.04, e.gulv + 0.006);
     const flater = [...e.omriss, ...(under ? under.omriss : [])].flatMap(o => o.ytre), r = { x0: Math.min(...flater.map(q => q[0])), y0: Math.min(...flater.map(q => q[1])), x1: Math.max(...flater.map(q => q[0])), y1: Math.max(...flater.map(q => q[1])) };
     const ao = ta(skyggebilde(r, t => { for (const v of e.vegger) { const f = [v.a, v.b, v.yb, v.ya]; t.uskarp(f, 1.1, 0.34); t.uskarp(f, 0.3, 0.22); } }, mobil ? 640 : 1024));
     const ao1 = ta(ao.clone()); ao1.channel = 1;
-    const fa = e.fasade, M = { ytter: stoff(fa.type, fa.farge || F.ytter), list: matr(F.ramme), trapp: matr(F.dor), indre: matr(F.indre), snitt: matr(F.snitt), ramme: matr(F.ramme), plate: matr(F.plate, { map: ao }), dekke: matr(F.dekke), glass: matr(F.glass, { transparent: true, opacity: 0.42, side: DoubleSide, depthWrite: false }) };
+    const fa = e.fasade, M = { ytter: stoff(fa.type, fa.farge || F.ytter), list: matr(F.ramme), trapp: matr(F.dor), indre: matr(F.indre), snitt: matr(F.snitt, { userData: { slag: 'snitt' } }), ramme: matr(F.ramme), plate: matr(F.plate, { map: ao }), dekke: matr(F.dekke), glass: matr(F.glass, { transparent: true, opacity: 0.42, side: DoubleSide, depthWrite: false }) };
     ut.ytter = legg(g, B.ytter, M.ytter, { navn: 'vegg' }); legg(g, B.indre, M.indre, { navn: 'vegg' }); legg(g, B.snitt, M.snitt, { mottar: false }); legg(g, B.ramme, M.ramme); for (const [f, S] of B.dorer) legg(g, S, M['dor' + f] = matr({ ytter: F.ytterdor, inne: F.dor, vrider: '#4a4f57' }[f] || f)); legg(g, B.list, M.list); legg(g, T.tre, M.trapp);
-    uteting(g, hus.uteplasser.filter(u => u.etasje === e.navn), ut.mats2 = []); 
-    legg(g, B.plate, M.plate, { ramme: r }); legg(g, B.dekke, M.dekke, { navn: 'vegg' }); ut.glass = legg(g, B.glass, M.glass, { skygge: false, mottar: false });
+    uteting(g, hus.uteplasser.filter(u => u.etasje === e.navn), ut.mats2 = []); ut.uteMesh = g.children.filter(x => ut.mats2.includes(x.material));
+    legg(g, B.plate, M.plate, { ramme: r }); legg(g, B.dekke, M.dekke, { navn: 'vegg' }); ut.glass = legg(g, B.glass, M.glass, { skygge: false, mottar: false }); if (B.glassLys.p.length) { ut.lysMat = new MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.88, side: DoubleSide, depthWrite: false }); rydd.push(ut.lysMat); ut.mats.push(ut.lysMat); ut.glassMat = M.glass; ut.glassLys = legg(g, B.glassLys, M.glass, { skygge: false, mottar: false }); ut.vinduer = B.glassLys.vinduer; }
     ut.mats = Object.values(M).concat(ut.mats2);
+    /* nedløp og hjørnebord følger etasjen de står på */
+    const N = new Samler(), H = new Samler(), topp = e.gulv + e.H;
+    for (const q of lop) { const x = [q.p[0] + q.n[0] * 0.075, q.p[1] + q.n[1] * 0.075], y0 = under ? bunn - 0.02 : terreng(...x) + 0.08, siste = hus.tak.over === e, y1 = siste ? Math.min(topp, hus.tak.raft) - 0.16 : topp; ror(N, [x[0], y0, x[1]], [x[0], y1, x[1]], 0.038); if (!under) ror(N, [x[0], y0 + 0.02, x[1]], [x[0] + q.n[0] * 0.16, y0 - 0.03, x[1] + q.n[1] * 0.16], 0.038); }
+    if (!loft && ['panel', 'kledning'].includes(e.fasade.type)) for (const o of e.omriss) o.ytre.forEach((q, j, l) => {
+      const f = l[(j + l.length - 1) % l.length], k = l[(j + 1) % l.length], L0 = Math.hypot(q[0] - f[0], q[1] - f[1]), L1 = Math.hypot(k[0] - q[0], k[1] - q[1]), a = [(q[0] - f[0]) / L0, (q[1] - f[1]) / L0], b = [(k[0] - q[0]) / L1, (k[1] - q[1]) / L1], ut2 = a[1] * b[0] - a[0] * b[1];
+      if (L0 < 0.35 || L1 < 0.35 || ut2 > -0.5) return; const t = 0.04, B1 = 0.11, y0 = under ? bunn - 0.05 : bunn;
+      bjelke(H, [q[0] - a[0] * B1, q[1] - a[1] * B1], [q[0] + a[0] * t, q[1] + a[1] * t], 0.001, t, y0, topp - 0.004); bjelke(H, [q[0], q[1]], [q[0] + b[0] * B1, q[1] + b[1] * B1], 0.001, t, y0, topp - 0.004);
+    });
+    if (N.p.length) { const m = matr(F.takkant); ut.mats.push(m); legg(g, N, m); } if (H.p.length) { const m = kalib(matr(e.fasade.farge || F.ytter), 0.86); ut.mats.push(m); legg(g, H, m); }
     pipedel(g, bunn, e.gulv + e.H, ut.mats);
     for (const rom of e.rom) {
-      const S = new Samler(), vaat = erVaatrom(rom.navn), utleie = rom.del === 'Utleiedel'; S.feltMedHull(rom.form, e.gulv + 0.006, 1, hull);
-      const m = matr(F[(vaat ? 'flis' : 'gulv') + (utleie ? 'Utleie' : '')], { map: monster(vaat ? 'flis' : 'gulv'), aoMap: ao1, aoMapIntensity: 1.5 }); ut.mats.push(m); const flate = legg(g, S, m, { skygge: false });
+      const S = new Samler(), slag = gulvtype(rom.navn), utleie = rom.del === 'Utleiedel', bord = slag === 'gulv' || slag === 'lyst';
+      /* bordene går langs den lengste veggen */
+      S.feltMedHull(rom.form, e.gulv + 0.006, 1, hull, bord && rom.plan.d > rom.plan.b * 1.15 ? (x, y) => [y, x] : (x, y) => [x, y]);
+      const m = matr(utleie ? F[slag === 'flis' ? 'flisUtleie' : 'gulvUtleie'] : F[slag], { map: monster(slag === 'lyst' ? 'gulv' : slag), aoMap: ao1, aoMapIntensity: 1.5 }); m.userData.slag = 'gulv'; ut.mats.push(m); const flate = legg(g, S, m, { skygge: false });
       /* mørkningen langs veggene ligger i et eget bilde over hele etasjen */
-      if (flate) flate.geometry.setAttribute('uv1', S.geometri(r).getAttribute('uv'));
+      if (flate) flate.geometry.setAttribute('uv1', planUv(flate.geometry, r));
       romflater.set(rom.id, { mesh: flate, farge: m.color.clone(), rom, y: e.gulv });
     }
     const L = new Samler(); for (const o of e.omriss) { L.felt(o.ytre, e.gulv + e.H + 0.03); L.felt(o.ytre, e.gulv + e.H + 0.03, -1); }
@@ -207,7 +236,7 @@ export function byggHus(hus, F, mobil) {
   let tak = null;
   if (hus.tak) {
     const T = hus.tak, g = new Group(); rot.add(g);
-    const flate = new Samler(), kant = new Samler(), gavl = new Samler(), rygg = new Samler(), lokk = new Samler(), y = (p, x, z) => p.c + p.gx * x + p.gy * z;
+    const flate = new Samler(), kant = new Samler(), gavl = new Samler(), rygg = new Samler(), lokk = new Samler(), renne = new Samler(), y = (p, x, z) => p.c + p.gx * x + p.gy * z;
     for (const o of T.skall) {
       const ytre = utvid(o, T.utstikk);
       T.plan.forEach((p, i) => {
@@ -221,6 +250,13 @@ export function byggHus(hus, F, mobil) {
         T.plan.forEach((q, j) => { if (j > i) f.forEach((a, k) => { const b = f[(k + 1) % f.length], lik = v => Math.abs(y(p, ...v) - y(q, ...v)) < 1e-4; if (lik(a) && lik(b) && Math.hypot(a[0] - b[0], a[1] - b[1]) > 0.3) { const z = [y(p, ...a) + T.tykk, y(p, ...b) + T.tykk]; bjelke(rygg, a, b, -0.12, 0.12, z.map(v => v - 0.06), z.map(v => v + 0.045)); } }); });
       });
       ytre.forEach((a, i) => { const b = ytre[(i + 1) % ytre.length]; strimmel(a, b, knekk(T, a, b), (p, q) => { const y0 = takHoyde(T, ...p), y1 = takHoyde(T, ...q); kant.flate([p[0], y0, p[1]], [q[0], y1, q[1]], [q[0], y1 + T.tykk, q[1]], [p[0], y0 + T.tykk, p[1]], [b[1] - a[1], 0, a[0] - b[0]]); }); });
+      /* Vannrette kanter nederst på skråtak får takrenne. De som følger fallet, får vindski med beslag i takets farge. */
+      if (T.skra) ytre.forEach((a, i) => {
+        const b = ytre[(i + 1) % ytre.length], kn = knekk(T, a, b), h0 = takHoyde(T, ...a), L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, n = [(b[1] - a[1]) / L, (a[0] - b[0]) / L], inn = takHoyde(T, (a[0] + b[0]) / 2 - n[0] * 0.2, (a[1] + b[1]) / 2 - n[1] * 0.2), midt = takHoyde(T, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+        if (L < 0.3) return;
+        if (vannrett(T, a, b)) { if (inn > midt + 0.005) takrenne(renne, a, b, n, h0 + T.tykk - 0.015); return; }
+        strimmel(a, b, kn, (p, q) => { const z = [takHoyde(T, ...p), takHoyde(T, ...q)]; bjelke(kant, p, q, 0.002, 0.034, z.map(v => v - 0.03), z.map(v => v + T.tykk + 0.012)); bjelke(rygg, p, q, -0.07, 0.05, z.map(v => v + T.tykk + 0.008), z.map(v => v + T.tykk + 0.032)); });
+      });
       const fot = T.loft ? Math.min(T.raft, T.over.gulv) : T.raft;
       if (!T.loft && T.skra) { lokk.felt(o, fot + 0.002, -1); }
       o.forEach((ya, i) => {
@@ -234,8 +270,10 @@ export function byggHus(hus, F, mobil) {
     /* flatt lokk over utbygg som stikker utenfor hovedtaket */
     if (T.skra && !T.loft) T.lokk.forEach((o, i) => { const R = T.skall[i]; if (R.length !== 4) return;
       R.forEach((a, k) => { const b = R[(k + 1) % R.length], n = [b[1] - a[1], a[0] - b[0]], u = klipp(o, q => (q[0] - a[0]) * n[0] + (q[1] - a[1]) * n[1]); if (u.length > 2 && Math.abs(areal(u)) > 0.05) { const v = utvid(u, 0.1); lokk.kant(v, T.raft - 0.02, T.raft + 0.1); lokk.felt(v, T.raft + 0.1); } }); });
-    const M = [T.skra ? stoff('tak', T.farge || F.tak, 1.05) : matr(T.farge || F.tak), matr(F.takkant), stoff(T.gavl.type, T.gavl.farge || F.ytter), matr(T.farge || F.tak), matr(F.takkant)];
-    legg(g, flate, M[0], { navn: 'tak' }); legg(g, kant, M[1], { navn: 'tak' }); legg(g, gavl, M[2], { navn: 'tak' }); legg(g, rygg, M[3], { navn: 'tak' }); legg(g, lokk, M[4], { navn: 'tak' });
+    /* svanehalsen fra renna inn til nedløpet hører til taket, så den ikke står igjen når taket løftes av */
+    for (const q of lop) { const x = [q.p[0] + q.n[0] * 0.075, q.p[1] + q.n[1] * 0.075], y1 = Math.min(T.over.gulv + T.over.H, T.raft) - 0.16; ror(renne, [x[0], y1 - 0.02, x[1]], [q.p[0] + q.n[0] * q.ut, q.y, q.p[1] + q.n[1] * q.ut], 0.036); }
+    const M = [T.skra ? stoff('tak', T.farge || F.tak, 1.05) : matr(T.farge || F.tak), matr(F.takkant), stoff(T.gavl.type, T.gavl.farge || F.ytter), matr(T.farge || F.tak), matr(F.takkant), matr(F.takkant, { side: DoubleSide })];
+    legg(g, flate, M[0], { navn: 'tak' }); legg(g, kant, M[1], { navn: 'tak' }); legg(g, gavl, M[2], { navn: 'tak' }); legg(g, rygg, M[3], { navn: 'tak' }); legg(g, lokk, M[4], { navn: 'tak' }); legg(g, renne, M[5], { navn: 'tak', mottar: false });
     pipedel(g, T.over.gulv + T.over.H, hus.pipe ? hus.pipe.topp : 0, M, true);
     tak = { gruppe: g, mats: M, data: T };
   }
@@ -247,7 +285,34 @@ export function byggHus(hus, F, mobil) {
     const m = r.flate != null ? stoff('dekk', F.ute, 1.05) : matr(F.ute); if (e) e.mats.push(m); const g = e ? e.gruppe : uteG; romflater.set(r.id, { mesh: legg(g, S, m), farge: m.color.clone(), rom: r, y, bareMerket: r.flate != null });
     if (r.flate == null) { const k = new Samler(); k.kant(r.form, Math.min(...r.form.map(q => terreng(...q))) - 0.05, y); legg(g, k, matr(F.uteKant)); }
   }
-  return { rot, etasjer, tak, romflater, bakke, terreng, rydd };
+  return { rot, etasjer, tak, ute: uteG, romflater, bakke, terreng, rydd };
+}
+/* Har taket samme høyde langs hele kanten? */
+const vannrett = (T, a, b) => { const h = [0, 0.25, 0.5, 0.75, 1].map(t => takHoyde(T, a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)); return Math.max(...h) - Math.min(...h) < 0.02; };
+/* Halvrund renne utenfor kanten a–b, med lukkede ender. y er høyden på leppa. */
+function takrenne(S, a, b, n, y) {
+  const r = 0.062, N = 7, P = (q, i) => { const v = Math.PI * i / N; return [q[0] + n[0] * (0.012 + r - Math.cos(v) * r), y - Math.sin(v) * r, q[1] + n[1] * (0.012 + r - Math.cos(v) * r)]; };
+  for (let i = 0; i < N; i++) { const v = Math.PI * (i + 0.5) / N, m = [-Math.cos(v) * n[0], -Math.sin(v), -Math.cos(v) * n[1]]; S.flate(P(a, i), P(b, i), P(b, i + 1), P(a, i + 1), m); }
+  for (const [q, s] of [[a, 1], [b, -1]]) for (let i = 1; i < N; i++) S.tri(P(q, 0), P(q, i), P(q, i + 1), [n[1] * s, 0, -n[0] * s]);
+}
+/* Nedløpene: ett for hver takrenne, ved et hjørne som finnes i alle etasjene. */
+function nedlop(hus) {
+  const T = hus.tak, ut = []; if (!T || !T.skra) return ut; const med = hus.etasjer.filter(e => e.omriss.length);
+  for (const o of T.skall) { const ytre = utvid(o, T.utstikk); o.forEach((a, i) => {
+    const b = o[(i + 1) % o.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]), A = ytre[i], C = ytre[(i + 1) % o.length]; if (L < 3 || !vannrett(T, A, C)) return;
+    const n = [(b[1] - a[1]) / L, (a[0] - b[0]) / L], d = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], hi = takHoyde(T, a[0] - n[0] * 0.2, a[1] - n[1] * 0.2) > takHoyde(T, ...a); if (!hi) return;
+    for (const p of [[b[0] - d[0] * 0.16, b[1] - d[1] * 0.16], [a[0] + d[0] * 0.16, a[1] + d[1] * 0.16]]) {
+      const fritt = med.every(e => e.omriss.some(q => naermest(q.ytre, ...p).d < 0.03) && !e.vegger.some(v => { const s = (p[0] - v.a[0]) * v.dx + (p[1] - v.a[1]) * v.dy, t = Math.abs((p[0] - v.a[0]) * v.dy - (p[1] - v.a[1]) * v.dx); return t < 0.6 && v.apn.some(q => s > q.s0 - 0.16 && s < q.s1 + 0.16); }));
+      if (fritt) { ut.push({ p, n, y: takHoyde(T, ...A) + T.tykk - 0.07, ut: T.utstikk + 0.07 }); break; }
+    }
+  }); }
+  return ut;
+}
+/* Rundt rør mellom to punkter i rommet. */
+function ror(S, a, b, r) {
+  const d = b.map((v, i) => v - a[i]), L = Math.hypot(...d); if (L < 0.02) return; const w = d.map(v => v / L), h = Math.abs(w[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], kr = (p, q) => [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]];
+  let u = kr(w, h); const ul = Math.hypot(...u); u = u.map(v => v / ul); const v = kr(w, u), P = (q, t) => q.map((c, i) => c + (u[i] * Math.cos(t) + v[i] * Math.sin(t)) * r);
+  for (let i = 0; i < 8; i++) { const t0 = i / 8 * Math.PI * 2, t1 = (i + 1) / 8 * Math.PI * 2, m = (t0 + t1) / 2; S.flate(P(a, t0), P(b, t0), P(b, t1), P(a, t1), u.map((c, j) => c * Math.cos(m) + v[j] * Math.sin(m))); }
 }
 function strimmel(a, b, kutt, f) { const p = t => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], l = [0, ...kutt, 1]; for (let i = 1; i < l.length; i++) f(p(l[i - 1]), p(l[i])); }
 
@@ -259,7 +324,7 @@ export function byggTomt(hus, bakke, terreng, F, { forside, nord, mobil }) {
   for (const [x, y, a] of [[R.x1 - c, R.y0 + c, -90], [R.x1 - c, R.y1 - c, 0], [R.x0 + c, R.y1 - c, 90], [R.x0 + c, R.y0 + c, 180]]) for (let i = 0; i <= 6; i++) { const v = (a + i * 15) * Math.PI / 180; poly.push([x + Math.cos(v) * c, y + Math.sin(v) * c]); }
   const bilde = ta(skyggebilde(R, ({ g: t, X, Y, k, uskarp }) => {
     const b2 = t.canvas.width, d2 = t.canvas.height;
-    t.fillStyle = hus.terrengFarge || F.tomtBilde; t.fillRect(0, 0, 1e4, 1e4); if (hus.terrengFarge && F.mork) { t.fillStyle = 'rgba(12,18,20,.42)'; t.fillRect(0, 0, 1e4, 1e4); }
+    t.fillStyle = (!F.fastTomt && hus.terrengFarge) || F.tomtBilde; t.fillRect(0, 0, 1e4, 1e4); if (hus.terrengFarge && F.mork && !F.fastTomt) { t.fillStyle = 'rgba(12,18,20,.42)'; t.fillRect(0, 0, 1e4, 1e4); }
     for (let i = 0; i < 2600; i++) { const a = Math.sin(i * 91.7) * 9999, b = Math.sin(i * 47.3) * 7777, s = (0.03 + (i % 7) * 0.03) * k; t.fillStyle = i % 2 ? 'rgba(255,255,235,.02)' : 'rgba(20,40,20,.022)'; t.beginPath(); t.arc((a - Math.floor(a)) * b2, (b - Math.floor(b)) * d2, s, 0, 7); t.fill(); }
     t.strokeStyle = F.rute; t.globalAlpha = hus.ramme ? 0.35 : 1; t.lineWidth = Math.max(1, k * 0.014); t.beginPath();
     for (let x = Math.ceil(R.x0); x < R.x1; x++) { t.moveTo(X(x), 0); t.lineTo(X(x), 1e4); } for (let y = Math.ceil(R.y0); y < R.y1; y++) { t.moveTo(0, Y(y)); t.lineTo(1e4, Y(y)); } t.stroke(); t.globalAlpha = 1;

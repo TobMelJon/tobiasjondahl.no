@@ -1,0 +1,123 @@
+@font-face { font-family: "Google Sans Flex"; src: url("../../../forside/skrift/google-sans-flex.woff2") format("woff2"); font-weight: 300 700; font-display: block; }
+@font-face { font-family: "Tittel"; src: url("../../../forside/skrift/tittel.woff2") format("woff2"); font-display: block; }
+:root { color-scheme: light; --papir: #f7efd8; --blekk: #15120c; --svak: #6f6754; --marg: clamp(18px, 2.8vw, 48px); }
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+body { background: var(--papir); color: var(--blekk); font: 400 16px/1.35 "Google Sans Flex", system-ui, sans-serif; -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; }
+button, input { font: inherit; color: inherit; }
+button { border: 0; padding: 0; background: none; cursor: pointer; text-align: left; -webkit-tap-highlight-color: transparent; }
+a { color: inherit; text-decoration: none; }
+:focus-visible { outline: 1.5px solid var(--blekk); outline-offset: 3px; }
+[hidden] { display: none !important; }
+#felt { position: fixed; inset: 0; width: 100%; height: 100%; }
+
+#topp { position: fixed; z-index: 4; inset: 0 0 auto; display: flex; gap: 18px; justify-content: space-between; align-items: center; height: calc(52px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) var(--marg) 0; font-size: 15px; }
+#topp > * { flex: none; min-height: 44px; display: flex; align-items: center; }
+#etasjer { flex: 0 1 auto; min-width: 0; gap: clamp(14px, 2vw, 28px); overflow-x: auto; scrollbar-width: none; }
+#etasjer::-webkit-scrollbar { display: none; }
+#etasjer button { flex: none; min-height: 44px; display: grid; align-content: center; }
+#etasjer button::after { content: attr(data-t); height: 0; overflow: hidden; visibility: hidden; font-weight: 700; }
+#etasjer [aria-current] { font-weight: 700; }
+#ny, .lenke { font-weight: 700; }
+#ny[aria-pressed=true] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
+
+main { position: fixed; inset: 0; display: grid; grid-template: calc(90px + env(safe-area-inset-top)) var(--tittel, 92px) auto minmax(0, 1fr) auto / 100%; }
+#tittel { grid-row: 2; font: 400 60px/.9 "Tittel", system-ui, sans-serif; color: transparent; white-space: nowrap; overflow: hidden; padding: 0 var(--marg); user-select: none; -webkit-user-select: none; pointer-events: none; }
+.enkel #tittel { color: var(--blekk); }
+#om { grid-row: 3; position: relative; z-index: 2; padding: 2px var(--marg) 0; min-height: 66px; max-height: 30vh; overflow-y: auto; scrollbar-width: none; font-size: 16px; line-height: 22px; }
+#om p { text-wrap: pretty; }
+#om .lenke, #om .rad { display: block; padding: 5px 0; min-height: 32px; }
+#om .rad { font-weight: 400; }
+#om .rad b { font-weight: 700; }
+#om .svak { color: var(--svak); font-size: 14px; line-height: 19px; }
+#scene { grid-row: 4; position: relative; touch-action: none; cursor: default; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#scene svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; clip-path: inset(0); }
+.skygge { fill: var(--blekk); opacity: .07; }
+
+.gulv { fill: transparent; }
+.rom { fill: transparent; stroke: var(--blekk); stroke-width: 1.25; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.rom.antatt { stroke-dasharray: 4 4; }
+.rom.ute { stroke-width: 1; stroke-dasharray: 1.5 4; stroke-linecap: round; }
+.hull { stroke: var(--papir); stroke-width: 5; vector-effect: non-scaling-stroke; }
+.glass { stroke: var(--blekk); stroke-width: 1; fill: none; vector-effect: non-scaling-stroke; }
+.dor { stroke: var(--blekk); stroke-width: 1; fill: none; vector-effect: non-scaling-stroke; }
+
+.navn, .merke { position: absolute; left: 0; top: 0; white-space: nowrap; transition: opacity .3s; will-change: transform; }
+.navn { z-index: 1; padding: 6px 8px; margin: -17px 0 0; transform-origin: 0 0; font-size: 15px; line-height: 20px; text-shadow: 0 0 3px var(--papir), 0 0 3px var(--papir), 0 0 6px var(--papir), 0 0 6px var(--papir); }
+.navn.etg { font-weight: 700; font-size: 17px; }
+.navn small { font-size: 13px; }
+.merke { z-index: 2; font-size: 14px; line-height: 18px; padding: 1px 4px; border-radius: 2px; background: rgba(247, 239, 216, .72); text-shadow: 0 0 2px var(--papir), 0 0 3px var(--papir), 0 0 5px var(--papir), 0 0 5px var(--papir), 0 0 8px var(--papir); }
+.merke b { font-weight: 700; }
+.borte { opacity: 0; pointer-events: none; visibility: hidden; transition: opacity .15s, visibility 0s .15s; }
+.knop { fill: var(--blekk); stroke: var(--papir); stroke-width: 1.5; }
+.knop.aapen { fill: var(--papir); stroke: var(--blekk); stroke-width: 1.75; }
+.knop.valgt { stroke: var(--blekk); stroke-width: 6; }
+.slipp { fill: none; stroke: var(--blekk); stroke-width: 1.5; }
+
+/* Sikringsskapet: på telefon en rekke nederst som man drar fingeren langs, på PC en liste til venstre */
+#skap { grid-row: 5; position: relative; z-index: 3; display: flex; align-items: flex-end; padding: 0 var(--marg) calc(8px + env(safe-area-inset-bottom)); touch-action: none; user-select: none; -webkit-user-select: none; }
+#skap .sikring { flex: 1 1 0; min-width: 0; height: 74px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; font-size: 14px; line-height: 18px; position: relative; }
+#skap .sikring i { display: block; width: min(18px, 74%); height: 32px; border: 1.5px solid var(--blekk); border-radius: 3px; background: var(--papir); position: relative; margin-bottom: 5px; }
+#skap .sikring i::after { content: ""; position: absolute; left: 3px; right: 3px; height: 9px; top: 4px; background: var(--blekk); border-radius: 1px; transition: top .2s; }
+#skap .planlagt i { border-style: dashed; }
+#skap .planlagt i::after { top: 17px; background: none; border: 1.5px solid var(--blekk); }
+#skap .over i { background: #ff9e6b; }
+#skap [aria-pressed=true] i { background: var(--blekk); }
+#skap [aria-pressed=true] i::after { background: var(--papir); }
+#skap [aria-pressed=true] b { font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+#skap .sikring b { font-weight: 400; }
+#skap .sikring.fores b { font-weight: 700; }
+#skap .sikring span { display: none; }
+#skap h2 { display: none; }
+#skap .skille { flex: 0 0 10px; }
+#skap.tett .sikring:nth-of-type(even) b { transform: translateY(13px); }
+
+#ark { position: fixed; z-index: 6; left: 0; right: 0; bottom: 0; padding: 18px var(--marg) calc(18px + env(safe-area-inset-bottom)); background: var(--papir); border-top: 1.5px solid var(--blekk); }
+#ark h2 { font: 400 30px/1 "Tittel", system-ui, sans-serif; margin-bottom: 4px; }
+#ark p { font-size: 15px; }
+#ark .svak { color: var(--svak); font-size: 14px; }
+#ark label { display: block; font-size: 14px; margin-top: 12px; }
+#ark input { display: block; width: 100%; border: 0; border-bottom: 1.5px solid var(--blekk); border-radius: 0; background: none; padding: 4px 0 8px; font-size: 20px; line-height: 26px; outline: none; }
+#ark input:focus { border-bottom-width: 3px; padding-bottom: 6.5px; }
+.valg { display: flex; flex-wrap: wrap; gap: 0 18px; padding-top: 6px; }
+.valg button { min-height: 44px; font-size: 17px; }
+.valg [aria-pressed=true] { font-weight: 700; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; }
+.ferdig { display: flex; gap: 24px; align-items: center; padding-top: 10px; }
+.ferdig button { min-height: 48px; font-size: 19px; }
+.ferdig .hoved { font-weight: 700; background: var(--blekk); color: var(--papir); padding: 0 22px; border-radius: 3px; }
+
+#om .sak { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; width: 100%; text-align: left; padding-top: 4px; }
+#om .sak.aapen { display: block; }
+#om .sak.aapen span { white-space: pre-line; }
+@media (min-width: 900px) {
+    main { grid-template: 60px var(--tittel, 150px) minmax(0, 1fr) / clamp(290px, 24vw, 380px) minmax(0, 1fr) clamp(240px, 21vw, 340px); }
+    #topp { height: 60px; font-size: 16px; }
+    #etasjer { flex: 1; padding-left: calc(clamp(290px, 24vw, 380px) - var(--marg) - 74px); }
+    #tittel { grid-area: 2 / 1 / 3 / 4; }
+    #om { grid-area: 3 / 3; padding: 18px var(--marg) 20px 0; max-height: none; font-size: 17px; line-height: 24px; }
+    #om p + p, #om .rad + p { padding-top: 8px; }
+    #om .sak { -webkit-line-clamp: 4; padding-top: 8px; }
+    #om .svak { font-size: 15px; line-height: 21px; }
+    #scene { grid-area: 3 / 2; }
+    #skap { grid-area: 3 / 1; display: block; padding: 0 0 20px var(--marg); overflow-y: auto; scrollbar-width: none; touch-action: auto; }
+    #skap h2 { display: block; font-size: 14px; font-weight: 400; color: var(--svak); padding: 14px 0 4px; }
+    #skap h2:first-child { padding-top: 6px; }
+    #skap .sikring { width: 100%; height: auto; min-height: var(--rad, 32px); flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px; font-size: 16px; line-height: 20px; cursor: grab; touch-action: none; }
+    #skap .sikring b { width: 1.4em; order: 1; }
+    #skap .sikring span { display: block; order: 2; flex: 1; min-width: 0; line-height: 17px; text-wrap: balance; }
+    #skap .sikring em { order: 3; font-style: normal; font-size: 14px; color: var(--svak); }
+    #skap .sikring i { order: 4; width: 30px; height: 16px; margin: 0; }
+    #skap .sikring i::after { left: auto; right: 3px; top: 3px; bottom: 3px; width: 8px; height: auto; }
+    #skap .planlagt i::after { right: 15px; top: 3px; }
+    #skap .skille { display: none; }
+    #skap.tett .sikring:nth-of-type(even) b { transform: none; }
+    #skap .sikring:hover span, #skap [aria-pressed=true] span { font-weight: 700; }
+    #ark { left: auto; right: var(--marg); bottom: var(--marg); width: 400px; border: 1.5px solid var(--blekk); padding: 24px; }
+}
+@media (max-width: 899px) {
+    #skap em { display: none; }
+    /* Etasjene får sin egen rad under */
+    #topp { height: calc(90px + env(safe-area-inset-top)); flex-wrap: wrap; align-content: flex-start; row-gap: 0; }
+    #etasjer { order: 3; flex: 1 0 100%; margin: 0 calc(-1 * var(--marg)); padding: 0 var(--marg); justify-content: space-between; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

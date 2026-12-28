@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Kontakt – Tobias Mellum Jondahl</title>
+    <meta name="description" content="Skriv til Tobias.">
+    <meta name="theme-color" content="#f7efd8">
+    <meta name="format-detection" content="telephone=no">
+    <link rel="canonical" href="https://tobiasjondahl.no/kontakt/">
+    <link rel="icon" href="../forside/ikon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="../forside/ikon.png">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="nb_NO">
+    <meta property="og:url" content="https://tobiasjondahl.no/kontakt/">
+    <meta property="og:title" content="Skriv til Tobias">
+    <meta property="og:description" content="Kontakt – Tobias Mellum Jondahl">
+    <meta property="og:image" content="https://tobiasjondahl.no/kontakt/deling.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="preload" href="../forside/skrift/google-sans-flex.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="../forside/stil.css">
+    <link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<canvas id="felt" aria-hidden="true"></canvas>
+
+<header id="meny">
+    <a class="hjem" href="/">Tobias<span> Mellum Jondahl</span></a>
+    <nav aria-label="Prosjekter">
+        <a href="/slektstre/" data-navn="Slektstre">Slektstre</a>
+        <a href="/hus/" data-navn="Huset">Huset</a>
+    </nav>
+</header>
+
+<main>
+    <div id="ord">
+        <h1>Hei</h1>
+        <div id="vanlig" aria-hidden="true"></div> <!-- navnet i en vanlig skrift, når bokstavene ikke finnes i den store -->
+    </div>
+
+    <!-- Uten JavaScript åpner skjemaet e-postprogrammet selv, med navnet som emne og meldingen som tekst -->
+    <form id="skjema" action="mailto:tobiasmj@live.no" method="get">
+        <p class="felt">
+            <label for="navn">Hva heter du?</label>
+            <input id="navn" name="subject" type="text" autocomplete="name" autocapitalize="words" spellcheck="false" enterkeyhint="next">
+        </p>
+        <p class="felt melding">
+            <label for="melding">Hva vil du si?</label>
+            <textarea id="melding" name="body" rows="1"></textarea>
+        </p>
+        <i id="strek"></i>
+        <div class="send">
+            <button type="submit">Send fra e-posten din</button>
+            <button type="button" id="kopiermelding" hidden>Kopier meldingen</button>
+            <p id="beskjed" role="status"></p>
+        </div>
+        <div class="adresse">
+            <a id="adresse" href="mailto:tobiasmj@live.no">tobiasmj@live.no</a>
+            <button type="button" id="kopier" aria-label="Kopier e-postadressen" hidden>Kopier</button>
+        </div>
+    </form>
+</main>
+<i id="skjerm"></i>
+
+<script src="skjema.js"></script>
+<script src="../forside/prosjekter.js"></script>
+<script src="../forside/bokstaver.js"></script>
+<script src="../forside/skrift.js"></script>
+<script src="../forside/former.js"></script>
+<script src="../forside/tegner.js"></script>
+<script src="side.js"></script>
+</body>
+</html>
