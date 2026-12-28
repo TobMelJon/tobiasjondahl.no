@@ -314,3 +314,9 @@ test('Rett i kartet: med typen valgt først er hvert trykk et ferdig punkt, og k
   for (let i = 0; i < 4; i++) { await s.touchscreen.tap(b1.x + b1.width * (0.2 + i * 0.18), b1.y + b1.height * 0.75); await s.waitForTimeout(120); }
   assert.equal(await antall(), n + 4); await s.click('text=Bytt type'); await s.waitForSelector('.kl-type'); await s.click('.kart-ark >> text=Ferdig'); assert.equal(await s.locator('.kl-type').count(), 0); await s.context().close();
 });
+
+test('Fra toppen av Hjem er det ett trykk til hovedkranen, og til skjemaet når den ikke er fylt ut', async () => {
+  const s = await side(MOBIL); await s.evaluate(() => { location.hash = 'oversikt'; }); await s.click('.haster >> text=Stopp vannet'); await s.waitForTimeout(200);
+  const b = await s.locator('#nod-hovedkran').boundingBox(); assert.ok(b.y > 60 && b.y + b.height < 780); await s.evaluate(() => { window.SV.S.meta.nod = {}; window.SV.render(); scrollTo(0, 0); });
+  await s.click('.haster >> text=Slå av strømmen'); await s.waitForSelector('dialog[open] >> text=Hvis noe skjer'); await s.context().close();
+});

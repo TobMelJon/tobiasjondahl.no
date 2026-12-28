@@ -88,11 +88,14 @@ SV.hjemBilde = () => {
   const eget = SV.husbilde && SV.husbilde(p.alt < -1), him = himmelFor(p.alt);
   return h('div', { class: 'hjem-topp' }, h('section', { class: 'hero' + (p.alt < 3 ? ' mork' : '') + (eget ? ' eget' + (SV.husbildeBakke() ? ' bakke' : '') : ''), style: eget ? `background:linear-gradient(${him[0]},${him[1]})` : null }, eget ? h('img', { src: eget, alt: 'Huset slik det er tegnet inn', width: 1080, height: 460 }) : bilde(p, window.innerWidth < 760),
     h('div', { class: 'hero-tekst' }, h('h1', { text: (S.meta.hus || {}).navn || 'Huset' }), h('p', { text: SV.stor(dato) + '. ' + solTekst(p, t) + '.' })), h('a', { class: 'hero-lenke', href: '#3d', 'aria-label': 'Se huset i 3D' }, h('span', { class: 'btn hero-3d', 'aria-hidden': 'true' }, 'Se huset i 3D'))),
-  liste('rom').length ? h('button', { type: 'button', class: 'hjem-sok', onclick: () => SV.go('plan', () => { ui.plan.sokNaa = true; }) }, s('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true', class: 'ik' }, s('path', { d: 'M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14M16 16l5 5' })), 'Hvor er …') : null);
+  liste('rom').length ? h('button', { type: 'button', class: 'hjem-sok', onclick: () => SV.go('plan', () => { ui.plan.sokNaa = true; }) }, s('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true', class: 'ik' }, s('path', { d: 'M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14M16 16l5 5' })), 'Hvor er …') : null, hasteRad());
 };
 SV.systemer = () => h('section', null, h('h2', { text: 'Status' }), h('nav', { class: 'sheet systemer', 'aria-label': 'Alt om huset' }, status().map(([v, navn, tekst, niva]) => h('a', { href: '#' + v, class: niva || null }, h('b', { text: navn }), h('span', { text: tekst })))));
 
 /* ---------- hvis noe skjer ---------- */
+/* Når det haster: rett ned til svaret i «Hvis noe skjer» lenger nede på siden */
+const tilNod = k => { const el = document.getElementById('nod-' + k) || document.getElementById('nod-tlf'); if (!el) return; el.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); el.tabIndex = -1; el.focus({ preventScroll: true }); el.classList.remove('blink'); void el.offsetWidth; el.classList.add('blink'); };
+const hasteRad = () => h('div', { class: 'haster', role: 'group', 'aria-label': 'Hvis det haster' }, [['hovedkran', 'Stopp vannet'], ['hovedbryter', 'Slå av strømmen'], ['tlf', 'Nødnumre']].map(([k, t]) => h('button', { type: 'button', onclick: () => ((S.meta.nod || {})[k] || k === 'tlf' || ui.readOnly ? tilNod(k) : redigerNod()) }, t)));
 const NOD = [['hovedkran', 'Stoppe vannet'], ['hovedbryter', 'Slå av strømmen'], ['slukkere', 'Brannslukkere'], ['nettselskap', 'Strømbrudd, nettselskap'], ['rorlegger', 'Rørlegger'], ['elektriker', 'Elektriker'], ['forsikring', 'Forsikring']];
 SV.nodinfo = () => {
   const n = S.meta.nod || {}, fylt = NOD.filter(([k]) => n[k]), mangler = NOD.filter(([k]) => !n[k]);
@@ -101,8 +104,8 @@ SV.nodinfo = () => {
   return h('section', null,
     h('div', { class: 'vhead' }, h('h2', { text: 'Hvis noe skjer' }), rw(btn(fylt.length ? 'Rediger' : 'Fyll ut', redigerNod, 'mini'))),
     h('div', { class: 'sheet nod' },
-      h('div', { class: 'nod-tlf' }, [['110', 'Brann'], ['112', 'Politi'], ['113', 'Ambulanse']].map(([nr, t]) => h('a', { href: 'tel:' + nr }, h('b', { text: nr }), h('span', { text: t })))),
-      fylt.length ? h('dl', null, fylt.map(([k, t]) => h('div', null, h('dt', { text: t }), h('dd', null, medTlf(n[k]))))) : null,
+      h('div', { class: 'nod-tlf', id: 'nod-tlf' }, [['110', 'Brann'], ['112', 'Politi'], ['113', 'Ambulanse']].map(([nr, t]) => h('a', { href: 'tel:' + nr }, h('b', { text: nr }), h('span', { text: t })))),
+      fylt.length ? h('dl', null, fylt.map(([k, t]) => h('div', { id: 'nod-' + k }, h('dt', { text: t }), h('dd', null, medTlf(n[k]))))) : null,
       mangler.length && !ui.readOnly ? h('p', { class: 'nod-mangler', text: fylt.length ? 'Ikke fylt ut: ' + mangler.map(([, t]) => t.toLowerCase()).join(', ') + '.' : 'Skriv hvor hovedkranen og hovedbryteren er, så alle i huset finner dem når det haster.' }) : null));
 };
 function redigerNod() {
