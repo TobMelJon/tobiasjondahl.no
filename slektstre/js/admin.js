@@ -291,7 +291,7 @@ export async function visAdmin(app, side, { slaa = null } = {}) {
           kanAvvise ? ikkeSammeKnapp(a, b) : null))),
         duplikater.length > visDuplikater ? h('p', { class: 'hint' }, `Viser ${visDuplikater} av ${duplikater.length}. Resten kommer fram etter hvert som du sjekker disse.`) : null)
         : h('p', { class: 'dempet' }, avviste.length ? 'Ingen flere å sjekke.' : 'Fant ingen som ser like ut.'),
-      sjekket);
+      ...(sjekket ? [sjekket] : []));
   };
   tegnDuplikater();
 

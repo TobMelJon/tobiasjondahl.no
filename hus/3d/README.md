@@ -69,6 +69,7 @@ Avtalen står i `../DATAMODELL.md`. Dette kommer i tillegg:
 - `onTapt()` kalles hvis enheten har tatt fra oss skjermkortet i over 2,5 sekunder mens siden er synlig. Kall `stopp()` og lag modellen på nytt. Kommer skjermkortet tilbake før det, fortsetter modellen av seg selv.
 - `utseende` i valgene til `lagHus3d`, eller `settUtseende(navn)`, velger mellom `naturtro`, `papp`, `strek`, `blakopi` og `kveld`. De ligger i `utseende.js` og er beskrevet i `VALG.md`.
 - `ferd` i valgene, eller `settFerd(navn)`, velger mellom `snu`, `kart` og `gaa`. Den svarer med det som faktisk ble valgt: uten en etasje med rom blir det `snu`. Rutenettet man går i, ligger i `gange.js`. `onEtasje(navn)` kalles når man har gått i en trapp til en annen etasje.
+- Startbildet er sett fra bakken i øyehøyde. `lagHus3d(el, { vinkel: 'oppe' })` gir den gamle vinkelen ovenfra. Nær bakken fortsetter tomta til horisonten, ovenfra er den en plate.
 - `husbilde.js` lager et stillbilde av huset med gjennomsiktig himmel, for andre sider enn 3D. Bruken står øverst i filen.
 - `settLag({ mobler: true })` viser eksempelmøbler, og `settAarstid('vinter')` skifter årstid på tomta.
 - Når man går inne, åpnes og lukkes en dør med et trykk på dørbladet. En lukket innedør åpner seg når man går mot den.
