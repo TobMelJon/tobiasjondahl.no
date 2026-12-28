@@ -99,3 +99,13 @@ test('kartlegging: kursen du brukte sist, er ett trykk unna på neste punkt', as
   await s.touchscreen.tap(r.x + 60, r.y + 150); await s.click('.kl-type:has-text("Bryter")'); await s.click('.kl-kurs >> nth=0'); assert.deepEqual(await siste(), [k, k]);
   await s.click('#kl_angre'); assert.deepEqual(await siste(), [k, '']); await s.click('#kl_gjorom'); assert.deepEqual(await siste(), [k, k]);
 });
+
+test('El og Rom: en sikring viser hva som henger på den, og veien til kartet', async () => {
+  const c = await b.newContext(MOBIL), s = await c.newPage(), feil = vokt(s);
+  await s.goto(t.url + '?demo#kurser'); await s.click('.skinne .sikring >> nth=1');
+  await s.waitForSelector('.kursark >> text=Alt på samtidig'); await s.click('.kursark >> text=Vis i kartet');
+  await s.waitForSelector('.p-punkt'); assert.equal(await s.evaluate(() => location.hash), '#plan'); assert.ok(await s.evaluate(() => window.SV.ui.plan.kurs));
+  await s.goto(t.url + '?demo#rom'); const hode = s.locator('.rom-hode', { hasText: 'Kjøkken' });
+  assert.equal(await hode.getAttribute('aria-expanded'), 'false'); await hode.click(); assert.equal(await hode.getAttribute('aria-expanded'), 'true');
+  await s.waitForSelector('.romark .rad.medmerke'); assert.deepEqual(feil, []); await c.close();
+});

@@ -52,12 +52,12 @@ test('ukjent e-post slippes ikke inn uten invitasjonslenke, men med', async () =
 test('to redigerer samtidig: ulike felt flettes, samme felt gir spørsmål', async () => {
   kari = await nettleser(MOBIL); await loggInn(kari.s, 'kari@eksempel.no'); await apen(kari.s); await kari.s.goto(t.url + '#rom');
   await ola.s.click('#tabs a[href="#rom"]');
-  for (const x of [ola, kari]) await x.s.click('.sheet-head .btn:has-text("Rediger")');
+  for (const x of [ola, kari]) await x.s.click('.rom-mer .btn:has-text("Rediger")');
   await skjema(ola.s, { notat: 'fra Ola' }); await lagret(ola.s);
   await skjema(kari.s, { navn: 'Verkstedet' }); await lagret(kari.s);
   assert.equal(data('rom', 'Verkstedet').notat, 'fra Ola');
-  await kari.s.click('.sheet-head .btn:has-text("Rediger")'); await ola.s.evaluate(() => window.SV.lager.oppdater()); await ola.s.waitForSelector('text=Verkstedet');
-  await ola.s.click('.sheet-head .btn:has-text("Rediger")');
+  await kari.s.click('.rom-mer .btn:has-text("Rediger")'); await ola.s.evaluate(() => window.SV.lager.oppdater()); await ola.s.waitForSelector('text=Verkstedet');
+  await ola.s.click('.rom-mer .btn:has-text("Rediger")');
   await skjema(ola.s, { notat: 'Ola 2' }); await lagret(ola.s);
   await skjema(kari.s, { notat: 'Kari 2' }); await kari.s.waitForSelector('#spor[open]');
   const spor = await kari.s.textContent('#spor'); assert.match(spor, /ola@eksempel\.no har lagret/); assert.match(spor, /Ola 2/); assert.match(spor, /Kari 2/);
@@ -74,7 +74,7 @@ test('uten nett i kjelleren: endringen vises, overlever at appen lukkes, og send
 });
 
 test('slette rom med punkter og angre fra meldingen', async () => {
-  await kari.s.click('.sheet-head .btn:has-text("Rediger")'); await kari.s.click('#dlg .danger'); await kari.s.click('#dlg .danger');
+  await kari.s.click('.rom-mer .btn:has-text("Rediger")'); await kari.s.click('#dlg .danger'); await kari.s.click('#dlg .danger');
   await kari.s.waitForSelector('text=Ingen rom lagt inn'); await lagret(kari.s); assert.equal(data('punkter', 'Stikk i kjelleren'), null);
   await kari.s.click('#toast button'); await kari.s.waitForSelector('text=Stikk i kjelleren'); assert.ok(data('rom', 'Verkstedet'));
   await lagret(kari.s); await kari.s.goto(t.url + '#innstillinger'); await kari.s.reload();

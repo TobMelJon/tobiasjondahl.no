@@ -114,7 +114,7 @@ test('3D: lastes først når den åpnes, følger dataene og ryddes opp', async (
   await s.click('#mer'); await s.click('.mer-liste a[href="#3d"]'); await s.waitForSelector('.tre-d canvas'); await s.waitForSelector('.segment button:enabled');
   assert.match(await s.textContent('#view'), /Ikke plassert: Kaldtloft/); await s.click('.segment >> text=1. etasje'); await s.click('.lagknapp:has-text("Tak")');
   await s.evaluate(() => { window.velg({ type: 'punkt', id: 'p2' }); const { S } = window.SV; window.SV.write('rom', 'stue', { ...S.rom.stue, navn: 'Storstue' }); }); await s.waitForSelector('h2:has-text("Stikk over benken")');
-  await s.waitForFunction(() => window.kall.some((x) => x[0] === 'oppdater' && x[1] === 'Storstue')); await s.click('#bunn a[href="#oversikt"]'); await s.waitForSelector('text=Se huset i 3D');
+  await s.waitForFunction(() => window.kall.some((x) => x[0] === 'oppdater' && x[1] === 'Storstue')); await s.click('#bunn a[href="#oversikt"]'); await s.waitForSelector('.hjem-sok');
   const k = await s.evaluate(() => window.kall); assert.deepEqual(k[0], ['lag', 'apninger,kurser,meta,nett,nettmal,punkter,rom,saker,uteplasser']); assert.ok(k.some((x) => x[0] === 'settEtasje' && x[1] === '1. etasje')); assert.ok(k.some((x) => x[0] === 'settLag' && x[1].tak === false)); assert.equal(k.at(-1)[0], 'stopp');
 });
 test('3D mangler: rolig beskjed, og resten virker', async () => {
