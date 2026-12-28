@@ -77,7 +77,10 @@ test('slette rom med punkter og angre fra meldingen', async () => {
   await kari.s.click('.sheet-head .btn:has-text("Rediger")'); await kari.s.click('#dlg .danger'); await kari.s.click('#dlg .danger');
   await kari.s.waitForSelector('text=Ingen rom lagt inn'); await lagret(kari.s); assert.equal(data('punkter', 'Stikk i kjelleren'), null);
   await kari.s.click('#toast button'); await kari.s.waitForSelector('text=Stikk i kjelleren'); assert.ok(data('rom', 'Verkstedet'));
-  await kari.s.goto(t.url + '#innstillinger'); await kari.s.waitForSelector('text=angret en endring');
+  await lagret(kari.s); await kari.s.goto(t.url + '#innstillinger'); await kari.s.reload();
+  /* det siste i loggen angres og angres tilbake, uten hjelp av det siden husker */
+  for (const n of [1, 2]) { await kari.s.click('section:has(h2:has-text("Siste endringer")) .btn:text-is("Angre") >> nth=0'); await kari.s.waitForFunction((k) => document.body.textContent.split('angret en endring').length - 1 === k, n); }
+  assert.ok(data('rom', 'Verkstedet'));
   if (process.env.BILDER) await kari.s.screenshot({ path: process.env.BILDER + '/logg.png', fullPage: true });
 });
 

@@ -66,5 +66,38 @@ function halvVegg(v, etasje) {
   if (l.length) return Math.max(0, Math.min(...l)) / 2;
   return innvendig(etasje) ? (((S.meta || {}).bygg || {}).yttervegg || 0.2) / 2 : 0;
 }
-window.SV.geo = { cm, harPlan, harPos, hjorner, areal, inni, vegger, sideNavn, medMal, paaVegg, naboer, mellom, innvendig, halvVegg };
+/* Flytter én vegg i et rom m meter i retningen den vender (ut er pluss), og alt som henger sammen med den:
+   veggen på den andre siden i naborommene, dørene og vinduene i den, og punktene som sitter på den. Andre punkter står stille.
+   Rommet på den andre siden kan strekke seg videre langs flere rom. Da følger hele vegglinjen med, slik en vegg er i et hus.
+   Gir { m, rom, apninger, punkter, nett } med radene slik de blir. m kan bli mindre enn du ba om, så ingen rom blir borte. */
+function flyttVegg(romId, i, m) {
+  const S = window.SV.S, etasje = S.rom[romId].etasje, alle = Object.entries(S.rom).filter(([, r]) => r.etasje === etasje && harPlan(r)).map(([id, r]) => ({ id, p: r.plan, pk: hjorner(r.plan).map(q => [...q]), v: vegger(r.plan) }));
+  const v0 = alle.find(q => q.id === romId).v[i], n = [v0.nx, v0.ny], tatt = [[romId, i]], nok = (id, j) => `${id}#${j}`, sett = new Set([nok(romId, i)]);
+  for (let k = 0; k < tatt.length; k++) {
+    const [id, j] = tatt[k], v = alle.find(q => q.id === id).v[j];
+    for (const q of alle) q.v.forEach((w, wj) => { if (q.id === id || sett.has(nok(q.id, wj))) return; const a = avstand(v, w); if (a != null && a > -0.05 && a < 0.45) { sett.add(nok(q.id, wj)); tatt.push([q.id, wj]); } });
+  }
+  /* minst 40 cm igjen av hvert rom */
+  let lo = -40, hi = 40;
+  for (const [id, j] of tatt) {
+    const q = alle.find(x => x.id === id), w = q.v[j], c = w.mx * w.nx + w.my * w.ny, bak = q.pk.map(([x, y]) => c - (x * w.nx + y * w.ny)).filter(d => d > 0.05), plass = Math.max(0, (bak.length ? Math.min(...bak) : 0.4) - 0.4);
+    if (w.nx * n[0] + w.ny * n[1] > 0) lo = Math.max(lo, -plass); else hi = Math.min(hi, plass);
+  }
+  m = cm(Math.max(lo, Math.min(hi, m)));
+  const ut = { m, rom: {}, apninger: {}, punkter: {}, nett: {} }, dx = n[0] * m, dy = n[1] * m, flyttet = tatt.map(([id, j]) => alle.find(q => q.id === id).v[j]);
+  for (const q of alle) {
+    const js = tatt.filter(t => t[0] === q.id).map(t => t[1]); if (!js.length) continue;
+    const hj = new Set(js.flatMap(j => [j, (j + 1) % q.pk.length])), pk = q.pk.map(([x, y], k) => (hj.has(k) ? [cm(x + dx), cm(y + dy)] : [x, y])), xs = pk.map(k => k[0]), ys = pk.map(k => k[1]), x = Math.min(...xs), y = Math.min(...ys);
+    const p = { ...q.p, x: cm(x), y: cm(y), b: cm(Math.max(...xs) - x), d: cm(Math.max(...ys) - y), malt: false }; if (Array.isArray(q.p.hjorner)) p.hjorner = pk;
+    ut.rom[q.id] = { ...S.rom[q.id], plan: p };
+    for (const c of ['punkter', 'nett']) for (const [id, t] of Object.entries(S[c] || {})) if (t.romId === q.id && harPos(t)) {
+      let X = q.p.x + t.pos.x * q.p.b, Y = q.p.y + t.pos.y * q.p.d;
+      if (js.some(j => { const w = q.v[j], u = (X - w.x1) * w.nx + (Y - w.y1) * w.ny, l = ((X - w.x1) * (w.x2 - w.x1) + (Y - w.y1) * (w.y2 - w.y1)) / w.l; return u > -0.2 && l > -0.05 && l < w.l + 0.05; })) { X += dx; Y += dy; }
+      const r3 = a => Math.round(Math.max(0, Math.min(1, a)) * 1000) / 1000; ut[c][id] = { ...t, pos: { ...t.pos, x: r3((X - p.x) / p.b), y: r3((Y - p.y) / p.d) } };
+    }
+  }
+  for (const [id, a] of Object.entries(S.apninger || {})) if (a.etasje === etasje && flyttet.some(w => paaVegg(a, w))) ut.apninger[id] = { ...a, x1: cm(a.x1 + dx), y1: cm(a.y1 + dy), x2: cm(a.x2 + dx), y2: cm(a.y2 + dy) };
+  return ut;
+}
+window.SV.geo = { flyttVegg, avstand, cm, harPlan, harPos, hjorner, areal, inni, vegger, sideNavn, medMal, paaVegg, naboer, mellom, innvendig, halvVegg };
 })();
