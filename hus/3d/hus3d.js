@@ -115,7 +115,7 @@ export function lagHus3d(element, { data, onVelg, onEtasje, onLys, rein, vinkel 
   /* Kameraet skal heller ikke under bakken */
   function overBakken() { if (gaar || !T || kam.pol < 1.35) return; const p = husrot.position, s = Math.sin(kam.pol), min = T.mark(kam.x + Math.sin(kam.az) * s * kam.dist - p.x, kam.z + Math.cos(kam.az) * s * kam.dist - p.z) + p.y + 1.2; if (kam.y + Math.cos(kam.pol) * kam.dist < min) kam.pol = Math.acos(Math.max(-1, Math.min(1, (min - kam.y) / kam.dist))); }
   /* Sett ovenfra er tomta en plate. Nede ved bakken fortsetter den til horisonten. */
-  function visVidde() { if (!T || !T.vidde) return; const t = gaar ? 1 : sprengt() || aktiv() >= 0 || !H.ramme ? 0 : Math.max(0, Math.min(1, (kam.pol - 1.3) / 0.14)), m = T.vidde.material; T.vidde.visible = t > 0; T.side.visible = t < 1; m.opacity = t * t * (3 - 2 * t); const tett = t >= 1; if (m.transparent === tett) { m.transparent = !tett; m.needsUpdate = true; } if (t > 0) { kamera.near = gaar ? 0.06 : Math.min(kamera.near, 1.5); kamera.far = 620; kamera.updateProjectionMatrix(); } }
+  function visVidde() { if (!T || !T.vidde) return; const t = gaar ? 1 : sprengt() || aktiv() >= 0 || !H.ramme ? 0 : Math.max(0, Math.min(1, (kam.pol - 1.3) / 0.14)), m = T.vidde.material; T.vidde.visible = t > 0; T.side.visible = t < 1; m.opacity = t * t * (3 - 2 * t); if (T.skyer) { const k = lag.sol && solInfo ? Math.max(0.12, Math.min(1, (solInfo.p.alt + 6) / 14)) : U.natt ? 0.4 : F.mork ? 0.16 : 1; T.skyer.visible = t > 0 && !U.flate; T.skyer.material.opacity = t * k * 0.9; } const tett = t >= 1; if (m.transparent === tett) { m.transparent = !tett; m.needsUpdate = true; } if (t > 0) { kamera.near = gaar ? 0.06 : Math.min(kamera.near, 1.5); kamera.far = 620; kamera.updateProjectionMatrix(); } }
   /* Kameraet skal ikke inn i huset: utenfra holdes det utenfor vegger og tak, og sett ovenfra over veggene. */
   function holdUte() {
     if (gaar || !H.husramme || (bev && bev.til) || sprengt() || kam.fov < 20) return; const r = H.husramme, p = husrot.position, a = aapenEtasje(), s = Math.sin(kam.pol), d = [Math.sin(kam.az) * s, Math.cos(kam.pol), Math.cos(kam.az) * s];
@@ -177,7 +177,7 @@ export function lagHus3d(element, { data, onVelg, onEtasje, onLys, rein, vinkel 
     H.aapneDorer = ferd === 'gaa'; for (const e of H.etasjer) e.mobler = lag.mobler ? moblerEtasje(H, e) : null;
     H.hjorneskygge = !U.strek; H.lysvinduer = !U.flate; B = byggHus(H, F, mobil); lamper = [];
     const inn = innst((D.meta || {}).sol);
-    T = byggTomt(H, B.bakke, B.terreng, F, { forside: !rein, nord: rein || inn.forside == null ? null : 180 - inn.forside, mobil });
+    T = byggTomt(H, B.bakke, B.terreng, F, { forside: !rein, nord: rein || inn.forside == null ? null : 180 - inn.forside, mobil, natt: !!U.natt });
     stillDorer(); kle(U, B, T, H.aapneDorer); husrot.add(T.gruppe, B.rot);
     const r = T.ramme; husrot.position.set(-(r.x0 + r.x1) / 2, -B.bakke, -(r.y0 + r.y1) / 2); /* navnene spør om huset står i veien før det er tegnet */ husrot.updateMatrixWorld(true);
     sfaere = Math.hypot(r.x1 - r.x0, r.y1 - r.y0) / 2 + 1; const k = sol.shadow.camera, s = sfaere + 0.5;
@@ -247,14 +247,16 @@ export function lagHus3d(element, { data, onVelg, onEtasje, onLys, rein, vinkel 
   let helt = false;
   /* Huset sett av en som står på bakken: øyehøyde, litt på skrå og med alt innenfor bildet. */
   function fraBakken(az) {
-    helt = true; const th = Math.tan(FOV * RAD / 2), p = husrot.position, lavt = bredde < hoyde ? 0.2 : 0; let pol = 1.55, u = null;
+    helt = !(bredde / Math.max(hoyde, 1) < 0.85); const th = Math.tan(FOV * RAD / 2), p = husrot.position, lavt = bredde < hoyde ? 0.2 : 0; let pol = 1.55, u = null;
     for (let i = 0; i < 5; i++) { u = innramming(az, pol); u.y += th * u.dist * lavt; const s = Math.sin(pol), oye = T.mark(u.x + Math.sin(az) * s * u.dist - p.x, u.z + Math.cos(az) * s * u.dist - p.z) + p.y + 1.7; pol = Math.acos(Math.max(-0.2, Math.min(0.2, (oye - u.y) / u.dist))); }
     helt = false; u.pol = pol; return u;
   }
+  /* På en telefon som ligger, står glideren ved siden av etasjevalget, så kartet får høyden. */
+  const lavt = () => hoyde < 420 && bredde >= 640;
   function innramming(az, pol) {
     const b = boks(), M = [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2], w = Math.max(bredde, 1), h = Math.max(hoyde, 1), s = Math.sin(pol), c = Math.cos(pol), sa = Math.sin(az), ca = Math.cos(az);
     const H0 = [ca, 0, -sa], O = [-sa * c, s, -ca * c], K = [sa * s, c, ca * s], prikk = (a, q) => a[0] * q[0] + a[1] * q[1] + a[2] * q[2], th = Math.tan(FOV * RAD / 2), tw = th * w / h;
-    const luft = w / h < 0.85 ? 10 : Math.max(16, Math.min(w, h) * (aktiv() < 0 ? 0.075 : 0.05)), side = tw * (1 - 2 * luft / w), opp = th * (1 - 2 * Math.min(luft + kant.topp + (ferd === 'kart' ? 54 : 0), h * 0.36) / h), ned = th * (1 - 2 * Math.min(luft + 40 + kant.bunn, h * 0.34) / h), q = [];
+    const luft = w / h < 0.85 ? 10 : Math.max(16, Math.min(w, h) * (aktiv() < 0 ? 0.075 : 0.05)), side = tw * (1 - 2 * luft / w), opp = th * (1 - 2 * Math.min(luft + kant.topp + (ferd === 'kart' && !lavt() ? 54 : 0), h * 0.36) / h), ned = th * (1 - 2 * Math.min(luft + 40 + kant.bunn, h * 0.34) / h), q = [];
     for (const e of utstrekning(b)) { const v = e.map((t, i) => t - M[i]); q.push([prikk(H0, v), prikk(O, v), prikk(K, v)]); }
     const storst = f => Math.max(...q.map(f)), d = Math.max(4, (storst(v => v[0] + side * v[2]) + storst(v => -v[0] + side * v[2])) / (2 * side), (storst(v => v[1] + opp * v[2]) + storst(v => -v[1] + ned * v[2])) / (opp + ned));
     const flytt = (i, a, e) => (storst(v => v[i] - a * (d - v[2])) - storst(v => -v[i] - e * (d - v[2]))) / 2, fx = flytt(0, side, side), fy = flytt(1, opp, ned);
@@ -295,7 +297,7 @@ export function lagHus3d(element, { data, onVelg, onEtasje, onLys, rein, vinkel 
     }
     til.dist = Math.min(til.dist, Math.max(kam.dist, utsyn().dist));
     /* midt i det som er ledig mellom knappene, ikke midt i lerretet */
-    const f = (kant.bunn + (kant.bunn ? Math.max(kant.kort, 100) : kant.kort) - kant.topp - (ferd === 'kart' ? 54 : 0)) / 2 * 2 * th * til.dist / hoyde, c0 = Math.cos(til.pol); til.x += Math.sin(til.az) * c0 * f; til.z += Math.cos(til.az) * c0 * f; til.y -= Math.sin(til.pol) * f;
+    const f = (kant.bunn + (kant.bunn ? Math.max(kant.kort, 100) : kant.kort) - kant.topp - (ferd === 'kart' && !lavt() ? 54 : 0)) / 2 * 2 * th * til.dist / hoyde, c0 = Math.cos(til.pol); til.x += Math.sin(til.az) * c0 * f; til.z += Math.cos(til.az) * c0 * f; til.y -= Math.sin(til.pol) * f;
  styring.stans(); rort = true; tilbake.hidden = false; gaTil(til, true);
   }
   const navnGulv = r => (r.uteplass ? r.flate : B.romflater.get(r.id).y);
@@ -716,7 +718,7 @@ export function lagHus3d(element, { data, onVelg, onEtasje, onLys, rein, vinkel 
   const nyttTema = () => { const f = rot.dataset.tema; merkUt(); if (f === undefined || f === rot.dataset.tema) return; F = farger(); altNytt(false); };
   morkMq.addEventListener('change', nyttTema, sig);
   const temaVakt = new MutationObserver(nyttTema); temaVakt.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-  const vakt = new ResizeObserver(() => { const b = rot.clientWidth, h = rot.clientHeight; if (b === bredde && h === hoyde) return; bredde = b; hoyde = h; if (!b || !h) return; opplosning(); for (const q of etiketter.values()) q.b = 0; if (!rort && !gaar) gaTil(utsyn(), false); be(); }); vakt.observe(rot);
+  const vakt = new ResizeObserver(() => { const b = rot.clientWidth, h = rot.clientHeight; if (b === bredde && h === hoyde) return; bredde = b; hoyde = h; if (!b || !h) return; rot.classList.toggle('lav', lavt()); opplosning(); for (const q of etiketter.values()) q.b = 0; if (!rort && !gaar) gaTil(utsyn(), false); be(); }); vakt.observe(rot);
   /* Telefonen kan ta tilbake skjermkortet når appen ligger i bakgrunnen. Vanligvis kommer det igjen av seg selv. Gjør det ikke det, sier vi fra. */
   let taptTid = 0;
   const sjekkTapt = () => { clearTimeout(taptTid); if (tapt && !stoppet && !document.hidden) taptTid = setTimeout(() => { if (tapt && !stoppet && !document.hidden && typeof onTapt === 'function') onTapt(); }, 2500); };
