@@ -18,35 +18,36 @@ const mjuk = (a, b, x) => { x = (x - a) / (b - a); x = x < 0 ? 0 : x > 1 ? 1 : x
 const bland = (a, b, t) => a + (b - a) * t;
 const klemt = x => x < -1 ? -1 : x > 1 ? 1 : x;
 
-/* Båndet: alle trådene ved siden av hverandre, vridd langsomt om seg selv bak navnet */
-FORMER.baand = (N, M, W, H, smal) => ({
-    gjor(ut, tid) {
-        const dyb = smal ? W * .7 : H; // hvor langt vridningen skyver sidelengs
-        const cos = new Float32Array(M), sin = new Float32Array(M), cx = new Float32Array(M), cy = new Float32Array(M), rx = new Float32Array(M);
-        for (let k = 0; k < M; k++) {
-            const u = k / (M - 1);
-            const vri = 1.15 + u * (smal ? 4.4 : 6.1) + .55 * Math.sin(u * 3.1 - tid * .11) + tid * .07;
-            cos[k] = Math.cos(vri); sin[k] = Math.sin(vri);
-            cx[k] = (smal ? bland(-.3, 1.3, u) : bland(-.12, 1.12, u)) * W;
-            cy[k] = H * (.55 + .13 * Math.sin(u * 4.6 + .5 + tid * .13) + .04 * Math.sin(u * 11 - tid * .21) - .12 * (u - .5));
-            rx[k] = .1 * dyb * Math.sin(u * 5.2 + 1.7 + tid * .09);
-        }
-        const R = H * (smal ? .3 : .43);
-        let o = 0;
-        for (let i = 0; i < N; i++) {
-            const v = i / (N - 1) * 2 - 1, r = R * v;
-            for (let k = 0; k < M; k++, o += FELT) {
-                const u = k / (M - 1), bol = 1 + .16 * Math.sin(v * 2.4 + u * 7 + tid * .3);
-                const z = sin[k] * v;
-                ut[o] = cx[k] + rx[k] * v * 2 * cos[k] + z * dyb * .1;
-                ut[o + 1] = cy[k] + r * cos[k] * bol + z * H * .05;
-                ut[o + 2] = z > 0 ? z * Math.min(1, .12 + cos[k] * cos[k] * 1.5) : z;
-                ut[o + 3] = 1 + .25 * z;
-                ut[o + 4] = .5 + .28 * z;
+/* Skyen bak navnet: et bredt, lavt bånd av silkestrøk, etter et bilde av perlemorskyer. Slørene er knipper av tråder som ligger nesten
+   parallelt, klemmes sammen, krysser hverandre og åpner seg igjen, med ett bølgesøkk til høyre for midten. De siste er små løse flak.
+   [første tråd, siste tråd, plass i høyden, tykkelse, vridning, fart, fra, til] */
+const SLOR = [[0, 46, -.42, .5, 1.1, 5.2, -.2, 1.2], [46, 84, .1, .55, 2.6, 4.3, -.2, 1.2], [84, 108, .5, .36, .3, 6.4, -.2, 1.2],
+    [108, 115, -1.25, .13, .4, 3, .1, .33], [115, 122, -1.12, .16, 1.9, 3, .68, .96], [122, 128, 1.22, .1, .9, 3, .3, .52]];
+FORMER.baand = (N, M, W, H, smal, midt) => {
+    const R = smal ? Math.min(W * .4, H * .17) : Math.min(H * .25, W * .15);
+    const [X, Y, C, Z, KS, KC, D] = Array.from({ length: 7 }, () => new Float32Array(M));
+    return {
+        gjor(ut, tid) {
+            let o = 0;
+            for (const [fra, til, plass, tykk, vri, gang, u0, u1] of SLOR) {
+                for (let k = 0; k < M; k++) { // det som er likt for alle trådene i sløret
+                    const u = k / (M - 1), x = smal ? bland(-.35, 1.3, u) : bland(-.1, 1.1, u), f = vri + u * gang + .5 * Math.sin(u * 4 - tid * .09 + vri) + tid * .05, sokk = (x - .62) / (smal ? .19 : .14);
+                    X[k] = x * W; C[k] = tykk * Math.cos(f); Z[k] = Math.sin(f); KS[k] = .1 * Math.sin(u * 19 + tid * .12); KC[k] = .1 * Math.cos(u * 19 + tid * .12);
+                    Y[k] = plass * (.72 + .28 * Math.sin(u * 7.5 + vri * 2 + tid * .08)) + .62 * Math.exp(-sokk * sokk) + .2 * Math.sin(u * 5.4 + .6 + tid * .1) - .5 * (u - .5);
+                    D[k] = u0 < 0 ? 1 : mjuk(u0, u0 + .1, x) * (1 - mjuk(u1 - .12, u1, x));
+                }
+                for (let i = fra; i < til; i++) {
+                    const v = (i - fra) / (til - fra - 1) * 2 - 1, vc = v * Math.cos(v * 1.5), vs = v * Math.sin(v * 1.5);
+                    for (let k = 0; k < M; k++, o += FELT) {
+                        const z = Z[k] * v;
+                        ut[o] = X[k] + .012 * W * z; ut[o + 1] = midt + R * (Y[k] + C[k] * v + KS[k] * vc + KC[k] * vs);
+                        ut[o + 2] = z; ut[o + 3] = 1 + .2 * z; ut[o + 4] = (.5 + .25 * z) * D[k];
+                    }
+                }
             }
-        }
-    },
-});
+        },
+    };
+};
 
 /* Standardformen, for prosjekter som ikke har sin egen: streken slår en sløyfe og fortsetter. Navnet avgjør hvordan sløyfa er tvunnet. */
 FORMER.enkel = (N, M, W, H, smal, navn = '') => {
