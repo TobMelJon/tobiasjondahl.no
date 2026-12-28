@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Saker – Instrumentet</title>
+    <meta name="robots" content="noindex">
+    <meta name="theme-color" content="#0b0d0e">
+    <link rel="icon" href="../../ikon/ikon.svg" type="image/svg+xml">
+    <style>
+@font-face { font-family: "Sometype Mono"; src: url("../skrift/sometype-mono.woff2") format("woff2"); font-weight: 400 700; font-display: swap; }
+:root { color-scheme: dark; --bunn: #0b0d0e; --plate: #14181a; --strek: #272e31; --tekst: #e8ebe6; --svak: #9aa5a3; --l: #ffb02e; --rosa: #ff6fa8; --rod: #ff6257; --gronn: #6fdc9a; }
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; }
+body { background: var(--bunn); color: var(--tekst); font: 400 15px/21px "Sometype Mono", ui-monospace, monospace; -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; }
+button { font: inherit; color: inherit; border: 0; padding: 0; background: none; border-radius: 0; cursor: pointer; text-align: left; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--l); outline-offset: -2px; }
+header { display: flex; align-items: center; height: 52px; border-bottom: 1px solid var(--strek); } header > * { height: 100%; display: flex; align-items: center; padding: 0 16px; border-right: 1px solid var(--strek); text-decoration: none; color: var(--svak); } header .her { color: var(--tekst); font-weight: 700; } #sum { margin-left: auto; border: 0; color: var(--rosa); font-weight: 600; }
+.rad { width: 100%; display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 0 10px; min-height: 60px; padding: 10px 16px; border-bottom: 1px solid var(--strek); align-content: center; } .rad i { font-style: normal; color: var(--svak); } .rad b { font-weight: 600; } .rad span { color: var(--svak); grid-column: 2; } .rad em { font-style: normal; font-weight: 600; color: var(--rosa); white-space: nowrap; } .rad.høy em { color: var(--rod); } .rad.løst b, .rad.løst em { color: var(--svak); font-weight: 400; }
+.rad[aria-current] { background: var(--plate); box-shadow: inset 3px 0 0 var(--l); } .rad:hover { background: var(--plate); }
+.hint { padding: 14px 16px; color: var(--svak); } kbd { font: inherit; padding: 0 6px; border: 1px solid #465054; border-radius: 3px; }
+#sak { min-width: 0; padding: 20px 16px 40px; } h1 { font-size: 25px; line-height: 30px; font-weight: 700; text-wrap: balance; } .om { color: var(--svak); margin: 6px 0 16px; }
+.prikker { display: block; width: 100%; height: auto; } .figur { border-block: 1px solid var(--strek); padding: 14px 0; display: grid; gap: 16px 30px; } .figur p:not(.stor) { color: var(--svak); padding-top: 8px; min-height: 29px; } .figur b { color: var(--l); font-weight: 600; }
+h2 { font-size: 15px; font-weight: 400; color: var(--svak); margin: 24px 0 4px; } .stor { font-size: 18px; line-height: 25px; text-wrap: pretty; }
+.steg { color: var(--l); }
+.hyp { width: 100%; min-height: 48px; display: grid; grid-template-columns: 40px 1fr auto; gap: 10px; align-items: center; border-bottom: 1px solid var(--strek); padding: 6px 0; } .hyp span { color: var(--svak); } .hyp i { display: flex; gap: 3px; } .hyp i::before, .hyp i::after { content: ""; width: 9px; height: 9px; border-radius: 5px; background: #333c40; box-shadow: 12px 0 0 #333c40; } .hyp i::after { margin-left: 12px; box-shadow: none; }
+.hyp.bekreftet i::before, .hyp.bekreftet i::after { background: var(--gronn); } .hyp.bekreftet i::before { box-shadow: 12px 0 0 var(--gronn); } .hyp.bekreftet { font-weight: 600; } .hyp.bekreftet span { color: var(--gronn); } .hyp.åpen i::before { background: var(--l); } .hyp.avkreftet { color: var(--svak); } .hyp:hover { background: var(--plate); }
+ul { padding: 0; } li { list-style: none; display: grid; grid-template-columns: 116px 1fr; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--strek); } li span { color: var(--svak); } li:hover, li.paa { background: var(--plate); }
+.knapp { min-height: 44px; margin: 14px 10px 0 0; padding: 0 16px; border: 1px solid #465054; font-weight: 600; } .knapp.l { background: var(--l); border-color: var(--l); color: #0b0d0e; } .knapp:hover { border-color: var(--tekst); }
+@media (min-width: 900px) { body { overflow: hidden; } main { height: calc(100% - 52px); display: grid; grid-template-columns: 400px 1fr; } #liste { border-right: 1px solid var(--strek); overflow-y: auto; } #sak { overflow-y: auto; padding: 24px 32px 40px; } .figur { grid-template-columns: 1fr 230px; } .spalter { display: grid; grid-template-columns: 1fr 1fr; gap: 0 40px; } }
+@media (min-width: 900px) and (max-width: 1179px) { main { grid-template-columns: 300px 1fr; } .spalter { grid-template-columns: 1fr; } }
+@media (max-width: 899px) { body:not(.inne) #sak, .inne #liste, .tast { display: none; } header > * { padding: 0 11px; } }
+    </style>
+</head>
+<body>
+<header><a href="../">Forslag</a><a href="./?demo">Tavla</a><a class="her" id="alle" href="saker.html">Saker</a><span id="sum"></span></header>
+<main><nav id="liste" aria-label="Saker"></nav><article id="sak" aria-live="polite"></article></main>
+<noscript>Forslaget trenger JavaScript.</noscript>
+<script type="module">
+import { S, h, fyll, saker, valgt, romNavn, visDato, dager, forSiden, nyeste, bytt, gjort, losne, apne, start, tilstand, LAGRES } from '../saker.js';
+import { inni, hjorner } from '../felles.js';
+const $ = id => document.getElementById(id), HVA = { åpen: 'Ikke sjekket', bekreftet: 'Stemmer', avkreftet: 'Stemmer ikke' };
+$('alle').onclick = e => { e.preventDefault(); apne(''); };
+/* Én prikk for hver dag saken har vært åpen. De store er dagene noe ble gjort. */
+function dagene(s) {
+    const n = dager(s.opprettet) + 1, bred = innerWidth >= 900 ? 31 : 26, rader = Math.ceil(Math.max(n, bred * 2) / bred), L = new Map(s.logg.map(l => [n - 1 - dager(l.dato), l])); let ut = '';
+    for (let i = 0; i < rader * bred; i++) { const x = i % bred * 12 + 6, y = Math.floor(i / bred) * 12 + 6, l = L.get(i); ut += `<circle cx="${x}" cy="${y}" r="${l ? 5 : i < n ? 3 : 1.2}" fill="${l ? '#ffb02e' : i < n ? (s.status === 'løst' && i > n - 1 - dager(s.oppdatert) ? '#2f5a40' : '#8f2d58') : '#333c40'}"${l ? ` data-l="${l.id}"` : ''}/>`; }
+    return `<svg class="prikker" viewBox="0 0 ${bred * 12} ${rader * 12}" role="img" aria-label="${n} dager siden saken ble åpnet, ${s.logg.length} av dem med noe i loggen">${ut}</svg>`;
+}
+/* Etasjen som prikker, med rommet tent */
+function plan(s) {
+    const r = S.rom[s.romId], R = Object.values(S.rom).filter(q => r && q.etasje === r.etasje && q.plan); let ut = '';
+    for (let y = 0; y <= 8; y += .5) for (let x = 0; x <= 10; x += .5) { const kant = R.some(q => { const P = hjorner(q.plan); return P.some(([a, b], i) => { const [c, d] = P[(i + 1) % P.length]; return a === c ? x === a && y >= Math.min(b, d) && y <= Math.max(b, d) : y === b && x >= Math.min(a, c) && x <= Math.max(a, c); }); }), her = !kant && inni(r.plan, x, y); ut += `<circle cx="${x}" cy="${y}" r="${kant ? .15 : her ? .19 : .08}" fill="${kant ? '#8d9896' : her ? (s.status === 'løst' ? '#6fdc9a' : '#ff6fa8') : '#333c40'}"/>`; }
+    return `<svg class="prikker" viewBox="-.3 -.3 10.6 8.6" role="img" aria-label="${romNavn(s)} på planen">${ut}</svg>`;
+}
+start(() => {
+    const s = valgt(), alle = saker(), n = alle.filter(x => x.status !== 'løst').length;
+    $('sum').textContent = n + ' åpne';
+    $('liste').replaceChildren(...alle.map((x, i) => h('button', { type: 'button', class: `rad ${x.alvor} ${x.status}`, 'data-n': x.id, 'aria-current': s && s.id === x.id ? 'true' : null, onclick: () => apne(x.id) }, h('i', { text: String(i + 1) }), h('b', { text: x.tittel }), h('em', { text: x.status === 'løst' ? 'Løst' : dager(x.opprettet) + ' d' }), h('span', { text: `${romNavn(x)}, ${x.alvor}` }))),
+        h('p', { class: 'hint tast' }, 'Bla med ', h('kbd', { text: 'J' }), ' og ', h('kbd', { text: 'K' })), h('p', { class: 'hint', text: LAGRES }));
+    if (!s) return $('sak').replaceChildren();
+    const fig = h('div'), pl = h('div'), les = h('p'), vis = l => { les.replaceChildren(...(l ? [h('b', { text: visDato(l.dato) }), ' ' + l.tekst] : [h('b', { text: dager(s.opprettet) + 1 + ' dager' }), `, ${s.logg.length} med noe i loggen`])); };
+    fig.innerHTML = dagene(s); pl.innerHTML = plan(s); fig.append(les, h('h2', { text: 'Symptom' }), h('p', { class: 'stor', text: s.symptom })); pl.append(h('p', { text: romNavn(s) })); vis();
+    fig.onpointerover = e => vis(s.logg.find(l => l.id === e.target.dataset.l));
+    fig.onpointerleave = () => vis();
+    fyll($('sak'), h('h1', { text: s.tittel }), h('p', { class: 'om', text: `${s.system}, ${s.alvor}. Åpnet ${forSiden(s.opprettet)}.` }), h('div', { class: 'figur' }, fig, pl),
+        h('div', { class: 'spalter' }, h('div', {}, s.nesteSteg ? [h('h2', { text: 'Neste steg' }), h('p', { class: 'stor steg', text: s.nesteSteg }), h('button', { type: 'button', class: 'knapp l', text: 'Utført', onclick: () => gjort(s) })] : null, h('button', { type: 'button', class: 'knapp', 'data-n': 'los', text: s.status === 'løst' ? 'Åpne igjen' : 'Løst', onclick: () => losne(s) })),
+            h('div', {}, s.hypoteser.length ? [h('h2', { text: 'Mulige årsaker' }), s.hypoteser.map(x => h('button', { type: 'button', class: 'hyp ' + x.status, 'data-n': x.id, onclick: () => bytt(s, x.id) }, h('i', { 'aria-hidden': 'true' }), x.tekst, h('span', { text: HVA[x.status] })))] : null,
+                s.logg.length ? [h('h2', { text: 'Logg' }), h('ul', {}, nyeste(s).map(l => h('li', { onpointerenter: () => vis(l), onpointerleave: () => vis() }, h('span', { text: visDato(l.dato) }), l.tekst)))] : null)));
+});
+addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey || !/^[jk]$/i.test(e.key)) return; const l = saker(), i = l.findIndex(x => x.id === tilstand.id); apne(l[Math.max(0, Math.min(l.length - 1, i + (e.key.toLowerCase() === 'j' ? 1 : -1)))].id); });
+</script>
+</body>
+</html>
