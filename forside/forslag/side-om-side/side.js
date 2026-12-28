@@ -35,8 +35,10 @@
                 },
             };
             const h = smal ? Math.min(H * .055, 60) : Math.min(H * .125, W * .075);
+            // Samme bokstavbredde i begge ordene, så ingen av dem veier mest i ro
+            const plass = smal ? W - 2 * marg : W / 2 - 2 * marg; let brei = 112; while (brei > 50 && ordene.some(o => o.naturlig(TUNG, brei) * h / cap > plass)) brei -= 2;
             titler = ordene.map((o, i) => {
-                const x = marg + (smal || !i ? 0 : W / 2), s = h / cap, bredde = Math.min(smal ? W - 2 * marg : W / 2 - 2 * marg, o.naturlig(TUNG, 112) * s), y = bakke[i] + (smal && !i ? 20 : w / 6.15 + 14) + h;
+                const x = marg + (smal || !i ? 0 : W / 2), s = h / cap, bredde = o.naturlig(TUNG, brei) * s, y = bakke[i] + (smal && !i ? 20 : w / 6.15 + 14) + h;
                 const venstre = smal || !i ? 0 : W / 2, topp = smal ? (i ? H * .5 : 50) : 0, under = y + (smal ? 8 : 20);
                 Object.assign(lenker[i].style, { left: venstre + 'px', width: w + 'px', top: topp + 'px', height: (smal ? (i ? H : H * .5) - topp : H) + 'px', '--x': '0' });
                 lenker[i].style.setProperty('--under', under - topp + 'px'); lenker[i].querySelector('span').style.left = marg + 'px';

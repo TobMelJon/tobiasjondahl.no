@@ -1,9 +1,10 @@
 // Instrumentet: hele huset på én prikkskjerm, og én linje der man både søker og legger inn.
 import { S, hus, hjorner, hentHuset, LAGRES_IKKE, etasjerMedPlan, liste, kurser, last, nr, kursNavn, sikring, jord, kabelTynn, punkterI, sakerI, oppgaver, fristTekst, visDato, areal, vegg, sted, posI, takhoyde, hoyde, HOYDE, husNavn, nb, nb2, leggInn, endrePunkt, vedEndring, angreSiste, kanAngre, romVed, h } from '../felles.js';
 import { Tavle, raster, felt, glod, fyllRom, skala } from './tavle.js';
+import * as hjemme from './hjemme.js';
 
 const $ = id => document.getElementById(id), klem = (x, a, b) => Math.max(a, Math.min(b, x)), rolig = matchMedia('(prefers-reduced-motion: reduce)');
-await hentHuset();
+await hentHuset(); hjemme.start();
 const F = etasjerMedPlan().reverse().sort((a, b) => (a.navn === 'Ute') - (b.navn === 'Ute')), ruter = F.map(e => ({ r: raster(e), e, ox: 0, oy: 0, kilde: [0, 0] })), T = new Tavle($('tavle'));
 const etgMed = id => F.find(e => e.rom.some(r => r.id === id)) || null, rute = navn => ruter.find(r => r.e.navn === navn), romNavn = id => (S.rom[id] || {}).navn || 'uten rom';
 const kW = w => (w >= 100 ? nb(w / 1000) + ' kW' : w + ' W'), stor = s => s.charAt(0).toUpperCase() + s.slice(1);
@@ -18,7 +19,8 @@ const LAG = {
     last: { navn: 'Last', farge: '#ffb02e', skala: [skala(['#33210a', '#a65a0d', '#ffb02e', '#fff2cc']), RODT], fyll: (q, f) => { for (const r of q.e.rom) for (const p of punkterI(r.id)) { const s = sted(p); if (s && p.watt > 0) glod(q.r, f, q.e.rom.indexOf(r) + 1, s[0], s[1], .26 + Math.min(1, Math.sqrt(p.watt / 3600)) * .66, .32 + Math.sqrt(p.watt) / 92, p.kursId && last(p.kursId).niva === 'over' ? 1 : 0); } for (const [i, r] of q.e.rom.entries()) { const u = punkterI(r.id).filter(p => p.watt > 0 && !sted(p)), w = u.reduce((a, p) => a + +p.watt, 0); if (w) fyllRom(q.r, f, i + 1, .13 + Math.min(1, w / 7000) * .72, u.some(p => p.kursId && last(p.kursId).niva === 'over') ? 1 : 0); } }, merke: id => (wRom(id) ? kW(wRom(id)) : ''), rod: id => punkterI(id).some(p => p.watt > 0 && p.kursId && last(p.kursId).niva === 'over') },
     saker: { navn: 'Saker', farge: '#ff6fa8', skala: [skala(['#35101f', '#a92362', '#ff6fa8', '#ffe0ec']), RODT], fyll: (q, f) => { for (const [i, r] of q.e.rom.entries()) { const s = sakerI(r.id); if (s.length) fyllRom(q.r, f, i + 1, { kritisk: 1, høy: .85, middels: .66 }[s[0].alvor] || .45, 0); } }, merke: id => { const n = sakerI(id).length; return n ? (n === 1 ? '1 sak' : n + ' saker') : ''; } },
     frister: { navn: 'Frister', farge: '#bfe63a', skala: [skala(['#1e290b', '#5f8517', '#bfe63a', '#f5ffd2']), RODT], fyll: (q, f) => { for (const [i, r] of q.e.rom.entries()) { const o = frist(r.id); if (o) fyllRom(q.r, f, i + 1, o.niva === 'forfalt' ? .9 : o.niva === 'snart' ? .6 : .32, 0); } }, merke: id => { const o = frist(id); return o ? kortFrist(o) : ''; } },
-    nett: { navn: 'Nett', farge: '#45d3f0', skala: [skala(['#0a2830', '#127b95', '#45d3f0', '#dcf9ff']), RODT], fyll: (q, f) => { for (const [i, r] of q.e.rom.entries()) { const m = siste(r.id); if (m) fyllRom(q.r, f, i + 1, klem((m.dbm + 88) / 46, .3, .95), m.dbm < -72 ? 1 : 0); } const n = liste('nett').find(x => /node|ruter/i.test(x.type || '') && q.e.rom.some(r => r.id === x.romId) && sted(x)); q.kilde = n ? sted(n) : [q.r.q.x + q.r.q.b / 2, q.r.q.y + q.r.q.d / 2]; }, merke: id => { const m = siste(id); return m ? (m.ned != null ? Math.round(m.ned) + ' Mbit' : m.dbm + ' dBm') : ''; }, rod: id => { const m = siste(id); return m && m.dbm < -72; } }
+    nett: { navn: 'Nett', farge: '#45d3f0', skala: [skala(['#0a2830', '#127b95', '#45d3f0', '#dcf9ff']), RODT], fyll: (q, f) => { for (const [i, r] of q.e.rom.entries()) { const m = siste(r.id); if (m) fyllRom(q.r, f, i + 1, klem((m.dbm + 88) / 46, .3, .95), m.dbm < -72 ? 1 : 0); } const n = liste('nett').find(x => /node|ruter/i.test(x.type || '') && q.e.rom.some(r => r.id === x.romId) && sted(x)); q.kilde = n ? sted(n) : [q.r.q.x + q.r.q.b / 2, q.r.q.y + q.r.q.d / 2]; }, merke: id => { const m = siste(id); return m ? (m.ned != null ? Math.round(m.ned) + ' Mbit' : m.dbm + ' dBm') : ''; }, rod: id => { const m = siste(id); return m && m.dbm < -72; } },
+    hjemme: { navn: 'Hjemme', farge: '#f6ecd8', skala: hjemme.SKALA, fyll: hjemme.fyll, merke: hjemme.merke }
 };
 const NOKLER = Object.keys(LAG);
 let v = {}, W = 0, HT = 0, pc = false, flate = {}, bytte = 1, forLag = 'last', byttT = 0, inn = null, sagt = '', sok = null, peker = 0, prikker = [], muspos = null;
@@ -27,7 +29,7 @@ const nyttInn = () => ({ type: 'Stikkontakt', kurs: '', ko: [], antall: 0 });
 /* ---------- Adressen ---------- */
 const les = () => { const a = new URLSearchParams(location.hash.slice(1)), g = n => a.get(n) || null; v = { e: g('e'), r: S.rom[g('r')] ? g('r') : null, k: S.kurser[g('k')] ? g('k') : null, p: S.punkter[g('p')] ? g('p') : null, l: LAG[g('l')] ? g('l') : 'last' }; if (v.p && !v.r) v.r = S.punkter[v.p].romId; if (v.r && etgMed(v.r)) v.e = etgMed(v.r).navn; if (!rute(v.e)) v.e = null; };
 const skriv = erstatt => { const a = new URLSearchParams(); for (const n in v) if (v[n] && !(n === 'l' && v.l === 'last')) a.set(n, v[n]); const til = '#' + a; if (til !== (location.hash || '#')) history[erstatt ? 'replaceState' : 'pushState'](null, '', til); };
-function velg(nytt, { erstatt = false } = {}) { sagt = nytt.sagt || ''; delete nytt.sagt; const l = v.l; v = { ...v, ...nytt }; if (v.l !== l) { forLag = l; byttT = performance.now(); bytte = rolig.matches ? 1 : 0; for (const q of ruter) q.for = q.naa; regn(); } skriv(erstatt); vis(); reis(); $('panel').scrollTop = 0; }
+function velg(nytt, { erstatt = false } = {}) { sagt = nytt.sagt || ''; delete nytt.sagt; const l = v.l; v = { ...v, ...nytt }; if (v.l !== l || 'r' in nytt || 'e' in nytt) hjemme.glemBeskjed(); if (v.l !== l) { forLag = l; byttT = performance.now(); bytte = rolig.matches ? 1 : 0; for (const q of ruter) q.for = q.naa; regn(); } skriv(erstatt); vis(); reis(); $('panel').scrollTop = 0; }
 addEventListener('popstate', () => { const l = v.l; sagt = ''; inn = null; les(); if (v.l !== l) regn(); vis(); reis(); });
 const regn = () => { for (const q of ruter) { q.naa = felt(q.r); LAG[v.l].fyll(q, q.naa); } };
 vedEndring(() => { regn(); });
@@ -91,11 +93,14 @@ const radSak = s => { const a = apen === s.id; return rad('!', s.tittel, [v.r ? 
 const radOppg = o => rad(o.d < 0 ? '!' : '-', o.tittel, [o.romId ? romNavn(o.romId) : '', fristTekst(o)].filter(Boolean).join(', '), '', { class: o.d < 0 ? 'over' : '', onclick: () => o.romId && gaaRom(o.romId) });
 const gaaRom = (id, mer = {}) => velg({ r: id, e: (etgMed(id) || {}).navn || null, p: null, k: null, ...mer });
 const fakta = l => h('div', { class: 'fakta' }, l.filter(Boolean).map(([a, b]) => h('div', {}, h('span', { text: a }), h('b', { text: b }))));
+/* Når noe endrer seg i huset, tegnes panelet på nytt uten å miste plass eller fokus */
+const friskOpp = () => { if (v.l !== 'hjemme') return; regn(); if (sok != null || inn) return be(); const P = $('panel'), n = document.activeElement?.dataset?.n, y = P.scrollTop; vis(); P.scrollTop = y; if (n) P.querySelector(`[data-n="${CSS.escape(n)}"]`)?.focus({ preventScroll: true }); };
 function vis() {
+    hjemme.folg(v.l === 'hjemme', friskOpp);
     pc = innerWidth >= 900; const L = LAG[v.l], r = v.r && S.rom[v.r], k = v.k && S.kurser[v.k], e = v.e && rute(v.e).e; document.documentElement.style.setProperty('--l', L.farge);
     $('tilbake').hidden = !(r || k || e || inn); $('tittel').textContent = inn ? 'Nye punkter' : r ? r.navn : k ? `${nr(k)} ${kursNavn(k)}` : e ? e.kort : husNavn();
     const w = liste('punkter').filter(p => !e || e.rom.some(x => x.id === p.romId) && (!r || p.romId === v.r)).reduce((a, p) => a + (p.watt > 0 ? +p.watt : 0), 0), lok = x => (r ? x.romId === v.r : e ? e.rom.some(q => q.id === x.romId) : true), ns = sakerI().filter(lok).length, nf = oppgaver().filter(o => o.d != null && o.d < 0 && lok(o)).length;
-    $('sum').textContent = inn ? (inn.antall ? inn.antall + ' lagt inn' : '') : k ? (last(v.k).w ? kW(last(v.k).w) : '') : { last: w ? kW(w) : '', saker: ns ? ns + (ns === 1 ? ' sak' : ' saker') : 'Ingen', frister: nf ? nf + ' over' : 'Ingen over', nett: r && siste(v.r) ? siste(v.r).dbm + ' dBm' : liste('nett').length + ' enheter' }[v.l];
+    $('sum').textContent = inn ? (inn.antall ? inn.antall + ' lagt inn' : '') : k ? (last(v.k).w ? kW(last(v.k).w) : '') : { last: w ? kW(w) : '', saker: ns ? ns + (ns === 1 ? ' sak' : ' saker') : 'Ingen', frister: nf ? nf + ' over' : 'Ingen over', hjemme: r ? hjemme.merke(v.r) : e ? '' : hjemme.naa(), nett: r && siste(v.r) ? siste(v.r).dbm + ' dBm' : liste('nett').length + ' enheter' }[v.l];
     $('lag').replaceChildren(...NOKLER.map((n, i) => h('button', { type: 'button', 'aria-pressed': v.l === n ? 'true' : 'false', onclick: () => velg({ l: n }, { erstatt: true }) }, h('kbd', { text: i + 1 }), LAG[n].navn)));
     $('nytt').replaceChildren(...(inn ? ['Ferdig', h('kbd', { text: 'Esc' })] : ['Nytt', h('kbd', { text: 'N' })])); $('felt').placeholder = inn ? 'Trykk på tavla, eller skriv neste' : pc ? 'Søk, eller skriv «stue stikk 3 x4»' : 'Søk eller «stue stikk 3»';
     const P = $('panel'); P.classList.toggle('sok', sok != null); plass(); settPrikker(); lagNavn();
@@ -103,7 +108,8 @@ function vis() {
 }
 function lagPanel(e) {
     const ut = [], her = id => !e || e.rom.some(r => r.id === id); if (sagt || hus.melding) ut.push(h('p', { class: 'beskjed', text: sagt || hus.melding }));
-    if (v.l === 'last') { const l = kurser().map(k => ({ k, l: last(k.id) })).filter(x => !e || x.l.punkter.some(p => her(p.romId))).sort((a, b) => b.l.del - a.l.del); ut.push(...l.map(x => radKurs(x.k))); }
+    if (v.l === 'hjemme') ut.push(...hjemme.panel(e, fakta).filter(Boolean));
+    else if (v.l === 'last') { const l = kurser().map(k => ({ k, l: last(k.id) })).filter(x => !e || x.l.punkter.some(p => her(p.romId))).sort((a, b) => b.l.del - a.l.del); ut.push(...l.map(x => radKurs(x.k))); }
     else if (v.l === 'saker') ut.push(...sakerI().filter(s => !e || her(s.romId)).map(radSak));
     else if (v.l === 'frister') { const l = oppgaver().filter(o => o.d != null && (!e || her(o.romId))), m0 = new Date(), mnd = Array.from({ length: 12 }, (_, i) => new Date(m0.getFullYear(), m0.getMonth() + i, 1)); if (l.length) ut.push(h('div', { class: 'aar', 'aria-hidden': 'true' }, mnd.map((m, i) => { const n = l.filter(o => { const d = new Date(); d.setDate(d.getDate() + o.d); return i ? d.getFullYear() === m.getFullYear() && d.getMonth() === m.getMonth() : d < mnd[1]; }).length; return h('div', {}, Array.from({ length: Math.min(4, n) }, () => h('i')), n ? '' : h('i', { class: 'tom' }), 'JFMAMJJASOND'[m.getMonth()]); }))); ut.push(...l.map(radOppg)); }
     else { const r = F.flatMap(x => x.rom).filter(r => her(r.id)).map(r => ({ r, m: siste(r.id) })); ut.push(...r.filter(x => x.m).sort((a, b) => b.m.dbm - a.m.dbm).map(({ r, m }) => rad('', r.navn, [m.dbm + ' dBm', m.ping != null ? nb(m.ping) + ' ms' : '', visDato(m.dato).replace(/ \d{4}$/, '')].filter(Boolean).join(', '), m.ned != null ? Math.round(m.ned) + ' Mbit/s' : '', { class: m.dbm < -72 ? 'over' : '', onclick: () => gaaRom(r.id) }, led((m.dbm + 88) / 46)))); const u = r.filter(x => !x.m).map(x => x.r.navn); if (u.length) ut.push(h('p', { class: 'beskjed', text: 'Ikke målt: ' + u.join(', ') })); }
@@ -112,6 +118,7 @@ function lagPanel(e) {
     if (!e) ut.push(h('p', { class: 'beskjed' }, hus.demo ? 'Oppdiktet hus. ' : '', h('a', { href: '../', text: 'Alle forslagene' }))); return ut;
 }
 function romPanel(r) {
+    if (v.l === 'hjemme') return [sagt ? beskjed() : null, ...hjemme.romPanel(v.r, fakta)];
     const w = wRom(v.r), m = siste(v.r), ps = punkterI(v.r), ks = [...new Set(ps.map(p => p.kursId).filter(id => S.kurser[id]))], x = [...sakerI(v.r).map(radSak), ...oppgaver().filter(o => o.romId === v.r && o.d != null).map(radOppg)];
     return [sagt ? beskjed() : null, fakta([r.plan && ['Areal', nb(areal(r.plan)) + ' m²'], r.plan && ['Takhøyde', nb2(takhoyde(r)) + ' m'], ['Punkter', ps.length], ['Kurser', ks.length > 4 ? ks.length : ks.length ? ks.map(id => nr(S.kurser[id])).join(' ') : 'ingen'], w && ['Alt på', kW(w)], m && ['Nett', m.dbm + ' dBm']]), ...x, ...ps.map(p => radPunkt(p)), ...(v.p && S.punkter[v.p] && S.kurser[S.punkter[v.p].kursId] ? [] : []), h('div', {}, ks.map(id => radKurs({ id, ...S.kurser[id] }))), ps.length ? null : h('p', { class: 'beskjed', text: 'Ingen punkter er lagt inn her.' })];
 }
@@ -174,7 +181,7 @@ addEventListener('keydown', ev => {
     if ((ev.ctrlKey || ev.metaKey) && ev.key === 'z' && !inntekst.value) { ev.preventDefault(); return angre(); } if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
     if (iFelt) { if (sok != null && (ev.key === 'ArrowDown' || ev.key === 'ArrowUp')) { ev.preventDefault(); peker = klem(peker + (ev.key === 'ArrowDown' ? 1 : -1), 0, treff.length - 1); vis(); $('panel').querySelector('.peker')?.scrollIntoView({ block: 'nearest' }); } return; }
     if (inn && /^[slbao]$/i.test(ev.key)) { inn.type = { s: 'Stikkontakt', l: 'Lys', b: 'Bryter', a: 'Apparat', o: 'Varme' }[ev.key.toLowerCase()]; return vis(); }
-    if (/^[1-4]$/.test(ev.key)) return velg({ l: NOKLER[ev.key - 1] }, { erstatt: true }); if (ev.key === '/') { ev.preventDefault(); return inntekst.focus(); } if (ev.key === 'n' || ev.key === 'N') return inn ? sluttInn() : startInn();
+    if (/^[1-5]$/.test(ev.key)) return velg({ l: NOKLER[ev.key - 1] }, { erstatt: true }); if (ev.key === '/') { ev.preventDefault(); return inntekst.focus(); } if (ev.key === 'n' || ev.key === 'N') return inn ? sluttInn() : startInn();
     if (/^Arrow(Left|Right)$/.test(ev.key) && !v.r) { const i = ruter.findIndex(q => q.e.navn === v.e), n = (i + (ev.key === 'ArrowRight' ? 1 : -1) + ruter.length + (i < 0 && ev.key === 'ArrowLeft' ? 1 : 0)) % ruter.length; return velg({ e: ruter[n].e.navn, k: null, p: null }, { erstatt: !!v.e }); }
     if (/^[a-zæøå]$/i.test(ev.key) && ev.target === document.body) inntekst.focus();
 });
@@ -186,7 +193,7 @@ l.addEventListener('pointerup', ev => {
     if (!ned || Math.hypot(ev.clientX - ned[0], ev.clientY - ned[1]) > 12) { const dx = ned ? ev.clientX - ned[0] : 0; ned = null; if (Math.abs(dx) > 50 && v.e && !v.r && !inn) { const i = ruter.findIndex(q => q.e.navn === v.e), n = klem(i + (dx < 0 ? 1 : -1), 0, ruter.length - 1); if (n !== i) velg({ e: ruter[n].e.navn }, { erstatt: true }); } return; }
     ned = null; const t = hvor(ev); if (!t) return ut();
     if (inn) { if (!v.e || v.e !== t.q.e.navn) return velg({ e: t.q.e.navn, r: null }, { erstatt: true }); return sett(t.q, t.x, t.y); }
-    if (v.r || v.e || v.k) { const X = ev.clientX, Y = ev.clientY - flate.topp, n = prikker.filter(p => p.id).map(p => ({ p, d: Math.hypot(...T.pr(p.x, p.y).map((c, i) => c - [X, Y][i])) })).sort((a, b) => a.d - b.d)[0]; if (n && n.d < (v.r || v.k ? 26 : 12)) { const p = S.punkter[n.p.id]; return velg({ p: n.p.id, r: p.romId, e: t.q.e.navn, k: null }, { erstatt: !!v.r }); } }
+    if (v.r || v.e || v.k) { const X = ev.clientX, Y = ev.clientY - flate.topp, n = prikker.filter(p => p.id).map(p => ({ p, d: Math.hypot(...T.pr(p.x, p.y).map((c, i) => c - [X, Y][i])) })).sort((a, b) => a.d - b.d)[0]; if (n && n.d < (v.r || v.k ? 26 : 12)) { const p = S.punkter[n.p.id]; const lampe = v.l === 'hjemme' && hjemme.lysI(p.romId).find(x => x.punkt === n.p.id); if (lampe) return hjemme.veksle(lampe.id); return velg({ p: n.p.id, r: p.romId, e: t.q.e.navn, k: null }, { erstatt: !!v.r }); } }
     const r = romVed(t.q.e, t.x, t.y); if (!v.e && !pc) return velg({ e: t.q.e.navn, k: null }); if (r) { if (r.id === v.r) return v.p && velg({ p: null }, { erstatt: true }); return gaaRom(r.id); } velg({ e: t.q.e.navn, r: null, k: null });
 });
 l.addEventListener('pointermove', ev => { if (ev.pointerType === 'mouse') l.style.cursor = inn && v.e ? 'crosshair' : hvor(ev) ? 'pointer' : ''; });

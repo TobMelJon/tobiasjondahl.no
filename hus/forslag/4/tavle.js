@@ -22,6 +22,10 @@ export const sted2 = (r, x, y) => { const i = Math.floor((x - r.x0) / R), j = Ma
 export function glod(r, f, n, x, y, styrke, bredde, farge) {
     const w = bredde * 2.6; for (let j = Math.max(0, Math.floor((y - w - r.y0) / R)); j < Math.min(r.ny, (y + w - r.y0) / R); j++) for (let i = Math.max(0, Math.floor((x - w - r.x0) / R)); i < Math.min(r.nx, (x + w - r.x0) / R); i++) { const k = j * r.nx + i; if (r.rom[k] !== n) continue; const dx = r.x0 + (i + .5) * R - x, dy = r.y0 + (j + .5) * R - y, g = styrke * Math.exp(-(dx * dx + dy * dy) / (2 * bredde * bredde)); if (g > f.v[k] * .6) f.h[k] = farge; f.v[k] = 1 - (1 - f.v[k]) * (1 - Math.min(.97, g)); }
 }
+/** Lyset fra en lampe ligger oppå det som er der fra før */
+export function lampe(r, f, n, x, y, styrke, bredde) {
+    const w = bredde * 2.6; for (let j = Math.max(0, Math.floor((y - w - r.y0) / R)); j < Math.min(r.ny, (y + w - r.y0) / R); j++) for (let i = Math.max(0, Math.floor((x - w - r.x0) / R)); i < Math.min(r.nx, (x + w - r.x0) / R); i++) { const k = j * r.nx + i; if (r.rom[k] !== n) continue; const dx = r.x0 + (i + .5) * R - x, dy = r.y0 + (j + .5) * R - y, g = styrke * Math.exp(-(dx * dx + dy * dy) / (2 * bredde * bredde)); if (g > .16) { f.v[k] = f.h[k] ? Math.max(f.v[k], g) : g; f.h[k] = 1; } }
+}
 export const fyllRom = (r, f, n, v, farge) => { for (let k = 0; k < r.rom.length; k++) if (r.rom[k] === n && v > f.v[k]) { f.v[k] = v; f.h[k] = farge; } };
 
 const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
