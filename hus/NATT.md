@@ -1,3 +1,3 @@
-- Ferdig: etasjekartet, retting i kartet, angre og gjør om, kartlegging, meny, alle sidene på telefon og PC, bilder, ytelse, kontrast og mørk modus, omrisset følger ytterveggene, tastatur, kortere skjemaer, neste kurs.
-- I arbeid: første åpning av Plan raskere.
-- Neste: ny måling av ytelsen, én gjennomgang med rare data. Så bare rettelser.
+- Ferdig: etasjekartet, retting i kartet, angre og gjør om, kartlegging, meny, alle sidene på telefon og PC, bilder, ytelse, kontrast og mørk modus, omrisset følger ytterveggene, tastatur, kortere skjemaer, neste kurs, rare data.
+- I arbeid: siste måling av ytelsen.
+- Neste: samme løp på PC og på liggende telefon. Så bare rettelser.

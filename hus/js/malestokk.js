@@ -63,8 +63,8 @@ export function juster(D, f) {
 /* ---------- panelet i plantegningen ---------- */
 const st = { valg: '', tekst: '' };
 function valg(etasje) {
-  const rom = Object.entries(S.rom).filter(([, r]) => r.etasje === etasje && harPlan(r)), ut = [], om = ((S.meta.bygg || {}).omriss || {})[etasje];
-  const l = Array.isArray(om) && om.length > 2 ? om : rom.flatMap(([, r]) => hjorner(r.plan));
+  const rom = Object.entries(S.rom).filter(([, r]) => r.etasje === etasje && harPlan(r)), ut = [], om = SV.kart.omrissFor(etasje);
+  const l = om || rom.flatMap(([, r]) => hjorner(r.plan));
   /* omrisset går utenpå ytterveggene, rommene er målt innvendig */
   const hvor = l.length && rom.length && SV.geo.innvendig(etasje) ? (l === om ? ' utvendig' : ' innvendig') : '';
   if (l.length && !rom.some(([, r]) => r.plan.malt)) for (const [i, n] of [[0, `Hele etasjen${hvor}, fra venstre til høyre`], [1, `Hele etasjen${hvor}, fra baksiden til forsiden`]]) { const v = l.map((p) => p[i]); ut.push(['hele' + i, n, Math.max(...v) - Math.min(...v)]); }

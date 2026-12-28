@@ -862,3 +862,4 @@ path.p-mur[d]{fill:none}
 @media (min-width:900px){.romliste{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.romliste > h2,.romliste > .romark:has([aria-expanded=true]){grid-column:1/-1}#sol_dato{width:180px;flex:none}}
 @media (max-width:760px){.form-body:has(.field.talfelt){grid-template-columns:repeat(2,minmax(0,1fr))}.form-body > :not(.talfelt){grid-column:1/-1}.form-body > .field.half.talfelt,.form-body > .talfelt + .half{grid-column:auto}.form-body > .talfelt + .talfelt + .half:not(.talfelt){grid-column:1/-1}}
 .helkart:has(.kart.red) .steg + .sync{margin-left:auto}
+.rom-hode b,.rom-hode span,.ark-navn,.kursrad,.rad{overflow-wrap:anywhere;min-width:0}
