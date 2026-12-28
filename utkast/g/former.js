@@ -2,7 +2,14 @@
 //
 // En form er en funksjon (N, M, W, H, smal) => { gjor(ut, tid, pek) }.
 // ut har fem tall per punkt: x, y (piksler), dybde (-1 bak til 1 foran), tykkelse (piksler) og styrke (0 til 1).
-// u løper fra 0 til 1 langs tråden, v fra 0 til 1 på tvers av tråene.
+// u løper fra 0 til 1 langs tråden, v fra 0 til 1 på tvers av trådene.
+//
+// En form kan også ha
+//   rot       { x, y } der streken på bakken møter formen, og eventuelt venstre (formens venstre kant) og under (det som stikker under streken)
+//   tur       når hver tråd skal på plass, 0 først og 1 sist. Da løper trådene inn som snorer, med tuppen først.
+//             En tråd med tur -1 legger seg rolig over i stedet.
+//   veien     buen trådene samler seg i først, side om side, før de faller ned og blir til formen
+//   dybde     avstanden til hvert punkt, og flater() trekanter som skjuler det som ligger bak
 const FELT = 5;
 const FORMER = {};
 
@@ -120,6 +127,175 @@ FORMER.tre = (N, M, W, H, smal) => {
                 ut[o + 2] = zz;
                 ut[o + 3] = .8;
                 ut[o + 4] = .74 + zz * .2;
+            }
+        },
+    };
+};
+
+/* Huset: ekte 3D. Hver tråd er en sammenhengende strek langs noe på huset, og flatene skjuler det som ligger bak.
+   Mål i frie enheter: x langs huset, y oppover, z mot den som ser. */
+FORMER.hus = (N, M, W, H, smal) => {
+    const LX = 7, LZ = 3.75, GULV = 2.4, VEGG = 4.95, MONE = 7;      // huset
+    const TX = 8.8, TZ = 5.6, TYKK = .22, REKK = GULV + .98;          // terrassen
+    const TAKX = LX + .65, TAKZ = LZ + .6, RAFT = VEGG - .6 * (MONE - VEGG) / LZ;
+    const TRAPP = { v: 4.9, h: 6.2, ut: TZ + 3.3 };
+
+    /* ---------- Trådenes veier ---------- */
+    const veier = [];
+    // punkter: [x, y, z, styrke = 1]
+    const vei = (punkter, tykk, styrke, tur, ant = 1) => { for (let a = 0; a < ant; a++) veier.push({ punkter, tykk, styrke, tur: tur + a * .01 }); };
+    const ring = (x, z, y) => [[-x, y, -z], [-x, y, z], [x, y, z], [x, y, -z], [-x, y, -z]];
+
+    // Vinduer og dører: [vegg, fra, til, bunn, topp]
+    const APNINGER = [
+        ['f', -6.1, -4.6, 3.35, 4.45], ['f', -3.7, -2.2, 3.35, 4.45], ['f', -1.2, 1.2, 2.45, 4.45], ['f', 2.2, 3.7, 3.35, 4.45], ['f', 4.6, 6.1, 3.35, 4.45],
+        ['h', -2.6, -.7, 3.35, 4.45], ['h', .8, 2.6, 2.45, 4.45], ['v', -2.6, -.7, 3.35, 4.45], ['v', .8, 2.6, 3.35, 4.45],
+        ['b', -5.4, -3.6, 3.35, 4.45], ['b', -.9, .9, 3.35, 4.45], ['b', 3.6, 5.4, 3.35, 4.45],
+        ['f', -5.8, -4, .9, 1.8], ['f', -2.4, -.6, .9, 1.8], ['f', 1, 2.1, .02, 1.95], ['h', -1, 1, .9, 1.8], ['v', -1, 1, .9, 1.8],
+    ];
+    const paa = (vegg, a, y, ut = .03) => vegg === 'f' ? [a, y, LZ + ut] : vegg === 'b' ? [-a, y, -LZ - ut] : vegg === 'h' ? [LX + ut, y, -a] : [-LX - ut, y, a];
+    for (const [v, a, b, y0, y1] of APNINGER) {
+        const m = (a + b) / 2;
+        vei([paa(v, m, y0), paa(v, a, y0), paa(v, a, y1), paa(v, m, y1), paa(v, m, y0), paa(v, b, y0), paa(v, b, y1), paa(v, m, y1)], 1.25, .95, y0 > 2 ? .55 : .3);
+    }
+    // Sokkelen: tette streker, tettest øverst der terrassen kaster skygge
+    const SOKKEL = 19;
+    for (let i = 0; i < SOKKEL; i++) {
+        const y = .06 + (GULV - TYKK - .08) * Math.pow(i / (SOKKEL - 1), .72), p = [];
+        for (const [v, l] of [['v', LZ], ['f', LX], ['h', LZ], ['b', LX]]) {
+            p.push(paa(v, -l, y, .02));
+            for (const [, a, b] of APNINGER.filter(o => o[0] === v && o[3] < 2 && y > o[3] - .04 && y < o[4] + .04))
+                p.push(paa(v, a, y, .02), [...paa(v, a + .01, y, .02), 0], [...paa(v, b - .01, y, .02), 0], paa(v, b, y, .02));
+        }
+        p.push(paa('v', -LZ, y, .02));
+        vei(p, .9, .62, .04 + .16 * i / SOKKEL);
+    }
+    // Terrassen: dekket, håndlisten og stolpene
+    vei(ring(TX, TZ, GULV), 1.3, .95, .28, 2);
+    vei(ring(TX, TZ, GULV - TYKK), 1.2, .9, .28, 2);
+    const kant = [[TRAPP.h, TZ], [TX, TZ], [TX, -TZ], [-TX, -TZ], [-TX, TZ], [TRAPP.v, TZ]]; // rekkverket er åpent der trappa går ned
+    vei(kant.map(([x, z]) => [x, REKK, z]), 1.35, .95, .5, 2);
+    const stolper = [];
+    for (const x of [-TX, -5.3, -1.8, 1.8, 4.7, TX]) stolper.push([x, TZ - .05]);
+    for (const z of [1.9, -1.9]) stolper.push([TX - .05, z]);
+    for (const x of [TX, 4.7, 1.8, -1.8, -5.3, -TX]) stolper.push([x, -TZ + .05]);
+    for (const z of [-1.9, 1.9]) stolper.push([-TX + .05, z]);
+    const topp = GULV - TYKK;
+    for (const d of [-.07, .07]) vei(stolper.flatMap(([x, z]) => { const s = Math.abs(z) > TZ - 1; const X = x + (s ? d : 0), Z = z + (s ? 0 : d); return [[X, topp, Z], [X, 0, Z], [X, topp, Z]]; }), 1.1, .9, .22);
+    // Spilene: noen få tråder som går opp og ned hele veien rundt
+    const SPILER = 9, per = Math.floor((M - 6) / 2), alle = SPILER * per, langs = [];
+    const lengder = kant.slice(1).map((k, i) => Math.hypot(k[0] - kant[i][0], k[1] - kant[i][1])), sum = lengder.reduce((a, b) => a + b);
+    for (let i = 0; i <= alle; i++) {
+        let l = i / alle * sum, j = 0;
+        while (j < lengder.length - 1 && l > lengder[j]) l -= lengder[j++];
+        const f = l / lengder[j]; langs.push([bland(kant[j][0], kant[j + 1][0], f), bland(kant[j][1], kant[j + 1][1], f)]);
+    }
+    for (let s = 0; s < SPILER; s++) vei(langs.slice(s * per, (s + 1) * per + 1).flatMap(([x, z], i) => { const o = [x, REKK, z], u = [x, GULV, z]; return i % 2 ? [o, u] : [u, o]; }), .8, .62, .52);
+    // Trappa ned mot hagen
+    const TRINN = 11, trinn = x => { const p = []; for (let i = 0; i <= TRINN; i++) { const z = bland(TZ, TRAPP.ut, i / TRINN), y = GULV * (1 - i / TRINN); p.push([x, y, z]); if (i < TRINN) p.push([x, y, bland(TZ, TRAPP.ut, (i + 1) / TRINN)]); } return p; };
+    vei(trinn(TRAPP.v), 1.1, .9, .4); vei(trinn(TRAPP.h), 1.1, .9, .4);
+    vei(Array.from({ length: TRINN + 1 }, (_, i) => { const z = bland(TZ, TRAPP.ut, i / TRINN), y = GULV * (1 - i / TRINN) + .01, a = [TRAPP.v, y, z], b = [TRAPP.h, y, z]; return i % 2 ? [b, a] : [a, b]; }).flat(), 1, .85, .42);
+    for (const x of [TRAPP.v, TRAPP.h]) vei([[x, REKK, TZ], [x, .98, TRAPP.ut], [x, 0, TRAPP.ut], [x, .98, TRAPP.ut], ...Array.from({ length: 13 }, (_, i) => { const f = 1 - (i + 1) / 14, y = GULV * (1 - f), z = bland(TZ, TRAPP.ut, f); const o = [x, y + .98, z], u = [x, y + .05, z]; return i % 2 ? [u, o] : [o, u]; }).flat()], 1, .8, .5);
+    // Veggene i andre etasje står lyse, bare hjørnene er trukket opp
+    vei([[-LX, GULV, LZ], [-LX, VEGG - .22, LZ], [LX, VEGG - .22, LZ], [LX, GULV, LZ], [LX, GULV, -LZ], [LX, VEGG - .22, -LZ], [-LX, VEGG - .22, -LZ], [-LX, GULV, -LZ]].map(([x, y, z]) => [x * 1.003, y, z * 1.006]), 1.1, .85, .6, 2);
+    for (const x of [-LX, LX]) vei([[x * 1.003, 0, LZ + .02], [x * 1.003, topp, LZ + .02], [x * 1.003, topp, -LZ - .02], [x * 1.003, 0, -LZ - .02]], 1.1, .9, .2);
+    // Taket
+    const tak = (x, s, ned = 0) => [x, (s ? RAFT : MONE) - ned + .02, s * TAKZ];
+    for (let e = 0; e < 2; e++) vei([tak(-TAKX, 1, e * .17), tak(TAKX, 1, e * .17), tak(TAKX, 0, e * .17), tak(TAKX, -1, e * .17), tak(-TAKX, -1, e * .17), tak(-TAKX, 0, e * .17), tak(-TAKX, 1, e * .17)], 1.4, .95, .78, 2);
+    vei([tak(-TAKX, 0), tak(TAKX, 0)], 1.4, .95, .8, 2);
+    // Pipa ved den høyre gavlen
+    const PX = 5.75, PB = .42, PD = .36, PY = 8.05, boks = (b, d, y) => [[PX - b, y, d], [PX + b, y, d], [PX + b, y, -d], [PX - b, y, -d], [PX - b, y, d]];
+    vei([[PX - PB, 6.7, PD], [PX - PB, PY, PD], [PX + PB, PY, PD], [PX + PB, 6.7, PD], [PX + PB, PY, PD], [PX + PB, PY, -PD], [PX + PB, 6.7, -PD], [PX + PB, PY, -PD], [PX - PB, PY, -PD], [PX - PB, 6.7, -PD]], 1.2, .95, .92, 2);
+    vei([...boks(PB + .09, PD + .09, PY), ...boks(PB + .09, PD + .09, PY + .16)], 1.2, .95, .96, 2);
+    // Bakken: streken fortsetter forbi huset, fra kant til kant
+    const BAKKE = 10;
+    for (let i = 0; i < BAKKE; i++) veier.push({ bakke: (i - (BAKKE - 1) / 2) * .32, tykk: .9, styrke: .8, tur: 0 });
+    // Resten av trådene blir takrenner: fra raft til raft over mønet
+    const renner = N - veier.length;
+    for (let i = 0; i < renner; i++) { const x = bland(-TAKX, TAKX, (i + 1) / (renner + 1)); vei([tak(x, 1), tak(x, 0), tak(x, -1)], .85, .6, .74 - .02 * x / TAKX); }
+
+    // Trådene faller side om side, så rekkefølgen følger der de lander: fra høyre mot venstre, og bakken innerst i buen
+    const lander = v => v.bakke !== undefined ? -99 + v.bakke : v.punkter[0][0] * Math.cos(.35) - v.punkter[0][2] * Math.sin(.35);
+    veier.sort((a, b) => lander(b) - lander(a));
+
+    // Fordel punktene: hvert hjørne får sitt, resten legges der tråden er lang
+    const P = new Float32Array(N * M * 4), tur = Float32Array.from({ length: N }, (_, i) => veier[i].bakke !== undefined ? -1 : veier[i].tur);
+    veier.slice(0, N).forEach((v, i) => {
+        if (v.bakke !== undefined) return;
+        const p = v.punkter.slice(0, M), biter = p.slice(1).map((b, j) => Math.hypot(b[0] - p[j][0], b[1] - p[j][1], b[2] - p[j][2]));
+        const sum = biter.reduce((a, b) => a + b), fri = M - p.length;
+        let brukt = 0, gaatt = 0, k = 0;
+        const sett = (a, b, f) => { const q = (i * M + k++) * 4; for (let c = 0; c < 3; c++) P[q + c] = bland(a[c], b[c], f); P[q + 3] = f < .5 ? a[3] ?? 1 : b[3] ?? 1; if (f && f < 1 && (a[3] === 0 || b[3] === 0)) P[q + 3] = 0; };
+        for (let j = 0; j < biter.length; j++) {
+            gaatt += biter[j];
+            const her = Math.round(gaatt / sum * fri) - brukt; brukt += her;
+            for (let m = 0; m <= her; m++) sett(p[j], p[j + 1], m / (her + 1));
+        }
+        sett(p[p.length - 1], p[p.length - 1], 0);
+    });
+
+    /* ---------- Kameraet ---------- */
+    const AVSTAND = 36, NAER = 1 / (AVSTAND - 14), FJERN = 1 / (AVSTAND + 14);
+    const skala = smal ? W / 24 : Math.min(W * .0262, H * .058, (Math.min(H * .79, H - 180) - 44) / 9.6);
+    const rot = smal ? { x: W * .5, y: H * .52 } : { x: W * .695, y: Math.min(H * .79, H - 180) };
+    rot.venstre = rot.x - skala * 11.8; rot.under = smal ? skala * 3 : 0;
+    const dybde = new Float32Array(N * M);
+    let co, si, ce, se;
+    const vis = [0, 0, 0];
+    const se3d = (x, y, z) => {
+        const a = x * co - z * si, b = z * co + x * si, dyp = b * ce + y * se, f = AVSTAND / (AVSTAND - dyp);
+        vis[0] = rot.x + a * skala * f; vis[1] = rot.y - (y * ce - b * se) * skala * f; vis[2] = (NAER - 1 / (AVSTAND - dyp)) / (NAER - FJERN);
+    };
+
+    /* Flatene som skjuler: vegger, tak, terrasse, pipe og trapp */
+    const F = [], fire = (a, b, c, d) => F.push(a, b, c, a, c, d);
+    const kasse = (x0, x1, y0, y1, z0, z1) => {
+        const h = (x, y, z) => [x, y, z];
+        fire(h(x0, y0, z1), h(x1, y0, z1), h(x1, y1, z1), h(x0, y1, z1)); fire(h(x0, y0, z0), h(x1, y0, z0), h(x1, y1, z0), h(x0, y1, z0));
+        fire(h(x0, y0, z0), h(x0, y0, z1), h(x0, y1, z1), h(x0, y1, z0)); fire(h(x1, y0, z0), h(x1, y0, z1), h(x1, y1, z1), h(x1, y1, z0));
+        fire(h(x0, y1, z0), h(x1, y1, z0), h(x1, y1, z1), h(x0, y1, z1));
+    };
+    kasse(-LX, LX, 0, VEGG, -LZ, LZ); kasse(-TX, TX, GULV - TYKK, GULV, -TZ, TZ); kasse(PX - PB, PX + PB, 6, PY, -PD, PD);
+    for (const x of [-LX, LX]) F.push([x, VEGG, LZ], [x, VEGG, -LZ], [x, MONE, 0]);
+    for (const s of [1, -1]) { fire(tak(-TAKX, s, .02), tak(TAKX, s, .02), tak(TAKX, 0, .02), tak(-TAKX, 0, .02)); fire(tak(-TAKX, s, .02), tak(TAKX, s, .02), tak(TAKX, s, .17), tak(-TAKX, s, .17)); for (const x of [-TAKX, TAKX]) fire(tak(x, s, .02), tak(x, 0, .02), tak(x, 0, .17), tak(x, s, .17)); }
+    fire([TRAPP.v, GULV - .1, TZ], [TRAPP.h, GULV - .1, TZ], [TRAPP.h, -.1, TRAPP.ut], [TRAPP.v, -.1, TRAPP.ut]);
+    const trekanter = new Float32Array(F.length * 3);
+
+    /* Veien fra treet: inn langs bakken, opp og over i en bue, og ned mot taket. Høye tråder ligger ytterst. */
+    const veien = new Float32Array(N * M * 5), innX = smal ? -W * .1 : rot.x - W * .36, TOPP = rot.y - skala * 9.4, FLAT = .3;
+    for (let i = 0, o = 0; i < N; i++) {
+        const v = i / (N - 1), xe = rot.x + (.5 - v) * skala * 17, ye = TOPP - H * .02 * Math.sin(v * 5);
+        const y0 = rot.y + (v - .5) * 5, hoy = -H * bland(smal ? .34 : .62, smal ? -.02 : -.1, v);
+        for (let k = 0; k < M; k++, o += 5) {
+            const u = k / (M - 1), s = Math.max(0, (u - FLAT) / (1 - FLAT)), m = 1 - s;
+            if (u < FLAT) { veien[o] = bland(-W * .1, innX, u / FLAT); veien[o + 1] = y0; } else {
+                veien[o] = m * m * m * innX + 3 * m * m * s * (innX + W * .3) + 3 * m * s * s * (xe + skala * 1.5 * (.5 - v)) + s * s * s * xe;
+                veien[o + 1] = (m * m * m + 3 * m * m * s) * y0 + 3 * m * s * s * hoy + s * s * s * ye;
+            }
+            veien[o + 3] = 1; veien[o + 4] = .72;
+        }
+    }
+
+    let start = 0, sist = -9; // huset begynner alltid med langsiden fram
+    return {
+        rot, tur, dybde, veien,
+        flater() { F.forEach((p, i) => { se3d(...p); trekanter.set(vis, i * 3); }); return trekanter; },
+        gjor(ut, tid, pek) {
+            if (tid < sist || tid - sist > .6) start = tid;
+            sist = tid;
+            const vri = .35 + .72 * Math.sin((tid - start) * .16) + pek * .3, hev = smal ? .27 : .19;
+            co = Math.cos(vri); si = Math.sin(vri); ce = Math.cos(hev); se = Math.sin(hev);
+            for (let i = 0, o = 0, q = 0, n = 0; i < N; i++) {
+                const v = veier[i], b = v.bakke;
+                for (let k = 0; k < M; k++, n++, o += FELT, q += 4) {
+                    if (b !== undefined) { // streken på bakken ligger midt under huset og skjules av det
+                        ut[o] = bland(-W * .1, W * 1.1, k / (M - 1)); ut[o + 1] = rot.y + b; ut[o + 4] = v.styrke; dybde[n] = (NAER - 1 / AVSTAND) / (NAER - FJERN);
+                    } else {
+                        se3d(P[q], P[q + 1], P[q + 2]);
+                        ut[o] = vis[0]; ut[o + 1] = vis[1]; dybde[n] = vis[2]; ut[o + 4] = v.styrke * P[q + 3];
+                    }
+                    ut[o + 2] = 0; ut[o + 3] = v.tykk;
+                }
             }
         },
     };

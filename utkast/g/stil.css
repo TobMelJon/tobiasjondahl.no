@@ -60,6 +60,6 @@ h2 { font-size: min(15vw, 9rem); margin-bottom: .25em; }
 /* Bokstavene tegnes i lerretet. Teksten ligger her for skjermlesere og søk. */
 .levende h1, .levende h2 { position: absolute; width: 1px; height: 1px; padding: 0; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .levende .prosjekt { padding: 0; height: 300vh; }
-.levende .flate { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
+.levende .flate { position: fixed; inset: 0 0 auto; height: 100vh; height: 100svh; overflow: hidden; pointer-events: none; }
 .levende .tekst { position: absolute; -webkit-mask: linear-gradient(90deg, #000 calc(var(--vis, 0) * 140% - 40%), transparent calc(var(--vis, 0) * 140%)); mask: linear-gradient(90deg, #000 calc(var(--vis, 0) * 140% - 40%), transparent calc(var(--vis, 0) * 140%)); padding: 8px; margin: -8px; }
-.levende .tittel { position: absolute; }
+.levende .tittel { position: absolute; pointer-events: auto; }

@@ -70,9 +70,9 @@ h2 { font-size: min(15vw, 9rem); margin-bottom: .25em; }
 /* Bokstavene tegnes i lerretet. Teksten ligger her for skjermlesere og søk. */
 .levende h1, .levende h2 { position: absolute; width: 1px; height: 1px; padding: 0; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .levende .prosjekt { padding: 0; height: 300vh; }
-.levende .flate { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
+.levende .flate { position: fixed; inset: 0 0 auto; height: 100vh; height: 100svh; overflow: hidden; pointer-events: none; }
 .levende .tekst { position: absolute; -webkit-mask: linear-gradient(90deg, #000 calc(var(--vis, 0) * 140% - 40%), transparent calc(var(--vis, 0) * 140%)); mask: linear-gradient(90deg, #000 calc(var(--vis, 0) * 140% - 40%), transparent calc(var(--vis, 0) * 140%)); padding: 8px; margin: -8px; }
-.levende .tittel { position: absolute; }
+.levende .tittel { position: absolute; pointer-events: auto; }
 </style>
 </head>
 <body>
@@ -258,7 +258,14 @@ const Skrift = (() => {
 //
 // En form er en funksjon (N, M, W, H, smal) => { gjor(ut, tid, pek) }.
 // ut har fem tall per punkt: x, y (piksler), dybde (-1 bak til 1 foran), tykkelse (piksler) og styrke (0 til 1).
-// u løper fra 0 til 1 langs tråden, v fra 0 til 1 på tvers av tråene.
+// u løper fra 0 til 1 langs tråden, v fra 0 til 1 på tvers av trådene.
+//
+// En form kan også ha
+//   rot       { x, y } der streken på bakken møter formen, og eventuelt venstre (formens venstre kant) og under (det som stikker under streken)
+//   tur       når hver tråd skal på plass, 0 først og 1 sist. Da løper trådene inn som snorer, med tuppen først.
+//             En tråd med tur -1 legger seg rolig over i stedet.
+//   veien     buen trådene samler seg i først, side om side, før de faller ned og blir til formen
+//   dybde     avstanden til hvert punkt, og flater() trekanter som skjuler det som ligger bak
 const FELT = 5;
 const FORMER = {};
 
@@ -380,6 +387,175 @@ FORMER.tre = (N, M, W, H, smal) => {
         },
     };
 };
+
+/* Huset: ekte 3D. Hver tråd er en sammenhengende strek langs noe på huset, og flatene skjuler det som ligger bak.
+   Mål i frie enheter: x langs huset, y oppover, z mot den som ser. */
+FORMER.hus = (N, M, W, H, smal) => {
+    const LX = 7, LZ = 3.75, GULV = 2.4, VEGG = 4.95, MONE = 7;      // huset
+    const TX = 8.8, TZ = 5.6, TYKK = .22, REKK = GULV + .98;          // terrassen
+    const TAKX = LX + .65, TAKZ = LZ + .6, RAFT = VEGG - .6 * (MONE - VEGG) / LZ;
+    const TRAPP = { v: 4.9, h: 6.2, ut: TZ + 3.3 };
+
+    /* ---------- Trådenes veier ---------- */
+    const veier = [];
+    // punkter: [x, y, z, styrke = 1]
+    const vei = (punkter, tykk, styrke, tur, ant = 1) => { for (let a = 0; a < ant; a++) veier.push({ punkter, tykk, styrke, tur: tur + a * .01 }); };
+    const ring = (x, z, y) => [[-x, y, -z], [-x, y, z], [x, y, z], [x, y, -z], [-x, y, -z]];
+
+    // Vinduer og dører: [vegg, fra, til, bunn, topp]
+    const APNINGER = [
+        ['f', -6.1, -4.6, 3.35, 4.45], ['f', -3.7, -2.2, 3.35, 4.45], ['f', -1.2, 1.2, 2.45, 4.45], ['f', 2.2, 3.7, 3.35, 4.45], ['f', 4.6, 6.1, 3.35, 4.45],
+        ['h', -2.6, -.7, 3.35, 4.45], ['h', .8, 2.6, 2.45, 4.45], ['v', -2.6, -.7, 3.35, 4.45], ['v', .8, 2.6, 3.35, 4.45],
+        ['b', -5.4, -3.6, 3.35, 4.45], ['b', -.9, .9, 3.35, 4.45], ['b', 3.6, 5.4, 3.35, 4.45],
+        ['f', -5.8, -4, .9, 1.8], ['f', -2.4, -.6, .9, 1.8], ['f', 1, 2.1, .02, 1.95], ['h', -1, 1, .9, 1.8], ['v', -1, 1, .9, 1.8],
+    ];
+    const paa = (vegg, a, y, ut = .03) => vegg === 'f' ? [a, y, LZ + ut] : vegg === 'b' ? [-a, y, -LZ - ut] : vegg === 'h' ? [LX + ut, y, -a] : [-LX - ut, y, a];
+    for (const [v, a, b, y0, y1] of APNINGER) {
+        const m = (a + b) / 2;
+        vei([paa(v, m, y0), paa(v, a, y0), paa(v, a, y1), paa(v, m, y1), paa(v, m, y0), paa(v, b, y0), paa(v, b, y1), paa(v, m, y1)], 1.25, .95, y0 > 2 ? .55 : .3);
+    }
+    // Sokkelen: tette streker, tettest øverst der terrassen kaster skygge
+    const SOKKEL = 19;
+    for (let i = 0; i < SOKKEL; i++) {
+        const y = .06 + (GULV - TYKK - .08) * Math.pow(i / (SOKKEL - 1), .72), p = [];
+        for (const [v, l] of [['v', LZ], ['f', LX], ['h', LZ], ['b', LX]]) {
+            p.push(paa(v, -l, y, .02));
+            for (const [, a, b] of APNINGER.filter(o => o[0] === v && o[3] < 2 && y > o[3] - .04 && y < o[4] + .04))
+                p.push(paa(v, a, y, .02), [...paa(v, a + .01, y, .02), 0], [...paa(v, b - .01, y, .02), 0], paa(v, b, y, .02));
+        }
+        p.push(paa('v', -LZ, y, .02));
+        vei(p, .9, .62, .04 + .16 * i / SOKKEL);
+    }
+    // Terrassen: dekket, håndlisten og stolpene
+    vei(ring(TX, TZ, GULV), 1.3, .95, .28, 2);
+    vei(ring(TX, TZ, GULV - TYKK), 1.2, .9, .28, 2);
+    const kant = [[TRAPP.h, TZ], [TX, TZ], [TX, -TZ], [-TX, -TZ], [-TX, TZ], [TRAPP.v, TZ]]; // rekkverket er åpent der trappa går ned
+    vei(kant.map(([x, z]) => [x, REKK, z]), 1.35, .95, .5, 2);
+    const stolper = [];
+    for (const x of [-TX, -5.3, -1.8, 1.8, 4.7, TX]) stolper.push([x, TZ - .05]);
+    for (const z of [1.9, -1.9]) stolper.push([TX - .05, z]);
+    for (const x of [TX, 4.7, 1.8, -1.8, -5.3, -TX]) stolper.push([x, -TZ + .05]);
+    for (const z of [-1.9, 1.9]) stolper.push([-TX + .05, z]);
+    const topp = GULV - TYKK;
+    for (const d of [-.07, .07]) vei(stolper.flatMap(([x, z]) => { const s = Math.abs(z) > TZ - 1; const X = x + (s ? d : 0), Z = z + (s ? 0 : d); return [[X, topp, Z], [X, 0, Z], [X, topp, Z]]; }), 1.1, .9, .22);
+    // Spilene: noen få tråder som går opp og ned hele veien rundt
+    const SPILER = 9, per = Math.floor((M - 6) / 2), alle = SPILER * per, langs = [];
+    const lengder = kant.slice(1).map((k, i) => Math.hypot(k[0] - kant[i][0], k[1] - kant[i][1])), sum = lengder.reduce((a, b) => a + b);
+    for (let i = 0; i <= alle; i++) {
+        let l = i / alle * sum, j = 0;
+        while (j < lengder.length - 1 && l > lengder[j]) l -= lengder[j++];
+        const f = l / lengder[j]; langs.push([bland(kant[j][0], kant[j + 1][0], f), bland(kant[j][1], kant[j + 1][1], f)]);
+    }
+    for (let s = 0; s < SPILER; s++) vei(langs.slice(s * per, (s + 1) * per + 1).flatMap(([x, z], i) => { const o = [x, REKK, z], u = [x, GULV, z]; return i % 2 ? [o, u] : [u, o]; }), .8, .62, .52);
+    // Trappa ned mot hagen
+    const TRINN = 11, trinn = x => { const p = []; for (let i = 0; i <= TRINN; i++) { const z = bland(TZ, TRAPP.ut, i / TRINN), y = GULV * (1 - i / TRINN); p.push([x, y, z]); if (i < TRINN) p.push([x, y, bland(TZ, TRAPP.ut, (i + 1) / TRINN)]); } return p; };
+    vei(trinn(TRAPP.v), 1.1, .9, .4); vei(trinn(TRAPP.h), 1.1, .9, .4);
+    vei(Array.from({ length: TRINN + 1 }, (_, i) => { const z = bland(TZ, TRAPP.ut, i / TRINN), y = GULV * (1 - i / TRINN) + .01, a = [TRAPP.v, y, z], b = [TRAPP.h, y, z]; return i % 2 ? [b, a] : [a, b]; }).flat(), 1, .85, .42);
+    for (const x of [TRAPP.v, TRAPP.h]) vei([[x, REKK, TZ], [x, .98, TRAPP.ut], [x, 0, TRAPP.ut], [x, .98, TRAPP.ut], ...Array.from({ length: 13 }, (_, i) => { const f = 1 - (i + 1) / 14, y = GULV * (1 - f), z = bland(TZ, TRAPP.ut, f); const o = [x, y + .98, z], u = [x, y + .05, z]; return i % 2 ? [u, o] : [o, u]; }).flat()], 1, .8, .5);
+    // Veggene i andre etasje står lyse, bare hjørnene er trukket opp
+    vei([[-LX, GULV, LZ], [-LX, VEGG - .22, LZ], [LX, VEGG - .22, LZ], [LX, GULV, LZ], [LX, GULV, -LZ], [LX, VEGG - .22, -LZ], [-LX, VEGG - .22, -LZ], [-LX, GULV, -LZ]].map(([x, y, z]) => [x * 1.003, y, z * 1.006]), 1.1, .85, .6, 2);
+    for (const x of [-LX, LX]) vei([[x * 1.003, 0, LZ + .02], [x * 1.003, topp, LZ + .02], [x * 1.003, topp, -LZ - .02], [x * 1.003, 0, -LZ - .02]], 1.1, .9, .2);
+    // Taket
+    const tak = (x, s, ned = 0) => [x, (s ? RAFT : MONE) - ned + .02, s * TAKZ];
+    for (let e = 0; e < 2; e++) vei([tak(-TAKX, 1, e * .17), tak(TAKX, 1, e * .17), tak(TAKX, 0, e * .17), tak(TAKX, -1, e * .17), tak(-TAKX, -1, e * .17), tak(-TAKX, 0, e * .17), tak(-TAKX, 1, e * .17)], 1.4, .95, .78, 2);
+    vei([tak(-TAKX, 0), tak(TAKX, 0)], 1.4, .95, .8, 2);
+    // Pipa ved den høyre gavlen
+    const PX = 5.75, PB = .42, PD = .36, PY = 8.05, boks = (b, d, y) => [[PX - b, y, d], [PX + b, y, d], [PX + b, y, -d], [PX - b, y, -d], [PX - b, y, d]];
+    vei([[PX - PB, 6.7, PD], [PX - PB, PY, PD], [PX + PB, PY, PD], [PX + PB, 6.7, PD], [PX + PB, PY, PD], [PX + PB, PY, -PD], [PX + PB, 6.7, -PD], [PX + PB, PY, -PD], [PX - PB, PY, -PD], [PX - PB, 6.7, -PD]], 1.2, .95, .92, 2);
+    vei([...boks(PB + .09, PD + .09, PY), ...boks(PB + .09, PD + .09, PY + .16)], 1.2, .95, .96, 2);
+    // Bakken: streken fortsetter forbi huset, fra kant til kant
+    const BAKKE = 10;
+    for (let i = 0; i < BAKKE; i++) veier.push({ bakke: (i - (BAKKE - 1) / 2) * .32, tykk: .9, styrke: .8, tur: 0 });
+    // Resten av trådene blir takrenner: fra raft til raft over mønet
+    const renner = N - veier.length;
+    for (let i = 0; i < renner; i++) { const x = bland(-TAKX, TAKX, (i + 1) / (renner + 1)); vei([tak(x, 1), tak(x, 0), tak(x, -1)], .85, .6, .74 - .02 * x / TAKX); }
+
+    // Trådene faller side om side, så rekkefølgen følger der de lander: fra høyre mot venstre, og bakken innerst i buen
+    const lander = v => v.bakke !== undefined ? -99 + v.bakke : v.punkter[0][0] * Math.cos(.35) - v.punkter[0][2] * Math.sin(.35);
+    veier.sort((a, b) => lander(b) - lander(a));
+
+    // Fordel punktene: hvert hjørne får sitt, resten legges der tråden er lang
+    const P = new Float32Array(N * M * 4), tur = Float32Array.from({ length: N }, (_, i) => veier[i].bakke !== undefined ? -1 : veier[i].tur);
+    veier.slice(0, N).forEach((v, i) => {
+        if (v.bakke !== undefined) return;
+        const p = v.punkter.slice(0, M), biter = p.slice(1).map((b, j) => Math.hypot(b[0] - p[j][0], b[1] - p[j][1], b[2] - p[j][2]));
+        const sum = biter.reduce((a, b) => a + b), fri = M - p.length;
+        let brukt = 0, gaatt = 0, k = 0;
+        const sett = (a, b, f) => { const q = (i * M + k++) * 4; for (let c = 0; c < 3; c++) P[q + c] = bland(a[c], b[c], f); P[q + 3] = f < .5 ? a[3] ?? 1 : b[3] ?? 1; if (f && f < 1 && (a[3] === 0 || b[3] === 0)) P[q + 3] = 0; };
+        for (let j = 0; j < biter.length; j++) {
+            gaatt += biter[j];
+            const her = Math.round(gaatt / sum * fri) - brukt; brukt += her;
+            for (let m = 0; m <= her; m++) sett(p[j], p[j + 1], m / (her + 1));
+        }
+        sett(p[p.length - 1], p[p.length - 1], 0);
+    });
+
+    /* ---------- Kameraet ---------- */
+    const AVSTAND = 36, NAER = 1 / (AVSTAND - 14), FJERN = 1 / (AVSTAND + 14);
+    const skala = smal ? W / 24 : Math.min(W * .0262, H * .058, (Math.min(H * .79, H - 180) - 44) / 9.6);
+    const rot = smal ? { x: W * .5, y: H * .52 } : { x: W * .695, y: Math.min(H * .79, H - 180) };
+    rot.venstre = rot.x - skala * 11.8; rot.under = smal ? skala * 3 : 0;
+    const dybde = new Float32Array(N * M);
+    let co, si, ce, se;
+    const vis = [0, 0, 0];
+    const se3d = (x, y, z) => {
+        const a = x * co - z * si, b = z * co + x * si, dyp = b * ce + y * se, f = AVSTAND / (AVSTAND - dyp);
+        vis[0] = rot.x + a * skala * f; vis[1] = rot.y - (y * ce - b * se) * skala * f; vis[2] = (NAER - 1 / (AVSTAND - dyp)) / (NAER - FJERN);
+    };
+
+    /* Flatene som skjuler: vegger, tak, terrasse, pipe og trapp */
+    const F = [], fire = (a, b, c, d) => F.push(a, b, c, a, c, d);
+    const kasse = (x0, x1, y0, y1, z0, z1) => {
+        const h = (x, y, z) => [x, y, z];
+        fire(h(x0, y0, z1), h(x1, y0, z1), h(x1, y1, z1), h(x0, y1, z1)); fire(h(x0, y0, z0), h(x1, y0, z0), h(x1, y1, z0), h(x0, y1, z0));
+        fire(h(x0, y0, z0), h(x0, y0, z1), h(x0, y1, z1), h(x0, y1, z0)); fire(h(x1, y0, z0), h(x1, y0, z1), h(x1, y1, z1), h(x1, y1, z0));
+        fire(h(x0, y1, z0), h(x1, y1, z0), h(x1, y1, z1), h(x0, y1, z1));
+    };
+    kasse(-LX, LX, 0, VEGG, -LZ, LZ); kasse(-TX, TX, GULV - TYKK, GULV, -TZ, TZ); kasse(PX - PB, PX + PB, 6, PY, -PD, PD);
+    for (const x of [-LX, LX]) F.push([x, VEGG, LZ], [x, VEGG, -LZ], [x, MONE, 0]);
+    for (const s of [1, -1]) { fire(tak(-TAKX, s, .02), tak(TAKX, s, .02), tak(TAKX, 0, .02), tak(-TAKX, 0, .02)); fire(tak(-TAKX, s, .02), tak(TAKX, s, .02), tak(TAKX, s, .17), tak(-TAKX, s, .17)); for (const x of [-TAKX, TAKX]) fire(tak(x, s, .02), tak(x, 0, .02), tak(x, 0, .17), tak(x, s, .17)); }
+    fire([TRAPP.v, GULV - .1, TZ], [TRAPP.h, GULV - .1, TZ], [TRAPP.h, -.1, TRAPP.ut], [TRAPP.v, -.1, TRAPP.ut]);
+    const trekanter = new Float32Array(F.length * 3);
+
+    /* Veien fra treet: inn langs bakken, opp og over i en bue, og ned mot taket. Høye tråder ligger ytterst. */
+    const veien = new Float32Array(N * M * 5), innX = smal ? -W * .1 : rot.x - W * .36, TOPP = rot.y - skala * 9.4, FLAT = .3;
+    for (let i = 0, o = 0; i < N; i++) {
+        const v = i / (N - 1), xe = rot.x + (.5 - v) * skala * 17, ye = TOPP - H * .02 * Math.sin(v * 5);
+        const y0 = rot.y + (v - .5) * 5, hoy = -H * bland(smal ? .34 : .62, smal ? -.02 : -.1, v);
+        for (let k = 0; k < M; k++, o += 5) {
+            const u = k / (M - 1), s = Math.max(0, (u - FLAT) / (1 - FLAT)), m = 1 - s;
+            if (u < FLAT) { veien[o] = bland(-W * .1, innX, u / FLAT); veien[o + 1] = y0; } else {
+                veien[o] = m * m * m * innX + 3 * m * m * s * (innX + W * .3) + 3 * m * s * s * (xe + skala * 1.5 * (.5 - v)) + s * s * s * xe;
+                veien[o + 1] = (m * m * m + 3 * m * m * s) * y0 + 3 * m * s * s * hoy + s * s * s * ye;
+            }
+            veien[o + 3] = 1; veien[o + 4] = .72;
+        }
+    }
+
+    let start = 0, sist = -9; // huset begynner alltid med langsiden fram
+    return {
+        rot, tur, dybde, veien,
+        flater() { F.forEach((p, i) => { se3d(...p); trekanter.set(vis, i * 3); }); return trekanter; },
+        gjor(ut, tid, pek) {
+            if (tid < sist || tid - sist > .6) start = tid;
+            sist = tid;
+            const vri = .35 + .72 * Math.sin((tid - start) * .16) + pek * .3, hev = smal ? .27 : .19;
+            co = Math.cos(vri); si = Math.sin(vri); ce = Math.cos(hev); se = Math.sin(hev);
+            for (let i = 0, o = 0, q = 0, n = 0; i < N; i++) {
+                const v = veier[i], b = v.bakke;
+                for (let k = 0; k < M; k++, n++, o += FELT, q += 4) {
+                    if (b !== undefined) { // streken på bakken ligger midt under huset og skjules av det
+                        ut[o] = bland(-W * .1, W * 1.1, k / (M - 1)); ut[o + 1] = rot.y + b; ut[o + 4] = v.styrke; dybde[n] = (NAER - 1 / AVSTAND) / (NAER - FJERN);
+                    } else {
+                        se3d(P[q], P[q + 1], P[q + 2]);
+                        ut[o] = vis[0]; ut[o + 1] = vis[1]; dybde[n] = vis[2]; ut[o + 4] = v.styrke * P[q + 3];
+                    }
+                    ut[o + 2] = 0; ut[o + 3] = v.tykk;
+                }
+            }
+        },
+    };
+};
 </script>
 <script>
 (() => {
@@ -420,18 +596,23 @@ FORMER.tre = (N, M, W, H, smal) => {
         return p;
     };
     const PAPIR = [247 / 255, 239 / 255, 216 / 255], BLEKK = [21 / 255, 18 / 255, 12 / 255];
-    let traadP, fyllP, flateP, traadB, fyllB, traadV, fyllV, kantB, flate, bilde;
+    let traadP, fyllP, flateP, dybdeP, dybdeV, dybdeB, dybdeF, dybdeT, traadB, fyllB, traadV, fyllV, kantB, flate, bilde;
     const N = 128, M = innerWidth < 700 ? 72 : 104;
-    const PER = 6; // tall per hjørne: x, y, avstand fra midten, halv tykkelse, styrke, foran
+    const PER = 8; // tall per hjørne: x, y, avstand fra midten, halv tykkelse, styrke, foran, dybde, hvor mye den kan skjules
     const hjorner = new Float32Array(N * M * 2 * PER);
     const flater = new Float32Array(120000);
 
     const settOpp = () => {
         traadP = program(`
-            layout(location=0) in vec4 a; layout(location=1) in vec2 b; uniform vec2 str; out vec4 f; out float x;
-            void main(){ f=vec4(a.zw,b); x=a.x; gl_Position=vec4(a.x/str.x*2.-1.,1.-a.y/str.y*2.,0,1); }`, `
-            in vec4 f; in float x; uniform float front; out vec4 ut; // rødt: streken. grønt: den delen som ligger foran bokstavene
-            void main(){ float d=clamp(f.y+.5-abs(f.x),0.,1.)*f.z*smoothstep(0.,60.,front-x); ut=vec4(d,d*f.w,0,0); }`);
+            layout(location=0) in vec4 a; layout(location=1) in vec4 b; uniform vec2 str; out vec4 f; out vec3 g;
+            void main(){ f=vec4(a.zw,b.xy); g=vec3(a.x,b.zw); gl_Position=vec4(a.x/str.x*2.-1.,1.-a.y/str.y*2.,0,1); }`, `
+            in vec4 f; in vec3 g; uniform float front; uniform vec2 str; uniform sampler2D dybde; out vec4 ut; // rødt: streken. grønt: den delen som ligger foran bokstavene
+            void main(){ float d=clamp(f.y+.5-abs(f.x),0.,1.)*f.z*smoothstep(0.,60.,front-g.x);
+                if(g.z>0.) d*=1.-g.z*smoothstep(.004,.011,g.y-texture(dybde,gl_FragCoord.xy/str).r); // bak en flate
+                ut=vec4(d,d*f.w,0,0); }`);
+        dybdeP = program(`
+            layout(location=0) in vec3 a; uniform vec2 str; void main(){ gl_Position=vec4(a.x/str.x*2.-1.,1.-a.y/str.y*2.,a.z*2.-1.,1); }`, `
+            void main(){}`);
         fyllP = program(`
             layout(location=0) in vec2 a; uniform vec2 str; out float x;
             void main(){ x=a.x; gl_Position=vec4(a.x/str.x*2.-1.,1.-a.y/str.y*2.,0,1); }`, `
@@ -441,11 +622,11 @@ FORMER.tre = (N, M, W, H, smal) => {
             out vec2 u; void main(){ u=vec2(gl_VertexID&1,gl_VertexID>>1)*2.; gl_Position=vec4(u*2.-1.,0,1); }`, `
             in vec2 u; uniform sampler2D felt; uniform vec3 bunn, strek; uniform vec2 kanal; out vec4 ut;
             void main(){ ut=vec4(mix(bunn,strek,dot(texture(felt,u).rg,kanal)),1); }`);
-        for (const p of [traadP, fyllP, flateP]) p.u = n => p['_' + n] === undefined ? p['_' + n] = gl.getUniformLocation(p, n) : p['_' + n];
+        for (const p of [traadP, fyllP, flateP, dybdeP]) p.u = n => p['_' + n] === undefined ? p['_' + n] = gl.getUniformLocation(p, n) : p['_' + n];
         traadV = gl.createVertexArray(); gl.bindVertexArray(traadV);
         traadB = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, traadB); gl.bufferData(gl.ARRAY_BUFFER, hjorner.byteLength, gl.DYNAMIC_DRAW);
         gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, PER * 4, 0);
-        gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, PER * 4, 16);
+        gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, PER * 4, 16);
         const kant = new Uint16Array(N * (M - 1) * 6);
         for (let i = 0, n = 0; i < N; i++) for (let k = 0; k < M - 1; k++) { const a = (i * M + k) * 2; kant.set([a, a + 1, a + 2, a + 1, a + 3, a + 2], n); n += 6; }
         kantB = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, kantB); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, kant, gl.STATIC_DRAW);
@@ -457,6 +638,14 @@ FORMER.tre = (N, M, W, H, smal) => {
         for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
         flate = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, flate);
         gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, bilde, 0);
+        // Dybden til flatene som skjuler streker
+        dybdeV = gl.createVertexArray(); gl.bindVertexArray(dybdeV);
+        dybdeB = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, dybdeB); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+        dybdeT = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, dybdeT);
+        for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+        dybdeF = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, dybdeF);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, dybdeT, 0); gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE);
+        gl.useProgram(traadP); gl.uniform1i(traadP.u('dybde'), 1);
         feltB = feltH = 0;
     };
     let feltB = 0, feltH = 0;
@@ -497,10 +686,11 @@ FORMER.tre = (N, M, W, H, smal) => {
             const f = former[i + 1].rot || { x: W * .6, y: H * .8 };
             let t;
             if (smal) {
-                const bredde = W - 2 * marg, h = Math.min(H * .115, 120);
-                t = { x: marg, str: h / cap, bredde, y: f.y + 34 + h };
+                const h = Math.min(H * .115, 120), bredde = Math.min(W - 2 * marg, d.ord.naturlig(640, 125) * h / cap);
+                t = { x: marg, str: h / cap, bredde, y: f.y + 34 + h + (f.under || 0) };
             } else {
-                const bredde = Math.min(f.x - marg - H * .2, W * .47), h = Math.min(H * .15, bredde * .165);
+                const plass = Math.min(f.venstre ? f.venstre - marg - 24 : f.x - marg - H * .2, W * .47), em = d.ord.naturlig(640, 112);
+                const h = Math.min(H * .15, plass / em * cap), bredde = em * h / cap;
                 t = { x: marg, str: h / cap, bredde, y: f.y - (former[i + 1].rot ? 40 : 0) };
             }
             t.L = t.bredde / t.str;
@@ -528,26 +718,73 @@ FORMER.tre = (N, M, W, H, smal) => {
     /* ---------- Tegning ---------- */
     const A = new Float32Array(N * M * FELT), Bf = new Float32Array(N * M * FELT);
     const av = new Float32Array(N * M * 4); // hvor langt pekeren har dyttet hvert punkt, og farten
+    const skjul = new Float32Array(N * M), dyp = new Float32Array(N * M);
+    let romlig = null, snor = null;
     const X = new Float32Array(N * M), Y = new Float32Array(N * M);
     const tilfeldig = Float32Array.from({ length: N }, (_, i) => .5 + .3 * Math.sin(i * .11) + .2 * Math.sin(i * .043 + 2));
     const rekke = Float32Array.from({ length: M }, (_, k) => k / (M - 1));
 
     const jamn = x => x * x * x * (x * (x * 6 - 15) + 10);
+    /* Snorene: først bøyer den gamle formen seg over i en felles bue. Så løper hver tråd ut av tuppen sin, faller og går inn i den nye formen.
+       Veien er buen (M punkter), fallet (BUE punkter) og den nye formen (M punkter), og tråden er alltid M punkter av den. */
+    const Sn = new Float32Array(N * M * FELT), BUE = Math.round(M * .2), BOY = .4, LOP = .4;
+    const snorer = (t, mot) => {
+        const V = mot.veien;
+        for (let i = 0; i < N; i++) {
+            const tur = mot.tur[i];
+            if (tur < 0) continue;
+            for (let k = 0, o = i * M * FELT; k < M; k++, o += FELT) { // venstre side og tuppene bøyer seg først, så bølgen ruller over
+                const e = jamn(klem((t - .01 - (1 - k / (M - 1)) * .07 - i / N * .12) / (BOY - .2)));
+                for (let c = 0; c < FELT; c++) A[o + c] += (V[o + c] - A[o + c]) * e;
+            }
+            const s = klem((t - .28 - tur * (.7 - LOP)) / LOP), e = s * s * (3 - 2 * s) * .6 + s * .4, skyv = e * (M - 1 + BUE);
+            const a0 = i * M * FELT, a = a0 + (M - 1) * FELT, f = a - 2 * FELT;
+            const x0 = A[a], y0 = A[a + 1], x3 = Bf[a0], y3 = Bf[a0 + 1], fall = Math.hypot(x3 - x0, y3 - y0) * .4;
+            let ux = x0 - A[f], uy = y0 - A[f + 1]; const ul = Math.hypot(ux, uy) || 1; ux /= ul; uy /= ul;
+            const x1 = x0 + ux * fall, y1 = y0 + uy * fall, x2 = x3, y2 = y3 - fall;
+            for (let k = 0, o = a0, n = i * M; k < M; k++, o += FELT, n++) {
+                let j = k + skyv;
+                if (j <= M - 1) { // fortsatt i den gamle formen
+                    const h = Math.min(M - 2, Math.floor(j)), r = j - h, q = a0 + h * FELT;
+                    for (let c = 0; c < FELT; c++) Sn[o + c] = A[q + c] + (A[q + FELT + c] - A[q + c]) * r;
+                    skjul[n] = 0;
+                } else if (j < M - 1 + BUE) {
+                    const r = (j - M + 1) / BUE, m = 1 - r, b0 = m * m * m, b1 = 3 * m * m * r, b2 = 3 * m * r * r, b3 = r * r * r;
+                    Sn[o] = b0 * x0 + b1 * x1 + b2 * x2 + b3 * x3; Sn[o + 1] = b0 * y0 + b1 * y1 + b2 * y2 + b3 * y3;
+                    for (let c = 2; c < FELT; c++) Sn[o + c] = A[a + c] + (Bf[a0 + c] - A[a + c]) * r;
+                    skjul[n] = r > .92 ? (r - .92) / .08 : 0;
+                } else {          // inne i den nye: punktene står på hjørnene, bare tuppen beveger seg
+                    j -= M - 1 + BUE;
+                    const h = Math.min(M - 1, Math.floor(j + 1e-4)), r = k === M - 1 && h < M - 1 ? j - h : 0, q = a0 + h * FELT;
+                    for (let c = 0; c < FELT; c++) Sn[o + c] = r ? Bf[q + c] + (Bf[q + FELT + c] - Bf[q + c]) * r : Bf[q + c];
+                    skjul[n] = 1; dyp[n] = r ? mot.dybde[i * M + h] + (mot.dybde[i * M + h + 1] - mot.dybde[i * M + h]) * r : mot.dybde[i * M + h];
+                    continue;
+                }
+                dyp[n] = mot.dybde ? mot.dybde[i * M] : 0;
+            }
+        }
+    };
+
     const punkter = (p, tid, dt, inn) => {
         const i0 = Math.min(former.length - 1, Math.floor(p)), t = p - i0;
-        former[i0].gjor(A, tid, sidelengs);
-        const to = t > 0 && i0 + 1 < former.length;
-        if (to) former[i0 + 1].gjor(Bf, tid, sidelengs);
+        const to = t > 0 && i0 + 1 < former.length, fra = former[i0], mot = to ? former[i0 + 1] : null;
+        fra.gjor(A, tid, sidelengs);
+        if (to) mot.gjor(Bf, tid, sidelengs);
+        const tur = snor = mot && mot.tur;
+        if (tur) snorer(t, mot);
+        romlig = fra.flater ? fra : mot && mot.flater ? mot : null; // formen som skjuler det som ligger bak
         const ETTER = .52, R = smal ? 95 : 165, R2 = 1 / (R * R), DYTT = (smal ? 34 : 62) * pek.paa;
         const k1 = 70, c1 = 10.5, midt = H * .52;
         for (let i = 0, n = 0, o = 0; i < N; i++) {
             const nole = tilfeldig[i] * .1;
             for (let k = 0; k < M; k++, n++, o += FELT) {
                 let x = A[o], y = A[o + 1];
-                if (to) {
+                if (!(tur && tur[i] >= 0)) skjul[n] = romlig ? 1 : 0;
+                if (tur && tur[i] >= 0) { x = Sn[o]; y = Sn[o + 1]; A[o + 2] = Sn[o + 2]; A[o + 3] = Sn[o + 3]; A[o + 4] = Sn[o + 4]; } else if (to) {
                     // Roten går først, resten av tråden følger etter
-                    const e = jamn(klem((t - (rekke[k] * .88 + nole) * ETTER) / (1 - ETTER)));
-                    const buk = e * (1 - e) * 4;
+                    const e = tur ? jamn(klem((t - .05 - rekke[k] * .06) / .26)) : jamn(klem((t - (rekke[k] * .88 + nole) * ETTER) / (1 - ETTER)));
+                    const buk = tur ? 0 : e * (1 - e) * 4;
+                    if (romlig) skjul[n] = tur ? klem(t * 5 - 2.4) : romlig === mot ? klem(e * 8 - 7) : klem(1 - e * 8);
                     x = bland(x, Bf[o], e) + buk * H * .05 * Math.sin(rekke[k] * 5 + i * .02 + 1);
                     y = bland(y, Bf[o + 1], e) - buk * H * .07 * Math.sin(rekke[k] * 6.3 + i * .013);
                     A[o + 2] = bland(A[o + 2], Bf[o + 2], e); A[o + 3] = bland(A[o + 3], Bf[o + 3], e); A[o + 4] = bland(A[o + 4], Bf[o + 4], e);
@@ -556,10 +793,10 @@ FORMER.tre = (N, M, W, H, smal) => {
                     const a = jamn(klem((inn * 1.75 - .5 - rekke[k] * .28)));
                     y = bland(midt, y, a); A[o + 4] = bland(.1, A[o + 4], a); A[o + 2] *= a;
                 }
-                // Pekeren
+                // Pekeren. En form med vegger gir ikke etter, den dreier seg i stedet
                 const q = n * 4, dx = x - pek.x, dy = y - pek.y, d2 = (dx * dx + dy * dy) * R2;
                 let mx = 0, my = 0;
-                if (d2 < 5 && DYTT > .1) { const g = Math.exp(-d2) * DYTT / Math.sqrt(d2 * R * R + 900); mx = dx * g; my = dy * g; }
+                if (d2 < 5 && DYTT > .1) { const g = Math.exp(-d2) * DYTT * (1 - skjul[n]) / Math.sqrt(d2 * R * R + 900); mx = dx * g; my = dy * g; }
                 if (dt) {
                     av[q + 2] += ((mx - av[q]) * k1 - av[q + 2] * c1) * dt; av[q + 3] += ((my - av[q + 1]) * k1 - av[q + 3] * c1) * dt;
                     av[q] += av[q + 2] * dt; av[q + 1] += av[q + 3] * dt;
@@ -571,12 +808,20 @@ FORMER.tre = (N, M, W, H, smal) => {
         for (let i = 0, n = 0, o = 0, h = 0; i < N; i++) for (let k = 0; k < M; k++, n++, o += FELT, h += 2 * PER) {
             const f = k ? n - 1 : n, e = k < M - 1 ? n + 1 : n;
             let nx = Y[f] - Y[e], ny = X[e] - X[f];
-            const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l;
+            // Midt mellom retningene inn og ut, og litt lenger ut i skarpe hjørner så streken holder tykkelsen
+            const ax = X[n] - X[f], ay = Y[n] - Y[f], cx = X[e] - X[n], cy = Y[e] - Y[n], al = Math.sqrt(ax * ax + ay * ay), cl = Math.sqrt(cx * cx + cy * cy);
+            let hj = 1;
+            if (al > .01 && cl > .01) {
+                nx = -(ay / al + cy / cl); ny = ax / al + cx / cl;
+                const l = Math.sqrt(nx * nx + ny * ny);
+                if (l < .2) { nx = -ay / al; ny = ax / al; } else { nx /= l; ny /= l; hj = Math.min(1.6, 2 / l); }
+            } else { const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l; }
             let tyk = A[o + 3] * feltTett, st = A[o + 4];
             if (tyk < 1) { st *= tyk; tyk = 1; }
-            const halv = tyk / 2, b = halv + 1, z = A[o + 2], fo = klem(z * 2.6) * .85;
-            hjorner[h] = X[n] + nx * b; hjorner[h + 1] = Y[n] + ny * b; hjorner[h + 2] = b; hjorner[h + 3] = halv; hjorner[h + 4] = st; hjorner[h + 5] = fo;
-            hjorner[h + 6] = X[n] - nx * b; hjorner[h + 7] = Y[n] - ny * b; hjorner[h + 8] = -b; hjorner[h + 9] = halv; hjorner[h + 10] = st; hjorner[h + 11] = fo;
+            const halv = tyk / 2, b = halv + 1, z = A[o + 2], fo = klem(z * 2.6) * .85, dy = !romlig ? 0 : snor && snor[i] >= 0 ? dyp[n] : romlig.dybde[n], sk = skjul[n];
+            nx *= hj; ny *= hj;
+            hjorner[h] = X[n] + nx * b; hjorner[h + 1] = Y[n] + ny * b; hjorner[h + 2] = b; hjorner[h + 3] = halv; hjorner[h + 4] = st; hjorner[h + 5] = fo; hjorner[h + 6] = dy; hjorner[h + 7] = sk;
+            hjorner[h + 8] = X[n] - nx * b; hjorner[h + 9] = Y[n] - ny * b; hjorner[h + 10] = -b; hjorner[h + 11] = halv; hjorner[h + 12] = st; hjorner[h + 13] = fo; hjorner[h + 14] = dy; hjorner[h + 15] = sk;
         }
     };
 
@@ -612,15 +857,15 @@ FORMER.tre = (N, M, W, H, smal) => {
         // Titlene kommer langs streken fra venstre, tynne først
         deler.forEach((d, j) => {
             const t = sted.titler[j], inn2 = p - j;
-            const vis = klem((inn2 - .5) / .45), av2 = klem((p - j - 1) / .4);
-            d.tekst.style.setProperty('--vis', (klem((inn2 - .8) / .2) * (1 - av2)).toFixed(3));
+            const vis = klem((inn2 - .5) / .45), av2 = klem((p - j - 1) / .36); // inn fra venstre, ut mot høyre langs samme strek
+            d.tekst.style.setProperty('--vis', (klem((inn2 - .8) / .2) * (1 - klem(av2 * 3))).toFixed(3));
             d.tittel.style.visibility = inn2 > .9 && av2 < .2 ? 'visible' : 'hidden';
-            d.tekst.style.pointerEvents = inn2 > .85 && av2 < .4 ? '' : 'none';
+            d.tekst.style.pointerEvents = inn2 > .85 && av2 < .3 ? 'auto' : 'none';
             if (vis <= 0 || av2 >= 1) return;
-            const n = d.ord.n, kom = i => 1 - Math.pow(1 - klem(vis * 1.6 - (n - 1 - i) / n * .6), 3);
-            settOrd(d.ord, t.x, t.y, t.str, t.L, i => tynnest(t.str) + (640 - tynnest(t.str)) * jamn(klem(kom(i) * 1.5 - .5)), 90, dt, tid, 0, vis);
+            const n = d.ord.n, gaa = i => { const e = klem(av2 * 1.5 - (n - 1 - i) / n * .5); return e * e * e; }, kom = i => 1 - Math.pow(1 - klem(vis * 1.6 - (n - 1 - i) / n * .6), 3);
+            settOrd(d.ord, t.x, t.y, t.str, t.L, i => tynnest(t.str) + (640 - tynnest(t.str)) * jamn(klem(kom(i) * 1.5 - .5)) * (1 - jamn(klem(av2 * 2.4 - (n - 1 - i) / n * .6))), 90, dt, tid, 0, vis * (1 - av2));
             for (let i = 0; i < n; i++) {
-                const x = t.x + d.ord.x[i] * t.str - (1 - kom(i)) * (t.x + t.bredde + t.str);
+                const x = t.x + d.ord.x[i] * t.str - (1 - kom(i)) * (t.x + t.bredde + t.str) + gaa(i) * (W - t.x + t.str);
                 nf = Skrift.tegnTil(flater, nf, d.ord.tegn[i], d.ord.w[i], d.ord.b[i], x * s, t.y * s, t.str * s);
             }
         });
@@ -629,7 +874,19 @@ FORMER.tre = (N, M, W, H, smal) => {
         // Trådene tegnes for seg, og kan ha lavere oppløsning enn skjermen når det går tregt
         const b = Math.round(B2 * kvalitet), h = Math.round(H2 * kvalitet);
         gl.bindTexture(gl.TEXTURE_2D, bilde);
-        if (b !== feltB || h !== feltH) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, b, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); feltB = b; feltH = h; }
+        if (b !== feltB || h !== feltH) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, b, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); 
+            gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, dybdeT); gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, b, h, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null); gl.activeTexture(gl.TEXTURE0);
+            feltB = b; feltH = h; }
+        if (romlig) {
+            const f = romlig.flater();
+            gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE0);
+            gl.bindFramebuffer(gl.FRAMEBUFFER, dybdeF); gl.viewport(0, 0, b, h); gl.disable(gl.STENCIL_TEST); gl.disable(gl.BLEND);
+            gl.enable(gl.DEPTH_TEST); gl.clearDepth(1); gl.clear(gl.DEPTH_BUFFER_BIT);
+            gl.useProgram(dybdeP); gl.bindVertexArray(dybdeV); gl.bindBuffer(gl.ARRAY_BUFFER, dybdeB); gl.bufferData(gl.ARRAY_BUFFER, f, gl.DYNAMIC_DRAW);
+            gl.uniform2f(dybdeP.u('str'), W, maal.hoyde); gl.drawArrays(gl.TRIANGLES, 0, f.length / 3);
+            gl.disable(gl.DEPTH_TEST);
+            gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, dybdeT); gl.activeTexture(gl.TEXTURE0);
+        }
         gl.bindFramebuffer(gl.FRAMEBUFFER, flate); gl.viewport(0, 0, b, h);
         gl.disable(gl.STENCIL_TEST); gl.enable(gl.BLEND); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
         gl.useProgram(traadP); gl.bindVertexArray(traadV); gl.bindBuffer(gl.ARRAY_BUFFER, traadB); gl.bufferSubData(gl.ARRAY_BUFFER, 0, hjorner);
@@ -670,7 +927,7 @@ FORMER.tre = (N, M, W, H, smal) => {
 
     /* ---------- Gangen ---------- */
     let mykt = scrollY, sidelengs = 0, forrige = 0, tid = 40, start = 0, gaar = false;
-    const fremdrift = y => { let i = 0; while (i < slutt.length - 1 && y >= slutt[i + 1]) i++; return i >= slutt.length - 1 ? i : i + klem((y - slutt[i]) / (slutt[i + 1] - slutt[i])); };
+    const fremdrift = y => { let i = 0; while (i < slutt.length - 1 && y >= slutt[i + 1]) i++; const fra = slutt[i] + (i ? H * .35 : 0); return i >= slutt.length - 1 ? i : i + klem((y - fra) / (slutt[i + 1] - fra)); }; // hver form står litt før den slipper
     let foerste = scrollY < 40 && !rolig.matches;
     try { if (sessionStorage.sett) foerste = false; sessionStorage.sett = 1; } catch { /* privat modus */ }
     const APNING = 1900;
