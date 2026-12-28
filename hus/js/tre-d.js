@@ -4,7 +4,7 @@ const SV = window.SV;
 const { S, ui, h, btn, rw, liste } = SV;
 
 const vert = h('div', { class: 'tre-d-flate' });
-const st = { hus: null, tilstand: 'av', feil: '', forsok: 0, nr: -1, etasje: null, kurs: '', valgt: null, lag: { el: true, nett: false, saker: false, tak: true, sol: false, spreng: false } };
+const st = { hus: null, tilstand: 'av', feil: '', forsok: 0, tapt: 0, nr: -1, etasje: null, kurs: '', valgt: null, lag: { el: true, nett: false, saker: false, tak: true, sol: false, spreng: false } };
 const LAG = [['el', 'El'], ['nett', 'Nett'], ['saker', 'Saker'], ['tak', 'Tak'], ['sol', 'Sol'], ['spreng', 'Del opp']];
 const data = () => ({ meta: S.meta, rom: S.rom, punkter: S.punkter, kurser: S.kurser, nett: S.nett, nettmal: S.nettmal, saker: S.saker, apninger: S.apninger, uteplasser: S.uteplasser });
 const harPlan = (r) => r.plan && ['x', 'y', 'b', 'd'].every((k) => typeof r.plan[k] === 'number');
@@ -27,7 +27,9 @@ async function last() {
   catch (e) { st.tilstand = 'mangler'; st.forsok++; SV.scheduleRender(); return; }
   if (ui.view !== '3d' || !SV.klar()) { st.tilstand = 'av'; return; }
   try {
-    st.hus = modul.lagHus3d(vert, { data: data(), onVelg: (v) => { st.valgt = v; SV.scheduleRender(); } });
+    st.hus = modul.lagHus3d(vert, { data: data(), onVelg: (v) => { st.valgt = v; SV.scheduleRender(); },
+      /* skjermkortet kom ikke tilbake: start på nytt med samme etasje, kurs og lag */
+      onTapt: () => { stopp(); if (st.tapt++ < 2) SV.scheduleRender(); else { st.tapt = 0; st.tilstand = 'feil'; SV.scheduleRender(); } } });
     st.nr = SV.dataNr; st.tilstand = 'klar';
     st.hus.settLag({ ...st.lag }); st.hus.settEtasje(st.etasje); st.hus.settKurs(st.kurs || null);
     if (innerWidth > 760 && innerHeight < 520) setTimeout(() => vert.closest('.tre-d')?.scrollIntoView({ block: 'end' }), 0);

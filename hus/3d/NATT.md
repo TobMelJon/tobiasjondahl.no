@@ -1,3 +1,3 @@
-Ferdig: runde 1 etasjene, runde 2 punktene, runde 3 telefon (lerretet fyller skjermen, knappene oppå, knip mot fingrene, dobbelttrykk).
-I arbeid: runde 4 utseende (himmel, takrenner, vindskier, skygger).
-Neste: runde 5 måling med 40 rom og 400 punkter, tapt skjermkort.
+Ferdig: runde 1 etasjene, runde 2 punktene, runde 3 telefon, runde 4 utseende, runde 5 ytelse (målt med 40 rom og 400 punkter, tapt skjermkort, nye bilder).
+I arbeid: runde 6, finpuss: gå gjennom hver visning på telefon og PC og rett det som skurrer.
+Neste: rettelser etter tilbakemelding fra styringsøkten.
