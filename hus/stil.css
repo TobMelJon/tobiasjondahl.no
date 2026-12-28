@@ -543,12 +543,11 @@ code{font-family:var(--font-mono);font-size:13px;overflow-wrap:anywhere}
 .kl-flate *{pointer-events:none}
 .kl-nabo{fill:none;stroke:var(--line-strong);stroke-width:2}
 .kl-rom-gulv{fill:var(--surface);stroke:var(--ink);stroke-width:8;stroke-linejoin:miter}
-.kl-hull{stroke:var(--surface);stroke-width:9}
-.kl-blad{stroke-width:5}
+.kl-nabogulv{fill:var(--k-papir)}.kl-hus3{pointer-events:none}
 .kl-retning{font-size:12px;fill:var(--ink-2)}
-.kl-merke circle{fill:var(--accent);stroke:var(--surface);stroke-width:2}
-.kl-merke path{fill:none;stroke:var(--accent-ink);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.kl-merke.nett circle{fill:var(--ink)}.kl-merke.nett path{stroke:var(--surface)}
+.kl-merke circle{fill:var(--mf,var(--ink-2));stroke:var(--surface);stroke-width:2}
+.kl-merke path{fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.kl-merke.nett circle{fill:var(--ink)}.kl-merke.ny{--mf:var(--warn)}.kl-merke.nett path{stroke:var(--surface)}
 .kl-merke.valgt circle{stroke:var(--warn);stroke-width:4}
 .kl-merke.ny circle{fill:var(--warn)}.kl-merke.ny path{stroke:var(--surface)}
 .kl-panel{flex:none;height:332px;display:flex;flex-direction:column;background:var(--surface);border-top:1px solid var(--line)}
@@ -779,3 +778,6 @@ path.p-mur[d]{fill:none}
 .helkart:has(.kart.red) .steg{display:none}
 .verktoy{grid-template-columns:repeat(auto-fit,minmax(60px,1fr))}
 @media (max-width:760px){.kart.red .kart-nede{display:none}.helkart #toast{bottom:auto;top:calc(150px + env(safe-area-inset-top,0px));width:max-content}}
+.kl-kart{background:var(--k-papir)}.kl-kurs{display:inline-flex;align-items:center;gap:8px}.kl-kurs i{width:12px;height:12px;border-radius:50%}
+.kl-rom-gulv.over{fill:transparent;stroke:none}
+.kl-steg{display:flex;gap:6px;flex:none}.kl-bunn .kl-steg .btn{width:48px;min-width:48px;min-height:48px;padding:0;display:grid;place-items:center}

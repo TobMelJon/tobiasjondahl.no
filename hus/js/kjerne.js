@@ -987,10 +987,11 @@ function les(f) {
   if (f.type === 'number') { if (raw === '') return null; const n = Number(raw.replace(/\s/g, '').replace(',', '.')); return Number.isFinite(n) ? n : NaN; }
   return raw;
 }
+let skjemaLukkes = null;
 function openForm(cfg) {
   const dlg = $('dlg'), saa = bilde();
   const medGrunnlag = fn => { grunnlag = saa; try { return fn(); } finally { grunnlag = null; } };
-  const vals = cfg.values || {};
+  const vals = cfg.values || {}; let lagret = false;
   const rows = cfg.fields.map(f => {
     const id = 'f_' + f.key;
     const ctl = kontroll(f, vals[f.key]);
@@ -1004,7 +1005,7 @@ function openForm(cfg) {
     h('header', { class: 'form-head' }, h('h2', { text: cfg.title }), btn('Lukk', () => dlg.close(), 'ghost')),
     h('div', { class: 'form-body' }, rows),
     h('footer', { class: 'form-foot' },
-      cfg.onDelete ? slettKnapp(() => { medGrunnlag(cfg.onDelete); dlg.close(); render(); }, cfg.slettTekst || 'Slett') : null,
+      cfg.onDelete ? slettKnapp(() => { lagret = true; medGrunnlag(cfg.onDelete); dlg.close(); render(); }, cfg.slettTekst || 'Slett') : null,
       h('span', { class: 'spacer' }),
       btn('Avbryt', () => dlg.close()),
       h('button', { type: 'submit', class: 'btn primary' }, 'Lagre')));
@@ -1024,9 +1025,15 @@ function openForm(cfg) {
       const e2 = $('f_' + k + '_e'); e2.textContent = msg; e2.hidden = false; bad = bad || { key: k };
     }
     if (bad) { $('f_' + bad.key).focus(); return; }
-    dlg.close(); medGrunnlag(() => cfg.onSave(out)); render();
+    lagret = true; dlg.close(); medGrunnlag(() => cfg.onSave(out)); render();
   });
-  dlg.replaceChildren(form);
+  /* lukkes skjemaet uten å lagre etter at du har skrevet i det, kan det hentes tilbake */
+  const lesAlle = () => Object.fromEntries(cfg.fields.map(f => [f.key, les(f)])), start = {};
+  dlg.replaceChildren(form); Object.assign(start, { v: JSON.stringify(lesAlle()) });
+  skjemaLukkes = () => {
+    if (lagret || !dlg.contains(form)) return;
+    const naa = lesAlle(); if (JSON.stringify(naa) !== start.v) toast('Ikke lagret.', null, ['Hent tilbake', () => { for (const f of cfg.fields) if (f.type === 'number' && Number.isNaN(naa[f.key])) naa[f.key] = null; openForm({ ...cfg, values: { ...vals, ...naa } }); }]);
+  };
   if (!dlg.open) dlg.showModal();
   const first = form.querySelector('input:not([type=checkbox]),textarea,select');
   if (first && !('ontouchstart' in window)) first.focus();
@@ -1159,7 +1166,7 @@ function redigerSak(id) {
 /* ---------- oppstart ---------- */
 $('view').addEventListener('focusout', () => { if (ui.dirty) setTimeout(() => { if (ui.dirty) scheduleRender(); }, 0); });
 $('dlg').addEventListener('click', e => { if (e.target === $('dlg')) $('dlg').close(); });
-$('dlg').addEventListener('close', () => { if (!$('dlg').open) $('dlg').replaceChildren(); });
+$('dlg').addEventListener('close', () => { if ($('dlg').open) return; const f = skjemaLukkes; skjemaLukkes = null; if (f) f(); $('dlg').replaceChildren(); });
 $('mer').addEventListener('click', () => {
   const lenker = [...document.querySelectorAll('#tabs a')].map(a => { const b = a.cloneNode(true); b.querySelectorAll('[id]').forEach(x => x.removeAttribute('id')); b.addEventListener('click', () => $('dlg').close()); return b; });
   $('dlg').replaceChildren(h('div', { class: 'form' }, h('header', { class: 'form-head' }, h('h2', { text: 'Alt om huset' }), btn('Lukk', () => $('dlg').close(), 'ghost')), h('nav', { class: 'mer-liste', 'aria-label': 'Alle visninger' }, lenker)));

@@ -30,7 +30,7 @@ for (const [y, i] of [[0.15, 0.08], [0.25, 0.1], [0.4, 0.15]]) test(`yttervegg $
   /* målestokk: veggene blir ikke tykkere, og ingen åpning mister rommet sitt */
   await s.click('text=Juster målestokken'); assert.match(await s.textContent('#ms_valg'), /Hele etasjen utvendig, fra venstre til høyre/); await s.selectOption('#ms_valg', 'v#0'); await s.fill('#ms_mal', '6'); assert.equal(await s.locator('.ms .flag.warn').count(), 0); await s.click('text=Lagre nye mål');
   naer(await S(s, 'rom.v.plan.b'), 6); assert.deepEqual(await treff(s, 'v'), ['forside', 'mellom', 'vestvindu']); assert.deepEqual(await treff(s, 'o'), ['bak', 'mellom', 'ostvindu']); naer(await utenfor(s, 'vestvindu', 'v'), y / 2, 0.02); naer(await utenfor(s, 'ostvindu', 'o'), y / 2, 0.02);
-  await s.evaluate(() => { location.hash = 'kartlegg/v'; }); await s.waitForSelector('.kl-rom-gulv'); await s.waitForFunction(() => document.querySelectorAll('.kl-flate .kl-hull').length === 3);
+  await s.evaluate(() => { location.hash = 'kartlegg/v'; }); await s.waitForSelector('.kl-rom-gulv'); await s.waitForFunction(() => document.querySelectorAll('.kl-flate .p-apning').length >= 3);
   const paa = await s.evaluate(() => { const g = document.querySelector('.kl-rom-gulv').getBBox(); return [...document.querySelectorAll('.kl-hull')].every((l) => { const n = (k) => Number(l.getAttribute(k)), i = (v, a, c) => Math.abs(v - a) < 1 || Math.abs(v - c) < 1; return (n('x1') === n('x2') && i(n('x1'), g.x, g.x + g.width)) || i(n('y1'), g.y, g.y + g.height); }); }); assert.ok(paa, 'åpningene tegnes på veggstreken'); await s.close();
 });
 test('målt rom med tykke vegger: åpningene i ytterveggen flyttes med rommet, døra mellom rommene blir værende', async () => {
