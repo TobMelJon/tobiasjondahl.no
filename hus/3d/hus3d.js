@@ -40,7 +40,7 @@ function himmelfarge(alt, mork) {
   return `linear-gradient(${f(1)} 0,${f(2)} 26%,${f(3)} 55%)`;
 }
 
-export function lagHus3d(element, { data, onVelg, onEtasje, onLys, onTapt, naa, utseende, ferd: ferd0 } = {}) {
+export function lagHus3d(element, { data, onVelg, onEtasje, onLys, rein, onTapt, naa, utseende, ferd: ferd0 } = {}) {
   const klokke = typeof naa === 'function' ? naa : () => Date.now();
   const rot = lagEl('div', 'h3d'), stil = lagEl('style'); stil.textContent = STIL;
   const flate = lagEl('canvas', 'h3d-flate'); flate.tabIndex = 0; flate.setAttribute('role', 'application');
@@ -173,7 +173,7 @@ export function lagHus3d(element, { data, onVelg, onEtasje, onLys, onTapt, naa, 
     H.aapneDorer = ferd === 'gaa'; for (const e of H.etasjer) e.mobler = lag.mobler ? moblerEtasje(H, e) : null;
     H.lysvinduer = !U.flate; B = byggHus(H, F, mobil); lamper = [];
     const inn = innst((D.meta || {}).sol);
-    T = byggTomt(H, B.bakke, B.terreng, F, { forside: true, nord: inn.forside == null ? null : 180 - inn.forside, mobil });
+    T = byggTomt(H, B.bakke, B.terreng, F, { forside: !rein, nord: rein || inn.forside == null ? null : 180 - inn.forside, mobil });
     stillDorer(); kle(U, B, T, H.aapneDorer); husrot.add(T.gruppe, B.rot);
     const r = T.ramme; husrot.position.set(-(r.x0 + r.x1) / 2, -B.bakke, -(r.y0 + r.y1) / 2); /* navnene spør om huset står i veien før det er tegnet */ husrot.updateMatrixWorld(true);
     sfaere = Math.hypot(r.x1 - r.x0, r.y1 - r.y0) / 2 + 1; const k = sol.shadow.camera, s = sfaere + 0.5;
@@ -753,6 +753,8 @@ export function lagHus3d(element, { data, onVelg, onEtasje, onLys, onTapt, naa, 
     velg(v) { if (stoppet) return; valgt = v && v.id && ['rom', 'punkt', 'nett'].includes(v.type) ? { type: v.type, id: v.id } : null;
       const r = valgt && (valgt.type === 'rom' ? H.rom.find(q => q.id === valgt.id) : (punktInfo.get(valgt.type + ':' + valgt.id) || {}).rom);
       if (r && !etasjeVises(r)) api.settEtasje(r.etasje === UTE ? null : r.etasje); else fargelegg(); if (r) flyTil(valgt); },
+    /* Bildet slik det står nå, uten navn og punkter og med gjennomsiktig himmel. Gir en Blob. */
+    bilde(type = 'image/webp', kvalitet = 0.9) { if (stoppet || !bredde) return Promise.reject(new Error('3D-visningen er ikke klar')); cancelAnimationFrame(raf); raf = 0; tegn(performance.now()); return new Promise((ja, nei) => flate.toBlob(b => (b ? ja(b) : nei(new Error('Fikk ikke laget bildet'))), type, kvalitet)); },
     stopp() {
       if (stoppet) return; stoppet = true; cancelAnimationFrame(raf); clearInterval(solTid); clearTimeout(finTid); clearTimeout(taptTid); styring.stopp(); av.abort(); temaVakt.disconnect(); vakt.disconnect();
       if (avfall) avfall.forEach(x => x.dispose()); B.rydd.forEach(x => x.dispose()); T.rydd.forEach(x => x.dispose()); lamper.forEach(x => x.rydd.forEach(r => r.dispose())); tomListe(pyntRydd); tomListe(solRydd); merker.rydd(); sol.dispose(); himmel.dispose(); scene.clear(); R.dispose(); R.forceContextLoss(); rot.remove(); etiketter.clear(); D = {}; H = B = T = null;
