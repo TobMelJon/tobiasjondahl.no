@@ -60,3 +60,7 @@ Er en Homey koblet til, styrer trykkene i «Lys» de ekte lysene. I utseendet «
 ## Årstider
 
 `/hus/?aarstid=vaar#3d`, `sommer`, `host`, `vinter`, eller `naa` som følger datoen. Bakken får blomster, løv eller snø, og taket får snø om vinteren. Gjelder Naturtro og Kveld. «Vanlig» er standard.
+
+## Startbildet
+
+Huset ses nå fra bakken, i øyehøyde og litt på skrå. Dra nedover for å se det ovenfra. «Nullstill visning» går tilbake til bakken.
