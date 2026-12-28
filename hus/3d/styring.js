@@ -4,7 +4,7 @@
 const klem = (v, a, b) => Math.max(a, Math.min(b, v));
 export const POL = [0.04, 1.5];
 
-export function lagStyring(el, kam, { grense, start, endret, trykk, dobbel, nullstill, avbryt, rolig }) {
+export function lagStyring(el, kam, { grense, start, endret, trykk, dobbel, punkt, nullstill, avbryt, rolig }) {
   const av = new AbortController(), paa = (t, f, o) => el.addEventListener(t, f, { signal: av.signal, ...o });
   const pek = new Map(); let ned = null, forrige = null, fart = null, raf = 0;
 
@@ -14,8 +14,13 @@ export function lagStyring(el, kam, { grense, start, endret, trykk, dobbel, null
     const k = kam.dist * 0.54 / Math.max(el.clientHeight, 1), c = Math.cos(kam.az), s = Math.sin(kam.az), op = 1 / Math.max(Math.cos(kam.pol), 0.45), g = grense();
     kam.x = klem(kam.x - (c * dx + s * dy * op) * k, g.x0, g.x1); kam.z = klem(kam.z - (-s * dx + c * dy * op) * k, g.z0, g.z1);
   };
-  /* Zoomer slik at det som er under fingrene eller pekeren, blir liggende der. */
-  const zoomMot = (k, x, y) => { const f = kam.dist, r = el.getBoundingClientRect(); if (!zoom(k)) return false; const q = 1 - f / kam.dist; flytt((x - r.left - r.width / 2) * q, (y - r.top - r.height / 2) * q); return true; };
+  /* Zoomer mot stedet i modellen som er under fingrene eller pekeren, så det blir liggende der. Stedet finnes én gang for hver bevegelse. */
+  let maal = null, maalTid = 0;
+  const zoomMot = (k, x, y) => {
+    const t = performance.now(), f = kam.dist, g = grense(); if (t - maalTid > 250) { const r = el.getBoundingClientRect(); maal = punkt(x - r.left, y - r.top); } maalTid = t;
+    if (!zoom(k)) return false; const q = kam.dist / f;
+    if (maal) { kam.x = klem(maal.x + (kam.x - maal.x) * q, g.x0, g.x1); kam.y = klem(maal.y + (kam.y - maal.y) * q, g.y0, g.y1); kam.z = klem(maal.z + (kam.z - maal.z) * q, g.z0, g.z1); } return true;
+  };
   let sist = null;
   const stans = () => { cancelAnimationFrame(raf); raf = 0; fart = null; };
   const tilstand = () => { const p = [...pek.values()]; if (p.length < 2) return p[0] ? { x: p[0].x, y: p[0].y } : null; const [a, b] = p; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, l: Math.hypot(a.x - b.x, a.y - b.y), v: Math.atan2(b.y - a.y, b.x - a.x) }; };

@@ -61,8 +61,12 @@ Avtalen står i `../DATAMODELL.md`. Dette kommer i tillegg:
 - Rom uten mål kan velges fra lista nede til venstre. Uteplasser kan ikke velges.
 - Taket går rett over innhuk i fasaden som er grunnere enn 1,5 meter. Er innhuket større, følger taket fasaden. Et smalt utbygg får eget lokk.
 - En trapp med `rom` lager hull i dekket over når øverste høyde passer med gulvet i en etasje.
-- Laget `spreng` (av fra start) løfter etasjene fra hverandre når hele huset vises, så man ser hva som ligger over hva. Terrassene tones bort så lenge.
+- Laget `spreng` (av fra start) løfter etasjene fra hverandre når hele huset vises, så man ser hva som ligger over hva. På smal skjerm vises romnavnene i én etasje om gangen. Trykk på navnet til en etasje for å bytte. Terrassene tones bort så lenge.
 - Gulvet følger navnet på rommet: fliser i våtrom, mørke heller i inngang og vindfang, betong i bod, garasje og teknisk rom, lyse bord i soverom og vanlige bord ellers. Det viser romtypen, ikke hva som faktisk ligger der.
+- Skråtak får takrenne langs vannrette kanter, nedløp ved et ledig hjørne, og vindski der kanten følger fallet. Kledde vegger får hjørnebord i samme farge. Målene er vanlige mål, ikke fra dataene.
+- Med laget `sol` følger himmelen høyden på sola.
+- Kameraet holdes utenfor veggene når huset ses utenfra, og over dem når en etasje er åpen.
+- `onTapt()` kalles hvis enheten har tatt fra oss skjermkortet i over 2,5 sekunder mens siden er synlig. Kall `stopp()` og lag modellen på nytt. Kommer skjermkortet tilbake før det, fortsetter modellen av seg selv.
 - Fargene i dataene er slik flata ser ut i sol. I skyggen blir den mørkere.
 - Bildene i `bilder/` er eksempelhuset i kveldssol, lyst og mørkt, til forsiden.
 - `uteplassId` på et punkt eller nettutstyr går foran `romId`. Finnes ikke uteplassen, gjelder rommet. En trapp kan ikke ha punkter.
