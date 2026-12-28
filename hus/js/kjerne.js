@@ -1007,7 +1007,7 @@ function openForm(cfg) {
     const id = 'f_' + f.key;
     const ctl = kontroll(f, vals[f.key]);
     const lab = h('label', { for: id, text: f.label });
-    return h('div', { class: 'field' + (f.half ? ' half' : '') + (f.type === 'checkbox' ? ' check' : '') },
+    return h('div', { class: 'field' + (f.half ? ' half' : '') + (f.half && f.type === 'number' ? ' talfelt' : '') + (f.type === 'checkbox' ? ' check' : '') },
       f.type === 'checkbox' ? [ctl, lab] : [lab, ctl],
       f.hint ? h('p', { class: 'hint', text: f.hint }) : null,
       h('p', { class: 'err', id: id + '_e', hidden: true }));
@@ -1082,12 +1082,18 @@ function slettKurs(id) {
   for (const p of liste('punkter').filter(p => p.kursId === id)) write('punkter', p.id, { ...clone(S.punkter[p.id]), kursId: '', bekreftet: false });
   return remove('kurser', id);
 }
+/* Neste ledige nummer i skapet, skrevet på samme måte som de andre: 07 etter 06. Tomt når numrene ikke er tall. */
+function nesteNr(skapId) {
+  const l = liste('kurser').filter(k => k.skapId === skapId).map(k => String(k.nr || '').trim()); if (!l.length) return '1';
+  const t = l.filter(n => /^\d+$/.test(n)); if (!t.length) return '';
+  return String(Math.max(...t.map(Number)) + 1).padStart(t.some(n => /^0\d/.test(n)) ? 2 : 1, '0');
+}
 function redigerKurs(id, skapId) {
   const old = id ? S.kurser[id] : {};
   const skap = skapSortert();
   openForm({
     title: id ? 'Rediger kurs' : 'Ny kurs',
-    values: id ? { ...old, tverrsnitt: old.tverrsnitt == null ? '' : String(old.tverrsnitt) } : { skapId, kar: 'Ukjent', jord: 'ukjent', status: 'antatt', tverrsnitt: '' },
+    values: id ? { ...old, tverrsnitt: old.tverrsnitt == null ? '' : String(old.tverrsnitt) } : { skapId, nr: nesteNr(skapId), kar: 'Ukjent', jord: 'ukjent', status: 'antatt', tverrsnitt: '' },
     fields: [
       skap.length > 1 ? { key: 'skapId', label: 'Sikringsskap', type: 'select', options: skap.map(s => [s.id, s.navn]) } : null,
       { key: 'nr', label: 'Kursnummer', half: true, hint: 'Slik det står i skapet.' },
@@ -1100,7 +1106,9 @@ function redigerKurs(id, skapId) {
       { key: 'notat', label: 'Notat', type: 'textarea' }].filter(Boolean),
     onSave: v => {
       const tv = v.tverrsnitt === '' ? null : Number(v.tverrsnitt);
-      write('kurser', id || nyId(), { ...clone(old), ...v, skapId: v.skapId || old.skapId || skapId, tverrsnitt: Number.isFinite(tv) ? tv : null });
+      const sk = v.skapId || old.skapId || skapId;
+      write('kurser', id || nyId(), { ...clone(old), ...v, skapId: sk, tverrsnitt: Number.isFinite(tv) ? tv : null });
+      if (!id) toast(`${v.navn} er lagt inn.`, null, ['Neste kurs', () => redigerKurs(null, sk)]);
     },
     onDelete: id ? () => toast('Kursen er slettet.', slettKurs(id)) : null
   });
@@ -1111,7 +1119,7 @@ function redigerRom(id, preset, medMaal) {
     title: id ? 'Rediger rom' : 'Nytt rom', values: id ? old : { etasje: '1. etasje', del: 'Hoveddel', ...preset },
     fields: [
       { key: 'navn', label: 'Navn', required: true, placeholder: 'Stue' },
-      ...(medMaal && !id ? [{ key: 'b', label: 'Bredde på arket (m)', type: 'number', half: true }, { key: 'd', label: 'Dybde på arket (m)', type: 'number', half: true, hint: 'Med mål tegnes rommet i plantegningen. Målene kan også settes senere.' }] : []),
+      ...(medMaal && !id ? [{ key: 'b', label: 'Bredde (m)', type: 'number', half: true, hint: 'Mot høyre på tegningen. Kan settes senere.' }, { key: 'd', label: 'Dybde (m)', type: 'number', half: true, hint: 'Nedover, mot forsiden av huset.' }] : []),
       { key: 'etasje', label: 'Etasje', type: 'select', options: ETASJER, half: true },
       { key: 'del', label: 'Del av huset', type: 'select', options: ['Hoveddel', 'Utleiedel'], half: true },
       { key: 'notat', label: 'Notat', type: 'textarea' }],
@@ -1123,7 +1131,8 @@ function redigerRom(id, preset, medMaal) {
         const andre = liste('rom').filter(r => r.etasje === rad.etasje && r.plan && typeof r.plan.b === 'number');
         rad.plan = { x: andre.length ? SV.geo.cm(Math.max(...andre.map(r => r.plan.x + r.plan.b)) + SV.kart.inner()) : 0, y: andre.length ? Math.min(...andre.map(r => r.plan.y)) : 0, b: SV.geo.cm(b), d: SV.geo.cm(d), malt: false };
       }
-      write('rom', id || nyId(), { ...clone(old), ...rad });
+      const ny = id || nyId(); write('rom', ny, { ...clone(old), ...rad });
+      if (!id) toast(rad.navn + ' er lagt inn.', null, rad.plan ? ['Vis i kartet', () => SV.apneRom(ny)] : ['Sett mål', () => SV.redigerMal(ny)]);
     },
     onDelete: id ? () => {
       for (const p of liste('punkter').filter(p => p.romId === id)) remove('punkter', p.id);
