@@ -53,6 +53,22 @@ function andrePersoner(app, p, v) {
 }
 
 const personLenker = (personer) => personer.flatMap((x, i) => [i ? ', ' : null, h('a', { href: `#/person/${x.id}` }, x.navn)]).filter(Boolean);
+
+const VIS_OGSA = 5;
+
+/** «Også om: …», med «og 12 til» når lista er lang */
+function ogsaOm(personer) {
+  const skjult = personer.slice(VIS_OGSA);
+  // Er det bare ett navn for mye, vises det i stedet for «og 1 til»
+  if (skjult.length < 2) return ['Også om: ', ...personLenker(personer)];
+  const flere = h('span', {}, ' og ', h('button', { type: 'button', class: 'lenkeknapp', onclick: (e) => {
+    e.stopPropagation(); // ellers lukkes lysbildet
+    const [forste, ...resten] = personLenker(skjult);
+    flere.replaceWith(', ', forste, ...resten);
+    forste.focus({ preventScroll: true });
+  } }, `${skjult.length} til`));
+  return ['Også om: ', ...personLenker(personer.slice(0, VIS_OGSA)), flere];
+}
 const utLenke = (href, tekst) => h('a', { href, target: '_blank', rel: 'noopener noreferrer' }, tekst);
 
 function metaTekst(v) {
@@ -82,7 +98,7 @@ function vedleggTekst(app, p, v, ...ekstra) {
     h('strong', { class: 'vedlegg-tittel' }, navnPaVedlegg(v), v.privat ? h('span', { class: 'merke privat-merke', title: 'Bare synlig for admin' }, 'Privat') : null),
     v.type !== 'bilde' || !erBildefil(v) ? h('span', { class: 'vedlegg-type' }, `${TYPER[v.type]}${erPdf(v) ? ' (PDF)' : !v.sti ? ' (lenke)' : ''}`) : null,
     meta ? h('span', { class: 'vedlegg-meta' }, meta) : null,
-    andre.length ? h('span', { class: 'vedlegg-ogsa' }, 'Også om: ', ...personLenker(andre)) : null,
+    andre.length ? h('span', { class: 'vedlegg-ogsa' }, ...ogsaOm(andre)) : null,
     lenker.length ? h('span', { class: 'vedlegg-lenker' }, ...lenker) : null,
     ...ekstra);
 }
@@ -124,7 +140,7 @@ export function visLysbilde(app, p, v) {
     v.tekst ? h('strong', {}, v.tekst) : null,
     v.privat ? h('span', { class: 'lysbilde-meta' }, 'Privat: bare synlig for admin') : null,
     meta ? h('span', { class: 'lysbilde-meta' }, meta) : null,
-    andre.length ? h('span', { class: 'lysbilde-meta' }, 'Også om: ', ...personLenker(andre)) : null,
+    andre.length ? h('span', { class: 'lysbilde-meta' }, ...ogsaOm(andre)) : null,
     h('span', { class: 'lysbilde-lenker' },
       v.type !== 'bilde' ? utLenke(v.url, 'Åpne i full størrelse ↗') : null,
       v.lenke ? utLenke(v.lenke, 'Åpne kilden ↗') : null)

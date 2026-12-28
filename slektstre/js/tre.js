@@ -328,12 +328,15 @@ export function beregnOppsett(slekt, rotId, synlig, forrige = null, { innGiftet 
   // Forfedrene til den i midten (og til partnerne). Er foreldre i slekt med hverandre (aneavfall),
   // er en forfar også søsken av en annen forfar. Hen skal likevel stå i sin egen linje, over
   // sine egne etterkommere, og ikke dras inn i søskenflokken til den andre.
+  // Går en forfar igjen i ulike ledd, gjelder det eldste leddet (`ledd`), så hen alltid står over barna sine.
   const aneSett = new Set();
-  const samleAner = (id) => {
+  const ledd = new Map();
+  const samleAner = (id, gen = 0, vei = new Set([id])) => {
     for (const f of synligeForeldre(id)) {
-      if (aneSett.has(f)) continue;
+      if (vei.has(f) || (ledd.has(f) && ledd.get(f) > gen)) continue;
       aneSett.add(f);
-      samleAner(f);
+      ledd.set(f, gen + 1);
+      samleAner(f, gen + 1, new Set(vei).add(f));
     }
   };
   samleAner(rotId);
@@ -395,8 +398,9 @@ export function beregnOppsett(slekt, rotId, synlig, forrige = null, { innGiftet 
 
   // Søskenflokken til `id`: venstre forelders barn med andre ytterst til venstre,
   // felles barn i midten og høyre forelders barn med andre ytterst til høyre.
-  function soskenRekke(id, modus) {
-    const foreldre = synligeForeldre(id).filter((f) => !brukt.has(f));
+  function soskenRekke(id, modus, gen = 0) {
+    // Forfedre som også står i et eldre ledd, venter til turen kommer dit
+    const foreldre = synligeForeldre(id).filter((f) => !brukt.has(f) && !(ledd.get(f) > gen + 1));
     let L = null;
     let R = null;
     if (foreldre.length === 2) [L, R] = foreldre;
@@ -420,11 +424,11 @@ export function beregnOppsett(slekt, rotId, synlig, forrige = null, { innGiftet 
   // Legger søsken og foreldre (med deres slekt igjen) rundt `id`, som allerede står i `indre`.
   // modus: 'midt' (søsken i aldersrekkefølge), 'v' (søsken til venstre) eller 'h' (til høyre).
   function opp(id, indre, modus, gen) {
-    const { foreldre, L, R, rekke, gl, gb, gr } = soskenRekke(id, modus);
+    const { foreldre, L, R, rekke, gl, gb, gr } = soskenRekke(id, modus, gen);
     foreldre.forEach((f) => brukt.add(f));
     // Andre som har barn med en av foreldrene (fars tidligere samboer o.l.)
     const andre = (P, liste) => [...new Set(liste.flatMap((s) => synligeForeldre(s))
-      .filter((q) => q !== P && q !== L && q !== R && !brukt.has(q)))];
+      .filter((q) => q !== P && q !== L && q !== R && !brukt.has(q) && !(ledd.get(q) > gen + 1)))];
     const exL = L ? andre(L, gl) : [];
     exL.forEach((q) => brukt.add(q));
     const exR = R ? andre(R, gr) : [];

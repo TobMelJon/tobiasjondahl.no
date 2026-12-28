@@ -304,10 +304,37 @@ export function erForfar(slekt, forfar, id) {
   return false;
 }
 
+/** Begynnelsen av et navn, med gamle skrivemåter gjort like: «Christen» og «Kristen», «Wilhelm» og «Vilhelm» */
+const navnestamme = (ord) => ord.replace(/^ch/, 'k').replace(/^c/, 'k').replace(/^w/, 'v');
+
+/**
+ * Har `p` et farsnavn som tydelig ikke passer med faren til `q`? Ole Larsen er ikke sønn av Mons.
+ * Romslig med vilje: like to første bokstaver er nok til at navnene kan være det samme (Jon og Johannes).
+ */
+function annenFar(slekt, p, q) {
+  const navn = farsnavn(p);
+  const far = slekt.foreldre(q.id).filter((f) => ekte(slekt, f, q.id)).map((f) => slekt.byId.get(f)).find((f) => f.kjonn === 'm' && !f.ukjent);
+  if (!navn || !far) return false;
+  const stamme = navnestamme(navn.replace(ER_FARSNAVN, ''));
+  const navnene = normaliser(`${far.fornavn || ''} ${far.andreNavn || ''}`).split(' ').filter((o) => o.length > 1).map(navnestamme);
+  if (stamme.length < 2 || !navnene.length) return false;
+  return !navnene.some((o) => o.slice(0, 2) === stamme.slice(0, 2) || avstand(o, stamme) <= 1);
+}
+
+/** Døde `p` som barn? Da er det ikke den samme som en med ektefelle eller egne barn. */
+function dodeSomBarn(p) {
+  const fodt = s(p.fodt);
+  const dod = s(p.dod);
+  return !!fodt && !!dod && dod.max - fodt.min < YNGST_FORELDER;
+}
+const harEgenFamilie = (slekt, id) => slekt.barneKanter(id).length > 0 || slekt.partnerKanter(id).length > 0;
+
 /**
  * Kan `a` og `b` i treet være samme person? Navn, kjønn og fødselsår (kanVaereSamme), og i tillegg
  * det familien forteller: levetid ut fra foreldre, barn og dødsår (ikke 100 år fra hverandre),
- * at farene eller mødrene ikke er tydelig forskjellige, og at den ene ikke er forfar til den andre.
+ * at farene eller mødrene ikke er tydelig forskjellige (også når bare den ene har en far i treet og
+ * den andre har et farsnavn), at den ene ikke er forfar til den andre, og at ingen døde som barn
+ * mens den andre stiftet familie.
  */
 export function kanVaereSammeITreet(slekt, a, b, rom = (id) => fodselsromITreet(slekt, id)) {
   if (!kanVaereSamme(a, b) || ulikeFarsnavn(a, b)) return false;
@@ -315,6 +342,8 @@ export function kanVaereSammeITreet(slekt, a, b, rom = (id) => fodselsromITreet(
   const foreldre = (p) => slekt.foreldre(p.id).filter((f) => ekte(slekt, f, p.id)).map((f) => slekt.byId.get(f));
   if (!heltLike(a, b) && ulikeForeldre(foreldre(a), foreldre(b))) return false;
   if (erForfar(slekt, a.id, b.id) || erForfar(slekt, b.id, a.id)) return false;
+  if ((dodeSomBarn(a) && harEgenFamilie(slekt, b.id)) || (dodeSomBarn(b) && harEgenFamilie(slekt, a.id))) return false;
+  if (!heltLike(a, b) && (annenFar(slekt, a, b) || annenFar(slekt, b, a))) return false;
   return true;
 }
 
