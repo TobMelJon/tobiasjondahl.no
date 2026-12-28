@@ -1,3 +1,3 @@
-- Ferdig: etasjekartet. Rette i kartet: dra vegg, sette, dra og snu dør og vindu, nytt rom i ett skjema, angre og gjøre om på alle sider.
-- I arbeid: sette punkt med type, kurs og bilde i færrest mulig trykk (kartlegg.js).
-- Neste: hver side for seg (menyen, Hjem, tomme tilstander, tilgjengelighet), så ytelse med 40 rom og 400 punkter.
+- Ferdig: etasjekartet, retting i kartet, felles angre og gjør om, kartlegging, menyen i grupper, Hjem som svarer på hva som bør gjøres nå.
+- I arbeid: El og Rom (kortere rader, vei til kartet), så Vedlikehold, Nett, Dokumenter, Sol, For AI, Innstillinger.
+- Neste: ytelse med 40 rom og 400 punkter, treg telefon. Tilgjengelighet og mørk modus på hver side.

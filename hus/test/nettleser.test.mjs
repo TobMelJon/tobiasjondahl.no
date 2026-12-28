@@ -28,7 +28,7 @@ test('eieren logger inn, legger inn et rom og slipper inn Kari', async () => {
   ola = await nettleser(); await loggInn(ola.s, 'ola@eksempel.no'); await apen(ola.s);
   await ola.s.click('#tabs a[href="#rom"]'); await ola.s.click('text=Legg inn rom'); await skjema(ola.s, { navn: 'Verksted', notat: 'tomt' }); await lagret(ola.s);
   assert.equal(data('rom', 'Verksted').notat, 'tomt');
-  await ola.s.click('#tabs a[href="#innstillinger"]'); await ola.s.fill('#tilg_epost', 'kari@eksempel.no'); await ola.s.click('text=Gi tilgang');
+  await ola.s.evaluate(() => { location.hash = 'innstillinger'; }); await ola.s.fill('#tilg_epost', 'kari@eksempel.no'); await ola.s.click('text=Gi tilgang');
   await ola.s.waitForSelector('.tilg:has-text("kari@eksempel.no")');
 });
 
@@ -90,7 +90,7 @@ test('filer: laste opp, vise, slette raden og rydde filen', async () => {
   await ola.s.setInputFiles('#dok_fil', { name: 'bilde.png', mimeType: 'image/png', buffer: png }); await ola.s.waitForSelector('#dlg[open]'); await ola.s.click('#dlg .btn.primary'); await lagret(ola.s);
   await ola.s.waitForSelector('.dok-bilde img'); assert.equal(filer.size, 1);
   await ola.s.click('.dok .btn:has-text("Rediger")'); await ola.s.click('#dlg .danger'); await ola.s.click('#dlg .danger'); await lagret(ola.s); assert.equal(filer.size, 1);
-  await ola.s.click('#tabs a[href="#innstillinger"]'); await ola.s.click('text=Finn filer'); await ola.s.waitForSelector('text=1 fil er ikke i bruk'); await ola.s.click('text=Slett dem for godt'); await ola.s.click('text=Trykk igjen');
+  await ola.s.evaluate(() => { location.hash = 'innstillinger'; }); await ola.s.click('text=Finn filer'); await ola.s.waitForSelector('text=1 fil er ikke i bruk'); await ola.s.click('text=Slett dem for godt'); await ola.s.click('text=Trykk igjen');
   await ola.s.waitForSelector('text=Filene er slettet'); assert.equal(filer.size, 0);
 });
 

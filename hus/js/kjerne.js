@@ -313,6 +313,7 @@ function renderChrome() {
   const vb = $('vedAntall'); vb.textContent = vn ? String(vn) : ''; vb.hidden = !vn;
   for (const [id, n2] of [['sakAntall2', n], ['vedAntall2', vn]]) { const x = $(id); if (x) { x.textContent = n2 ? String(n2) : ''; x.hidden = !n2; } }
   const iBunn = [...document.querySelectorAll('#bunn a')].some(a => a.hasAttribute('aria-current'));
+  const ekstra = document.querySelector('#tabs a.ekstra[aria-current]'); $('mer2').classList.toggle('i', !!ekstra);
   if (iBunn || !klar()) $('mer').removeAttribute('aria-current'); else $('mer').setAttribute('aria-current', 'page');
   document.body.classList.toggle('helkart', klar() && ui.view === 'plan' && !!document.querySelector('.kart'));
   document.body.classList.toggle('fullskjerm', klar() && ui.view === 'kartlegg' && !!document.querySelector('.kl-rom'));
@@ -358,7 +359,7 @@ function vLaster() {
   return h('div', { class: 'empty' }, h('h2', { text: 'Henter huset' }), h('p', { text: 'Kurser, rom og saker dukker opp her om et øyeblikk.' }));
 }
 function demoBanner() {
-  return h('p', { class: 'banner' }, 'Dette er et oppdiktet eksempelhus. Endringer lagres bare i denne nettleseren. ', h('a', { href: location.pathname }, 'Logg inn'));
+  return h('p', { class: 'banner' }, 'Et oppdiktet eksempelhus. Endringer lagres bare her. ', h('a', { href: location.pathname }, 'Logg inn'));
 }
 function sev(a) { return h('span', { class: 'sev', dataset: { a: a || 'lav' }, text: a || 'lav' }); }
 function bar(ratio, niva) {
@@ -387,41 +388,34 @@ function vOversikt() {
     if (kabelSjekk(k)) flagg.push(`${kursTittel(k)}: ${k.ampere} A på ${nb(k.tverrsnitt)} mm² bør sjekkes.`);
     if (k.jord === 'nei') flagg.push(`${kursTittel(k)} er ujordet.`);
   }
-  const ut = SV.hjemTopp();
   const husfakta = h('section', null,
-    h('div', { class: 'vhead' },
-      h('div', null, h('h2', { text: 'Husfakta' }),
-        hus.fakta ? h('p', { class: 'pre lede', text: hus.fakta }) : h('p', { class: 'lede', text: 'Legg inn byggeår, konstruksjon og annet som er verdt å huske om huset.' })),
-      rw(btn('Rediger husfakta', redigerHus))));
+    h('div', { class: 'vhead' }, h('h2', { text: 'Husfakta' }), rw(btn('Rediger husfakta', redigerHus, 'mini'))),
+    hus.fakta ? h('p', { class: 'pre lede', text: hus.fakta }) : h('p', { class: 'lede', text: 'Legg inn byggeår, konstruksjon og annet som er verdt å huske om huset.' }));
   if (tom) {
-    ut.push(h('div', { class: 'empty' },
-      h('h2', { text: 'Journalen er tom' }),
+    return [SV.hjemBilde(), h('div', { class: 'empty' },
+      h('h2', { text: 'Kom i gang' }),
       h('ol', null,
+        h('li', { text: 'Legg inn rommene. Bredde og dybde er nok til at de kan tegnes.' }),
         h('li', { text: 'Legg inn sikringsskapet og kursene slik de står i fortegnelsen i skapdøra.' }),
-        h('li', { text: 'Legg inn rommene og punktene i hvert rom: stikk, lys, faste apparater, kraner og sluk.' }),
-        h('li', { text: 'Slå av én sikring om gangen og merk hva som dør. Da vet du hva som faktisk henger på hver kurs.' })),
-      rw(h('div', { class: 'acts' }, btn('Legg inn sikringsskap', () => redigerSkap(), 'primary'), btn('Legg inn rom', () => redigerRom()), btn('Ny sak', () => redigerSak())))));
-    ut.push(SV.nodinfo(), husfakta);
-    return ut;
+        h('li', { text: 'Gå rundt med telefonen og trykk inn stikk, brytere og lys.' })),
+      rw(h('div', { class: 'acts' }, btn('Legg inn rom', () => redigerRom(), 'primary'), btn('Legg inn sikringsskap', () => redigerSkap()), btn('Ny sak', () => redigerSak())))), SV.nodinfo(), husfakta];
   }
-  ut.push(h('section', null,
-    h('div', { class: 'vhead' }, h('div', null, h('h2', { text: 'Trenger oppmerksomhet' })), rw(btn('Ny sak', () => redigerSak()))),
-    h('div', { class: 'sheet' },
-      !saker.length && !naa.length && !flagg.length ? h('p', { class: 'sheet-empty', text: 'Ingenting som haster akkurat nå.' }) : null,
-      saker.map((s, i) => sakRad(s, i === 0)),
-      naa.map(o => h('button', { class: 'rad', type: 'button', onclick: () => go('vedlikehold') },
-        h('span', { class: 'rad-main' }, h('b', { text: o.tittel || 'Uten tittel' }), h('span', { class: 'meta', text: 'Frist ' + fristTekst(o.f) + ' · ' + statusTekst(o.f).toLowerCase() })),
-        h('span', { class: 'rad-side' }, h('span', { class: 'chip ' + (o.f.niva === 'forfalt' ? 'crit' : 'warn'), text: 'Vedlikehold' })))),
-      flagg.map(t => h('button', { class: 'rad', type: 'button', onclick: () => go('kurser') }, h('span', { class: 'rad-main' }, h('b', { text: t })), h('span', { class: 'rad-side' }, h('span', { class: 'chip warn', text: 'Kurs' })))))));
-  ut.push(SV.nodinfo());
-  ut.push(h('section', null,
-    h('div', { class: 'vhead' }, h('div', null, h('h2', { text: 'Kartlegging' })), h('a', { class: 'btn', href: '#kurser' }, 'Gå til kursene')),
-    h('div', { class: 'sheet' },
-      h('div', { class: 'stat' }, h('p', null, 'Kurser bekreftet ved å slå av sikringen: ', h('b', { text: `${bekr.length} av ${montert.length}` })), fremdrift(bekr.length, montert.length)),
-      h('div', { class: 'stat' }, h('p', null, 'Elektriske punkter med kjent kurs: ', h('b', { text: `${medKurs.length} av ${elP.length}` })), fremdrift(medKurs.length, elP.length)),
-      h('div', { class: 'stat' }, h('p', null, 'Lagt inn: ', h('b', { text: `${liste('rom').length} rom, ${punkter.length} punkter, ${kurser.length} kurser` })), h('span')))));
-  ut.push(husfakta);
-  return ut;
+  /* det som haster mest, står først. Resten ett trykk unna. */
+  const haster = saker.filter(x => ['kritisk', 'høy'].includes(x.alvor)), andre = saker.filter(x => !haster.includes(x));
+  const rader = [...haster.map(x => sakRad(x)),
+    ...naa.map(o => h('button', { class: 'rad', type: 'button', onclick: () => go('vedlikehold') },
+      h('span', { class: 'rad-main' }, h('b', { text: o.tittel || 'Uten tittel' }), h('span', { class: 'meta', text: 'Frist ' + fristTekst(o.f) + (o.kategori ? ' · ' + o.kategori : '') })),
+      h('span', { class: 'rad-side' }, h('span', { class: 'chip ' + (o.f.niva === 'forfalt' ? 'crit' : 'warn'), text: statusTekst(o.f) })))),
+    ...flagg.map(t => h('button', { class: 'rad', type: 'button', onclick: () => go('kurser') }, h('span', { class: 'rad-main' }, h('b', { text: t })), h('span', { class: 'rad-side' }, h('span', { class: 'chip warn', text: 'El' })))), ...andre.map(x => sakRad(x))];
+  const maks = ui.altNaa ? rader.length : 5, neste = oppgaver().find(o => o.f && o.f.niva === 'senere');
+  const kartl = kurser.length || rader.length ? [montert.length ? [bekr.length, montert.length, 'kurser er bekreftet ved å slå av sikringen', '#kurser'] : null, elP.length ? [medKurs.length, elP.length, 'elektriske punkter har kjent kurs', '#rom'] : null].filter(Boolean) : [];
+  return [SV.hjemBilde(), h('div', { class: 'hjem' },
+    h('div', { class: 'hjem-spalte' },
+      h('section', null, h('div', { class: 'vhead' }, h('h2', { text: rader.length ? 'Bør gjøres nå' : 'Ingenting haster' }), rw(btn('Ny sak', () => redigerSak(), 'mini'))),
+        rader.length ? h('div', { class: 'sheet' }, rader.slice(0, maks), rader.length > 5 ? h('div', { class: 'fot' }, btn(ui.altNaa ? 'Vis færre' : `Vis alle ${rader.length}`, () => { ui.altNaa = !ui.altNaa; render(); }, 'ghost')) : null) : null,
+        neste ? h('p', { class: 'small dim', text: `Neste vedlikehold: ${neste.tittel}, ${fristTekst(neste.f)}.` }) : null),
+      SV.kartleggKort() || kartl.length ? h('section', null, h('h2', { text: 'Hvor godt huset er kjent' }), SV.kartleggKort(), kartl.length ? h('div', { class: 'sheet' }, kartl.map(([n, av, t2, mot]) => h('a', { class: 'stat', href: mot }, h('p', null, h('b', { text: `${n} av ${av}` }), ' ' + t2), fremdrift(n, av)))) : null) : null),
+    h('div', { class: 'hjem-spalte' }, SV.nodinfo(), SV.systemer(), husfakta))];
 }
 function sakRad(s, forste) {
   const r = S.rom[s.romId];
@@ -987,10 +981,11 @@ function les(f) {
   if (f.type === 'number') { if (raw === '') return null; const n = Number(raw.replace(/\s/g, '').replace(',', '.')); return Number.isFinite(n) ? n : NaN; }
   return raw;
 }
+let skjemaLukkes = null;
 function openForm(cfg) {
   const dlg = $('dlg'), saa = bilde();
   const medGrunnlag = fn => { grunnlag = saa; try { return fn(); } finally { grunnlag = null; } };
-  const vals = cfg.values || {};
+  const vals = cfg.values || {}; let lagret = false;
   const rows = cfg.fields.map(f => {
     const id = 'f_' + f.key;
     const ctl = kontroll(f, vals[f.key]);
@@ -1004,7 +999,7 @@ function openForm(cfg) {
     h('header', { class: 'form-head' }, h('h2', { text: cfg.title }), btn('Lukk', () => dlg.close(), 'ghost')),
     h('div', { class: 'form-body' }, rows),
     h('footer', { class: 'form-foot' },
-      cfg.onDelete ? slettKnapp(() => { medGrunnlag(cfg.onDelete); dlg.close(); render(); }, cfg.slettTekst || 'Slett') : null,
+      cfg.onDelete ? slettKnapp(() => { lagret = true; medGrunnlag(cfg.onDelete); dlg.close(); render(); }, cfg.slettTekst || 'Slett') : null,
       h('span', { class: 'spacer' }),
       btn('Avbryt', () => dlg.close()),
       h('button', { type: 'submit', class: 'btn primary' }, 'Lagre')));
@@ -1024,9 +1019,15 @@ function openForm(cfg) {
       const e2 = $('f_' + k + '_e'); e2.textContent = msg; e2.hidden = false; bad = bad || { key: k };
     }
     if (bad) { $('f_' + bad.key).focus(); return; }
-    dlg.close(); medGrunnlag(() => cfg.onSave(out)); render();
+    lagret = true; dlg.close(); medGrunnlag(() => cfg.onSave(out)); render();
   });
-  dlg.replaceChildren(form);
+  /* lukkes skjemaet uten å lagre etter at du har skrevet i det, kan det hentes tilbake */
+  const lesAlle = () => Object.fromEntries(cfg.fields.map(f => [f.key, les(f)])), start = {};
+  dlg.replaceChildren(form); Object.assign(start, { v: JSON.stringify(lesAlle()) });
+  skjemaLukkes = () => {
+    if (lagret || !dlg.contains(form)) return;
+    const naa = lesAlle(); if (JSON.stringify(naa) !== start.v) toast('Ikke lagret.', null, ['Hent tilbake', () => { for (const f of cfg.fields) if (f.type === 'number' && Number.isNaN(naa[f.key])) naa[f.key] = null; openForm({ ...cfg, values: { ...vals, ...naa } }); }]);
+  };
   if (!dlg.open) dlg.showModal();
   const first = form.querySelector('input:not([type=checkbox]),textarea,select');
   if (first && !('ontouchstart' in window)) first.focus();
@@ -1159,12 +1160,14 @@ function redigerSak(id) {
 /* ---------- oppstart ---------- */
 $('view').addEventListener('focusout', () => { if (ui.dirty) setTimeout(() => { if (ui.dirty) scheduleRender(); }, 0); });
 $('dlg').addEventListener('click', e => { if (e.target === $('dlg')) $('dlg').close(); });
-$('dlg').addEventListener('close', () => { if (!$('dlg').open) $('dlg').replaceChildren(); });
-$('mer').addEventListener('click', () => {
-  const lenker = [...document.querySelectorAll('#tabs a')].map(a => { const b = a.cloneNode(true); b.querySelectorAll('[id]').forEach(x => x.removeAttribute('id')); b.addEventListener('click', () => $('dlg').close()); return b; });
-  $('dlg').replaceChildren(h('div', { class: 'form' }, h('header', { class: 'form-head' }, h('h2', { text: 'Alt om huset' }), btn('Lukk', () => $('dlg').close(), 'ghost')), h('nav', { class: 'mer-liste', 'aria-label': 'Alle visninger' }, lenker)));
+$('dlg').addEventListener('close', () => { if ($('dlg').open) return; const f = skjemaLukkes; skjemaLukkes = null; if (f) f(); $('dlg').replaceChildren(); });
+const visMer = () => {
+  /* de samme lenkene som øverst, i grupper, så alt i huset er ett trykk unna */
+  const grupper = new Map(); for (const a of document.querySelectorAll('#tabs a[data-gruppe]')) { const g = a.dataset.gruppe; if (!g) continue; const b = a.cloneNode(true); b.querySelectorAll('[id]').forEach(x => x.removeAttribute('id')); b.addEventListener('click', () => $('dlg').close()); if (!grupper.has(g)) grupper.set(g, []); grupper.get(g).push(b); }
+  $('dlg').replaceChildren(h('div', { class: 'form' }, h('header', { class: 'form-head' }, h('h2', { text: 'Alt om huset' }), btn('Lukk', () => $('dlg').close(), 'ghost')), h('nav', { class: 'mer-liste', 'aria-label': 'Alle visninger' }, [...grupper].map(([g, l]) => h('section', null, h('h3', { text: g }), h('div', null, l))))));
   $('dlg').showModal();
-});
+};
+$('mer').addEventListener('click', visMer); $('mer2').addEventListener('click', visMer);
 window.addEventListener('hashchange', () => {
   if ($('dlg').open && !ui.keep) $('dlg').close();
   if (!ui.keep) { ui.sakId = null; ui.kartlegg = null; }
