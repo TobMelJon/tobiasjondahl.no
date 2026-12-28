@@ -6,7 +6,7 @@
     const rolig = matchMedia('(prefers-reduced-motion: reduce)');
     const klem = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, jamn = x => x * x * x * (x * (x * 6 - 15) + 10);
 
-    meny.replaceChildren(...PROSJEKTER.map(p => { const a = document.createElement('a'); a.href = p.lenke; a.textContent = a.dataset.navn = p.navn; return a; }));
+    meny.replaceChildren(...[...PROSJEKTER, SLUTT].map(p => { const a = document.createElement('a'); a.href = p.lenke; a.textContent = a.dataset.navn = p.navn; if (p === SLUTT) a.setAttribute('aria-current', 'page'); return a; }));
 
     /* De 108 første trådene er skyen, og de 20 siste er streken man skriver på */
     const N = 128, SKY = 108, M = innerWidth < 700 ? 72 : 104;
