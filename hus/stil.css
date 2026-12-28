@@ -670,7 +670,7 @@ code{font-family:var(--font-mono);font-size:13px;overflow-wrap:anywhere}
 .langt .p-monster{display:none}
 .p-under{fill:none;stroke:var(--ink-3);stroke-width:calc(1.2px*var(--u));stroke-dasharray:calc(5px*var(--u)) calc(4px*var(--u));opacity:.6}
 .p-ukjent{fill:var(--surface-2)}.p-ukjent.skr{fill:url(#m-ukjent)}
-.p-mur{fill:var(--k-vegg);stroke:var(--k-vegg);stroke-linejoin:miter;stroke-miterlimit:8}
+.p-mur{fill:var(--k-vegg);stroke:var(--k-vegg);stroke-linejoin:miter;stroke-miterlimit:2}
 path.p-mur[d]{fill:none}
 .p-murfyll{fill:var(--k-vegg)}
 .p-innervegg{fill:none;stroke:var(--k-vegg);stroke-linecap:square}
@@ -856,3 +856,4 @@ path.p-mur[d]{fill:none}
 @media (max-width:760px){.skap .sheet-head{display:grid;grid-template-columns:minmax(0,1fr) auto}.skap .sheet-head .grow{display:contents}.skap .sheet-head .grow > p{grid-column:1/-1}.skap .sheet-head .acts{grid-column:2;grid-row:1}}
 .ark-tak{min-height:28px}
 .kursark .form-head .grow{flex-direction:row}
+.kart-et[hidden]{display:none}
