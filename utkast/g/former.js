@@ -8,6 +8,7 @@
 //   rot       { x, y } der streken på bakken møter formen, og eventuelt venstre (formens venstre kant) og under (det som stikker under streken)
 //   tur       når hver tråd skal på plass, 0 først og 1 sist. Da løper trådene inn som snorer, med tuppen først.
 //             En tråd med tur -1 legger seg rolig over i stedet.
+//   losner    trådene trekkes ut igjen som snorer, i motsatt rekkefølge av tur
 //   veien     buen trådene samler seg i først, side om side, før de faller ned og blir til formen
 //   dybde     avstanden til hvert punkt, og flater() trekanter som skjuler det som ligger bak
 const FELT = 5;
@@ -47,6 +48,41 @@ FORMER.baand = (N, M, W, H, smal) => ({
         }
     },
 });
+
+/* Standardformen, for prosjekter som ikke har sin egen: streken slår en sløyfe og fortsetter. Navnet avgjør hvordan sløyfa er tvunnet. */
+FORMER.enkel = (N, M, W, H, smal, navn = '') => {
+    const r = terning([...navn].reduce((s, b) => s * 31 + b.charCodeAt(0) | 0, 7)), TVINN = .5 * (1 + Math.floor(r() * 4)), TYKK = .3 + .14 * r(), FLAT = .1 + .22 * r(), HELL = .25 + .35 * r();
+    const rot = smal ? { x: W * .5, y: H * .59 } : { x: W * .715, y: Math.min(H * .8, H - 180) };
+    const R = Math.min((rot.y - 80) / (2 + TYKK), smal ? W * .34 : W * .19), INN = .27, UT = .86;
+    rot.venstre = rot.x - R * 1.5;
+    return {
+        rot,
+        gjor(ut, tid, pek) {
+            const hell = HELL + .22 * Math.sin(tid * .21) + pek * .25, c = Math.cos(hell), s = Math.sin(hell);
+            for (let i = 0, o = 0; i < N; i++) {
+                const v = i / N * Math.PI * 2, bx = Math.cos(v), by = Math.sin(v) * FLAT;
+                for (let k = 0; k < M; k++, o += FELT) {
+                    const u = k / (M - 1), l = klemt(Math.max(0, (u - INN) / (UT - INN))), a = l * Math.PI * 2;
+                    const f = a * TVINN + tid * .13 + HELL * 5, b = TYKK * mjuk(0, .3, l) * (1 - mjuk(.7, 1, l)), cf = Math.cos(f), sf = Math.sin(f);
+                    const q = R * (1 + b * (bx * cf - by * sf)), z = R * b * (bx * sf + by * cf); // et flatt bånd som er vridd om seg selv
+                    const flat = u < INN ? bland(-W * .1, rot.x, u / INN) - rot.x : u > UT ? bland(rot.x, W * 1.1, (u - UT) / (1 - UT)) - rot.x : 0;
+                    ut[o] = rot.x + flat + q * Math.sin(a) * c + z * s; ut[o + 1] = rot.y - R + q * Math.cos(a) + (b ? 0 : (v / 3.14 - 1) * 2);
+                    ut[o + 2] = z / R; ut[o + 3] = 1; ut[o + 4] = .5 + z / R * .6;
+                }
+            }
+        },
+    };
+};
+
+/* Slutten: alle trådene i én strek igjen, slik siden begynte */
+FORMER.slutt = (N, M, W, H, smal) => {
+    const rot = smal ? { x: W * .5, y: H * .52 } : { x: W * .695, y: Math.min(H * .79, H - 180) };
+    rot.stor = true;
+    return {
+        rot,
+        gjor(ut) { for (let n = 0, o = 0; n < N * M; n++, o += FELT) { ut[o] = bland(-W * .1, W * 1.1, n % M / (M - 1)); ut[o + 1] = rot.y; ut[o + 2] = 0; ut[o + 3] = 1.5; ut[o + 4] = .5; } },
+    };
+};
 
 /* Treet: 128 tråder er sju ledd bakover. Hver tråd går fra ett menneske, gjennom foreldre og besteforeldre, ut til én av 128. */
 FORMER.tre = (N, M, W, H, smal) => {
@@ -181,7 +217,10 @@ FORMER.hus = (N, M, W, H, smal) => {
     for (const x of [TX, 4.7, 1.8, -1.8, -5.3, -TX]) stolper.push([x, -TZ + .05]);
     for (const z of [-1.9, 1.9]) stolper.push([-TX + .05, z]);
     const topp = GULV - TYKK;
-    for (const d of [-.07, .07]) vei(stolper.flatMap(([x, z]) => { const s = Math.abs(z) > TZ - 1; const X = x + (s ? d : 0), Z = z + (s ? 0 : d); return [[X, topp, Z], [X, 0, Z], [X, topp, Z]]; }), 1.1, .9, .22);
+    for (const d of [-.07, .07]) vei(stolper.flatMap(([x, z]) => { // ned på den ene siden av stolpen og opp på den andre, foran og bak
+        const s = Math.abs(z) > TZ - 1, p = a => s ? [x + a, z + d] : [x + d, z + a], [ax, az] = p(-.07), [bx, bz] = p(.07);
+        return [[ax, topp, az], [ax, 0, az], [bx, 0, bz], [bx, topp, bz]];
+    }), 1.1, .9, .22);
     // Spilene: noen få tråder som går opp og ned hele veien rundt
     const SPILER = 9, per = Math.floor((M - 6) / 2), alle = SPILER * per, langs = [];
     const lengder = kant.slice(1).map((k, i) => Math.hypot(k[0] - kant[i][0], k[1] - kant[i][1])), sum = lengder.reduce((a, b) => a + b);
@@ -262,10 +301,14 @@ FORMER.hus = (N, M, W, H, smal) => {
     const trekanter = new Float32Array(F.length * 3);
 
     /* Veien fra treet: inn langs bakken, opp og over i en bue, og ned mot taket. Høye tråder ligger ytterst. */
-    const veien = new Float32Array(N * M * 5), innX = smal ? -W * .1 : rot.x - W * .36, TOPP = rot.y - skala * 9.4, FLAT = .3;
+    const veien = new Float32Array(N * M * 5), innX = smal ? -W * .1 : rot.x - W * .36, TOPP = Math.max(rot.y - skala * 9.4, 84), FLAT = .3;
+    // Buen går så høyt den kan uten å komme opp i menyen
+    let oppe = -H * (smal ? .34 : .62);
+    const toppen = h => { let min = H; for (let s = 0; s <= 1; s += .02) { const m = 1 - s; min = Math.min(min, (m * m * m + 3 * m * m * s) * rot.y + 3 * m * s * s * h + s * s * s * TOPP); } return min; };
+    while (toppen(oppe) < 62 && oppe < TOPP) oppe += 6;
     for (let i = 0, o = 0; i < N; i++) {
         const v = i / (N - 1), xe = rot.x + (.5 - v) * skala * 17, ye = TOPP - H * .02 * Math.sin(v * 5);
-        const y0 = rot.y + (v - .5) * 5, hoy = -H * bland(smal ? .34 : .62, smal ? -.02 : -.1, v);
+        const y0 = rot.y + (v - .5) * 5, hoy = bland(oppe, H * (smal ? .02 : .1), v);
         for (let k = 0; k < M; k++, o += 5) {
             const u = k / (M - 1), s = Math.max(0, (u - FLAT) / (1 - FLAT)), m = 1 - s;
             if (u < FLAT) { veien[o] = bland(-W * .1, innX, u / FLAT); veien[o + 1] = y0; } else {
@@ -278,7 +321,7 @@ FORMER.hus = (N, M, W, H, smal) => {
 
     let start = 0, sist = -9; // huset begynner alltid med langsiden fram
     return {
-        rot, tur, dybde, veien,
+        rot, tur, dybde, veien, losner: true,
         flater() { F.forEach((p, i) => { se3d(...p); trekanter.set(vis, i * 3); }); return trekanter; },
         gjor(ut, tid, pek) {
             if (tid < sist || tid - sist > .6) start = tid;

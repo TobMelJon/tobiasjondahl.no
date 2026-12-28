@@ -4,9 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>Tobias Mellum Jondahl</title>
-    <meta name="description" content="Nettsiden til Tobias Mellum Jondahl, med slektstreet og huset.">
+    <meta name="description" content="Slektstreet, huset og det som kommer.">
     <meta name="robots" content="noindex"> <!-- Bare så lenge dette er et utkast -->
     <meta name="theme-color" content="#f7efd8">
+    <meta name="twitter:card" content="summary_large_image">
     <style>
 @font-face {
     font-family: "Google Sans Flex";
@@ -44,6 +45,14 @@ a { color: inherit; text-decoration: none; }
 #meny a { display: block; padding: 18px 0 14px; }
 #meny nav { display: flex; gap: clamp(20px, 2.4vw, 40px); }
 @media (max-width: 359px) { #meny { font-size: 13px; } #meny nav { gap: 13px; } }
+/* Når menyen har mange navn og lite plass: kortere navn til venstre, og menyen kan skyves sidelengs */
+#meny .hjem { flex: none; white-space: nowrap; }
+#meny nav { min-width: 0; overflow-x: auto; scrollbar-width: none; }
+#meny nav::-webkit-scrollbar { display: none; }
+#meny nav a { flex: none; }
+#meny.trang { gap: 18px; }
+#meny.trang nav { gap: 14px; }
+#meny.trang .hjem span { display: none; }
 /* Plassen til den feteste utgaven er satt av, så ingenting flytter seg når vekten øker */
 #meny nav a { display: grid; justify-items: start; }
 #meny nav a::after { content: attr(data-navn); height: 0; overflow: hidden; visibility: hidden; font-weight: 700; }
@@ -56,6 +65,8 @@ h1 span { display: block; }
 .prosjekt { padding: 0 var(--marg) 22vh; }
 h2 { font-size: min(15vw, 9rem); margin-bottom: .25em; }
 .tekst { max-width: 21em; font-size: clamp(19px, 1.65vw, 25px); }
+.tekst.liten { font-size: 16px; }
+.tekst.liten a { margin-top: 0; }
 .tekst p { text-wrap: balance; }
 .tekst a { display: inline-block; margin-top: .9em; padding-bottom: 2px; background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1.5px no-repeat; transition: background-size .5s cubic-bezier(.2, .7, .1, 1); }
 .tekst a:hover { background-size: 0 1.5px; background-position: 100% 100%; }
@@ -79,7 +90,7 @@ h2 { font-size: min(15vw, 9rem); margin-bottom: .25em; }
 <canvas id="felt" aria-hidden="true"></canvas>
 
 <header id="meny">
-    <a class="hjem" href="#topp">Tobias Mellum Jondahl</a>
+    <a class="hjem" href="#topp">Tobias<span> Mellum Jondahl</span></a>
     <nav aria-label="Prosjekter">
         <a href="https://tobiasjondahl.no/slektstre/">Slektstre</a>
         <a href="https://tobiasjondahl.no/hus/">Huset</a>
@@ -110,12 +121,22 @@ h2 { font-size: min(15vw, 9rem); margin-bottom: .25em; }
                 </div>
             </div>
         </section>
+        <section class="prosjekt">
+            <div class="flate">
+                <h2><a href="https://tobiasjondahl.no/contact.html">Kontakt</a></h2>
+                <div class="tekst liten">
+                    <a href="https://tobiasjondahl.no/arkiv/">Den gamle nettsiden</a>
+                </div>
+            </div>
+        </section>
     </div>
 </main>
 
 <script>
-// Prosjektene i menyen og nedover siden, i denne rekkefølgen.
-// Nytt prosjekt: kopier en blokk. form er navnet på en form i former.js og kan utelates.
+// Alt innhold og alle lenker på forsiden står her.
+//
+// Nytt prosjekt: kopier en blokk og bytt navn, setning og lenke. Det kommer i menyen og nedover siden, i denne rekkefølgen.
+// tekst er teksten på lenken og kan utelates. form er navnet på en form i former.js; uten den får prosjektet en standardform.
 const PROSJEKTER = [
     {
         navn: 'Slektstre',
@@ -132,6 +153,16 @@ const PROSJEKTER = [
         form: 'hus',
     },
 ];
+
+// Det siste på siden. Den gamle nettsiden ligger i arkivet når denne siden er forsiden, og på rota så lenge den ikke er det.
+const GAMMEL = /^\/(index\.html)?$/.test(location.pathname) ? 'https://tobiasjondahl.no/arkiv/' : 'https://tobiasjondahl.no/';
+const SLUTT = {
+    navn: 'Kontakt',
+    lenke: GAMMEL + 'contact.html',
+    tekst: 'Den gamle nettsiden',
+    gammel: GAMMEL,
+    form: 'slutt',
+};
 </script>
 <script>
 // Laget av verktoy/bokstaver.py fra Google Sans Flex (SIL Open Font License, se skrift/).
@@ -160,7 +191,7 @@ const Skrift = (() => {
     const les = k => T[v.a + k] * v.A + T[v.b + k] * v.B + T[v.c + k] * v.C + T[v.d + k] * v.D;
 
     // Knipning for hånd, i tusendels av skriftstørrelsen ved bredde 100
-    const KNIP = { To: -92, ob: -6, bi: -4, ia: -4, as: -8, Me: -10, el: -6, um: -4, Jo: -12, on: -4, nd: -8, da: -8, ah: -6, hl: -2, Sl: -8, le: -10, ek: -10, kt: -22, ts: -12, st: -14, tr: -10, re: -16, Hu: -4, us: -8, se: -10, et: -14 };
+    const KNIP = { To: -92, ob: -6, bi: -4, ia: -4, as: -8, Me: -10, el: -6, um: -4, Jo: -12, on: -4, nd: -8, da: -8, ah: -6, hl: -2, Sl: -8, le: -10, ek: -10, kt: 14, ts: -12, st: -14, tr: -10, re: -16, Hu: -4, us: -8, se: -10, et: -14 };
 
     const info = c => tegn[c] || tegn['-'];
     /** Hvor mye plass en bokstav tar, i em */
@@ -264,6 +295,7 @@ const Skrift = (() => {
 //   rot       { x, y } der streken på bakken møter formen, og eventuelt venstre (formens venstre kant) og under (det som stikker under streken)
 //   tur       når hver tråd skal på plass, 0 først og 1 sist. Da løper trådene inn som snorer, med tuppen først.
 //             En tråd med tur -1 legger seg rolig over i stedet.
+//   losner    trådene trekkes ut igjen som snorer, i motsatt rekkefølge av tur
 //   veien     buen trådene samler seg i først, side om side, før de faller ned og blir til formen
 //   dybde     avstanden til hvert punkt, og flater() trekanter som skjuler det som ligger bak
 const FELT = 5;
@@ -303,6 +335,41 @@ FORMER.baand = (N, M, W, H, smal) => ({
         }
     },
 });
+
+/* Standardformen, for prosjekter som ikke har sin egen: streken slår en sløyfe og fortsetter. Navnet avgjør hvordan sløyfa er tvunnet. */
+FORMER.enkel = (N, M, W, H, smal, navn = '') => {
+    const r = terning([...navn].reduce((s, b) => s * 31 + b.charCodeAt(0) | 0, 7)), TVINN = .5 * (1 + Math.floor(r() * 4)), TYKK = .3 + .14 * r(), FLAT = .1 + .22 * r(), HELL = .25 + .35 * r();
+    const rot = smal ? { x: W * .5, y: H * .59 } : { x: W * .715, y: Math.min(H * .8, H - 180) };
+    const R = Math.min((rot.y - 80) / (2 + TYKK), smal ? W * .34 : W * .19), INN = .27, UT = .86;
+    rot.venstre = rot.x - R * 1.5;
+    return {
+        rot,
+        gjor(ut, tid, pek) {
+            const hell = HELL + .22 * Math.sin(tid * .21) + pek * .25, c = Math.cos(hell), s = Math.sin(hell);
+            for (let i = 0, o = 0; i < N; i++) {
+                const v = i / N * Math.PI * 2, bx = Math.cos(v), by = Math.sin(v) * FLAT;
+                for (let k = 0; k < M; k++, o += FELT) {
+                    const u = k / (M - 1), l = klemt(Math.max(0, (u - INN) / (UT - INN))), a = l * Math.PI * 2;
+                    const f = a * TVINN + tid * .13 + HELL * 5, b = TYKK * mjuk(0, .3, l) * (1 - mjuk(.7, 1, l)), cf = Math.cos(f), sf = Math.sin(f);
+                    const q = R * (1 + b * (bx * cf - by * sf)), z = R * b * (bx * sf + by * cf); // et flatt bånd som er vridd om seg selv
+                    const flat = u < INN ? bland(-W * .1, rot.x, u / INN) - rot.x : u > UT ? bland(rot.x, W * 1.1, (u - UT) / (1 - UT)) - rot.x : 0;
+                    ut[o] = rot.x + flat + q * Math.sin(a) * c + z * s; ut[o + 1] = rot.y - R + q * Math.cos(a) + (b ? 0 : (v / 3.14 - 1) * 2);
+                    ut[o + 2] = z / R; ut[o + 3] = 1; ut[o + 4] = .5 + z / R * .6;
+                }
+            }
+        },
+    };
+};
+
+/* Slutten: alle trådene i én strek igjen, slik siden begynte */
+FORMER.slutt = (N, M, W, H, smal) => {
+    const rot = smal ? { x: W * .5, y: H * .52 } : { x: W * .695, y: Math.min(H * .79, H - 180) };
+    rot.stor = true;
+    return {
+        rot,
+        gjor(ut) { for (let n = 0, o = 0; n < N * M; n++, o += FELT) { ut[o] = bland(-W * .1, W * 1.1, n % M / (M - 1)); ut[o + 1] = rot.y; ut[o + 2] = 0; ut[o + 3] = 1.5; ut[o + 4] = .5; } },
+    };
+};
 
 /* Treet: 128 tråder er sju ledd bakover. Hver tråd går fra ett menneske, gjennom foreldre og besteforeldre, ut til én av 128. */
 FORMER.tre = (N, M, W, H, smal) => {
@@ -437,7 +504,10 @@ FORMER.hus = (N, M, W, H, smal) => {
     for (const x of [TX, 4.7, 1.8, -1.8, -5.3, -TX]) stolper.push([x, -TZ + .05]);
     for (const z of [-1.9, 1.9]) stolper.push([-TX + .05, z]);
     const topp = GULV - TYKK;
-    for (const d of [-.07, .07]) vei(stolper.flatMap(([x, z]) => { const s = Math.abs(z) > TZ - 1; const X = x + (s ? d : 0), Z = z + (s ? 0 : d); return [[X, topp, Z], [X, 0, Z], [X, topp, Z]]; }), 1.1, .9, .22);
+    for (const d of [-.07, .07]) vei(stolper.flatMap(([x, z]) => { // ned på den ene siden av stolpen og opp på den andre, foran og bak
+        const s = Math.abs(z) > TZ - 1, p = a => s ? [x + a, z + d] : [x + d, z + a], [ax, az] = p(-.07), [bx, bz] = p(.07);
+        return [[ax, topp, az], [ax, 0, az], [bx, 0, bz], [bx, topp, bz]];
+    }), 1.1, .9, .22);
     // Spilene: noen få tråder som går opp og ned hele veien rundt
     const SPILER = 9, per = Math.floor((M - 6) / 2), alle = SPILER * per, langs = [];
     const lengder = kant.slice(1).map((k, i) => Math.hypot(k[0] - kant[i][0], k[1] - kant[i][1])), sum = lengder.reduce((a, b) => a + b);
@@ -518,10 +588,14 @@ FORMER.hus = (N, M, W, H, smal) => {
     const trekanter = new Float32Array(F.length * 3);
 
     /* Veien fra treet: inn langs bakken, opp og over i en bue, og ned mot taket. Høye tråder ligger ytterst. */
-    const veien = new Float32Array(N * M * 5), innX = smal ? -W * .1 : rot.x - W * .36, TOPP = rot.y - skala * 9.4, FLAT = .3;
+    const veien = new Float32Array(N * M * 5), innX = smal ? -W * .1 : rot.x - W * .36, TOPP = Math.max(rot.y - skala * 9.4, 84), FLAT = .3;
+    // Buen går så høyt den kan uten å komme opp i menyen
+    let oppe = -H * (smal ? .34 : .62);
+    const toppen = h => { let min = H; for (let s = 0; s <= 1; s += .02) { const m = 1 - s; min = Math.min(min, (m * m * m + 3 * m * m * s) * rot.y + 3 * m * s * s * h + s * s * s * TOPP); } return min; };
+    while (toppen(oppe) < 62 && oppe < TOPP) oppe += 6;
     for (let i = 0, o = 0; i < N; i++) {
         const v = i / (N - 1), xe = rot.x + (.5 - v) * skala * 17, ye = TOPP - H * .02 * Math.sin(v * 5);
-        const y0 = rot.y + (v - .5) * 5, hoy = -H * bland(smal ? .34 : .62, smal ? -.02 : -.1, v);
+        const y0 = rot.y + (v - .5) * 5, hoy = bland(oppe, H * (smal ? .02 : .1), v);
         for (let k = 0; k < M; k++, o += 5) {
             const u = k / (M - 1), s = Math.max(0, (u - FLAT) / (1 - FLAT)), m = 1 - s;
             if (u < FLAT) { veien[o] = bland(-W * .1, innX, u / FLAT); veien[o + 1] = y0; } else {
@@ -534,7 +608,7 @@ FORMER.hus = (N, M, W, H, smal) => {
 
     let start = 0, sist = -9; // huset begynner alltid med langsiden fram
     return {
-        rot, tur, dybde, veien,
+        rot, tur, dybde, veien, losner: true,
         flater() { F.forEach((p, i) => { se3d(...p); trekanter.set(vis, i * 3); }); return trekanter; },
         gjor(ut, tid, pek) {
             if (tid < sist || tid - sist > .6) start = tid;
@@ -566,7 +640,7 @@ FORMER.hus = (N, M, W, H, smal) => {
     /* ---------- Innholdet, fra prosjekter.js ---------- */
     const meny = document.querySelector('#meny nav'), hjem = document.querySelector('.hjem'), merke = document.getElementById('merke');
     const el = (tag, klasse, tekst, href) => { const e = document.createElement(tag); if (klasse) e.className = klasse; if (tekst) e.textContent = tekst; if (href) e.href = href; return e; };
-    const vises = PROSJEKTER.filter(p => !p.form || FORMER[p.form]);
+    const vises = [...PROSJEKTER, SLUTT];
     meny.replaceChildren(...PROSJEKTER.map(p => { const a = el('a', '', p.navn, p.lenke); a.dataset.navn = p.navn; return a; }));
 
     const gl = lerret.getContext('webgl2', { alpha: false, antialias: true, stencil: true, powerPreference: 'high-performance' });
@@ -575,8 +649,8 @@ FORMER.hus = (N, M, W, H, smal) => {
     document.getElementById('prosjekter').replaceChildren(...vises.map(p => {
         const del = el('section', 'prosjekt'), flate = el('div', 'flate'), tekst = el('div', 'tekst');
         const tittel = el('a', 'tittel', '', p.lenke); // selve ordet i lerretet kan også trykkes på
-        tittel.tabIndex = -1; tittel.setAttribute('aria-hidden', 'true');
-        tekst.append(el('p', '', p.setning), el('a', '', p.tekst || `Åpne ${p.navn}`, p.lenke));
+        if (p === SLUTT) { tittel.setAttribute('aria-label', p.navn); tekst.classList.add('liten'); } else { tittel.tabIndex = -1; tittel.setAttribute('aria-hidden', 'true'); tekst.append(el('p', '', p.setning)); }
+        tekst.append(el('a', '', p.tekst || `Åpne ${p.navn}`, p.gammel || p.lenke));
         flate.append(el('h2', '', p.navn), tittel, tekst);
         del.append(flate);
         return del;
@@ -612,7 +686,7 @@ FORMER.hus = (N, M, W, H, smal) => {
                 ut=vec4(d,d*f.w,0,0); }`);
         dybdeP = program(`
             layout(location=0) in vec3 a; uniform vec2 str; void main(){ gl_Position=vec4(a.x/str.x*2.-1.,1.-a.y/str.y*2.,a.z*2.-1.,1); }`, `
-            void main(){}`);
+            void main(){ gl_FragDepth=gl_FragCoord.z+2.*fwidth(gl_FragCoord.z); }`); // litt bakover, så flatene ikke skjuler sine egne kanter
         fyllP = program(`
             layout(location=0) in vec2 a; uniform vec2 str; out float x;
             void main(){ x=a.x; gl_Position=vec4(a.x/str.x*2.-1.,1.-a.y/str.y*2.,0,1); }`, `
@@ -660,6 +734,9 @@ FORMER.hus = (N, M, W, H, smal) => {
     // Den tynneste vekten som fortsatt gir en hel strek på denne skjermen
     const tynnest = str => 1 + Math.max(0, 1.35 / (str * tett) - .004) / .0002;
     const maal = () => {
+        const linje = meny.parentElement;
+        linje.classList.remove('trang');
+        linje.classList.toggle('trang', hjem.offsetWidth + 24 > meny.getBoundingClientRect().left - hjem.offsetLeft || meny.scrollWidth > meny.clientWidth + 1);
         const nyW = rot.clientWidth, nyH = document.querySelector('.navn').offsetHeight;
         W = nyW; H = nyH; smal = W < H * .85;
         const hoyde = lerret.offsetHeight;
@@ -679,13 +756,16 @@ FORMER.hus = (N, M, W, H, smal) => {
         const L = Math.min((W - 2 * marg) / str, ...navn.map(o => o.naturlig(VEKT, 138)));
         sted.navn = { x: marg, str, L, y: [0, 1, 2].map(i => topp + str * (cap + i * (cap + luft)) + (smal ? 0 : 0)) };
 
-        former = [FORMER.baand(N, M, W, H, smal), ...vises.map(p => (FORMER[p.form] || FORMER.baand)(N, M, W, H, smal))];
+        former = [FORMER.baand(N, M, W, H, smal), ...vises.map(p => (FORMER[p.form] || FORMER.enkel)(N, M, W, H, smal, p.navn))];
 
         // Titlene: på strekene når det er plass, under dem på mobil
         sted.titler = deler.map((d, i) => {
             const f = former[i + 1].rot || { x: W * .6, y: H * .8 };
             let t;
-            if (smal) {
+            if (f.stor) { // like bred som navnet øverst, og står på streken
+                const h = Math.min((W - 2 * marg) / d.ord.naturlig(VEKT, smal ? 60 : 110) * cap, f.y - 120, H * .5), bredde = Math.min(W - 2 * marg, d.ord.naturlig(VEKT, 138) * h / cap);
+                t = { x: marg, str: h / cap, bredde, y: f.y - (smal ? 24 : 40) };
+            } else if (smal) {
                 const h = Math.min(H * .115, 120), bredde = Math.min(W - 2 * marg, d.ord.naturlig(640, 125) * h / cap);
                 t = { x: marg, str: h / cap, bredde, y: f.y + 34 + h + (f.under || 0) };
             } else {
@@ -695,14 +775,15 @@ FORMER.hus = (N, M, W, H, smal) => {
             }
             t.L = t.bredde / t.str;
             Object.assign(d.tittel.style, { left: t.x + 'px', top: t.y - t.str * .76 + 'px', width: t.bredde + 'px', height: t.str * .78 + 'px' });
-            Object.assign(d.tekst.style, { left: t.x + 'px', top: (smal ? t.y + 26 : f.y + 40) + 'px', right: smal ? marg + 'px' : 'auto' });
+            Object.assign(d.tekst.style, { left: t.x + 'px', top: (smal && !f.stor ? t.y + 26 : f.y + (smal ? 28 : 40)) + 'px', right: smal ? marg + 'px' : 'auto' });
             return t;
         });
 
         // Hvor i rullingen hver form står ferdig
         slutt = [0, ...deler.map(d => d.del.offsetTop + d.del.offsetHeight - H * 1.35)];
         const boks = meny.parentElement.getBoundingClientRect();
-        menyPunkter = [[marg, 0], ...vises.map(p => { const r = [...meny.children][PROSJEKTER.indexOf(p)].getBoundingClientRect(); return [r.left - boks.left, r.width]; })];
+        menyPunkter = [[marg, 0], ...[...meny.children].map(a => { const r = a.getBoundingClientRect(); return [r.left - boks.left + meny.scrollLeft, r.width]; }), [W - marg, 0]];
+        maal.meny = meny.scrollWidth - meny.clientWidth;
     };
 
     /* ---------- Peker ---------- */
@@ -719,7 +800,7 @@ FORMER.hus = (N, M, W, H, smal) => {
     const A = new Float32Array(N * M * FELT), Bf = new Float32Array(N * M * FELT);
     const av = new Float32Array(N * M * 4); // hvor langt pekeren har dyttet hvert punkt, og farten
     const skjul = new Float32Array(N * M), dyp = new Float32Array(N * M);
-    let romlig = null, snor = null;
+    let romlig = null, snor = null, hvile = 0; // hvile går mot 1 når alt skal falle til ro
     const X = new Float32Array(N * M), Y = new Float32Array(N * M);
     const tilfeldig = Float32Array.from({ length: N }, (_, i) => .5 + .3 * Math.sin(i * .11) + .2 * Math.sin(i * .043 + 2));
     const rekke = Float32Array.from({ length: M }, (_, k) => k / (M - 1));
@@ -765,13 +846,43 @@ FORMER.hus = (N, M, W, H, smal) => {
         }
     };
 
+    /* Den andre veien: trådene trekkes ut av formen som garn, strømmer mot venstre, legger seg på streken og kommer inn igjen langs den som den neste formen. Det som kom sist, går først. */
+    const DRAG = Math.round(M * .7);
+    const losne = (t, fra, mot) => {
+        for (let i = 0; i < N; i++) {
+            if (fra.tur[i] < 0) continue;
+            const s = klem((t - .02 - (1 - fra.tur[i]) * .34) / .62), skyv = s * s * (1.5 - .5 * s) * (M - 1 + DRAG);
+            const a0 = i * M * FELT, a = a0 + (M - 1) * FELT, x0 = A[a], y0 = A[a + 1], y3 = mot.rot.y, x3 = -W * .15, x1 = x0 - W * .22, x2 = Math.min(x1, W * .34);
+            for (let k = 0, o = a0, n = i * M; k < M; k++, o += FELT, n++) {
+                let j = k + skyv;
+                if (j <= M - 1) { // punktene står på hjørnene, bare enden beveger seg
+                    const h = Math.min(M - 1, Math.floor(j + 1e-4)), r = !k && h < M - 1 ? j - h : 0, q = a0 + h * FELT;
+                    for (let c = 0; c < FELT; c++) Sn[o + c] = r ? A[q + c] + (A[q + FELT + c] - A[q + c]) * r : A[q + c];
+                    skjul[n] = 1; dyp[n] = fra.dybde[i * M + h];
+                } else if (j < M - 1 + DRAG) {
+                    const r = (j - M + 1) / DRAG, m = 1 - r, b0 = m * m * m, b1 = 3 * m * m * r, b2 = 3 * m * r * r, b3 = r * r * r;
+                    Sn[o] = b0 * x0 + b1 * x1 + b2 * x2 + b3 * x3; Sn[o + 1] = (b0 + b1) * y0 + (b2 + b3) * y3;
+                    for (let c = 2; c < FELT; c++) Sn[o + c] = A[a + c];
+                    skjul[n] = klem(1 - r * 12); dyp[n] = fra.dybde[i * M + M - 1];
+                } else {
+                    j -= M - 1 + DRAG;
+                    const h = Math.min(M - 2, Math.floor(j)), r = j - h, q = a0 + h * FELT;
+                    for (let c = 0; c < FELT; c++) Sn[o + c] = Bf[q + c] + (Bf[q + FELT + c] - Bf[q + c]) * r;
+                    skjul[n] = 0; dyp[n] = 0;
+                }
+            }
+        }
+    };
+
     const punkter = (p, tid, dt, inn) => {
         const i0 = Math.min(former.length - 1, Math.floor(p)), t = p - i0;
         const to = t > 0 && i0 + 1 < former.length, fra = former[i0], mot = to ? former[i0 + 1] : null;
         fra.gjor(A, tid, sidelengs);
         if (to) mot.gjor(Bf, tid, sidelengs);
         const tur = snor = mot && mot.tur;
+        const slipp = to && !tur && fra.losner && mot.rot ? fra.tur : null;
         if (tur) snorer(t, mot);
+        if (slipp) { losne(t, fra, mot); snor = slipp; }
         romlig = fra.flater ? fra : mot && mot.flater ? mot : null; // formen som skjuler det som ligger bak
         const ETTER = .52, R = smal ? 95 : 165, R2 = 1 / (R * R), DYTT = (smal ? 34 : 62) * pek.paa;
         const k1 = 70, c1 = 10.5, midt = H * .52;
@@ -779,11 +890,11 @@ FORMER.hus = (N, M, W, H, smal) => {
             const nole = tilfeldig[i] * .1;
             for (let k = 0; k < M; k++, n++, o += FELT) {
                 let x = A[o], y = A[o + 1];
-                if (!(tur && tur[i] >= 0)) skjul[n] = romlig ? 1 : 0;
-                if (tur && tur[i] >= 0) { x = Sn[o]; y = Sn[o + 1]; A[o + 2] = Sn[o + 2]; A[o + 3] = Sn[o + 3]; A[o + 4] = Sn[o + 4]; } else if (to) {
+                if (!(snor && snor[i] >= 0)) skjul[n] = romlig ? 1 : 0;
+                if (snor && snor[i] >= 0) { x = Sn[o]; y = Sn[o + 1]; A[o + 2] = Sn[o + 2]; A[o + 3] = Sn[o + 3]; A[o + 4] = Sn[o + 4]; } else if (to) {
                     // Roten går først, resten av tråden følger etter
                     const e = tur ? jamn(klem((t - .05 - rekke[k] * .06) / .26)) : jamn(klem((t - (rekke[k] * .88 + nole) * ETTER) / (1 - ETTER)));
-                    const buk = tur ? 0 : e * (1 - e) * 4;
+                    const buk = snor ? 0 : e * (1 - e) * 4;
                     if (romlig) skjul[n] = tur ? klem(t * 5 - 2.4) : romlig === mot ? klem(e * 8 - 7) : klem(1 - e * 8);
                     x = bland(x, Bf[o], e) + buk * H * .05 * Math.sin(rekke[k] * 5 + i * .02 + 1);
                     y = bland(y, Bf[o + 1], e) - buk * H * .07 * Math.sin(rekke[k] * 6.3 + i * .013);
@@ -831,7 +942,7 @@ FORMER.hus = (N, M, W, H, smal) => {
         for (let i = 0; i < ord.n; i++) {
             const dx = (x + ord.midt[i] * str - pek.x) / R, dy = (cy - pek.y) / (R * .8);
             const bolge = .5 + .5 * Math.sin(tid * .8 - i * .75 - linje * 1.1);
-            const m = Math.max(Math.exp(-(dx * dx + dy * dy)) * pek.paa, bolge * bolge * .2 * (1 - .6 * pek.paa)) * kraft;
+            const m = Math.max(Math.exp(-(dx * dx + dy * dy)) * pek.paa, bolge * bolge * .2 * (1 - .6 * pek.paa) * (1 - hvile)) * kraft;
             if (dt) { ord.f[i] += ((m - ord.g[i]) * 42 - ord.f[i] * 9.5) * dt; ord.g[i] += ord.f[i] * dt; }
             const g = ord.g[i];
             ord.w[i] = klem(vekt(i) + g * 280 * kraft, 1, 1000);
@@ -857,13 +968,13 @@ FORMER.hus = (N, M, W, H, smal) => {
         // Titlene kommer langs streken fra venstre, tynne først
         deler.forEach((d, j) => {
             const t = sted.titler[j], inn2 = p - j;
-            const vis = klem((inn2 - .5) / .45), av2 = klem((p - j - 1) / .36); // inn fra venstre, ut mot høyre langs samme strek
+            const vis = klem((inn2 - (smal ? .37 : .47)) / (smal ? .55 : .48)), av2 = klem((p - j - 1) / .36); // inn fra venstre, ut mot høyre langs samme strek
             d.tekst.style.setProperty('--vis', (klem((inn2 - .8) / .2) * (1 - klem(av2 * 3))).toFixed(3));
-            d.tittel.style.visibility = inn2 > .9 && av2 < .2 ? 'visible' : 'hidden';
+            d.tittel.style.pointerEvents = inn2 > .9 && av2 < .2 ? 'auto' : 'none';
             d.tekst.style.pointerEvents = inn2 > .85 && av2 < .3 ? 'auto' : 'none';
             if (vis <= 0 || av2 >= 1) return;
-            const n = d.ord.n, gaa = i => { const e = klem(av2 * 1.5 - (n - 1 - i) / n * .5); return e * e * e; }, kom = i => 1 - Math.pow(1 - klem(vis * 1.6 - (n - 1 - i) / n * .6), 3);
-            settOrd(d.ord, t.x, t.y, t.str, t.L, i => tynnest(t.str) + (640 - tynnest(t.str)) * jamn(klem(kom(i) * 1.5 - .5)) * (1 - jamn(klem(av2 * 2.4 - (n - 1 - i) / n * .6))), 90, dt, tid, 0, vis * (1 - av2));
+            const n = d.ord.n, tung = former[j + 1].rot.stor ? VEKT : 640, gaa = i => { const e = klem(av2 * 1.5 - (n - 1 - i) / n * .5); return e * e * e; }, kom = i => 1 - Math.pow(1 - klem(vis * 1.6 - (n - 1 - i) / n * .6), 3);
+            settOrd(d.ord, t.x, t.y, t.str, t.L, i => tynnest(t.str) + (tung - tynnest(t.str)) * jamn(klem(kom(i) * 1.5 - .5)) * (1 - jamn(klem(av2 * 2.4 - (n - 1 - i) / n * .6))), 90, dt, tid, 0, vis * (1 - av2));
             for (let i = 0; i < n; i++) {
                 const x = t.x + d.ord.x[i] * t.str - (1 - kom(i)) * (t.x + t.bredde + t.str) + gaa(i) * (W - t.x + t.str);
                 nf = Skrift.tegnTil(flater, nf, d.ord.tegn[i], d.ord.w[i], d.ord.b[i], x * s, t.y * s, t.str * s);
@@ -918,8 +1029,10 @@ FORMER.hus = (N, M, W, H, smal) => {
         const a = menyPunkter[i], b = menyPunkter[Math.min(menyPunkter.length - 1, i + 1)];
         // Streken strekker seg mot neste punkt før den slipper det forrige
         const v = bland(a[0], b[0], e * e), h = bland(a[0] + a[1], b[0] + b[1], 1 - (1 - e) * (1 - e));
-        merke.style.transform = `translateX(${v.toFixed(1)}px) scaleX(${Math.max(0, h - v).toFixed(1)})`;
-        vises.forEach((q, j) => { meny.children[PROSJEKTER.indexOf(q)].style.fontWeight = Math.round(400 + 300 * jamn(klem(1 - Math.abs(p - j - 1) * 2.2))); });
+        const skyv = maal.meny > 1 ? klem((v + h) / 2 - W * .62, 0, maal.meny) : 0; // en lang meny følger med
+        if (skyv !== settMeny.skyv) meny.scrollLeft = settMeny.skyv = skyv;
+        merke.style.transform = `translateX(${(v - skyv).toFixed(1)}px) scaleX(${Math.max(0, h - v).toFixed(1)})`;
+        [...meny.children].forEach((a, j) => { a.style.fontWeight = Math.round(400 + 300 * jamn(klem(1 - Math.abs(p - j - 1) * 2.2))); });
         const n = klem((p - .3) / .3);
         hjem.style.clipPath = `inset(0 ${((1 - jamn(n)) * 100).toFixed(1)}% 0 0)`;
         hjem.style.visibility = n > 0 ? '' : 'hidden';
@@ -933,7 +1046,7 @@ FORMER.hus = (N, M, W, H, smal) => {
     const APNING = 1900;
 
     /* Når det går tregt, tegnes trådene grovere mens noe rører seg. Når alt er i ro, tegnes ett skarpt bilde, og så hviler siden. */
-    let nivaa = 1, foer = 0, tregt = 0, rammer = 0, laast = location.search.includes('skarp'), forsok = 0, iRo = false, sistLiv = 0;
+    let nivaa = 1, foer = 0, tregt = 0, rammer = 0, laast = location.search.includes('skarp'), forsok = 0, iRo = false, sistLiv = 0, rolige = 0, sover = false;
     const paser = ms => {
         if (laast || ms > 250 || ++rammer < 12) return;
         tregt = tregt ? bland(tregt, ms, .08) : ms;
@@ -952,9 +1065,12 @@ FORMER.hus = (N, M, W, H, smal) => {
             pek.paa = 0; kvalitet = 1; ramme(40, 0, p, p ? H * 2 : 0, 1); settMeny(p);
             return;
         }
-        const dt = Math.min(.034, (naa - forrige) / 1000 || .016);
+        const inn0 = !foerste, dt = Math.min(.034, (naa - forrige) / 1000 || .016);
         if (forrige) paser(naa - forrige);
-        forrige = naa; tid += dt;
+        // På slutten av siden, eller når ingenting har skjedd på et minutt, faller alt til ro, og da tegnes det ikke mer
+        const stille = naa - Math.max(sistLiv, pek.sist), tilRo = inn0 && stille > (fremdrift(mykt) >= slutt.length - 1 ? 1500 : 60000);
+        hvile = klem(hvile + (tilRo ? dt / 1.6 : -dt / .5));
+        forrige = naa; tid += dt * (1 - hvile);
         if (!start) start = naa;
         const inn = foerste ? klem((naa - start) / APNING) : 1;
         if (inn >= 1) foerste = false;
@@ -969,16 +1085,19 @@ FORMER.hus = (N, M, W, H, smal) => {
         kvalitet = nivaa;
         // Uten peker går det en svak bølge gjennom av seg selv
         if (!pek.maal && naa - pek.sist > 1400) { const a = tid * .33; pek.tx = W * (.5 + .42 * Math.sin(a)); pek.ty = H * (.5 + .3 * Math.sin(a * 1.62 + 1)); if (pek.paa < .02) { pek.x = pek.tx; pek.y = pek.ty; } }
-        const styrke = pek.maal ? 1 : naa - pek.sist > 1400 ? .22 : 0, f = 1 - Math.exp(-dt * 9);
+        const styrke = pek.maal ? 1 : naa - pek.sist > 1400 ? .22 * (1 - hvile) : 0, f = 1 - Math.exp(-dt * 9);
         pek.x += (pek.tx - pek.x) * f; pek.y += (pek.ty - pek.y) * f;
         pek.paa += (styrke * (inn >= 1 ? 1 : 0) - pek.paa) * (1 - Math.exp(-dt * (styrke > pek.paa ? 5 : 2.5)));
         sidelengs += ((pek.maal ? pek.x / W * 2 - 1 : 0) - sidelengs) * (1 - Math.exp(-dt * 2));
         const p = fremdrift(mykt);
+        if (hvile >= 1 && rolige++ > 90) { kvalitet = 1; ramme(tid, dt, p, mykt, inn); rolige = 0; forrige = 0; sover = true; return; }
+        if (hvile < 1) rolige = 0;
         ramme(tid, dt, p, mykt, inn); settMeny(p);
         vekk();
     };
     const vekk = () => {
         if (gaar) return;
+        if (sover) { sover = false; sistLiv = performance.now(); }
         if (iRo) { // etter en hvil prøves et trinn skarpere, i tilfelle det bare var noe forbigående
             iRo = false; forrige = 0; rammer = 0; tregt = 0; foer = 0; sistLiv = performance.now();
             if (!laast && forsok++ < 3) nivaa = nivaa / .7 > .95 ? 1 : nivaa / .7;
@@ -993,7 +1112,7 @@ FORMER.hus = (N, M, W, H, smal) => {
     addEventListener('scroll', vekk, { passive: true });
     rolig.addEventListener('change', vekk);
     // Med tastatur: rull til formen som hører til lenken
-    deler.forEach((d, i) => d.lenke.addEventListener('focus', () => { if (d.lenke.matches(':focus-visible')) scrollTo({ top: slutt[i + 1] + 2, behavior: 'instant' }); }));
+    deler.forEach((d, i) => [d.lenke, d.tittel].forEach(l => l.addEventListener('focus', () => { if (l.matches(':focus-visible')) scrollTo({ top: slutt[i + 1] + 2, behavior: 'instant' }); })));
     hjem.addEventListener('click', e => { e.preventDefault(); scrollTo({ top: 0, behavior: rolig.matches ? 'auto' : 'smooth' }); });
 
     maal(); bredde = innerWidth;

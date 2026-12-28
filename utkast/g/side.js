@@ -6,7 +6,7 @@
     /* ---------- Innholdet, fra prosjekter.js ---------- */
     const meny = document.querySelector('#meny nav'), hjem = document.querySelector('.hjem'), merke = document.getElementById('merke');
     const el = (tag, klasse, tekst, href) => { const e = document.createElement(tag); if (klasse) e.className = klasse; if (tekst) e.textContent = tekst; if (href) e.href = href; return e; };
-    const vises = PROSJEKTER.filter(p => !p.form || FORMER[p.form]);
+    const vises = [...PROSJEKTER, SLUTT];
     meny.replaceChildren(...PROSJEKTER.map(p => { const a = el('a', '', p.navn, p.lenke); a.dataset.navn = p.navn; return a; }));
 
     const gl = lerret.getContext('webgl2', { alpha: false, antialias: true, stencil: true, powerPreference: 'high-performance' });
@@ -15,8 +15,8 @@
     document.getElementById('prosjekter').replaceChildren(...vises.map(p => {
         const del = el('section', 'prosjekt'), flate = el('div', 'flate'), tekst = el('div', 'tekst');
         const tittel = el('a', 'tittel', '', p.lenke); // selve ordet i lerretet kan også trykkes på
-        tittel.tabIndex = -1; tittel.setAttribute('aria-hidden', 'true');
-        tekst.append(el('p', '', p.setning), el('a', '', p.tekst || `Åpne ${p.navn}`, p.lenke));
+        if (p === SLUTT) { tittel.setAttribute('aria-label', p.navn); tekst.classList.add('liten'); } else { tittel.tabIndex = -1; tittel.setAttribute('aria-hidden', 'true'); tekst.append(el('p', '', p.setning)); }
+        tekst.append(el('a', '', p.tekst || `Åpne ${p.navn}`, p.gammel || p.lenke));
         flate.append(el('h2', '', p.navn), tittel, tekst);
         del.append(flate);
         return del;
@@ -52,7 +52,7 @@
                 ut=vec4(d,d*f.w,0,0); }`);
         dybdeP = program(`
             layout(location=0) in vec3 a; uniform vec2 str; void main(){ gl_Position=vec4(a.x/str.x*2.-1.,1.-a.y/str.y*2.,a.z*2.-1.,1); }`, `
-            void main(){}`);
+            void main(){ gl_FragDepth=gl_FragCoord.z+2.*fwidth(gl_FragCoord.z); }`); // litt bakover, så flatene ikke skjuler sine egne kanter
         fyllP = program(`
             layout(location=0) in vec2 a; uniform vec2 str; out float x;
             void main(){ x=a.x; gl_Position=vec4(a.x/str.x*2.-1.,1.-a.y/str.y*2.,0,1); }`, `
@@ -100,6 +100,9 @@
     // Den tynneste vekten som fortsatt gir en hel strek på denne skjermen
     const tynnest = str => 1 + Math.max(0, 1.35 / (str * tett) - .004) / .0002;
     const maal = () => {
+        const linje = meny.parentElement;
+        linje.classList.remove('trang');
+        linje.classList.toggle('trang', hjem.offsetWidth + 24 > meny.getBoundingClientRect().left - hjem.offsetLeft || meny.scrollWidth > meny.clientWidth + 1);
         const nyW = rot.clientWidth, nyH = document.querySelector('.navn').offsetHeight;
         W = nyW; H = nyH; smal = W < H * .85;
         const hoyde = lerret.offsetHeight;
@@ -119,13 +122,16 @@
         const L = Math.min((W - 2 * marg) / str, ...navn.map(o => o.naturlig(VEKT, 138)));
         sted.navn = { x: marg, str, L, y: [0, 1, 2].map(i => topp + str * (cap + i * (cap + luft)) + (smal ? 0 : 0)) };
 
-        former = [FORMER.baand(N, M, W, H, smal), ...vises.map(p => (FORMER[p.form] || FORMER.baand)(N, M, W, H, smal))];
+        former = [FORMER.baand(N, M, W, H, smal), ...vises.map(p => (FORMER[p.form] || FORMER.enkel)(N, M, W, H, smal, p.navn))];
 
         // Titlene: på strekene når det er plass, under dem på mobil
         sted.titler = deler.map((d, i) => {
             const f = former[i + 1].rot || { x: W * .6, y: H * .8 };
             let t;
-            if (smal) {
+            if (f.stor) { // like bred som navnet øverst, og står på streken
+                const h = Math.min((W - 2 * marg) / d.ord.naturlig(VEKT, smal ? 60 : 110) * cap, f.y - 120, H * .5), bredde = Math.min(W - 2 * marg, d.ord.naturlig(VEKT, 138) * h / cap);
+                t = { x: marg, str: h / cap, bredde, y: f.y - (smal ? 24 : 40) };
+            } else if (smal) {
                 const h = Math.min(H * .115, 120), bredde = Math.min(W - 2 * marg, d.ord.naturlig(640, 125) * h / cap);
                 t = { x: marg, str: h / cap, bredde, y: f.y + 34 + h + (f.under || 0) };
             } else {
@@ -135,14 +141,15 @@
             }
             t.L = t.bredde / t.str;
             Object.assign(d.tittel.style, { left: t.x + 'px', top: t.y - t.str * .76 + 'px', width: t.bredde + 'px', height: t.str * .78 + 'px' });
-            Object.assign(d.tekst.style, { left: t.x + 'px', top: (smal ? t.y + 26 : f.y + 40) + 'px', right: smal ? marg + 'px' : 'auto' });
+            Object.assign(d.tekst.style, { left: t.x + 'px', top: (smal && !f.stor ? t.y + 26 : f.y + (smal ? 28 : 40)) + 'px', right: smal ? marg + 'px' : 'auto' });
             return t;
         });
 
         // Hvor i rullingen hver form står ferdig
         slutt = [0, ...deler.map(d => d.del.offsetTop + d.del.offsetHeight - H * 1.35)];
         const boks = meny.parentElement.getBoundingClientRect();
-        menyPunkter = [[marg, 0], ...vises.map(p => { const r = [...meny.children][PROSJEKTER.indexOf(p)].getBoundingClientRect(); return [r.left - boks.left, r.width]; })];
+        menyPunkter = [[marg, 0], ...[...meny.children].map(a => { const r = a.getBoundingClientRect(); return [r.left - boks.left + meny.scrollLeft, r.width]; }), [W - marg, 0]];
+        maal.meny = meny.scrollWidth - meny.clientWidth;
     };
 
     /* ---------- Peker ---------- */
@@ -159,7 +166,7 @@
     const A = new Float32Array(N * M * FELT), Bf = new Float32Array(N * M * FELT);
     const av = new Float32Array(N * M * 4); // hvor langt pekeren har dyttet hvert punkt, og farten
     const skjul = new Float32Array(N * M), dyp = new Float32Array(N * M);
-    let romlig = null, snor = null;
+    let romlig = null, snor = null, hvile = 0; // hvile går mot 1 når alt skal falle til ro
     const X = new Float32Array(N * M), Y = new Float32Array(N * M);
     const tilfeldig = Float32Array.from({ length: N }, (_, i) => .5 + .3 * Math.sin(i * .11) + .2 * Math.sin(i * .043 + 2));
     const rekke = Float32Array.from({ length: M }, (_, k) => k / (M - 1));
@@ -205,13 +212,43 @@
         }
     };
 
+    /* Den andre veien: trådene trekkes ut av formen som garn, strømmer mot venstre, legger seg på streken og kommer inn igjen langs den som den neste formen. Det som kom sist, går først. */
+    const DRAG = Math.round(M * .7);
+    const losne = (t, fra, mot) => {
+        for (let i = 0; i < N; i++) {
+            if (fra.tur[i] < 0) continue;
+            const s = klem((t - .02 - (1 - fra.tur[i]) * .34) / .62), skyv = s * s * (1.5 - .5 * s) * (M - 1 + DRAG);
+            const a0 = i * M * FELT, a = a0 + (M - 1) * FELT, x0 = A[a], y0 = A[a + 1], y3 = mot.rot.y, x3 = -W * .15, x1 = x0 - W * .22, x2 = Math.min(x1, W * .34);
+            for (let k = 0, o = a0, n = i * M; k < M; k++, o += FELT, n++) {
+                let j = k + skyv;
+                if (j <= M - 1) { // punktene står på hjørnene, bare enden beveger seg
+                    const h = Math.min(M - 1, Math.floor(j + 1e-4)), r = !k && h < M - 1 ? j - h : 0, q = a0 + h * FELT;
+                    for (let c = 0; c < FELT; c++) Sn[o + c] = r ? A[q + c] + (A[q + FELT + c] - A[q + c]) * r : A[q + c];
+                    skjul[n] = 1; dyp[n] = fra.dybde[i * M + h];
+                } else if (j < M - 1 + DRAG) {
+                    const r = (j - M + 1) / DRAG, m = 1 - r, b0 = m * m * m, b1 = 3 * m * m * r, b2 = 3 * m * r * r, b3 = r * r * r;
+                    Sn[o] = b0 * x0 + b1 * x1 + b2 * x2 + b3 * x3; Sn[o + 1] = (b0 + b1) * y0 + (b2 + b3) * y3;
+                    for (let c = 2; c < FELT; c++) Sn[o + c] = A[a + c];
+                    skjul[n] = klem(1 - r * 12); dyp[n] = fra.dybde[i * M + M - 1];
+                } else {
+                    j -= M - 1 + DRAG;
+                    const h = Math.min(M - 2, Math.floor(j)), r = j - h, q = a0 + h * FELT;
+                    for (let c = 0; c < FELT; c++) Sn[o + c] = Bf[q + c] + (Bf[q + FELT + c] - Bf[q + c]) * r;
+                    skjul[n] = 0; dyp[n] = 0;
+                }
+            }
+        }
+    };
+
     const punkter = (p, tid, dt, inn) => {
         const i0 = Math.min(former.length - 1, Math.floor(p)), t = p - i0;
         const to = t > 0 && i0 + 1 < former.length, fra = former[i0], mot = to ? former[i0 + 1] : null;
         fra.gjor(A, tid, sidelengs);
         if (to) mot.gjor(Bf, tid, sidelengs);
         const tur = snor = mot && mot.tur;
+        const slipp = to && !tur && fra.losner && mot.rot ? fra.tur : null;
         if (tur) snorer(t, mot);
+        if (slipp) { losne(t, fra, mot); snor = slipp; }
         romlig = fra.flater ? fra : mot && mot.flater ? mot : null; // formen som skjuler det som ligger bak
         const ETTER = .52, R = smal ? 95 : 165, R2 = 1 / (R * R), DYTT = (smal ? 34 : 62) * pek.paa;
         const k1 = 70, c1 = 10.5, midt = H * .52;
@@ -219,11 +256,11 @@
             const nole = tilfeldig[i] * .1;
             for (let k = 0; k < M; k++, n++, o += FELT) {
                 let x = A[o], y = A[o + 1];
-                if (!(tur && tur[i] >= 0)) skjul[n] = romlig ? 1 : 0;
-                if (tur && tur[i] >= 0) { x = Sn[o]; y = Sn[o + 1]; A[o + 2] = Sn[o + 2]; A[o + 3] = Sn[o + 3]; A[o + 4] = Sn[o + 4]; } else if (to) {
+                if (!(snor && snor[i] >= 0)) skjul[n] = romlig ? 1 : 0;
+                if (snor && snor[i] >= 0) { x = Sn[o]; y = Sn[o + 1]; A[o + 2] = Sn[o + 2]; A[o + 3] = Sn[o + 3]; A[o + 4] = Sn[o + 4]; } else if (to) {
                     // Roten går først, resten av tråden følger etter
                     const e = tur ? jamn(klem((t - .05 - rekke[k] * .06) / .26)) : jamn(klem((t - (rekke[k] * .88 + nole) * ETTER) / (1 - ETTER)));
-                    const buk = tur ? 0 : e * (1 - e) * 4;
+                    const buk = snor ? 0 : e * (1 - e) * 4;
                     if (romlig) skjul[n] = tur ? klem(t * 5 - 2.4) : romlig === mot ? klem(e * 8 - 7) : klem(1 - e * 8);
                     x = bland(x, Bf[o], e) + buk * H * .05 * Math.sin(rekke[k] * 5 + i * .02 + 1);
                     y = bland(y, Bf[o + 1], e) - buk * H * .07 * Math.sin(rekke[k] * 6.3 + i * .013);
@@ -271,7 +308,7 @@
         for (let i = 0; i < ord.n; i++) {
             const dx = (x + ord.midt[i] * str - pek.x) / R, dy = (cy - pek.y) / (R * .8);
             const bolge = .5 + .5 * Math.sin(tid * .8 - i * .75 - linje * 1.1);
-            const m = Math.max(Math.exp(-(dx * dx + dy * dy)) * pek.paa, bolge * bolge * .2 * (1 - .6 * pek.paa)) * kraft;
+            const m = Math.max(Math.exp(-(dx * dx + dy * dy)) * pek.paa, bolge * bolge * .2 * (1 - .6 * pek.paa) * (1 - hvile)) * kraft;
             if (dt) { ord.f[i] += ((m - ord.g[i]) * 42 - ord.f[i] * 9.5) * dt; ord.g[i] += ord.f[i] * dt; }
             const g = ord.g[i];
             ord.w[i] = klem(vekt(i) + g * 280 * kraft, 1, 1000);
@@ -297,13 +334,13 @@
         // Titlene kommer langs streken fra venstre, tynne først
         deler.forEach((d, j) => {
             const t = sted.titler[j], inn2 = p - j;
-            const vis = klem((inn2 - .5) / .45), av2 = klem((p - j - 1) / .36); // inn fra venstre, ut mot høyre langs samme strek
+            const vis = klem((inn2 - (smal ? .37 : .47)) / (smal ? .55 : .48)), av2 = klem((p - j - 1) / .36); // inn fra venstre, ut mot høyre langs samme strek
             d.tekst.style.setProperty('--vis', (klem((inn2 - .8) / .2) * (1 - klem(av2 * 3))).toFixed(3));
-            d.tittel.style.visibility = inn2 > .9 && av2 < .2 ? 'visible' : 'hidden';
+            d.tittel.style.pointerEvents = inn2 > .9 && av2 < .2 ? 'auto' : 'none';
             d.tekst.style.pointerEvents = inn2 > .85 && av2 < .3 ? 'auto' : 'none';
             if (vis <= 0 || av2 >= 1) return;
-            const n = d.ord.n, gaa = i => { const e = klem(av2 * 1.5 - (n - 1 - i) / n * .5); return e * e * e; }, kom = i => 1 - Math.pow(1 - klem(vis * 1.6 - (n - 1 - i) / n * .6), 3);
-            settOrd(d.ord, t.x, t.y, t.str, t.L, i => tynnest(t.str) + (640 - tynnest(t.str)) * jamn(klem(kom(i) * 1.5 - .5)) * (1 - jamn(klem(av2 * 2.4 - (n - 1 - i) / n * .6))), 90, dt, tid, 0, vis * (1 - av2));
+            const n = d.ord.n, tung = former[j + 1].rot.stor ? VEKT : 640, gaa = i => { const e = klem(av2 * 1.5 - (n - 1 - i) / n * .5); return e * e * e; }, kom = i => 1 - Math.pow(1 - klem(vis * 1.6 - (n - 1 - i) / n * .6), 3);
+            settOrd(d.ord, t.x, t.y, t.str, t.L, i => tynnest(t.str) + (tung - tynnest(t.str)) * jamn(klem(kom(i) * 1.5 - .5)) * (1 - jamn(klem(av2 * 2.4 - (n - 1 - i) / n * .6))), 90, dt, tid, 0, vis * (1 - av2));
             for (let i = 0; i < n; i++) {
                 const x = t.x + d.ord.x[i] * t.str - (1 - kom(i)) * (t.x + t.bredde + t.str) + gaa(i) * (W - t.x + t.str);
                 nf = Skrift.tegnTil(flater, nf, d.ord.tegn[i], d.ord.w[i], d.ord.b[i], x * s, t.y * s, t.str * s);
@@ -358,8 +395,10 @@
         const a = menyPunkter[i], b = menyPunkter[Math.min(menyPunkter.length - 1, i + 1)];
         // Streken strekker seg mot neste punkt før den slipper det forrige
         const v = bland(a[0], b[0], e * e), h = bland(a[0] + a[1], b[0] + b[1], 1 - (1 - e) * (1 - e));
-        merke.style.transform = `translateX(${v.toFixed(1)}px) scaleX(${Math.max(0, h - v).toFixed(1)})`;
-        vises.forEach((q, j) => { meny.children[PROSJEKTER.indexOf(q)].style.fontWeight = Math.round(400 + 300 * jamn(klem(1 - Math.abs(p - j - 1) * 2.2))); });
+        const skyv = maal.meny > 1 ? klem((v + h) / 2 - W * .62, 0, maal.meny) : 0; // en lang meny følger med
+        if (skyv !== settMeny.skyv) meny.scrollLeft = settMeny.skyv = skyv;
+        merke.style.transform = `translateX(${(v - skyv).toFixed(1)}px) scaleX(${Math.max(0, h - v).toFixed(1)})`;
+        [...meny.children].forEach((a, j) => { a.style.fontWeight = Math.round(400 + 300 * jamn(klem(1 - Math.abs(p - j - 1) * 2.2))); });
         const n = klem((p - .3) / .3);
         hjem.style.clipPath = `inset(0 ${((1 - jamn(n)) * 100).toFixed(1)}% 0 0)`;
         hjem.style.visibility = n > 0 ? '' : 'hidden';
@@ -373,7 +412,7 @@
     const APNING = 1900;
 
     /* Når det går tregt, tegnes trådene grovere mens noe rører seg. Når alt er i ro, tegnes ett skarpt bilde, og så hviler siden. */
-    let nivaa = 1, foer = 0, tregt = 0, rammer = 0, laast = location.search.includes('skarp'), forsok = 0, iRo = false, sistLiv = 0;
+    let nivaa = 1, foer = 0, tregt = 0, rammer = 0, laast = location.search.includes('skarp'), forsok = 0, iRo = false, sistLiv = 0, rolige = 0, sover = false;
     const paser = ms => {
         if (laast || ms > 250 || ++rammer < 12) return;
         tregt = tregt ? bland(tregt, ms, .08) : ms;
@@ -392,9 +431,12 @@
             pek.paa = 0; kvalitet = 1; ramme(40, 0, p, p ? H * 2 : 0, 1); settMeny(p);
             return;
         }
-        const dt = Math.min(.034, (naa - forrige) / 1000 || .016);
+        const inn0 = !foerste, dt = Math.min(.034, (naa - forrige) / 1000 || .016);
         if (forrige) paser(naa - forrige);
-        forrige = naa; tid += dt;
+        // På slutten av siden, eller når ingenting har skjedd på et minutt, faller alt til ro, og da tegnes det ikke mer
+        const stille = naa - Math.max(sistLiv, pek.sist), tilRo = inn0 && stille > (fremdrift(mykt) >= slutt.length - 1 ? 1500 : 60000);
+        hvile = klem(hvile + (tilRo ? dt / 1.6 : -dt / .5));
+        forrige = naa; tid += dt * (1 - hvile);
         if (!start) start = naa;
         const inn = foerste ? klem((naa - start) / APNING) : 1;
         if (inn >= 1) foerste = false;
@@ -409,16 +451,19 @@
         kvalitet = nivaa;
         // Uten peker går det en svak bølge gjennom av seg selv
         if (!pek.maal && naa - pek.sist > 1400) { const a = tid * .33; pek.tx = W * (.5 + .42 * Math.sin(a)); pek.ty = H * (.5 + .3 * Math.sin(a * 1.62 + 1)); if (pek.paa < .02) { pek.x = pek.tx; pek.y = pek.ty; } }
-        const styrke = pek.maal ? 1 : naa - pek.sist > 1400 ? .22 : 0, f = 1 - Math.exp(-dt * 9);
+        const styrke = pek.maal ? 1 : naa - pek.sist > 1400 ? .22 * (1 - hvile) : 0, f = 1 - Math.exp(-dt * 9);
         pek.x += (pek.tx - pek.x) * f; pek.y += (pek.ty - pek.y) * f;
         pek.paa += (styrke * (inn >= 1 ? 1 : 0) - pek.paa) * (1 - Math.exp(-dt * (styrke > pek.paa ? 5 : 2.5)));
         sidelengs += ((pek.maal ? pek.x / W * 2 - 1 : 0) - sidelengs) * (1 - Math.exp(-dt * 2));
         const p = fremdrift(mykt);
+        if (hvile >= 1 && rolige++ > 90) { kvalitet = 1; ramme(tid, dt, p, mykt, inn); rolige = 0; forrige = 0; sover = true; return; }
+        if (hvile < 1) rolige = 0;
         ramme(tid, dt, p, mykt, inn); settMeny(p);
         vekk();
     };
     const vekk = () => {
         if (gaar) return;
+        if (sover) { sover = false; sistLiv = performance.now(); }
         if (iRo) { // etter en hvil prøves et trinn skarpere, i tilfelle det bare var noe forbigående
             iRo = false; forrige = 0; rammer = 0; tregt = 0; foer = 0; sistLiv = performance.now();
             if (!laast && forsok++ < 3) nivaa = nivaa / .7 > .95 ? 1 : nivaa / .7;
@@ -433,7 +478,7 @@
     addEventListener('scroll', vekk, { passive: true });
     rolig.addEventListener('change', vekk);
     // Med tastatur: rull til formen som hører til lenken
-    deler.forEach((d, i) => d.lenke.addEventListener('focus', () => { if (d.lenke.matches(':focus-visible')) scrollTo({ top: slutt[i + 1] + 2, behavior: 'instant' }); }));
+    deler.forEach((d, i) => [d.lenke, d.tittel].forEach(l => l.addEventListener('focus', () => { if (l.matches(':focus-visible')) scrollTo({ top: slutt[i + 1] + 2, behavior: 'instant' }); })));
     hjem.addEventListener('click', e => { e.preventDefault(); scrollTo({ top: 0, behavior: rolig.matches ? 'auto' : 'smooth' }); });
 
     maal(); bredde = innerWidth;
