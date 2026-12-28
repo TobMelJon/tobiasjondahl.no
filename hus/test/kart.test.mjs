@@ -242,3 +242,12 @@ test('vegg flyttes forbi et vindu: stopper litt ved kanten, og så følger vindu
   await s.click('text=Rediger plan'); await s.click('.p-gruppe[data-rom=kjokken]', { position: { x: 30, y: 60 } }); const foer = await s.evaluate(() => JSON.stringify([window.SV.S.rom, window.SV.S.apninger])), i = await s.evaluate(() => window.SV.geo.vegger(window.SV.S.rom.kjokken.plan).findIndex((v) => v.nx > 0.9));
   await drag(s, `.p-grep[data-vegg="${i}"]`, -2.5 * await perMeter(s), 0); await s.waitForSelector('#toast >> text=Vinduet ble kortere'); await s.click('#kart_angre'); assert.equal(await s.evaluate(() => JSON.stringify([window.SV.S.rom, window.SV.S.apninger])), foer);
 });
+
+test('bildet på Hjem: tas av huset i 3D, huskes på enheten, og lages på nytt når huset endres', async () => {
+  const s = await (await b.newContext(MOBIL)).newPage(); vokt(s, feil); await s.goto(t.url + '?demo#oversikt'); await s.waitForSelector('.hero > svg'); await s.waitForSelector('.hero.eget img', { timeout: 40000 });
+  const bilde = () => s.evaluate(() => { const l = JSON.parse(localStorage.getItem('hus-bilde')); return [l.nokkel, (l.dag || l.kveld).length]; }), a = await bilde(); assert.ok(a[1] > 5000); assert.equal(await s.locator('.h3d').count(), 0, 'modellen er ryddet bort');
+  await s.reload(); await s.waitForSelector('.hero.eget img', { timeout: 3000 }); assert.equal(await s.getAttribute('.hero-lenke', 'href'), '#3d');
+  await s.evaluate(() => { const { S, write } = window.SV; write('rom', 'stue', { ...S.rom.stue, plan: { ...S.rom.stue.plan, d: 5.5 } }); window.SV.render(); }); await s.waitForFunction((n) => JSON.parse(localStorage.getItem('hus-bilde')).nokkel !== n, a[0], { timeout: 40000 });
+  /* uten rom: tegningen, og ingenting tas */
+  await s.evaluate(() => { const { S, write } = window.SV; for (const i of Object.keys(S.rom)) write('rom', i, null); window.SV.render(); }); await s.waitForSelector('.hero > svg');
+});
