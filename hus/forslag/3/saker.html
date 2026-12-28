@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Saker – Rom for rom</title>
+    <meta name="robots" content="noindex">
+    <meta name="theme-color" content="#35505c">
+    <link rel="icon" href="../../ikon/ikon.svg" type="image/svg+xml">
+    <style>
+@font-face { font-family: "Gabarito"; src: url("../skrift/gabarito.woff2") format("woff2"); font-weight: 400 900; font-display: swap; }
+:root { --vegg: #35505c; --dyp: #263c46; --lys: #fdf4e3; --brun: #3a2921; --tak: #6b4637; --lampe: #ffc65a; }
+* { box-sizing: border-box; margin: 0; }
+body { min-height: 100vh; background: var(--vegg); color: var(--lys); font: 400 17px/1.35 "Gabarito", system-ui, sans-serif; -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; }
+button { font: inherit; color: inherit; border: 0; padding: 0; background: none; cursor: pointer; text-align: left; }
+a { color: inherit; text-decoration: none; }
+:focus-visible { outline: 3px solid var(--lampe); outline-offset: 2px; }
+.hoved { padding: 18px 18px 96px; }
+h1 { font-size: 40px; line-height: 1; font-weight: 800; letter-spacing: -.01em; } .hoved > p { margin: 5px 0 18px; }
+#liste { display: grid; gap: 10px; align-content: start; }
+.lapp { display: block; width: 100%; padding: 15px 18px 16px; border-radius: 20px; background: var(--lys); color: var(--brun); transition: transform .18s; }
+.lapp b { display: block; font-size: 20px; line-height: 23px; font-weight: 700; } .lapp.høy { background: var(--tak); color: var(--lys); } .lapp.middels { background: var(--lampe); } .lapp.løst { background: var(--dyp); color: #cfdadd; }
+.lapp:hover { transform: translateX(4px); }
+#sak { border-radius: 28px; background: var(--lys); color: var(--brun); overflow: hidden; min-width: 0; }
+#hus { display: block; width: 100%; height: 230px; background: #22384a; }
+.inni { padding: 22px 22px 26px; } h2 { font-size: 31px; line-height: 33px; font-weight: 800; letter-spacing: -.01em; text-wrap: balance; } .inni > p { margin-top: 6px; }
+h3 { font-size: 20px; font-weight: 700; margin: 24px 0 8px; } .symptom { font-size: 20px; line-height: 1.35; text-wrap: pretty; }
+.neste { margin-top: 22px; padding: 16px 18px 18px; border-radius: 20px; background: var(--lampe); } .neste h3 { margin: 0 0 4px; } .neste p { font-size: 19px; line-height: 1.3; text-wrap: pretty; }
+.knapp { min-height: 48px; padding: 0 20px; border-radius: 24px; background: var(--brun); color: var(--lys); font-weight: 700; margin-top: 14px; } .knapp.stille { background: none; box-shadow: inset 0 0 0 2px var(--brun); color: var(--brun); }
+.hyp { display: grid; grid-template-columns: 40px 1fr; gap: 2px 12px; align-items: center; width: 100%; padding: 8px 0; min-height: 56px; font-size: 18px; line-height: 1.2; } .hyp i { grid-row: span 2; width: 40px; height: 40px; border-radius: 20px; display: grid; place-items: center; box-shadow: inset 0 0 0 2.5px var(--brun); } .hyp svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.hyp span { font-size: 16px; } .hyp.bekreftet { font-weight: 700; } .hyp.bekreftet span { font-weight: 400; } .hyp.bekreftet i { background: var(--lampe); } .hyp.avkreftet i { background: var(--brun); color: var(--lys); } .hyp.avkreftet b { text-decoration: line-through; } .hyp b { font-weight: inherit; align-self: end; } .hyp span { align-self: start; }
+ul { padding: 0; } li { list-style: none; padding: 10px 0; border-top: 2px solid #eadcc4; } li span { display: block; font-size: 16px; }
+#bunn { position: fixed; z-index: 3; left: 0; right: 0; bottom: 0; display: grid; grid-auto-flow: column; background: var(--dyp); padding: 0 10px env(safe-area-inset-bottom); } #bunn a { display: grid; place-items: center; min-height: 64px; font-weight: 600; } #bunn .her span { padding: 8px 18px; border-radius: 20px; background: var(--vegg); }
+@media (min-width: 900px) { .hoved { padding: 30px 40px 40px 140px; max-width: 1360px; } .flate { display: grid; grid-template-columns: minmax(280px, 5fr) 8fr; gap: 26px; align-items: start; } #hus { height: 270px; } .inni { padding: 28px 34px 34px; } .to { display: grid; grid-template-columns: 1fr 1fr; gap: 0 36px; } #bunn { right: auto; top: 0; width: 100px; grid-auto-flow: row; align-content: start; gap: 6px; padding: 24px 8px; } h1 { font-size: 54px; } #sak { position: sticky; top: 24px; }
+ .lapp[aria-current] { margin-right: -26px; width: calc(100% + 26px); border-radius: 20px 0 0 20px; box-shadow: none; } .lapp[aria-current]:hover { transform: none; } }
+@media (max-width: 899px) { body:not(.inne) #sak, .inne #liste, .inne .tekst { display: none; } .inne .hoved { padding: 0 0 80px; } #sak { border-radius: 0 0 28px 28px; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+    </style>
+</head>
+<body>
+<div class="hoved"><h1 class="tekst">Saker</h1><p class="tekst" id="om"></p><main class="flate"><nav id="liste" aria-label="Saker"></nav><article id="sak" aria-live="polite"></article></main></div>
+<nav id="bunn" aria-label="Sider"><a href="./?demo"><span>Huset</span></a><a class="her" id="alle" href="saker.html"><span>Saker</span></a><a href="../"><span>Forslag</span></a></nav>
+<noscript>Forslaget trenger JavaScript.</noscript>
+<script type="module">
+import { S, h, fyll, saker, valgt, romNavn, etasje, visDato, forSiden, nyeste, bytt, gjort, losne, apne, start, LAGRES } from '../saker.js';
+const $ = id => document.getElementById(id), HVA = { åpen: 'Vet ikke ennå', bekreftet: 'Ja, det er det', avkreftet: 'Nei, ikke det' }, TEGN = { åpen: '<path d="M7 7.5a3.2 3.2 0 1 1 4.6 2.9c-1 .5-1.6 1.1-1.6 2.3M10 16.5v.01"/>', bekreftet: '<path d="M4 10.5l4 4L16 6"/>', avkreftet: '<path d="M5 5l10 10M15 5L5 15"/>' };
+$('om').textContent = LAGRES; $('alle').onclick = e => { e.preventDefault(); apne(''); };
+/* Fasaden: det lyser i rommet saken gjelder. Er saken løst, er det mørkt og rolig. */
+function hus(s) {
+    const e = ['Kjeller / sokkel', '1. etasje', '2. etasje'], r = S.rom[s.romId], rute = (x, y, pa) => `<g>${pa ? `<ellipse cx="${x + 27}" cy="${y + 22}" rx="74" ry="58" fill="url(#glod)"/>` : ''}<rect x="${x - 4}" y="${y - 4}" width="62" height="52" fill="#e7dcc6"/><rect x="${x}" y="${y}" width="54" height="44" fill="${pa ? '#ffd577' : '#1d2f3a'}"/><path d="M${x + 27} ${y}v44" stroke="#e7dcc6" stroke-width="4"/></g>`;
+    let v = '';
+    e.forEach((n, i) => { const R = Object.values(S.rom).filter(q => q.etasje === n && q.plan), plass = [44, 143, 242], her = r && r.etasje === n ? Math.min(2, Math.floor((r.plan.x + r.plan.b / 2) / 10 * 3)) : -1; const Y = 208 - i * 74; v += plass.map((x, k) => (k === her ? '' : rute(x, Y, false))).join('') + (her >= 0 ? rute(plass[her], Y, s.status !== 'løst') : ''); });
+    return `<svg id="hus" viewBox="-300 -44 940 318" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Huset. ${s.status === 'løst' ? '' : 'Det lyser i ' + romNavn(s) + '.'}"><defs><radialGradient id="glod"><stop offset="0" stop-color="#ffc65a" stop-opacity=".55"/><stop offset="1" stop-color="#ffc65a" stop-opacity="0"/></radialGradient></defs>
+        <path d="M-300 270l80-104 60 70 70-110 90 60 60 84zM300 270l84-124 66 84 60-96 130 136z" fill="#1c303d"/><rect x="18" y="44" width="304" height="152" fill="#7d9499"/><rect x="18" y="194" width="304" height="86" fill="#a89a86"/><path d="M-8 48L20 -30H320L348 48z" fill="#4b2e23"/>${v}<rect x="-300" y="262" width="940" height="20" fill="#3f4a33"/></svg>`;
+}
+start(() => {
+    const s = valgt();
+    $('liste').replaceChildren(...saker().map(x => h('button', { type: 'button', class: `lapp ${x.alvor} ${x.status}`, 'data-n': x.id, 'aria-current': s && s.id === x.id ? 'true' : null, onclick: () => apne(x.id) }, h('b', { text: x.tittel }), h('span', { text: x.status === 'løst' ? 'Løst' : `${romNavn(x)}${x.alvor === 'høy' ? ', haster' : ''}` }))));
+    if (!s) return $('sak').replaceChildren();
+    $('sak').innerHTML = hus(s);
+    $('sak').append(h('div', { class: 'inni' }, h('h2', { text: s.tittel }), h('p', { text: `${romNavn(s)}, ${etasje(s).toLowerCase()}. Åpnet ${forSiden(s.opprettet)}.` }),
+        s.nesteSteg ? h('div', { class: 'neste' }, h('h3', { text: 'Gjør dette nå' }), h('p', { text: s.nesteSteg }), h('button', { type: 'button', class: 'knapp', text: 'Gjort', onclick: () => gjort(s) })) : null,
+        h('div', { class: 'to' }, h('div', {}, h('h3', { text: 'Hva skjer?' }), h('p', { class: 'symptom', text: s.symptom }), s.hypoteser.length ? [h('h3', { text: 'Hva kan det være?' }), s.hypoteser.map(x => { const i = h('i'); i.innerHTML = `<svg viewBox="0 0 20 20" aria-hidden="true">${TEGN[x.status]}</svg>`; return h('button', { type: 'button', class: 'hyp ' + x.status, 'data-n': x.id, onclick: () => bytt(s, x.id) }, i, h('b', { text: x.tekst }), h('span', { text: HVA[x.status] })); })] : null),
+            s.logg.length ? h('div', {}, h('h3', { text: 'Hva har skjedd?' }), h('ul', {}, nyeste(s).map(l => h('li', {}, l.tekst, h('span', { text: visDato(l.dato) }))))) : null),
+        h('button', { type: 'button', class: 'knapp stille', 'data-n': 'los', text: s.status === 'løst' ? 'Åpne igjen' : 'Alt er i orden igjen', onclick: () => losne(s) })));
+});
+</script>
+</body>
+</html>
