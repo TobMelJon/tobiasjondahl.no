@@ -195,6 +195,7 @@ function vPlan() {
   K.rot.dataset.ark = st.ark; K.rot.classList.toggle('valgtrom', !!st.valgt); K.tak.setAttribute('aria-expanded', String(st.ark !== 'liten'));
   solrad(); kompass();
   if (kam.w) tegn();
+  if (st.sokNaa) { st.sokNaa = false; setTimeout(() => K.sok.focus(), 0); }
   return [K.rot];
 }
 function rediger(paa) { st.rediger = paa; st.stokk = false; st.apning = null; st.sett = ''; st.ting = null; st.kurs = ''; st.kursliste = false; st.ark = 'liten'; lukkTreff(); SV.render(); if (!kam.rort) visAlt(); }
