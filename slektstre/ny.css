@@ -193,14 +193,34 @@ fieldset.relasjoner legend { padding: 0 10px 0 0; color: var(--blekk); }
 .melding { border-radius: 0; box-shadow: none; }
 .invitasjon-info, .invitasjon-info.ugyldig { padding: 12px 0; border-top: 1.5px solid var(--blekk); border-radius: 0; background: none; }
 
+/* Alle sidene begynner i samme venstrekant som tittelen, og linjene i teksten blir ikke for lange å lese */
+.side-innhold, .side-wiki .side-innhold.wiki { margin: 0; }
+.wiki-tekst > :is(p, ul, ol, blockquote), .wiki-seksjon > :is(p, ul, ol, blockquote), .kilder > *, .note-liste, .ingress { max-width: 72ch; }
+.tekst-bilde img, .galleri-bilde, .galleri-bilde img, .vedlegg-forhand, .lysbilde img, .slett-vedlegg, .sprett-bilder button { border-radius: 0; }
+.tekst-bilde.utklipp img { border: 1px solid var(--strek); }
+.tekst-bilde figcaption { color: var(--blekk); }
+.note-tall, .redigerbar .note { color: var(--blekk); }
+.redigerbar .note { border-radius: 0; background: var(--papir-mork); }
+.galleri-rutenett { gap: 10px; }
+
 @media (max-width: 760px) {
     .topp { padding: 10px var(--marg); }
     .tittel h1 { font-size: 1.35rem; }
     .verktoy { gap: 14px; }
-    .historier-lenke { right: var(--marg); }
+    /* Historier og menyen står oppe ved tittelen, så søkefeltet får plassen sin */
+    .historier-lenke { top: 11px; right: calc(var(--marg) + 52px); }
+    .historier-lenke svg { display: none; }
+    .topp .meny { position: absolute; top: 8px; right: var(--marg); }
+    .meny-bilde { width: 38px; height: 38px; }
+    .tittel h1 { padding: 6px 126px 6px 0; }
+    .zoom button { min-width: 30px; padding: 7px 4px; }
+    .fest, .hele { width: auto; min-width: 26px; }
     .forklaring { left: 0; right: 0; bottom: 0; padding: 10px var(--marg); justify-content: flex-start; box-shadow: none; }
     .dagens-bilde { width: 100px; height: 64px; font-size: 2.6rem; place-items: center start; }
+    /* Navnet står rett over, så faktaboksen begynner med fakta når den ikke har et bilde. Da kommer historien fortere */
+    .infoboks:not(.faktaboks-rediger) .infoboks-bilde:not(:has(img)), .infoboks:not(.faktaboks-rediger) .infoboks-tittel { display: none; }
     .infoboks .profil-bilde:not(:has(img)) { width: auto; height: 84px; font-size: 4rem; }
+    .infoboks:not(.faktaboks-rediger) tr:first-child :is(th, td) { border-top: 0; }
     .dagens-bilde:has(img) { height: 100px; }
     .side-wiki .side-innhold.wiki { padding: 0 var(--marg) 48px; }
     .wiki-stripe { margin: 0 calc(-1 * var(--marg)); padding: 8px var(--marg); }
