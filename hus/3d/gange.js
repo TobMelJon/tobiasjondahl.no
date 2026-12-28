@@ -10,10 +10,10 @@ export function lagGange(H, e) {
   const l = e.rom.flatMap(r => r.form); if (!l.length) return null;
   const x0 = Math.min(...l.map(q => q[0])) - 0.3, y0 = Math.min(...l.map(q => q[1])) - 0.3, B = Math.ceil((Math.max(...l.map(q => q[0])) + 0.3 - x0) / R), D = Math.ceil((Math.max(...l.map(q => q[1])) + 0.3 - y0) / R), fri = new Uint8Array(B * D);
   const trapper = H.uteplasser.filter(u => u.inne && (Math.abs(Math.min(u.fra[2], u.til[2]) - e.gulv) < 1 || Math.abs(u.hoyde - e.gulv) < 0.6)).map(trappehull);
-  const dorer = []; for (const v of e.vegger) if (v.slag !== 'ytter') for (const o of v.apn) if (o.type !== 'vindu' && o.bunn < 0.25) dorer.push({ v, o });
+  const dorer = []; for (const v of e.vegger) if (v.slag !== 'ytter') for (const o of v.apn) if (o.type !== 'vindu' && o.bunn < 0.25) dorer.push({ v, o, n0: ((v.a[0] + v.ya[0]) / 2 - v.a[0]) * v.dy - ((v.a[1] + v.ya[1]) / 2 - v.a[1]) * v.dx });
   for (let j = 0; j < D; j++) for (let i = 0; i < B; i++) {
     const p = [x0 + (i + 0.5) * R, y0 + (j + 0.5) * R]; let ok = e.rom.some(r => inni(r.form, ...p) && naermest(r.form, ...p).d > KROPP) && !trapper.some(t => inni(t, ...p) || naermest(t, ...p).d < 0.12);
-    for (const { v, o } of ok ? [] : dorer) { const dx = p[0] - v.a[0], dy = p[1] - v.a[1], s = dx * v.dx + dy * v.dy, n = dx * v.dy - dy * v.dx, k = Math.min(0.2, (o.s1 - o.s0) / 3); if (s > o.s0 + k && s < o.s1 - k && n > -KROPP - R && n < v.t + KROPP + R) { ok = true; break; } }
+    for (const { v, o, n0 } of ok ? [] : dorer) { const dx = p[0] - v.a[0], dy = p[1] - v.a[1], s = dx * v.dx + dy * v.dy, n = dx * v.dy - dy * v.dx, k = Math.min(0.2, (o.s1 - o.s0) / 3); if (s > o.s0 + k && s < o.s1 - k && Math.abs(n - n0) < v.t / 2 + KROPP + R) { ok = true; break; } }
     fri[j * B + i] = ok ? 1 : 0;
   }
   const rute = (x, y) => [Math.floor((x - x0) / R), Math.floor((y - y0) / R)], midt = k => [x0 + (k % B + 0.5) * R, y0 + (Math.floor(k / B) + 0.5) * R], ledig = (x, y) => { const [i, j] = rute(x, y); return i >= 0 && j >= 0 && i < B && j < D && !!fri[j * B + i]; };
@@ -28,7 +28,7 @@ export function lagGange(H, e) {
   };
   const rom = (x, y) => e.rom.find(r => inni(r.form, x, y)) || e.rom.map(r => [naermest(r.form, x, y).d, r]).sort((a, b) => a[0] - b[0])[0][1];
   /* dørene ut av et rom, med rommet på den andre siden */
-  const ut = r => dorer.flatMap(({ v, o }) => { const m = (o.s0 + o.s1) / 2, p = n => [v.a[0] + v.dx * m + v.dy * n, v.a[1] + v.dy * m - v.dx * n], a = e.rom.find(q => inni(q.form, ...p(-0.3))), b = e.rom.find(q => inni(q.form, ...p(v.t + 0.3))); if (!a || !b || a === b || (a !== r && b !== r)) return []; const [x, y] = p(v.t / 2); return [{ til: a === r ? b : a, x, y, h: Math.min(o.topp, e.H) }]; });
+  const ut = r => dorer.flatMap(({ v, o, n0 }) => { const m = (o.s0 + o.s1) / 2, p = n => [v.a[0] + v.dx * m + v.dy * n, v.a[1] + v.dy * m - v.dx * n], a = e.rom.find(q => inni(q.form, ...p(n0 - 0.35))), b = e.rom.find(q => inni(q.form, ...p(n0 + 0.35))); if (!a || !b || a === b || (a !== r && b !== r)) return []; const [x, y] = p(n0); return [{ til: a === r ? b : a, x, y, h: Math.min(o.topp, e.H) }]; });
   const start = r => { const k = naer(r.midt.x, r.midt.y); return k < 0 ? null : midt(k); };
   return { ledig, vei, rom, ut, start, gulv: e.gulv };
 }
