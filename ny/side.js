@@ -36,20 +36,46 @@
         return p;
     };
     const PAPIR = [247 / 255, 239 / 255, 216 / 255], BLEKK = [21 / 255, 18 / 255, 12 / 255];
+    let hinneP, hinneV, hinneB, hinneF, hinneT, forT, skumP, skumF, skumT, hinneAntall = 0, hinneStr = 0;
     let traadP, fyllP, flateP, dybdeP, dybdeV, dybdeB, dybdeF, dybdeT, traadB, fyllB, traadV, fyllV, kantB, flate, bilde;
     const N = 128, M = innerWidth < 700 ? 72 : 104;
+    const SKUM = 64; // skumringen er så myk at 64 x 64 punkter holder
     const PER = 8; // tall per hjørne: x, y, avstand fra midten, halv tykkelse, styrke, foran, dybde, hvor mye den kan skjules
     const hjorner = new Float32Array(N * M * 2 * PER);
     const flater = new Float32Array(120000);
 
+    /* Perlemor. Fargen er et tall t som går rundt i skalaen til en tynn hinne: is, mint, lys gul, gul, oransje, rosa, lilla og is igjen.
+       I skyen ligger den i flak på tvers av trådene, varm i kjernen og kald i kantene og mot høyre. I de andre formene er trådene mørke, og lyset treffer dem i flak som glir sakte over, kalde i kanten og varme i midten.
+       Den skifter langsomt med tiden, og pekeren virker som en ny vinkel mot lyset der den går. */
+    const FARGE = `
+        uniform float tid, sky; uniform vec2 str; uniform vec4 lys; // lys: pekeren x, y, hvor sterk den er, og skjermens høyde/bredde
+        float trinn(float x){ float f=fract(x); return floor(x)+smoothstep(.2,.8,f); }
+        vec2 tone(vec2 p, vec3 s){ // fargen, og hvor mye av den som synes
+            vec2 q=p/str; float k=1.-abs(s.y*2.-1.);
+            float flak=sin(s.x*9.+s.z*2.1+s.y*2.2-tid*.11)*.5+sin(s.x*21.-s.z*3.7-s.y*3.4+tid*.17)*.32+sin(s.x*4.3+s.z+tid*.07)*.5;
+            float a=.3+.36*sqrt(k)+.15*trinn(flak*1.6)-.34*smoothstep(.55,1.,s.x+.12*sin(s.y*5.+s.z+tid*.13));
+            vec2 d=(q-lys.xy)*vec2(1.,lys.w)*4.2;
+            float l=lys.z*exp(-dot(d,d)), g=.5+.34*sin(q.x*8.+q.y*5.-tid*.16)+.26*sin(q.x*5.-q.y*11.+tid*.11+1.)+l*.7;
+            return vec2(mix(1.02-.5*smoothstep(.3,1.05,g),a+l*.3,sky),mix(smoothstep(.3,.8,g),1.,sky));
+        }`, SKALA = `
+        vec3 perle(float t){
+            const vec3 F[7]=vec3[7](vec3(.56,.82,.97),vec3(.58,.95,.82),vec3(1.,.97,.66),vec3(1.,.83,.34),vec3(1.,.66,.40),vec3(1.,.54,.64),vec3(.82,.64,.95));
+            t=fract(t)*7.; int i=int(t); return mix(F[i],F[(i+1)%7],smoothstep(0.,1.,t-float(i)));
+        }`;
     const settOpp = () => {
-        traadP = program(`
-            layout(location=0) in vec4 a; layout(location=1) in vec4 b; uniform vec2 str; out vec4 f; out vec3 g;
-            void main(){ f=vec4(a.zw,b.xy); g=vec3(a.x,b.zw); gl_Position=vec4(a.x/str.x*2.-1.,1.-a.y/str.y*2.,0,1); }`, `
-            in vec4 f; in vec3 g; uniform float front; uniform vec2 str; uniform sampler2D dybde; out vec4 ut; // rødt: streken. grønt: den delen som ligger foran bokstavene
+        traadP = program(FARGE + `
+            layout(location=0) in vec4 a; layout(location=1) in vec4 b; layout(location=2) in vec3 s; out vec4 f; out vec3 g; out vec2 t;
+            void main(){ f=vec4(a.zw,b.xy); g=vec3(a.x,b.zw); t=tone(a.xy,s); gl_Position=vec4(a.x/str.x*2.-1.,1.-a.y/str.y*2.,0,1); }`, SKALA + `
+            in vec4 f; in vec3 g; in vec2 t; uniform float front, glod, sky; uniform vec2 str; uniform vec3 blekk; uniform sampler2D dybde;
+            layout(location=0) out vec4 ut; layout(location=1) out vec4 fore; // streken på papiret, og den delen som ligger foran bokstavene
             void main(){ float d=clamp(f.y+.5-abs(f.x),0.,1.)*f.z*smoothstep(0.,60.,front-g.x);
                 if(g.z>0.) d*=1.-g.z*smoothstep(.004,.011,g.y-texture(dybde,gl_FragCoord.xy/str).r); // bak en flate
-                ut=vec4(d,d*f.w,0,0); }`);
+                vec3 c=perle(t.x); ut=vec4(mix(blekk,mix(c*c*vec3(.86,.8,.84),c*vec3(.58,.42,.5)+vec3(.2,.06,.2),sky),glod*t.y)*d,d); d*=f.w; fore=vec4(c*d,d); }`);
+        // Hinnen mellom trådene: tett og skarp nederst i hvert slør, og tynnere oppover
+        hinneP = program(FARGE + `
+            layout(location=0) in vec4 a; layout(location=1) in vec4 b; layout(location=2) in vec3 s; out float t, d;
+            void main(){ t=tone(a.xy,s).x; d=smoothstep(0.,.45,b.x)*mix(.3,1.,s.y*s.y); gl_Position=vec4(a.x/str.x*2.-1.,1.-a.y/str.y*2.,0,1); }`, SKALA + `
+            in float t, d; uniform float glod; out vec4 ut; void main(){ float a=d*glod; ut=vec4(perle(t)*a,a); }`);
         dybdeP = program(`
             layout(location=0) in vec3 a; uniform vec2 str; void main(){ gl_Position=vec4(a.x/str.x*2.-1.,1.-a.y/str.y*2.,a.z*2.-1.,1); }`, `
             void main(){ gl_FragDepth=gl_FragCoord.z+2.*fwidth(gl_FragCoord.z); }`); // litt bakover, så flatene ikke skjuler sine egne kanter
@@ -60,9 +86,16 @@
             void main(){ if(x>front) discard; ut=vec4(1); }`);
         flateP = program(`
             out vec2 u; void main(){ u=vec2(gl_VertexID&1,gl_VertexID>>1)*2.; gl_Position=vec4(u*2.-1.,0,1); }`, `
-            in vec2 u; uniform sampler2D felt; uniform vec3 bunn, strek; uniform vec2 kanal; out vec4 ut;
-            void main(){ ut=vec4(mix(bunn,strek,dot(texture(felt,u).rg,kanal)),1); }`);
-        for (const p of [traadP, fyllP, flateP, dybdeP]) p.u = n => p['_' + n] === undefined ? p['_' + n] = gl.getUniformLocation(p, n) : p['_' + n];
+            in vec2 u; uniform sampler2D felt, hinne, skum; uniform vec3 bunn; uniform float sky; out vec4 ut;
+            void main(){ vec3 c=bunn;
+                if(sky>0.){ vec4 h=texture(hinne,u); c=mix(c,vec3(.47,.40,.46),texture(skum,u).r*.42*sky); c=h.rgb+c*(1.-h.a); } // bak skyen skumrer det litt
+                vec4 f=texture(felt,u); ut=vec4(f.rgb+c*(1.-f.a),1); }`);
+        skumP = program(`
+            out vec2 u; void main(){ u=vec2(gl_VertexID&1,gl_VertexID>>1)*2.; gl_Position=vec4(u*2.-1.,0,1); }`, `
+            in vec2 u; uniform sampler2D hinne; uniform float hoyde; out vec4 ut; // en myk skygge av hinnen
+            void main(){ float s=0.; for(int y=-2;y<=2;y++) for(int x=-2;x<=2;x++) s+=textureLod(hinne,u+vec2(x,float(y)*hoyde)*.018,4.).a*(3.-abs(float(x)))*(3.-abs(float(y)));
+                ut=vec4(s/81.); }`);
+        for (const p of [traadP, fyllP, flateP, dybdeP, hinneP, skumP]) p.u = n => p['_' + n] === undefined ? p['_' + n] = gl.getUniformLocation(p, n) : p['_' + n];
         traadV = gl.createVertexArray(); gl.bindVertexArray(traadV);
         traadB = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, traadB); gl.bufferData(gl.ARRAY_BUFFER, hjorner.byteLength, gl.DYNAMIC_DRAW);
         gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, PER * 4, 0);
@@ -70,14 +103,36 @@
         const kant = new Uint16Array(N * (M - 1) * 6);
         for (let i = 0, n = 0; i < N; i++) for (let k = 0; k < M - 1; k++) { const a = (i * M + k) * 2; kant.set([a, a + 1, a + 2, a + 1, a + 3, a + 2], n); n += 6; }
         kantB = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, kantB); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, kant, gl.STATIC_DRAW);
+        // Hvor på skyen hvert hjørne hører til: langs tråden, på tvers av sløret, og hvilket slør
+        const sted = new Float32Array(N * M * 6), hinne = [];
+        SLOR.forEach(([fra, til], j) => { for (let i = fra; i < til; i++) for (let k = 0; k < M; k++) {
+            const a = i * M + k; sted.set([k / (M - 1), (i - fra) / (til - fra - 1), j, k / (M - 1), (i - fra) / (til - fra - 1), j], a * 6);
+            if (i < til - 1 && k < M - 1) hinne.push(a * 2, a * 2 + 2, (a + M) * 2, a * 2 + 2, (a + M) * 2 + 2, (a + M) * 2);
+        } });
+        const stedB = gl.createBuffer(), knytt = () => { gl.bindBuffer(gl.ARRAY_BUFFER, stedB); gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 0, 0); };
+        gl.bindBuffer(gl.ARRAY_BUFFER, stedB); gl.bufferData(gl.ARRAY_BUFFER, sted, gl.STATIC_DRAW); knytt();
+        hinneV = gl.createVertexArray(); gl.bindVertexArray(hinneV); gl.bindBuffer(gl.ARRAY_BUFFER, traadB);
+        gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, PER * 4, 0);
+        gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, PER * 4, 16); knytt();
+        hinneB = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, hinneB); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(hinne), gl.STATIC_DRAW); hinneAntall = hinne.length;
         fyllV = gl.createVertexArray(); gl.bindVertexArray(fyllV);
         fyllB = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, fyllB); gl.bufferData(gl.ARRAY_BUFFER, flater.byteLength, gl.DYNAMIC_DRAW);
         gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-        gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR);
+        gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
         bilde = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, bilde);
         for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
         flate = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, flate);
         gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, bilde, 0);
+        const tekstur = min => {
+            const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+            for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, min], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+            return t;
+        };
+        forT = tekstur(gl.LINEAR); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, gl.TEXTURE_2D, forT, 0); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
+        hinneT = tekstur(gl.LINEAR_MIPMAP_LINEAR); hinneF = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, hinneF);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, hinneT, 0); hinneStr = 0;
+        skumT = tekstur(gl.LINEAR); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, SKUM, SKUM, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+        skumF = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, skumF); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, skumT, 0);
         // Dybden til flatene som skjuler streker
         dybdeV = gl.createVertexArray(); gl.bindVertexArray(dybdeV);
         dybdeB = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, dybdeB); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
@@ -85,7 +140,9 @@
         for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
         dybdeF = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, dybdeF);
         gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, dybdeT, 0); gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE);
-        gl.useProgram(traadP); gl.uniform1i(traadP.u('dybde'), 1);
+        gl.useProgram(traadP); gl.uniform1i(traadP.u('dybde'), 1); gl.uniform3fv(traadP.u('blekk'), BLEKK);
+        gl.useProgram(flateP); gl.uniform1i(flateP.u('hinne'), 2); gl.uniform1i(flateP.u('skum'), 3); gl.useProgram(skumP); gl.uniform1i(skumP.u('hinne'), 2);
+        gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, skumT); gl.activeTexture(gl.TEXTURE0);
         feltB = feltH = 0;
     };
     let feltB = 0, feltH = 0;
@@ -96,9 +153,9 @@
 
     /* ---------- Mål ---------- */
     let W, H, tett, feltTett, smal, former, sted = {}, slutt = [], kvalitet = 1, menyPunkter;
-    const VEKT = 520;
+    const VEKT = Skrift.navn, TUNG = Skrift.tittel;
     // Den tynneste vekten som fortsatt gir en hel strek på denne skjermen
-    const tynnest = str => 1 + Math.max(0, 1.35 / (str * tett) - .004) / .0002;
+    const tynnest = str => Skrift.tynnest(1.35 / (str * tett));
     const maal = () => {
         const linje = meny.parentElement;
         linje.classList.remove('trang');
@@ -112,30 +169,31 @@
 
         // Navnet: tre linjer som fyller bredden, så høye som skjermen tåler
         const marg = parseFloat(getComputedStyle(document.getElementById('meny')).paddingLeft);
-        const topp = 66, luft = smal ? .115 : .1; // luft mellom linjene, i em
-        const cap = Skrift.storHoyde;
-        const plass = H - topp - marg * (smal ? 1.4 : 1);
-        let str = plass / (3 * cap + 2 * luft + .02);
+        const cap = Skrift.storHoyde, over = Skrift.over, luft = (smal ? .075 : .055) + over; // luft mellom linjene, i em. over er det l og b stikker opp over de store bokstavene
+        const plass = H - 58 - marg * (smal ? 1.4 : 1);
+        let str = plass / (3 * cap + 2 * luft + over + .02);
         const trangest = Math.max(...navn.map(o => o.naturlig(VEKT, smal ? 30 : 62)));
         str = Math.min(str, (W - 2 * marg) / trangest);
         // På svært brede skjermer strekker ikke bokstavene til. Da er linjene fortsatt like lange, men kortere enn skjermen.
         const L = Math.min((W - 2 * marg) / str, ...navn.map(o => o.naturlig(VEKT, 138)));
-        sted.navn = { x: marg, str, L, y: [0, 1, 2].map(i => topp + str * (cap + i * (cap + luft)) + (smal ? 0 : 0)) };
+        const topp = 58 + over * str;
+        sted.navn = { x: marg, str, L, y: [0, 1, 2].map(i => topp + str * (cap + i * (cap + luft))) };
 
-        former = [FORMER.baand(N, M, W, H, smal), ...vises.map(p => (FORMER[p.form] || FORMER.enkel)(N, M, W, H, smal, p.navn))];
+        const bunn = sted.navn.y[2];
+        former = [FORMER.baand(N, M, W, H, smal, smal ? bunn + (H - bunn) * .4 : H * .56), ...vises.map(p => (FORMER[p.form] || FORMER.enkel)(N, M, W, H, smal, p.navn))];
 
         // Titlene: på strekene når det er plass, under dem på mobil
         sted.titler = deler.map((d, i) => {
             const f = former[i + 1].rot || { x: W * .6, y: H * .8 };
             let t;
             if (f.stor) { // like bred som navnet øverst, og står på streken
-                const h = Math.min((W - 2 * marg) / d.ord.naturlig(VEKT, smal ? 60 : 110) * cap, f.y - 120, H * .5), bredde = Math.min(W - 2 * marg, d.ord.naturlig(VEKT, 138) * h / cap);
+                const h = Math.min((W - 2 * marg) / d.ord.naturlig(VEKT, smal ? 45 : 110) * cap, f.y - 120, H * .5), bredde = Math.min(W - 2 * marg, d.ord.naturlig(VEKT, 138) * h / cap);
                 t = { x: marg, str: h / cap, bredde, y: f.y - (smal ? 24 : 40) };
             } else if (smal) {
-                const h = Math.min(H * .115, 120), bredde = Math.min(W - 2 * marg, d.ord.naturlig(640, 125) * h / cap);
+                const h = Math.min(H * .115, 120, (W - 2 * marg) / d.ord.naturlig(TUNG, 32) * cap), bredde = Math.min(W - 2 * marg, d.ord.naturlig(TUNG, 125) * h / cap);
                 t = { x: marg, str: h / cap, bredde, y: f.y + 34 + h + (f.under || 0) };
             } else {
-                const plass = Math.min(f.venstre ? f.venstre - marg - 24 : f.x - marg - H * .2, W * .47), em = d.ord.naturlig(640, 112);
+                const plass = Math.min(f.venstre ? f.venstre - marg - 24 : f.x - marg - H * .2, W * .47), em = d.ord.naturlig(TUNG, 112);
                 const h = Math.min(H * .15, plass / em * cap), bredde = em * h / cap;
                 t = { x: marg, str: h / cap, bredde, y: f.y - (former[i + 1].rot ? 40 : 0) };
             }
@@ -324,7 +382,7 @@
             const m = Math.max(Math.exp(-(dx * dx + dy * dy)) * pek.paa, bolge * bolge * .2 * (1 - .6 * pek.paa) * (1 - hvile)) * kraft;
             if (dt) { ord.f[i] += ((m - ord.g[i]) * 42 - ord.f[i] * 9.5) * dt; ord.g[i] += ord.f[i] * dt; }
             const g = ord.g[i];
-            ord.w[i] = klem(vekt(i) + g * 280 * kraft, 1, 1000);
+            ord.w[i] = klem(vekt(i) + g * 280 * kraft, Skrift.minst, Skrift.mest);
             ord.b[i] = bredde + g * 46;
         }
         ord.fyll(L);
@@ -352,7 +410,7 @@
             d.tittel.style.pointerEvents = inn2 > .9 && av2 < .2 ? 'auto' : 'none';
             d.tekst.style.pointerEvents = inn2 > .85 && av2 < .3 ? 'auto' : 'none';
             if (vis <= 0 || av2 >= 1) return;
-            const n = d.ord.n, tung = former[j + 1].rot.stor ? VEKT : 640, gaa = i => { const e = klem(av2 * 1.5 - (n - 1 - i) / n * .5); return e * e * e; }, kom = i => 1 - Math.pow(1 - klem(vis * 1.6 - (n - 1 - i) / n * .6), 3);
+            const n = d.ord.n, tung = former[j + 1].rot.stor ? VEKT : TUNG, gaa = i => { const e = klem(av2 * 1.5 - (n - 1 - i) / n * .5); return e * e * e; }, kom = i => 1 - Math.pow(1 - klem(vis * 1.6 - (n - 1 - i) / n * .6), 3);
             settOrd(d.ord, t.x, t.y, t.str, t.L, i => tynnest(t.str) + (tung - tynnest(t.str)) * jamn(klem(kom(i) * 1.5 - .5)) * (1 - jamn(klem(av2 * 2.4 - (n - 1 - i) / n * .6))), 90, dt, tid, 0, vis * (1 - av2));
             for (let i = 0; i < n; i++) {
                 const x = t.x + d.ord.x[i] * t.str - (1 - kom(i)) * (t.x + t.bredde + t.str) + gaa(i) * (W - t.x + t.str);
@@ -364,7 +422,7 @@
         // Trådene tegnes for seg, og kan ha lavere oppløsning enn skjermen når det går tregt
         const b = Math.round(B2 * kvalitet), h = Math.round(H2 * kvalitet);
         gl.bindTexture(gl.TEXTURE_2D, bilde);
-        if (b !== feltB || h !== feltH) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, b, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); 
+        if (b !== feltB || h !== feltH) { for (const t of [forT, bilde]) { gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, b, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); }
             gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, dybdeT); gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, b, h, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null); gl.activeTexture(gl.TEXTURE0);
             feltB = b; feltH = h; }
         if (romlig) {
@@ -380,17 +438,35 @@
         gl.bindFramebuffer(gl.FRAMEBUFFER, flate); gl.viewport(0, 0, b, h);
         gl.disable(gl.STENCIL_TEST); gl.enable(gl.BLEND); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
         gl.useProgram(traadP); gl.bindVertexArray(traadV); gl.bindBuffer(gl.ARRAY_BUFFER, traadB); gl.bufferSubData(gl.ARRAY_BUFFER, 0, hjorner);
-        gl.uniform2f(traadP.u('str'), b, h); gl.uniform1f(traadP.u('front'), front * b + 60);
+        const perlemor = (P, glod) => {
+            gl.uniform2f(P.u('str'), b, h); gl.uniform1f(P.u('tid'), tid); gl.uniform1f(P.u('sky'), 1 - jamn(klem(p * 1.6 - .2))); gl.uniform1f(P.u('glod'), glod);
+            gl.uniform4f(P.u('lys'), pek.x / W, pek.y / maal.hoyde, pek.paa, maal.hoyde / W);
+        };
+        perlemor(traadP, bland(.92, .85, klem(p * 1.4 - .2))); gl.uniform1f(traadP.u('front'), front * b + 60);
         gl.drawElements(gl.TRIANGLES, N * (M - 1) * 6, gl.UNSIGNED_SHORT, 0);
+
+        // Hinnen er myk og trenger bare halv oppløsning. Den finnes bare i skyen.
+        const hinne = jamn(klem(1 - p * 2.2)) * jamn(klem(inn * 2.2 - 1.1));
+        if (hinne > 0) {
+            const hb = Math.ceil(W * Math.min(1, tett / 2)), hh = Math.ceil(maal.hoyde * Math.min(1, tett / 2));
+            gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, hinneT);
+            if (hinneStr !== hb * 1e4 + hh) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, hb, hh, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); hinneStr = hb * 1e4 + hh; }
+            gl.bindFramebuffer(gl.FRAMEBUFFER, hinneF); gl.viewport(0, 0, hb, hh); gl.clear(gl.COLOR_BUFFER_BIT);
+            gl.useProgram(hinneP); gl.bindVertexArray(hinneV); perlemor(hinneP, hinne * .8);
+            gl.drawElements(gl.TRIANGLES, hinneAntall, gl.UNSIGNED_SHORT, 0);
+            gl.generateMipmap(gl.TEXTURE_2D); gl.activeTexture(gl.TEXTURE0);
+            gl.bindFramebuffer(gl.FRAMEBUFFER, skumF); gl.viewport(0, 0, SKUM, SKUM); gl.disable(gl.BLEND);
+            gl.useProgram(skumP); gl.uniform1f(skumP.u('hoyde'), W / maal.hoyde); gl.drawArrays(gl.TRIANGLES, 0, 3);
+        }
 
         // Så til skjermen, alltid i full oppløsning: papir med streker, og bokstavene oppå
         gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, B2, H2); gl.disable(gl.BLEND);
         gl.clearStencil(0); gl.stencilMask(255); gl.clear(gl.STENCIL_BUFFER_BIT);
-        const dekk = (bunn, strek, r, g) => {
-            gl.useProgram(flateP); gl.uniform3fv(flateP.u('bunn'), bunn); gl.uniform3fv(flateP.u('strek'), strek); gl.uniform2f(flateP.u('kanal'), r, g);
+        const dekk = (bunn, strek, sky) => {
+            gl.useProgram(flateP); gl.uniform3fv(flateP.u('bunn'), bunn); gl.uniform1f(flateP.u('sky'), sky); gl.bindTexture(gl.TEXTURE_2D, strek);
             gl.drawArrays(gl.TRIANGLES, 0, 3);
         };
-        dekk(PAPIR, BLEKK, 1, 0);
+        dekk(PAPIR, bilde, hinne);
         if (!nf) return;
         gl.enable(gl.STENCIL_TEST);
         gl.useProgram(fyllP); gl.bindVertexArray(fyllV); gl.bindBuffer(gl.ARRAY_BUFFER, fyllB); gl.bufferSubData(gl.ARRAY_BUFFER, 0, flater, 0, nf);
@@ -399,7 +475,7 @@
         gl.stencilOpSeparate(gl.FRONT, gl.KEEP, gl.KEEP, gl.INCR_WRAP); gl.stencilOpSeparate(gl.BACK, gl.KEEP, gl.KEEP, gl.DECR_WRAP);
         gl.drawArrays(gl.TRIANGLES, 0, nf / 2);
         gl.colorMask(true, true, true, true); gl.stencilFunc(gl.NOTEQUAL, 0, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP);
-        dekk(BLEKK, PAPIR, 0, 1); // trådene som ligger foran, står som lyse snitt i svarten
+        dekk(BLEKK, forT, 0); // trådene som ligger foran, står som lysende snitt i svarten
     };
 
     /* ---------- Menyen ---------- */
