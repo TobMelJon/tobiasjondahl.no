@@ -133,7 +133,7 @@ test('tomt hus: første rom med mål er tegnet med en gang, neste legges ved sid
   const c = await b.newContext(MOBIL), s = await c.newPage(), feil = vokt(s); await s.goto(t.url + '?demo#oversikt'); await s.waitForSelector('.hero');
   await s.evaluate(() => { const q = JSON.parse(localStorage.getItem('hus-demo-v1')); q.rader = {}; q.logg = []; localStorage.setItem('hus-demo-v1', JSON.stringify(q)); }); await s.reload();
   const nytt = async (navn, b, d) => { await s.fill('#f_navn', navn); await s.fill('#f_b', b); await s.fill('#f_d', d); await s.click('#dlg button:has-text("Lagre")'); await s.waitForFunction((n) => Object.values(window.SV.S.rom).some((r) => r.navn === n), navn); };
-  await s.click('button:has-text("Legg inn rom")'); await nytt('Første', '4', '3,5');
+  await s.click('button:has-text("Legg inn rom")'); await nytt('Første', '4', '3,5'); await s.waitForSelector('#toast[data-on] >> text=Vis i kartet');
   await s.evaluate(() => { location.hash = 'rom'; }); await s.click('text=Nytt rom'); await nytt('Andre', '3', '3');
   const p = await s.evaluate(() => Object.values(window.SV.S.rom).map((r) => r.plan)); assert.deepEqual([p[0].x, p[0].b, p[0].d], [0, 4, 3.5]); assert.ok(p[1].x >= 4 && p[1].x < 4.5, JSON.stringify(p[1]));
   await s.evaluate(() => { location.hash = 'plan'; }); await s.waitForFunction(() => document.querySelectorAll('.p-gruppe').length === 2); assert.ok(await s.locator('.kart-et').isHidden(), 'ingen etasjeknapper når det bare er én');
@@ -163,4 +163,10 @@ test('bare med tastatur: rom, Esc, søk og romlista, uten at fokus blir borte', 
   await s.focus('.p-gruppe[data-rom=stue]'); await s.keyboard.press('Enter'); await s.waitForSelector('.ark-hode >> text=Stue'); await s.keyboard.press('Escape'); assert.equal(await s.evaluate(() => window.SV.ui.plan.valgt), null); assert.equal(await her(), 'stue');
   await s.keyboard.press('/'); assert.equal(await her(), 'plan_sok'); await s.keyboard.type('komfyr'); await s.keyboard.press('Enter'); await s.waitForFunction(() => window.SV.ui.plan.ting || window.SV.ui.plan.kurs); assert.notEqual(await her(), 'BODY');
   await s.evaluate(() => { location.hash = 'rom'; }); await s.waitForSelector('.rom-hode'); const h = s.locator('.rom-hode:has-text("Kjøkken")'); await h.focus(); const id = await her(); await s.keyboard.press('Enter'); assert.equal(await h.getAttribute('aria-expanded'), 'true'); assert.equal(await her(), id);
+});
+
+test('nye kurser: neste nummer er fylt ut, og «Neste kurs» fortsetter i samme skap', async () => {
+  const s = await side(MOBIL); await s.evaluate(() => { location.hash = 'kurser'; }); await s.click('text=Ny kurs');
+  const nr = await s.inputValue('#f_nr'); assert.match(nr, /^\d+$/); await s.fill('#f_navn', 'Prøvekurs'); await s.click('#dlg >> text=Lagre'); await s.click('#toast >> text=Neste kurs');
+  assert.equal(Number(await s.inputValue('#f_nr')), Number(nr) + 1); assert.equal(await s.inputValue('#f_navn'), '');
 });
