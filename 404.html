@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Siden finnes ikke – Tobias Mellum Jondahl</title>
+    <meta name="robots" content="noindex">
+    <meta name="theme-color" content="#f7efd8">
+    <!-- Denne siden vises på alle nivåer, så alle stier går fra rota -->
+    <link rel="icon" href="/forside/ikon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/forside/ikon.png">
+    <link rel="preload" href="/forside/skrift/google-sans-flex.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/forside/stil.css">
+    <style>
+        body { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; }
+        main { flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
+        h1 { padding: 88px var(--marg) 0; font-size: min(40vw, 50vh); }
+        .lest { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+        .bunn { margin-top: auto; padding: 24px max(var(--marg), env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom)) max(var(--marg), env(safe-area-inset-left)); font-size: clamp(19px, 1.65vw, 25px); position: relative; z-index: 1; }
+        .bunn p { text-wrap: balance; }
+        .bunn nav { display: flex; flex-wrap: wrap; gap: 0 clamp(20px, 2.4vw, 40px); padding-top: 4px; }
+        @media (max-width: 379px) { .bunn { font-size: 18px; } .bunn nav { gap: 0 16px; } }
+        .bunn nav a { padding: 12px 0 2px; background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1.5px no-repeat; transition: background-size .5s cubic-bezier(.2, .7, .1, 1); }
+        .bunn nav a:hover { background-size: 0 1.5px; background-position: 100% 100%; }
+    </style>
+</head>
+<body>
+<canvas id="felt" aria-hidden="true"></canvas>
+
+<header id="meny">
+    <a class="hjem" href="/">Tobias<span> Mellum Jondahl</span></a>
+</header>
+
+<main>
+    <h1><span aria-hidden="true">404</span><span class="lest">Siden finnes ikke</span></h1>
+    <div class="bunn">
+        <p>Denne siden finnes ikke. Den kan ha flyttet, eller så er det en skrivefeil i adressen.</p>
+        <nav aria-label="Videre">
+            <a href="/">Forsiden</a>
+            <a href="/slektstre/">Slektstre</a>
+            <a href="/hus/">Huset</a>
+            <a href="/kontakt/">Kontakt</a>
+        </nav>
+    </div>
+</main>
+
+<script src="/forside/bokstaver.js"></script>
+<script src="/forside/skrift.js"></script>
+<script src="/forside/former.js"></script>
+<script src="/forside/tegner.js"></script>
+<script src="/forside/borte.js"></script>
+</body>
+</html>

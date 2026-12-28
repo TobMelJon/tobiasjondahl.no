@@ -7,7 +7,7 @@
     const meny = document.querySelector('#meny nav'), hjem = document.querySelector('.hjem'), merke = document.getElementById('merke');
     const el = (tag, klasse, tekst, href) => { const e = document.createElement(tag); if (klasse) e.className = klasse; if (tekst) e.textContent = tekst; if (href) e.href = href; return e; };
     const vises = [...PROSJEKTER, SLUTT];
-    meny.replaceChildren(...PROSJEKTER.map(p => { const a = el('a', '', p.navn, p.lenke); a.dataset.navn = p.navn; return a; }));
+    meny.replaceChildren(...vises.map(p => { const a = el('a', '', p.navn, p.lenke); a.dataset.navn = p.navn; return a; }));
 
     const N = 128, M = innerWidth < 700 ? 72 : 104;
     const T = Tegner(lerret, N, M);
