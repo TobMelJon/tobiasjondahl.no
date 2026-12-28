@@ -7,23 +7,27 @@ import { ROT } from './pg.mjs';
 export const { chromium } = createRequire(import.meta.url)('playwright');
 
 const TYPER = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+/** styr.nede: ingen svar. styr.treg: svarer aldri. styr.bytt: { '/hus/js/x.js': (tekst) => ny tekst } */
 export async function tjener() {
+  const styr = { nede: false, treg: false, bytt: {} };
   const s = http.createServer(async (req, res) => {
+    if (styr.nede) { req.socket.destroy(); return; } if (styr.treg) return;
     let sti = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)); if (sti.endsWith('/')) sti += 'index.html';
-    try { const b = await readFile(join(ROT, sti)); res.writeHead(200, { 'content-type': TYPER[extname(sti)] || 'application/octet-stream', 'cache-control': 'no-store' }); res.end(b); }
+    try { let b = await readFile(join(ROT, sti)); if (styr.bytt[sti]) b = styr.bytt[sti](String(b)); res.writeHead(200, { 'content-type': TYPER[extname(sti)] || 'application/octet-stream', 'cache-control': 'no-store' }); res.end(b); }
     catch { res.writeHead(404); res.end('Finnes ikke'); }
   });
   await new Promise((ok) => s.listen(0, '127.0.0.1', ok));
-  return { url: `http://127.0.0.1:${s.address().port}/hus/`, stopp: () => s.close() };
+  return { url: `http://127.0.0.1:${s.address().port}/hus/`, styr, stopp: () => { s.closeAllConnections(); s.close(); } };
 }
 
-export const MOBIL = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 };
-export const PC = { viewport: { width: 1280, height: 900 } };
+/* Service workeren er av i testene: gjennom den går kall utenom etterlikningen av Supabase. uten-nett.test.mjs tester den. */
+export const MOBIL = { serviceWorkers: 'block', viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 };
+export const PC = { serviceWorkers: 'block', viewport: { width: 1280, height: 900 } };
 
 /** Samler alt som havner i konsollen som feil */
 export function vokt(side, feil = []) {
   side.on('pageerror', (e) => feil.push('feil: ' + e.message));
-  side.on('console', (m) => { if (['error', 'warning'].includes(m.type())) feil.push(m.type() + ': ' + m.text()); });
+  side.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && m.text() !== 'Service Worker registration blocked by Playwright') feil.push(m.type() + ': ' + m.text()); });
   return feil;
 }
 
@@ -52,7 +56,11 @@ export async function falskSupabase(kontekst, db, filer = new Map()) {
         const b = q.postDataJSON(); if (b.token !== '123456') return svar(403, { code: 403, error_code: 'otp_expired', msg: 'Token has expired or is invalid' });
         const id = db.sql(`update auth.users set email_confirmed_at = coalesce(email_confirmed_at, now()) where email = ${lit(b.email)} returning id`), ut = Math.floor(Date.now() / 1000) + 3600;
         const user = { id, email: b.email, aud: 'authenticated', role: 'authenticated', app_metadata: {}, user_metadata: {}, created_at: new Date().toISOString() };
-        return svar(200, { access_token: `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: id, email: b.email, role: 'authenticated', exp: ut })}.eA`, token_type: 'bearer', expires_in: 3600, expires_at: ut, refresh_token: 'r', user });
+        return svar(200, { access_token: `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: id, email: b.email, role: 'authenticated', exp: ut })}.eA`, token_type: 'bearer', expires_in: 3600, expires_at: ut, refresh_token: 'r-' + id, user });
+      }
+      if (sti === '/auth/v1/token') {
+        const id = q.postDataJSON().refresh_token.slice(2), ut = Math.floor(Date.now() / 1000) + 3600, email = db.sql(`select email from auth.users where id = ${lit(id)}`);
+        return svar(200, { access_token: `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: id, email, role: 'authenticated', exp: ut })}.eA`, token_type: 'bearer', expires_in: 3600, expires_at: ut, refresh_token: 'r-' + id, user: { id, email, aud: 'authenticated', role: 'authenticated', app_metadata: {}, user_metadata: {} } });
       }
       if (sti === '/auth/v1/logout') return r.fulfill({ status: 204, headers: cors });
       if (sti.startsWith('/rest/v1/rpc/')) {

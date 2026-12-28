@@ -19,13 +19,13 @@ Hver samling er et oppslag `{ id: rad }`. Tall lagres som tall. Ukjent er `null`
 | `skap` | navn, nett, hovedsikring, jfb, plassering, notat, sort |
 | `kurser` | skapId, nr, navn, ampere, kar, tverrsnitt, jord (ja, nei, ukjent), status (antatt, bekreftet, planlagt), notat |
 | `rom` | navn, etasje, del (Hoveddel, Utleiedel), notat, plan, kartlagt (dato når kartleggingsrunden er ferdig i rommet, ellers null) |
-| `punkter` | navn, romId, type, kursId, bekreftet, watt, notat, pos |
+| `punkter` | navn, romId, type, kursId, bekreftet, watt, notat, pos, uteplassId |
 | `apninger` | **ny**, dører og vinduer, se under |
 | `uteplasser` | **ny**, terrasser, carport og trapper ute, se under |
 | `saker` | tittel, system, alvor, status, romId, symptom, nesteSteg, hypoteser, logg, opprettet, oppdatert |
 | `vedlikehold` | tittel, kategori, romId, antall, enhet, maaned, notat, historikk, engang, forslag |
 | `plan` | bilde å tegne etter, per etasje |
-| `nett` | navn, type, forelderId, kobling, romId, merke, status, notat, sort, pos |
+| `nett` | navn, type, forelderId, kobling, romId, merke, status, notat, sort, pos, uteplassId |
 | `nettmal` | dato, tid, sted, romId, dbm, node, kanal, ping, tap, ned, opp, notat |
 | `dokumenter` | tittel, kategori, dato, romId, sakId, punktId, nettId, fil, filtype, storrelse, lenke, notat |
 
@@ -97,6 +97,7 @@ Et rom uten `plan` er ikke plassert. Det skal vises som «ikke plassert», aldri
 
 `{ x, y, z? }`. `x` og `y` går fra 0 til 1 innenfor rommet. `z` er høyde over gulvet i meter.
 Mangler `z`, brukes: Stikkontakt 0,3 · Bryter 1,1 · Lys i taket · alt annet 0,8.
+Med `uteplassId` på punktet eller nettutstyret gjelder `x` og `y` rammen rundt den uteplassen, og `z` er høyde over flaten på den. Det brukes for punkter i et rom på `Ute` som ikke har egen `plan`. Finnes ikke uteplassen lenger, er punktet ikke plassert.
 Mangler hele `pos`, er punktet ikke plassert. Vis det i rommet, men tydelig som «plassering ikke satt».
 
 ## 3D-modulen

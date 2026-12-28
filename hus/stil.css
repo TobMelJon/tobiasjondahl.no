@@ -624,7 +624,7 @@ code{font-family:var(--font-mono);font-size:13px;overflow-wrap:anywhere}
 
 /* uteplasser og målestokk i plantegningen */
 .p-husflate{fill:var(--surface-2);stroke:var(--line-strong);stroke-width:1.5}
-.p-uteflate{fill:var(--warn-soft);stroke:var(--warn);stroke-width:2}
+.p-uteflate{fill:var(--warn-soft);fill-opacity:.8;stroke:var(--warn);stroke-width:2}
 .p-trinn{fill:none;stroke:var(--warn);stroke-width:1}
 .p-rekkverk{fill:none;stroke:var(--warn);stroke-width:3;stroke-dasharray:2 5}.p-rekkverk.tett{stroke-dasharray:none;stroke-width:5}
 .p-stolpe{fill:var(--warn)}
@@ -637,3 +637,7 @@ code{font-family:var(--font-mono);font-size:13px;overflow-wrap:anywhere}
 .ms-tab{max-height:280px;overflow-y:auto;font-size:14px}
 .ms-tab>div{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;padding:5px 0;border-bottom:1px solid var(--line)}
 .ms-tab>div>:not(:first-child){min-width:86px;text-align:right;font-variant-numeric:tabular-nums}
+.utennett{margin:0 auto;padding-top:6px;padding-bottom:8px;font-size:14px;color:var(--warn)}
+.kl-rom-gulv.ute{fill:var(--warn-soft);fill-opacity:.8;stroke:var(--warn);stroke-width:4}
+.kl-hus{fill:var(--surface-2)}
+.kl-utenavn{font-size:13px;font-weight:600;fill:var(--ink);pointer-events:none}

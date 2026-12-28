@@ -25,6 +25,7 @@ export class SupabaseApi {
   constructor(klient) { this.sb = klient; this.erDemo = false; }
 
   async rpc(navn, arg) {
+    await this.okt();
     let svar;
     try { svar = await this.sb.rpc(navn, arg); } catch (e) { throw oversett(e, 0); }
     if (svar.error) throw oversett(svar.error, svar.status);
@@ -35,9 +36,16 @@ export class SupabaseApi {
   // ---------- Innlogging (felles med slektstreet) ----------
 
   async hentBruker() {
-    const { data } = await this.sb.auth.getSession(), u = data.session && data.session.user;
+    const { data, error } = await this.sb.auth.getSession(), u = data.session && data.session.user;
+    if (!u && this.lokalBruker()) throw oversett(error || new Error('failed to fetch'), 0);
     return u ? { id: u.id, epost: u.email } : null;
   }
+  /** Den som er logget inn på denne enheten, uten å spørre serveren. Innloggingen fornyes hver time, og det går ikke uten nett. */
+  lokalBruker() {
+    try { const u = JSON.parse(localStorage.getItem(this.sb.auth.storageKey)).user; return u && u.id ? { id: u.id, epost: u.email } : null; } catch { return null; }
+  }
+  /* Kan ikke innloggingen fornyes fordi nettet er borte, ville kallet gått som ukjent bruker og blitt avvist for godt */
+  async okt() { if (!await this.hentBruker()) throw feil('Du må logge inn på nytt.', 'innlogging'); }
   paaInnloggingEndret(cb) {
     // Supabase sier «SIGNED_IN» hver gang fanen blir synlig. Reager bare når brukeren faktisk byttes.
     let forrige;
@@ -77,7 +85,7 @@ export class SupabaseApi {
 
   // ---------- Filer ----------
 
-  async lastOpp(id, blob, type) { this.sjekk(await this.sb.storage.from(BOTTE).upload(id, blob, { contentType: type })); }
+  async lastOpp(id, blob, type) { await this.okt(); this.sjekk(await this.sb.storage.from(BOTTE).upload(id, blob, { contentType: type })); }
   async filUrler(ider) {
     const ut = {};
     for (const u of this.sjekk(await this.sb.storage.from(BOTTE).createSignedUrls(ider, URL_SEK))) if (u.signedUrl) ut[u.path] = u.signedUrl;
