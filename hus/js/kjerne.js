@@ -3,7 +3,7 @@
 
 /* ---------- konstanter ---------- */
 const COLLS = ['meta', 'skap', 'kurser', 'rom', 'punkter', 'apninger', 'uteplasser', 'saker', 'vedlikehold', 'plan', 'nett', 'nettmal', 'dokumenter'];
-const VIEWS = ['oversikt', 'plan', 'sol', 'kurser', 'nett', 'rom', 'saker', 'vedlikehold', 'maling', 'dokumenter', 'ai', 'innstillinger', '3d'];
+const VIEWS = ['oversikt', 'plan', 'sol', 'kurser', 'nett', 'rom', 'saker', 'vedlikehold', 'maling', 'dokumenter', 'ai', 'innstillinger', '3d', 'kartlegg'];
 const KATEGORIER = ['Utvendig', 'Tak', 'El og brann', 'Vann og avløp', 'Varme og ventilasjon', 'Innvendig', 'Hage og uteområde', 'Annet'];
 const MND = ['januar', 'februar', 'mars', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'desember'];
 const MND_KORT = ['jan', 'feb', 'mar', 'apr', 'mai', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'des'];
@@ -85,7 +85,7 @@ const rw = node => ui.readOnly ? null : node;
 function toast(t, gruppe) {
   const el = $('toast');
   el.replaceChildren(h('span', { text: t }), gruppe ? h('button', { type: 'button', onclick: () => { delete el.dataset.on; SV.angre(gruppe); } }, 'Angre') : '');
-  el.dataset.on = gruppe ? 'knapp' : '1';
+  el.dataset.on = gruppe ? 'knapp' : '1'; toast.tid = Date.now();
   clearTimeout(toast.t); toast.t = setTimeout(() => { delete el.dataset.on; }, gruppe ? 8000 : 3200);
 }
 
@@ -306,7 +306,8 @@ function renderChrome() {
   for (const [id, n2] of [['sakAntall2', n], ['vedAntall2', vn]]) { const x = $(id); if (x) { x.textContent = n2 ? String(n2) : ''; x.hidden = !n2; } }
   const iBunn = [...document.querySelectorAll('#bunn a')].some(a => a.hasAttribute('aria-current'));
   if (iBunn || !klar()) $('mer').removeAttribute('aria-current'); else $('mer').setAttribute('aria-current', 'page');
-  const [st, txt] = syncStatus(); const s = $('sync'); s.dataset.s = st; s.textContent = txt; s.hidden = !txt;
+  document.body.classList.toggle('fullskjerm', klar() && ui.view === 'kartlegg' && !!document.querySelector('.kl-rom'));
+  const [st, txt] = syncStatus(); for (const s of [$('sync'), $('kl_sync')]) if (s) { s.dataset.s = st; s.textContent = txt; s.hidden = !txt; }
 }
 function render() {
   if (ui.raf) { cancelAnimationFrame(ui.raf); ui.raf = 0; }
@@ -332,10 +333,14 @@ function scheduleRender() {
   if (a && $('view').contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type !== 'checkbox') { ui.dirty = true; renderChrome(); return; }
   if (!ui.raf) ui.raf = requestAnimationFrame(render);
 }
-function ruteFraHash() { const hsh = location.hash.replace(/^#/, ''); ui.view = VIEWS.includes(hsh) ? hsh : 'oversikt'; }
+/* «#kartlegg/stue» er visningen kartlegg med ui.sub = 'stue' */
+function ruteFraHash() {
+  const [v, ...sub] = location.hash.replace(/^#/, '').split('/'); ui.view = VIEWS.includes(v) ? v : 'oversikt';
+  try { ui.sub = decodeURIComponent(sub.join('/')); } catch { ui.sub = ''; }
+}
 function go(view, pre) {
   if (pre) pre();
-  if (location.hash === '#' + view) { ui.view = view; render(); }
+  if (location.hash === '#' + view) { ruteFraHash(); render(); }
   else { ui.keep = true; location.hash = view; }
   window.scrollTo(0, 0);
 }
@@ -1154,6 +1159,8 @@ window.addEventListener('hashchange', () => {
   if ($('dlg').open && !ui.keep) $('dlg').close();
   if (!ui.keep) { ui.sakId = null; ui.kartlegg = null; }
   ui.keep = false; ruteFraHash(); render();
+  /* meldinger hører til siden de kom på. Er den helt fersk, gjelder den byttet selv. Angring finnes også under Siste endringer. */
+  if (Date.now() - toast.tid > 600) delete $('toast').dataset.on;
 });
 $('tabs').addEventListener('click', e => {
   const a = e.target.closest('a');
@@ -1162,7 +1169,7 @@ $('tabs').addEventListener('click', e => {
 const SV = window.SV = {
   S, ui, $, h, s, btn, rw, toast, openForm, write, remove, render, scheduleRender, go, liste, clone, nyId, today, fmtDato, nb, stor,
   slettKnapp, navnSort, kursKort, kursTittel, erEl, ETASJER, romSortert, stedValg, skapSortert, kurserI, sakSort, oppgaver, fristTekst, statusTekst,
-  redigerRom, redigerPunkt, redigerSak, views: {}, forlat: {}, eksport: [], nb2, dataNr: 0, aktiv: '', hoydefelt, medHoyde,
+  redigerRom, redigerPunkt, redigerSak, fremdrift, views: {}, forlat: {}, eksport: [], nb2, dataNr: 0, aktiv: '', hoydefelt, medHoyde,
   COLLS, klar, renderChrome, ruteFraHash, settRad, kobleTil, tomAlt, bilde, lastNed, jsonKopi, taUt, lager: null, angre: () => {}
 };
 })();

@@ -42,7 +42,7 @@ SV.views['3d'] = () => {
   if (st.tilstand === 'av') queueMicrotask(last);
   if (st.hus && st.nr !== SV.dataNr) { st.nr = SV.dataNr; st.hus.oppdater(data()); }
   const etasjer = SV.ETASJER.filter((e) => e !== 'Ikke plassert' && liste('rom').some((r) => r.etasje === e && harPlan(r))).reverse();
-  const borte = liste('rom').filter((r) => !harPlan(r)).sort(SV.navnSort), kurser = SV.skapSortert().flatMap((k) => SV.kurserI(k.id));
+  const borte = liste('rom').filter((r) => !harPlan(r) && r.etasje !== 'Ute').sort(SV.navnSort), kurser = SV.skapSortert().flatMap((k) => SV.kurserI(k.id));
   const settEtasje = (e) => { st.etasje = e; if (st.hus) st.hus.settEtasje(e); SV.render(); };
   const klar = st.tilstand === 'klar';
   return [

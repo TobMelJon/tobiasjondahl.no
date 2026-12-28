@@ -12,10 +12,10 @@ const FELT = {
   status: 'Status', type: 'Type', system: 'System', alvor: 'Alvor', symptom: 'Symptom', nesteSteg: 'Neste steg', hypoteser: 'Hypoteser', logg: 'Logg', historikk: 'Utført', kategori: 'Kategori', antall: 'Gjentas etter', enhet: 'Enhet', maaned: 'Fast måned', forslag: 'Forslag', engang: 'Engangsjobb',
   dato: 'Dato', tid: 'Klokkeslett', sted: 'Sted', dbm: 'Signal', ping: 'Ping', ned: 'Ned', opp: 'Opp', node: 'Node', kanal: 'Kanal', tap: 'Tap', merke: 'Modell', kobling: 'Kobling', lenke: 'Lenke', fil: 'Fil', bilde: 'Bilde', farge: 'Farge', fakta: 'Fakta',
   forside: 'Retning', lat: 'Breddegrad', lon: 'Lengdegrad', hinder: 'Hindringer', etasjer: 'Høyder', yttervegg: 'Yttervegg', innervegg: 'Innervegg', tak: 'Tak', malt: 'Målt', bunn: 'Bunn', topp: 'Topp',
-  omriss: 'Omriss', fasade: 'Fasade', pipe: 'Pipe', terreng: 'Terreng', hoyde: 'Høyde', hjorner: 'Hjørner', rekkverk: 'Rekkverk', stolper: 'Stolper', fra: 'Fra', til: 'Til', bredde: 'Bredde',
+  omriss: 'Omriss', kartlagt: 'Ferdig kartlagt', punktId: 'Punkt', nettId: 'Nettutstyr', fasade: 'Fasade', pipe: 'Pipe', terreng: 'Terreng', hoyde: 'Høyde', hjorner: 'Hjørner', rekkverk: 'Rekkverk', stolper: 'Stolper', fra: 'Fra', til: 'Til', bredde: 'Bredde',
   hovedkran: 'Hovedkran', hovedbryter: 'Hovedbryter', slukkere: 'Slukkere', nettselskap: 'Nettselskap', rorlegger: 'Rørlegger', elektriker: 'Elektriker', forsikring: 'Forsikring'
 };
-const PEKER = { romId: 'rom', kursId: 'kurser', skapId: 'skap', forelderId: 'nett', sakId: 'saker' };
+const PEKER = { romId: 'rom', kursId: 'kurser', skapId: 'skap', forelderId: 'nett', sakId: 'saker', punktId: 'punkter', nettId: 'nett' };
 const SKJULT = new Set(['oppdatert', 'opprettet', 'filtype', 'storrelse', 'id']);
 
 export const feltnavn = (k) => FELT[k] || SV.stor(k);

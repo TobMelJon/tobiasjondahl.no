@@ -1,11 +1,14 @@
 // Starter appen: velger datakilde, slipper inn den som har tilgang, og holder dataene ferske.
 import { lagApi, vilHaDemo } from './api.js';
 import { Lager, koLager } from './lager.js';
-import { brukFiler } from './filer.js';
+import { brukFiler, venterFiler, glemFiler, sendFiler } from './filer.js';
 import { sporOm, settNavn } from './endringer.js';
 import { brukInnstillinger, friskOpp } from './innstillinger.js';
 import './import.js';
 import './tre-d.js';
+import './kartlegg.js';
+import './ute.js';
+import './malestokk.js';
 import { innlogging, ingenTilgang, ikkeKontakt } from './innlogging.js';
 
 const SV = window.SV, { ui } = SV;
@@ -37,14 +40,14 @@ async function start() {
     if (!bruker) { vis(innlogging({ api, invitert, melding, ferdig: async () => { if (!avbrutt()) await start(); } })); return; }
     const ko = koLager(bruker.id);
     const loggUt = async () => {
-      if (lager && !await lager.ferdig() && !confirm('Noe er ikke sendt ennå, og blir borte hvis du logger ut nå. Logge ut likevel?')) return;
-      steng(); ko.tom(); await api.loggUt(); start();
+      if (((lager && !await lager.ferdig()) || await venterFiler()) && !confirm('Noe er ikke sendt ennå, og blir borte hvis du logger ut nå. Logge ut likevel?')) return;
+      steng(); ko.tom(); await glemFiler(bruker.id); await api.loggUt(); start();
     };
     const meg = await api.start(); if (avbrutt()) return;
     if (!meg || !meg.rolle) { vis(ingenTilgang({ epost: bruker.epost, provIgjen: start, loggUt })); return; }
 
     ui.readOnly = meg.rolle === 'leser'; ui.demo = api.erDemo;
-    brukFiler(api);
+    brukFiler(api, bruker.id);
     let folk = new Map();
     const hentTilgang = async () => { const t = await api.hentTilgang(); folk = new Map(t.medlemmer.map((m) => [m.brukerId, m.epost])); return t; };
     settNavn((id) => (id === bruker.id ? 'Du' : folk.get(id)));
@@ -75,7 +78,7 @@ async function start() {
 const friskt = () => { if (lager && !document.hidden) lager.oppdater(); };
 document.addEventListener('visibilitychange', friskt);
 addEventListener('focus', friskt);
-addEventListener('online', () => { if (lager) lager.prov(); friskt(); });
+addEventListener('online', () => { if (lager) lager.prov(); sendFiler(); friskt(); });
 
 // Lenkene i appen beholder ?demo, siden de bare bytter det bak #
 document.title = vilHaDemo() ? 'Eksempelhuset' : 'Huset';
