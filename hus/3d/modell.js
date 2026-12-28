@@ -466,7 +466,8 @@ export function plasser(r, p) {
   if (!q || !tall(q.x) || !tall(q.y)) return null;
   let x = r.plan.x + klem(q.x, 0, 1) * r.plan.b, y = r.plan.y + klem(q.y, 0, 1) * r.plan.d;
   const n = naermest(r.form, x, y), inne = inni(r.form, x, y);
-  if (!inne || n.d < 0.09) { x = n.x - n.nx * 0.09; y = n.y - n.ny * 0.09; }
+  /* Stikk og brytere sitter på veggen, også når de er satt litt ut fra den på planen. */
+  if (!inne || n.d < (/^(Stikkontakt|Bryter)$/.test(p.type) && !r.uteplass ? 0.3 : 0.09)) { x = n.x - n.nx * 0.09; y = n.y - n.ny * 0.09; }
   const z = mellom(q.z, 0, 9) ? (r.uteplass ? q.z : Math.min(q.z, Math.max(r.h - 0.03, 0.1))) : p.type === 'Lys' ? r.h - 0.05 : HOYDE[p.type] || 0.8;
-  return { x, y, z };
+  return { x, y, z, vegg: n.d < 0.35 && !r.uteplass ? [-n.nx, -n.ny] : null };
 }

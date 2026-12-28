@@ -1,8 +1,9 @@
 /* Merkene for punkter, nettutstyr og saker. Alle ligger i ett bilde og tegnes med to kall: ett for det som er synlig,
-   og ett svakere for det som står bak en vegg. Størrelsen er i skjermpunkter, så de kan leses og treffes fra alle avstander. */
+   og ett svakere for det som står bak en vegg. Størrelsen er i skjermpunkter, så de kan leses og treffes fra alle avstander.
+   Formen sier hva det er, fargen hvilken kurs. Ligger flere oppå hverandre, vises de som en klynge med antallet i. */
 import { CanvasTexture, GreaterDepth, InstancedBufferAttribute, InstancedBufferGeometry, Float32BufferAttribute, LessEqualDepth, Mesh, ShaderMaterial, Vector2 } from './vendor/three.js';
 
-const N = 12, C = 96;  /* 12 × 12 ruter à 96 px */
+const N = 14, C = 96;  /* 14 × 14 ruter à 96 px */
 
 const rund = (g, x, y, b, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + b, y, x + b, y + h, r); g.arcTo(x + b, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + b, y, r); g.closePath(); };
 const strek = (g, ...l) => { g.beginPath(); for (const p of l) p.forEach((q, i) => g[i ? 'lineTo' : 'moveTo'](q[0], q[1])); g.stroke(); };
@@ -27,29 +28,42 @@ const IKON = {
   kamera: g => { rund(g, -17, -11, 24, 22, 4); g.stroke(); strek(g, [[7, -3], [17, -9], [17, 9], [7, 3]]); }
 };
 const NETTIKON = { Ruter: 'wifi', 'Wifi-node': 'wifi', Internett: 'Internett', Fiberboks: 'boks', Switch: 'boks', PC: 'skjerm', 'TV og media': 'skjerm', Smarthus: 'Smarthus', Kamera: 'kamera' };
-const TYPEFARGE = { Stikkontakt: '#2a64ad', Bryter: '#536377', Lys: '#a87708', Apparat: '#6a4c9c', Varme: '#ad3f55', Vann: '#14788a', Avløp: '#4d6f6b', Ventilasjon: '#3f7a5c', Smarthus: '#3f7a5c', Annet: '#626a75' };
+/* Det elektriske får fargen til kursen sin. Det andre er hvitt med farge i kanten, så de to ikke kan forveksles. */
+const TYPEFARGE = { Vann: '#14788a', Avløp: '#4d6f6b', Ventilasjon: '#3f7a5c', Smarthus: '#3f7a5c' }, GRAA = '#5d6673';
+export const KURSFARGER = ['#1f62b5', '#b4481a', '#2e7d46', '#8a3fa0', '#8f6100', '#b52b55', '#0f7683', '#5b55c4', '#6a6a12', '#8a4b2f'];
 const NETTFARGE = '#0d6b63', SAKFARGE = { kritisk: '#a3160f', høy: '#b8371f', middels: '#96600a', lav: '#5b6777' };
 
-/* m: { slag: 'punkt' | 'nett' | 'sak' | 'samling', type, ukjent, uplassert, antall, alvor } */
+const kant = (g, n, r, v = 0) => { g.beginPath(); for (let i = 0; i < n; i++) { const a = v + i / n * Math.PI * 2; g[i ? 'lineTo' : 'moveTo'](Math.sin(a) * r, -Math.cos(a) * r); } g.closePath(); };
+/* Formen sier hva det er før man ser ikonet: rund er stikk, høy er bryter, sekskant er lys, firkant er apparat, åttekant er varme, dråpe er vann. */
+const FORM = {
+  Bryter: (g, r) => rund(g, -r * 0.74, -r, r * 1.48, r * 2, r * 0.3), Lys: (g, r) => kant(g, 6, r * 1.1), Apparat: (g, r) => rund(g, -r * 0.93, -r * 0.93, r * 1.86, r * 1.86, r * 0.2), Varme: (g, r) => kant(g, 8, r * 1.06, Math.PI / 8),
+  Vann: (g, r) => { g.beginPath(); g.moveTo(0, -r * 1.25); g.bezierCurveTo(r * 0.5, -r * 0.8, r * 0.98, -r * 0.35, r * 0.98, r * 0.12); g.arc(0, r * 0.12, r * 0.98, 0, Math.PI); g.bezierCurveTo(-r * 0.98, -r * 0.35, -r * 0.5, -r * 0.8, 0, -r * 1.25); g.closePath(); },
+  Smarthus: (g, r) => { g.beginPath(); g.moveTo(0, -r * 1.12); g.lineTo(r, -r * 0.25); g.lineTo(r * 0.86, r * 0.92); g.lineTo(-r * 0.86, r * 0.92); g.lineTo(-r, -r * 0.25); g.closePath(); },
+  nett: (g, r) => rund(g, -r * 1.12, -r * 0.86, r * 2.24, r * 1.72, r * 0.36), sak: (g, r) => kant(g, 4, r * 1.12)
+};
+const sirkel = (g, r) => { g.beginPath(); g.arc(0, 0, r, 0, 7); };
+
+/* m: { slag: 'punkt' | 'nett' | 'sak' | 'samling' | 'klynge' | 'glod', type, farge, el, ukjent, uplassert, antall, alvor } */
 function tegnMerke(g, m, F) {
-  const farge = m.slag === 'nett' ? NETTFARGE : m.slag === 'sak' ? SAKFARGE[m.alvor] || SAKFARGE.lav : TYPEFARGE[m.type] || TYPEFARGE.Annet;
+  const farge = m.slag === 'nett' ? NETTFARGE : m.slag === 'sak' ? SAKFARGE[m.alvor] || SAKFARGE.lav : m.farge || TYPEFARGE[m.type] || GRAA;
   g.save(); g.translate(C / 2, C / 2); g.lineJoin = g.lineCap = 'round';
-  const form = r => { if (m.slag === 'nett') rund(g, -r, -r * 0.92, r * 2, r * 1.84, r * 0.36); else if (m.slag === 'sak') { const q = r * 1.12; g.beginPath(); g.moveTo(0, -q); g.lineTo(q, 0); g.lineTo(0, q); g.lineTo(-q, 0); g.closePath(); } else { g.beginPath(); g.arc(0, 0, r, 0, 7); } };
-  g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 5; g.shadowOffsetY = 2; g.fillStyle = m.uplassert ? F.merkeTom : farge; form(35); g.fill(); g.shadowColor = 'transparent';
-  if (m.uplassert) { g.strokeStyle = farge; g.lineWidth = 5; g.setLineDash([9, 8]); form(33); g.stroke(); g.setLineDash([]); }
-  else { g.strokeStyle = '#fff'; g.lineWidth = 4; form(35); g.stroke(); }
-  g.strokeStyle = g.fillStyle = m.uplassert ? farge : '#fff'; g.lineWidth = 4.2;
-  if (m.slag === 'samling') { g.font = '700 38px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(Math.min(m.antall, 99)), 0, 2); }
-  else if (m.slag === 'sak') { g.font = '700 40px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(m.antall > 1 ? String(Math.min(m.antall, 99)) : '!', 0, 2); }
-  else (IKON[m.slag === 'nett' ? NETTIKON[m.type] : m.type] || IKON.Annet)(g);
+  if (m.slag === 'glod') { const l = g.createRadialGradient(0, 0, 6, 0, 0, 47); l.addColorStop(0, '#ffe9a8'); l.addColorStop(0.35, '#ffd45ecc'); l.addColorStop(1, '#ffc23a00'); g.fillStyle = l; g.fillRect(-48, -48, 96, 96); g.restore(); return; }
+  const tall = ['samling', 'klynge'].includes(m.slag), form = tall ? sirkel : FORM[m.slag === 'punkt' ? m.type : m.slag] || sirkel, lys = m.uplassert || (m.slag === 'punkt' && !m.el);
+  if (m.slag === 'klynge') { g.fillStyle = farge; g.globalAlpha = 0.32; sirkel(g, 44); g.fill(); g.globalAlpha = 1; }
+  g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 5; g.shadowOffsetY = 2; g.fillStyle = lys ? F.merkeTom : farge; form(g, 34); g.fill(); g.shadowColor = 'transparent';
+  if (m.uplassert) { g.strokeStyle = farge; g.lineWidth = 5; g.setLineDash([9, 8]); form(g, 32); g.stroke(); g.setLineDash([]); }
+  else { g.strokeStyle = lys ? farge : '#fff'; g.lineWidth = lys ? 5 : 4; form(g, lys ? 32 : 34); g.stroke(); }
+  g.strokeStyle = g.fillStyle = lys ? farge : '#fff'; g.lineWidth = 4.2;
+  if (tall || m.slag === 'sak') { g.font = `700 ${m.antall > 9 && tall ? 34 : 40}px system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(tall || m.antall > 1 ? String(Math.min(m.antall, 99)) : '!', 0, 2); }
+  else { if (m.type === 'Vann' && m.slag === 'punkt') { g.translate(0, 5); g.scale(0.8, 0.8); } (IKON[m.slag === 'nett' ? NETTIKON[m.type] : m.type] || IKON.Annet)(g); }
   if (m.ukjent) { g.fillStyle = '#f2b134'; g.strokeStyle = m.uplassert ? F.merkeTom : '#fff'; g.lineWidth = 3; g.beginPath(); g.arc(28, -28, 16, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#2a1c00'; g.font = '800 25px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', 28, -26.5); }
   g.restore();
 }
-const nokkel = m => [m.slag, m.type, m.ukjent ? 1 : 0, m.uplassert ? 1 : 0, m.antall > 1 ? m.antall : 1, m.alvor].join('|');
+const nokkel = m => [m.slag, m.type, m.farge, m.ukjent ? 1 : 0, m.uplassert ? 1 : 0, m.antall > 1 ? Math.min(m.antall, 99) : 1, m.alvor].join('|');
 
 export class Merker {
   constructor(scene, F) {
-    this.scene = scene; this.F = F; this.liste = []; this.plass = new Map();
+    this.scene = scene; this.F = F; this.liste = []; this.klynger = []; this.plasser = 0; this.plass = new Map();
     this.c = document.createElement('canvas'); this.c.width = this.c.height = N * C; this.g = this.c.getContext('2d');
     this.bilde = new CanvasTexture(this.c); this.bilde.generateMipmaps = true;
     this.flate = new Vector2(1, 1);
@@ -67,26 +81,38 @@ export class Merker {
   }
   rute(m) {
     const k = nokkel(m); let i = this.plass.get(k);
-    if (i == null) { i = Math.min(this.plass.size, N * N - 1); this.plass.set(k, i); this.g.save(); this.g.translate((i % N) * C, Math.floor(i / N) * C); this.g.clearRect(0, 0, C, C); tegnMerke(this.g, m, this.F); this.g.restore(); this.bilde.needsUpdate = true; }
-    return [i % N, Math.floor(i / N)];
+    if (i == null) {
+      /* fullt: begynn på nytt, så fylles det med dem som vises nå */
+      if (this.plass.size >= N * N) { this.plass.clear(); this.fullt = true; }
+      i = this.plass.size; this.plass.set(k, i); this.g.save(); this.g.translate((i % N) * C, Math.floor(i / N) * C); this.g.clearRect(0, 0, C, C); this.g.beginPath(); this.g.rect(0, 0, C, C); this.g.clip(); tegnMerke(this.g, m, this.F); this.g.restore(); this.bilde.needsUpdate = true;
+    }
+    return i;
   }
-  /* liste: { slag, type, …, x, y, z (verden), alfa, skala, rad (merkebredder til siden), dy (skjermpunkter ned) } */
+  /* liste: { slag, type, …, x, y, z (verden), alfa, skala, glod, rad (merkebredder til siden), dy (skjermpunkter ned) } */
   sett(liste, F) {
     if (F !== this.F) { this.F = F; this.plass.clear(); this.g.clearRect(0, 0, N * C, N * C); }
-    this.fjernMesh(); this.liste = liste; if (!liste.length) return;
-    const g = this.geo = new InstancedBufferGeometry(); g.instanceCount = liste.length;
-    g.setAttribute('position', new Float32BufferAttribute([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
-    this.sted = new InstancedBufferAttribute(new Float32Array(liste.length * 3), 3); this.vis = new InstancedBufferAttribute(new Float32Array(liste.length * 2), 2); this.flytt = new InstancedBufferAttribute(new Float32Array(liste.length * 2), 2);
-    const r = new Float32Array(liste.length * 2); liste.forEach((m, i) => { const [a, b] = this.rute(m); r[i * 2] = a; r[i * 2 + 1] = b; });
-    g.setAttribute('sted', this.sted); g.setAttribute('vis', this.vis); g.setAttribute('flytt', this.flytt); g.setAttribute('rute', new InstancedBufferAttribute(r, 2));
-    this.mesh = this.mat.map((m, i) => { const x = new Mesh(g, m); x.frustumCulled = false; x.renderOrder = 20 - i; this.scene.add(x); return x; });
+    this.liste = liste; this.klynger = []; const n = Math.ceil(liste.length * 2.5);
+    if (!this.geo || this.plasser < n) {
+      this.fjernMesh(); if (!n) return; this.plasser = n + 16;
+      const g = this.geo = new InstancedBufferGeometry(), felt = k => { const a = new InstancedBufferAttribute(new Float32Array(this.plasser * k), k); a.usage = 35048; /* DYNAMIC_DRAW */ return a; };
+      g.setAttribute('position', new Float32BufferAttribute([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
+      for (const [k, l] of [['sted', 3], ['vis', 2], ['flytt', 2], ['rute', 2]]) { this[k + 'A'] = felt(l); g.setAttribute(k, this[k + 'A']); }
+      this.mesh = this.mat.map((m, i) => { const x = new Mesh(g, m); x.frustumCulled = false; x.renderOrder = 20 - i; this.scene.add(x); return x; });
+    }
   }
-  /* Kalles før hver tegning. px: størrelse i skjermpunkter. */
-  oppdater(b, h, px) {
-    this.flate.set(b, h);
-    this.liste.forEach((m, i) => { this.sted.setXYZ(i, m.x, m.y + (m.loft || 0), m.z); this.flytt.setXY(i, (m.rad || 0) * px, -(m.dy || 0)); this.vis.setXY(i, px * (m.skala || 1), m.alfa == null ? 1 : m.alfa); });
-    if (this.liste.length) { this.sted.needsUpdate = true; this.vis.needsUpdate = true; this.flytt.needsUpdate = true; }
+  /* Kalles før hver tegning. px: størrelse i skjermpunkter. Merker med iKlynge er byttet ut med klyngen de er i. */
+  oppdater(b, h, px, klynger = []) {
+    this.flate.set(b, h); this.klynger = klynger; if (!this.geo) return;
+    let j = 0; const legg = (m, y, rute, skala, alfa) => { this.stedA.setXYZ(j, m.x, y, m.z); this.flyttA.setXY(j, (m.rad || 0) * px, -(m.dy || 0)); this.visA.setXY(j, px * skala, alfa); this.ruteA.setXY(j, rute % N, Math.floor(rute / N)); j++; };
+    const alt = () => {
+      j = 0; this.fullt = false; const synlig = this.liste.filter(m => !m.iKlynge && m.alfa !== 0);
+      for (const m of [...synlig, ...klynger]) if (m.glod) legg(m, m.y + (m.loft || 0), this.rute({ slag: 'glod' }), 3, 0.95);
+      for (const m of [...synlig, ...klynger]) legg(m, m.y + (m.loft || 0), this.rute(m), m.skala || 1, m.alfa == null ? 1 : m.alfa);
+    };
+    alt(); if (this.fullt) alt();
+    this.geo.instanceCount = j; for (const m of this.mesh) m.visible = j > 0;
+    for (const a of [this.stedA, this.flyttA, this.visA, this.ruteA]) { a.clearUpdateRanges(); a.addUpdateRange(0, j * a.itemSize); a.needsUpdate = true; }
   }
-  fjernMesh() { for (const m of this.mesh) this.scene.remove(m); if (this.geo) this.geo.dispose(); this.mesh = []; this.geo = null; }
+  fjernMesh() { for (const m of this.mesh) this.scene.remove(m); if (this.geo) this.geo.dispose(); this.mesh = []; this.geo = null; this.plasser = 0; }
   rydd() { this.fjernMesh(); this.mat.forEach(m => m.dispose()); this.bilde.dispose(); this.c.width = this.c.height = 0; this.liste = []; }
 }
