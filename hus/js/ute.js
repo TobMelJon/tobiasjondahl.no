@@ -60,13 +60,16 @@ SV.ute = {
     if (etasje === 'Ute') for (const o of huset()) g.push(s('path', { d: vei(o), class: 'p-husflate' }));
     for (const u of synlige(etasje)) {
       const f = flate(u), k = [s('path', { d: vei(f), class: 'p-uteflate' })];
-      if (u.type === 'trapp') { const n = Math.max(2, Math.round(Math.hypot(u.til[0] - u.fra[0], u.til[1] - u.fra[1]) / 0.28)); for (let i = 1; i < n; i++) { const t = i / n, m = (a, b) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; k.push(s('path', { d: vei([m(f[0], f[1]), m(f[3], f[2])], false), class: 'p-trinn' })); } }
+      if (u.type === 'trapp') { const n = Math.max(2, Math.round(Math.hypot(u.til[0] - u.fra[0], u.til[1] - u.fra[1]) / 0.28)); for (let i = 1; i < n; i++) { const t = i / n, m = (a, b) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; k.push(s('path', { d: vei([m(f[0], f[1]), m(f[3], f[2])], false), class: 'p-trinn' })); }
+        /* pila går oppover, fra foten av trappa */
+        const [ax, ay] = u.fra, [bx, by] = u.til, l = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / l, uy = (by - ay) / l, p = (t, n) => [ax + ux * t - uy * n, ay + uy * t + ux * n];
+        k.push(s('path', { d: vei([p(0.14, 0), p(l - 0.12, 0)], false) + vei([p(l - 0.3, -0.13), p(l - 0.12, 0), p(l - 0.3, 0.13)], false), class: 'p-pil' }), s('circle', { cx: p(0.14, 0)[0] * M, cy: p(0.14, 0)[1] * M, r: 0.05 * M, class: 'p-pilfot' })); }
       for (const r of u.rekkverk || []) if (par(r.fra) && par(r.til)) k.push(s('path', { d: vei([r.fra, r.til], false), class: 'p-rekkverk' + (r.tett ? ' tett' : '') }));
       for (const p of u.stolper || []) if (par(p)) k.push(s('rect', { x: p[0] * M - 3, y: p[1] * M - 3, width: 6, height: 6, class: 'p-stolpe' }));
       const b = grense(f), navn = u.navn || 'Uten navn', plass = (b.x1 - b.x0) * M - 8, sted = navnested(u);
       /* står ellers i veien for romnavnene, så dempede flater får bare navn når det er god plass */
-      if (navn.length * 13 * F * 0.58 < plass && (b.y1 - b.y0) * M > 20 * F && sted) k.push(s('text', { x: sted[0] * M, y: sted[1] * M + 4 * F, 'text-anchor': 'middle', class: 'p-utenavn', style: `font-size:${(13 * F).toFixed(1)}px` }, navn));
-      const el = s('g', { class: 'p-ute' + (etasje === 'Ute' ? '' : ' dempet') + (rediger && etasje === 'Ute' ? ' kanred' : ''), 'data-ute': u.id }, s('title', null, navn), k);
+      if (u.type !== 'trapp' && navn.length * 13 * F * 0.58 < plass && (b.y1 - b.y0) * M > 20 * F && sted) k.push(s('text', { x: sted[0] * M, y: sted[1] * M + 4 * F, 'text-anchor': 'middle', class: 'p-utenavn', style: `font-size:${(13 * F).toFixed(1)}px` }, navn));
+      const el = s('g', { class: 'p-ute t-' + (u.type || 'annet') + (erInne(u) ? ' inne' : etasje === 'Ute' ? '' : ' dempet') + (rediger && etasje === 'Ute' ? ' kanred' : ''), 'data-ute': u.id }, s('title', null, navn), k);
       if (rediger && etasje === 'Ute') el.addEventListener('click', () => rediger_(u.id));
       g.push(el);
     }

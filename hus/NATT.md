@@ -1,0 +1,3 @@
+- Ferdig: etasjekartet. Rette i kartet: dra vegg, sette, dra og snu dør og vindu, nytt rom i ett skjema, angre og gjøre om på alle sider.
+- I arbeid: sette punkt med type, kurs og bilde i færrest mulig trykk (kartlegg.js).
+- Neste: hver side for seg (menyen, Hjem, tomme tilstander, tilgjengelighet), så ytelse med 40 rom og 400 punkter.

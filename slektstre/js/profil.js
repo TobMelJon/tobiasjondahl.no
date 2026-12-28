@@ -5,9 +5,9 @@ import { FARGER, PARTNERFORMER, AVSLUTNING, FORELDERTYPER, blodsband, aneavfallT
 import { erDod, aarKort, iSted, stedUten } from './person.js';
 import { visDato, visDatoISetning, alderTekst } from './dato.js';
 import { finnAvvik } from './regler.js';
-import { delArtikkel, blokkNode, inlineNoder, tolkBlokker, escMd } from './wiki.js';
-import { merkOrd } from './ordliste.js';
-import { visVedlegg, vedleggTittel } from './vedlegg.js';
+import { delArtikkel, blokkNode, inlineNoder, tolkBlokker, escMd, nySamling } from './wiki.js';
+import { merkOrd, ordMedForklaring } from './ordliste.js';
+import { visVedlegg, vedleggTittel, visTekstbilder } from './vedlegg.js';
 
 export function invitasjonsLenke(kode) {
   return `${location.origin}${location.pathname}?invitasjon=${encodeURIComponent(kode)}`;
@@ -282,7 +282,15 @@ export function visProfil(app, side, id, til = null) {
   // ----- Teksten: innledning og egne seksjoner -----
   const finnes = finnesFor(app);
   const { innledning, seksjoner: tekstSeksjoner, egenInnledning } = delArtikkel(p.historie);
-  const innledningNoder = innledning.map((b) => blokkNode(b, finnes));
+  const samling = nySamling({
+    noteNode: (nr, noder) => ordMedForklaring(String(nr), noder, 'note-tall', { 'aria-label': `Note ${nr}` })
+  });
+  const tekstNode = (b) => {
+    const el = blokkNode(b, finnes, samling);
+    for (const note of el.querySelectorAll('.note')) note.closest('p, li').classList.add('har-ord');
+    return el;
+  };
+  const innledningNoder = innledning.map(tekstNode);
   if (!innledningNoder.length && !tekstSeksjoner.length && kan) {
     innledningNoder.push(h('p', { class: 'dempet tom-tekst' }, 'Ingen tekst ennå. ',
       h('a', { href: `#/person/${id}/rediger?del=tekst` }, `Skriv om ${p.kortnavn}`),
@@ -297,7 +305,7 @@ export function visProfil(app, side, id, til = null) {
     return el;
   };
   for (const t of tekstSeksjoner) {
-    seksjon(`tekst-${t.anker}`, inlineNoder(t.tittel, finnes), t.blokker.map((b) => blokkNode(b, finnes)));
+    seksjon(`tekst-${t.anker}`, inlineNoder(t.tittel, finnes), t.blokker.map(tekstNode));
   }
   merkOrd([...innledningNoder, ...seksjoner.map((x) => x.el)]);
 
@@ -367,6 +375,10 @@ export function visProfil(app, side, id, til = null) {
 
   const hobbyer = String(p.hobbyer || '').split(/[,;\n]/).map((x) => x.trim()).filter(Boolean);
   if (hobbyer.length) seksjon('interesser', 'Hobbyer og interesser', h('ul', { class: 'merkelapper' }, hobbyer.map((x) => h('li', {}, x))));
+  if (samling.noter.length) {
+    const noter = seksjon('noter', 'Noter', h('ol', { class: 'note-liste' }, samling.noter.map((n) => h('li', {}, inlineNoder(n.md, finnes)))));
+    noter.querySelector('.rediger-lenke')?.remove();
+  }
   if (p.kilder) seksjon('kilder', 'Kilder', h('div', { class: 'kilder' }, mdNoder(app, p.kilder)));
 
   // Privat: notater bare admin ser. Seksjonen dukker opp når notatet er hentet og ikke er tomt.
@@ -403,6 +415,7 @@ export function visProfil(app, side, id, til = null) {
   };
 
   app.api.hentVedlegg(id).then((liste) => {
+    visTekstbilder(app, p, samling.bilder, liste, finnes);
     if (!liste.length) return;
     const tittel = vedleggTittel(liste);
     galleri.querySelector('h2 .overskrift-tekst').textContent = tittel;

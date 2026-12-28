@@ -11,6 +11,7 @@
   --warn:#8f5b00; --warn-soft:#fbecc9;
   --crit:#b0251d; --crit-soft:#fbe0dd;
   --tape:#fffef6; --tape-ink:#14171a;
+  --k-papir:#e9edf0; --k-rute:#dce2e7; --k-vegg:#26303c; --k-bord:#fbf6ec; --k-flis:#eaf3f6; --k-rolig:#f6f6f4; --k-dekke:#eee7da; --k-strek:#7d6a4a; --k-flisstrek:#4b8296; --k-blad:#26303c; --k-glass:#3f8fc4; --k-ute:#e7decd; --k-utekant:#a08b66; --k-vann:#0a6f9c;
   --l1:#7b4a2a; --l2:#1b1b1b; --l3:#8d939b;
   --font-display:"Barlow Semi Condensed","Arial Narrow",system-ui,sans-serif;
   --font-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
@@ -26,6 +27,7 @@
     --warn:#f0b84e; --warn-soft:#3a2c0f;
     --crit:#ff8d83; --crit-soft:#451b18;
     --tape:#e9e6d9; --tape-ink:#14171a;
+  --k-papir:#0f1318; --k-rute:#1b222b; --k-vegg:#a9b5c3; --k-bord:#2b2822; --k-flis:#1c2b32; --k-rolig:#23282f; --k-dekke:#2d2a23; --k-strek:#d8c39a; --k-flisstrek:#8fc3d6; --k-blad:#c7d0db; --k-glass:#7cc0ec; --k-ute:#2b2820; --k-utekant:#8d7c5c; --k-vann:#0f7fb1;
     --l1:#b0714a; --l2:#05070a; --l3:#a9afb7;
     color-scheme:dark;
   }
@@ -39,6 +41,7 @@
   --warn:#f0b84e; --warn-soft:#3a2c0f;
   --crit:#ff8d83; --crit-soft:#451b18;
   --tape:#e9e6d9; --tape-ink:#14171a;
+  --k-papir:#0f1318; --k-rute:#1b222b; --k-vegg:#a9b5c3; --k-bord:#2b2822; --k-flis:#1c2b32; --k-rolig:#23282f; --k-dekke:#2d2a23; --k-strek:#d8c39a; --k-flisstrek:#8fc3d6; --k-blad:#c7d0db; --k-glass:#7cc0ec; --k-ute:#2b2820; --k-utekant:#8d7c5c; --k-vann:#0f7fb1;
   --l1:#b0714a; --l2:#05070a; --l3:#a9afb7;
   color-scheme:dark;
 }
@@ -61,7 +64,10 @@ button{cursor:pointer}
 .brand{display:flex;align-items:baseline;gap:10px;min-width:0}
 .brand-kicker{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);white-space:nowrap}
 .brand-name{font-family:var(--font-display);font-weight:700;font-size:19px;line-height:1.2;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
-.sync{margin-left:auto;font-size:12px;color:var(--ink-3);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.steg{margin-left:auto;display:flex;flex:none;align-self:center;margin-block:-8px}.steg[hidden]{display:none}.steg + .sync{margin-left:12px}.steg[hidden] + .sync{margin-left:auto}
+.steg button{display:grid;place-items:center;width:40px;height:36px;padding:0;border:0;border-radius:8px;background:transparent;color:var(--ink-2)}.steg button:hover{background:var(--surface-2)}.steg button:disabled{opacity:.3;background:transparent}
+.steg svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sync{font-size:12px;color:var(--ink-3);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .sync::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--ink-3)}
 .sync[data-s="live"]::before{background:var(--ok)}
 .sync[data-s="saving"]::before{background:var(--warn)}
@@ -383,35 +389,6 @@ main > section.sol-to{display:grid;grid-template-columns:minmax(0,1.25fr) minmax
 .segment button{min-height:40px;padding:0 14px;border:0;border-left:1px solid var(--line);background:transparent;font-weight:500;font-size:14px}
 .segment button:first-child{border-left:0}
 .segment button[aria-pressed=true],.lagknapp[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
-.plan-to{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;align-items:start}
-.plan-side{display:flex;flex-direction:column;gap:14px}
-.planark{display:block;width:100%;height:auto;max-height:74vh;background:var(--surface);user-select:none;-webkit-user-select:none}
-.planark.redigerer{touch-action:none}
-.plan-fot{padding:8px 16px;border-top:1px solid var(--line)}
-.p-rute{stroke:var(--line);stroke-width:1;fill:none}
-.p-rom{fill:var(--surface);stroke:var(--ink);stroke-width:4}
-.p-rom.utleie{fill:var(--accent-soft)}
-.p-rom.ghost{fill:var(--surface-2);fill-opacity:.8;stroke:var(--ink-3);stroke-width:2;stroke-dasharray:7 6}
-.p-rom.sig-ok{fill:var(--ok-soft)}.p-rom.sig-warn{fill:var(--warn-soft)}.p-rom.sig-crit{fill:var(--crit-soft)}
-.p-rom.valgt{stroke:var(--accent);stroke-width:6;stroke-dasharray:none}
-.p-gruppe{cursor:pointer;outline:0}
-.p-gruppe:focus-visible .p-rom{stroke:var(--accent);stroke-width:6}
-.redigerer .p-gruppe{cursor:grab}
-.p-navn{font-size:16px;font-weight:600;fill:var(--ink)}
-.p-areal{font-size:14px;fill:var(--ink-2)}
-.p-punkt circle{fill:var(--accent);stroke:var(--surface);stroke-width:2}
-.p-punkt text{font-size:12px;font-weight:600;fill:var(--accent-ink);font-family:var(--font-mono)}
-.p-punkt.ukjent circle{fill:var(--warn-soft);stroke:var(--warn)}
-.p-punkt.ukjent text{fill:var(--warn)}
-.p-punkt.av{opacity:.18}
-.p-punkt.paa circle{fill:var(--crit)}
-.p-punkt.paa text{fill:var(--surface)}
-.p-nett rect{fill:var(--ink)}
-.p-nett path{fill:none;stroke:var(--surface);stroke-width:2.2;stroke-linecap:round}
-.p-hjorne{fill:var(--accent)}
-.p-hjornefelt{cursor:nwse-resize}
-.p-solvegg{stroke:var(--sol);stroke-width:9;stroke-linecap:round}
-.p-soltekst{font-size:16px;font-weight:600;fill:var(--ink)}
 .plan-liste{list-style:none;padding:0;display:flex;flex-direction:column;gap:4px;font-size:14px}
 .plan-liste li{display:flex;justify-content:space-between;gap:12px}
 .plan-liste span:last-child{text-align:right;flex:none;max-width:45%}
@@ -450,7 +427,6 @@ button.nm:hover{background:var(--surface-2)}
 .instruks{min-height:230px;font-size:15px}
 
 @media (max-width:900px){
-  .plan-to{grid-template-columns:minmax(0,1fr)}
   main > .systemer{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media (max-width:760px){
@@ -542,20 +518,6 @@ code{font-family:var(--font-mono);font-size:13px;overflow-wrap:anywhere}
 .imp-liste{padding-left:18px}
 
 /* dører, vinduer og ting uten plassering */
-.p-apning line{fill:none}
-.p-hull{stroke:var(--surface);stroke-width:7}
-.p-blad{stroke-width:2.5;stroke:var(--ink-2)}
-.dor .p-blad{stroke:var(--warn);stroke-width:4}
-.vindu .p-blad{stroke:var(--accent);stroke-width:3}
-.p-treff{stroke:transparent;stroke-width:26;cursor:pointer;pointer-events:stroke}
-.p-punkt,.p-nett{cursor:pointer}
-.redigerer .p-punkt,.redigerer .p-nett{cursor:grab}
-.p-punkt.los circle{fill:var(--surface);stroke:var(--accent);stroke-dasharray:3 3}
-.p-punkt.los text{fill:var(--accent)}
-.p-punkt.los.ukjent circle{stroke:var(--warn)}
-.p-punkt.los.ukjent text{fill:var(--warn)}
-.p-nett.los rect{fill:var(--surface);stroke:var(--ink);stroke-width:1.5;stroke-dasharray:3 3}
-.p-nett.los path{stroke:var(--ink)}
 .knapplenke{border:0;background:transparent;padding:6px 0;text-align:left}
 
 /* 3D */
@@ -564,9 +526,6 @@ code{font-family:var(--font-mono);font-size:13px;overflow-wrap:anywhere}
 .tre-d-flate{position:absolute;inset:0}
 .tre-d-venter{position:absolute;inset:0;display:grid;place-items:center;color:var(--ink-2);pointer-events:none}
 @media (max-width:760px){.segment{max-width:100%;overflow-x:auto}.segment button{flex:none;padding:0 12px}.tre-d{height:50vh}}
-.p-tekst{pointer-events:none}
-.p-tekst text{paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round}
-.p-losse{fill:var(--surface-2);stroke:var(--line);pointer-events:none}
 
 /* kartleggingsrunden: ett rom fyller skjermen, og alt som trykkes ligger nederst */
 .kl-kort{display:grid;grid-template-columns:minmax(0,1fr) 140px;gap:14px;align-items:center;padding:14px 16px;color:inherit;text-decoration:none}
@@ -623,14 +582,6 @@ code{font-family:var(--font-mono);font-size:13px;overflow-wrap:anywhere}
 .kl-innhold>.kl-chips{flex:none;flex-wrap:nowrap;overflow-x:auto;margin:0 -12px;padding:0 12px}.kl-chips>*{flex:none}
 
 /* uteplasser og målestokk i plantegningen */
-.p-husflate{fill:var(--surface-2);stroke:var(--line-strong);stroke-width:1.5}
-.p-uteflate{fill:var(--warn-soft);fill-opacity:.8;stroke:var(--warn);stroke-width:2}
-.p-trinn{fill:none;stroke:var(--warn);stroke-width:1}
-.p-rekkverk{fill:none;stroke:var(--warn);stroke-width:3;stroke-dasharray:2 5}.p-rekkverk.tett{stroke-dasharray:none;stroke-width:5}
-.p-stolpe{fill:var(--warn)}
-.p-utenavn{font-weight:600;fill:var(--ink)}
-.p-ute.dempet{opacity:.45;pointer-events:none}
-.p-ute.kanred{cursor:pointer}
 .ms{display:flex;flex-direction:column;gap:12px}
 .ms-ut{display:flex;flex-direction:column;gap:10px}
 .ms-ut ul{margin:6px 0;padding-left:18px}
@@ -641,3 +592,190 @@ code{font-family:var(--font-mono);font-size:13px;overflow-wrap:anywhere}
 .kl-rom-gulv.ute{fill:var(--warn-soft);fill-opacity:.8;stroke:var(--warn);stroke-width:4}
 .kl-hus{fill:var(--surface-2)}
 .kl-utenavn{font-size:13px;font-weight:600;fill:var(--ink);pointer-events:none}
+
+/* ---------- etasjekartet ---------- */
+.skjult{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.helkart{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+.helkart main{flex:1;min-height:0;width:100%;max-width:none;padding:0;gap:0}
+.helkart main > .banner{border-radius:0;padding-block:6px;font-size:13px;text-align:center}
+.kart{flex:1;min-height:0;position:relative;display:grid;grid-template-columns:minmax(0,1fr) 340px;background:var(--k-papir);overflow:hidden}
+.kart-flate{position:relative;overflow:hidden;min-width:0}
+.planark{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;outline-offset:-3px}
+.planark.drar{cursor:grabbing}
+.kart-topp,.kart-et,.kart-knapper,.kart-nede,.kart-sol{position:absolute;z-index:2}
+.kart-topp{z-index:3;top:12px;left:12px;right:12px;display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;pointer-events:none}
+.kart-topp > *{pointer-events:auto}
+.kart-sok{display:flex;align-items:center;flex:0 1 300px;height:42px;padding:0 4px 0 12px;background:var(--surface);border:1px solid var(--line);border-radius:21px;box-shadow:0 1px 5px rgba(20,30,45,.13)}
+.kart-sok:focus-within{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.kart-sok input{border:0;background:transparent;min-height:0;height:38px;padding:0 8px;font-size:16px;outline:0;min-width:0}
+.kart-sok .tom{visibility:hidden}.kart-sok.fylt .tom{visibility:visible}
+.ik{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.kart-ik{display:inline-grid;place-items:center;width:40px;height:40px;padding:0;border:0;border-radius:8px;background:transparent;color:var(--ink-2);flex:none}
+.kart-ik:hover{background:var(--surface-2);color:var(--ink)}
+.kart-treff{position:absolute;top:48px;left:0;width:min(380px,100%);max-height:min(420px,56vh);overflow-y:auto;padding:6px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 28px rgba(20,30,45,.22);z-index:3}
+.kart-treff [aria-selected=true]{background:var(--accent-soft)}
+.kart-lag{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:3px;margin:-3px}
+.kart-lag::-webkit-scrollbar{display:none}
+.kart .lagknapp{display:inline-flex;align-items:center;gap:6px;flex:none;min-height:34px;padding:0 13px;border:1px solid var(--line);border-radius:17px;background:var(--surface);color:var(--ink-2);font-size:14px;font-weight:500;box-shadow:0 1px 4px rgba(20,30,45,.1)}
+.kart .lagknapp[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--surface)}
+.kart .kursknapp[aria-pressed=true]{background:var(--kf);border-color:var(--kf);color:#fff}
+.kart .kursknapp .ik{width:15px;height:15px}
+.kart-redrad{display:flex;gap:6px;align-items:center;padding:6px 6px 6px 14px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 1px 5px rgba(20,30,45,.13);max-width:100%;overflow-x:auto;scrollbar-width:none}
+.kart-redrad b{white-space:nowrap;margin-right:6px}.kart-redrad .btn{flex:none;min-height:36px;padding:0 12px}.kart-hint{padding:0 10px;font-size:14px;font-weight:500;line-height:1.3}
+.kart .kart-et{left:12px;top:66px;flex-direction:column;border-radius:12px;border-color:var(--line);box-shadow:0 1px 5px rgba(20,30,45,.13)}
+.kart .kart-et button{position:relative;border-left:0;border-top:1px solid var(--line);min-width:86px;min-height:38px;padding:0 12px;text-align:left}
+.kart .kart-et button:first-child{border-top:0}
+.et-treff{position:absolute;right:6px;top:50%;transform:translateY(-50%);min-width:20px;padding:0 5px;border-radius:10px;color:#fff;font-size:12px;font-weight:600;line-height:20px;text-align:center}
+.kart-et button:has(.et-treff){padding-right:34px}
+.kart-knapper{right:12px;bottom:12px;display:flex;gap:8px;align-items:flex-end}
+.kart-knapper > .btn{box-shadow:0 1px 5px rgba(20,30,45,.15);border-color:var(--line);border-radius:10px}
+.kart-knapper > .btn.primary{border-color:var(--accent)}
+.kart-zoom{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 1px 5px rgba(20,30,45,.13);position:absolute;right:0;bottom:50px}
+.kart-nede{left:14px;bottom:12px;display:flex;align-items:flex-end;gap:12px;pointer-events:none}
+.kart-kompass svg{display:block;width:46px;height:46px;overflow:visible}
+.ko-ring{fill:var(--surface);fill-opacity:.9;stroke:var(--line-strong)}.ko-nord{fill:var(--crit)}.kart-kompass text{font-size:11px;font-weight:700;fill:var(--ink);dominant-baseline:central}
+.ko-sol{fill:#f5b301;stroke:var(--surface);stroke-width:1.5}
+.kart-stav{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--ink-2)}
+.kart-stav i{display:block;height:5px;border:1.5px solid var(--ink-2);border-top:0}
+.kart-sol{left:50%;bottom:14px;transform:translateX(-50%);width:min(380px,calc(100% - 420px));min-width:270px;display:flex;flex-direction:column;gap:2px;padding:8px 14px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 1px 5px rgba(20,30,45,.15);font-size:14px}
+.sol-rad{display:flex;align-items:center;gap:10px}.sol-rad input{flex:1;min-width:0;height:32px;accent-color:#d99a00}.sol-kl{font-variant-numeric:tabular-nums;min-width:40px}
+
+/* arket */
+.kart-ark{position:relative;z-index:4;display:flex;flex-direction:column;min-height:0;background:var(--surface);border-left:1px solid var(--line)}
+.ark-tak{display:none}
+.ark-kropp{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:20px}
+.ark-hode{position:sticky;top:0;z-index:1;display:flex;gap:8px;align-items:flex-start;padding:16px 10px 12px 18px;background:var(--surface)}
+.ark-hode .grow{flex:1 1 0;gap:2px}.ark-hode h2{font-size:22px;overflow-wrap:anywhere}
+.kart-ark .blk{padding:12px 18px;border-top:1px solid var(--line)}.kart-ark .blk.ark-acts{border-top:0;padding-top:0}
+.kart-ark .sheet{border:0;border-top:1px solid var(--line);border-radius:0}
+.ark-rad{display:flex;align-items:center;gap:12px;width:calc(100% + 16px);margin-inline:-8px;min-height:48px;padding:5px 8px;border:0;border-radius:10px;background:transparent;text-align:left}
+.ark-rad:hover{background:var(--surface-2)}.ark-rad.valgt{background:var(--accent-soft)}
+.kart-treff .ark-rad{width:100%;margin:0}
+.ark-navn{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.3}.ark-navn b{font-weight:600;overflow-wrap:anywhere}
+.kart-treff .ark-navn .meta{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.merke{display:inline-grid;place-items:center;flex:none;width:30px;height:30px;border-radius:50%;background:var(--ink-2);color:#fff;font:600 13px var(--font-mono)}
+.merke svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.merke.stor{width:42px;height:42px}.merke.stor svg{width:26px;height:26px}
+.merke.uten{background:var(--surface);color:var(--warn);box-shadow:inset 0 0 0 1.5px var(--warn)}
+.merke.sak{background:var(--warn-soft);color:var(--warn)}.merke.sak.a-kritisk,.merke.sak.a-høy{background:var(--crit-soft);color:var(--crit)}
+.romprikk{flex:none;width:30px;height:30px;border-radius:7px;border:2px solid var(--k-vegg)}
+.romprikk.g-bord{background:var(--k-bord)}.romprikk.g-flis{background:var(--k-flis)}.romprikk.g-rolig{background:var(--k-rolig)}.romprikk.g-dekke{background:var(--k-dekke)}
+.ark-fakta{display:flex;justify-content:space-between;gap:16px;font-size:14px}.ark-fakta span{color:var(--ink-2)}.ark-fakta b{font-weight:500;text-align:right}
+.ting-kort{background:var(--surface-2)}.ting-topp{display:flex;align-items:center;gap:12px;margin-bottom:4px}.ting-topp .grow{flex:1 1 0;gap:0}
+.ark-bilder{display:flex;flex-wrap:wrap;gap:8px}.ark-bilder img{height:110px;border-radius:8px}
+
+/* tegningen */
+.m-strek{stroke:var(--k-strek);stroke-opacity:.2;stroke-width:.7;fill:none}#m-flis .m-strek{stroke:var(--k-flisstrek);stroke-opacity:.26}
+.m-skravur{stroke:var(--ink-3);stroke-opacity:.4;stroke-width:1.2;fill:none}
+.p-rute{stroke:var(--k-rute);stroke-width:1;fill:none}.kart:not(.red) .p-rute{opacity:.55}
+.langt .p-monster{display:none}
+.p-under{fill:none;stroke:var(--ink-3);stroke-width:calc(1.2px*var(--u));stroke-dasharray:calc(5px*var(--u)) calc(4px*var(--u));opacity:.6}
+.p-ukjent{fill:var(--surface-2)}.p-ukjent.skr{fill:url(#m-ukjent)}
+.p-mur{fill:var(--k-vegg);stroke:var(--k-vegg);stroke-linejoin:miter;stroke-miterlimit:8}
+path.p-mur[d]{fill:none}
+.p-murfyll{fill:var(--k-vegg)}
+.p-innervegg{fill:none;stroke:var(--k-vegg);stroke-linecap:square}
+.p-rom{fill:var(--k-bord)}.p-rom.g-flis{fill:var(--k-flis)}.p-rom.g-rolig{fill:var(--k-rolig)}.p-rom.g-dekke{fill:var(--k-dekke);stroke:var(--k-utekant);stroke-width:2}
+.p-monster{pointer-events:none}
+.p-rom.ghost{fill:var(--surface);fill-opacity:.7;stroke:var(--ink-3);stroke-width:calc(1.5px*var(--u));stroke-dasharray:calc(6px*var(--u)) calc(5px*var(--u))}
+.p-rom.sig-ok{fill:var(--ok-soft)}.p-rom.sig-warn{fill:var(--warn-soft)}.p-rom.sig-crit{fill:var(--crit-soft)}
+.p-valgt{fill:none;stroke:var(--accent);stroke-width:calc(3px*var(--u));pointer-events:none}
+.p-kursrom{fill-opacity:.16;pointer-events:none}
+.p-gruppe{cursor:pointer;outline:0;transition:opacity .2s}
+.p-gruppe:focus-visible .p-rom{stroke:var(--accent);stroke-width:calc(4px*var(--u))}
+.p-slor{fill:var(--k-papir);fill-opacity:.62;pointer-events:none}
+.redigerer .p-gruppe,.redigerer .p-punkt,.redigerer .p-nett{cursor:grab}
+.p-hull{fill:var(--k-rolig)}
+.vindu .p-hull{fill:var(--surface)}
+.p-karm{fill:none;stroke:var(--k-vegg);stroke-width:1.4}.p-glass{fill:none;stroke:var(--k-glass);stroke-width:2.6}
+.p-blad{fill:none;stroke:var(--k-blad);stroke-width:2;stroke-linecap:round}
+.p-slag{fill:none;stroke:var(--k-blad);stroke-width:.9;opacity:.65}.p-slag.antatt{stroke-dasharray:3 3;opacity:.5}
+.p-fri{fill:none;stroke:var(--k-vegg);stroke-width:1;stroke-dasharray:4 3;opacity:.6}
+.langt .p-slag{opacity:.35}
+.p-treff{fill:none;stroke:transparent;stroke-width:calc(24px*var(--u));cursor:pointer;pointer-events:stroke}
+.p-apning{pointer-events:none}.redigerer .p-apning{pointer-events:auto}
+.p-hjorne{fill:var(--accent)}.p-hjornefelt{cursor:nwse-resize}
+.p-solvegg{stroke:#f2ad00;stroke-width:calc(4px*var(--u));stroke-linecap:round;pointer-events:none}
+.p-lysflekk{fill:#ffc933;fill-opacity:.38;pointer-events:none}
+.p-bilde{pointer-events:none}
+.p-tekst,.p-maal,.p-maallinje{pointer-events:none}
+.p-navn{font-weight:600;fill:var(--ink)}.p-areal{fill:var(--ink-2)}
+.p-tekst text,.p-utenavn,.p-merkenavn{paint-order:stroke;stroke:var(--surface);stroke-opacity:.85;stroke-width:calc(3px*var(--u));stroke-linejoin:round}
+.p-merkenavn{font-size:12px;font-weight:500;fill:var(--ink);stroke-width:3px}
+.p-maal{font-size:calc(11px*var(--u));fill:var(--ink-2);font-variant-numeric:tabular-nums}.p-maal.ytre{font-size:calc(12.5px*var(--u));font-weight:600;fill:var(--ink)}
+.p-maallinje{fill:none;stroke:var(--ink-2);stroke-width:calc(1px*var(--u))}
+.p-losse{fill:var(--surface);fill-opacity:.75;stroke:var(--line-strong);stroke-width:calc(1px*var(--u));stroke-dasharray:calc(3px*var(--u)) calc(3px*var(--u));pointer-events:none}
+.p-punkt,.p-nett{cursor:pointer;transition:opacity .2s}
+.p-punkt circle,.p-nett rect{fill:var(--mf);stroke:var(--surface);stroke-width:2}
+.p-ik{fill:none;stroke:#fff;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}.p-nett .p-ik{stroke:var(--surface)}
+.p-punkt.ukjent circle,.los.p-punkt circle,.los.p-nett rect{fill:var(--surface);stroke:var(--mf);stroke-width:2}
+.p-punkt.ukjent .p-ik,.los .p-ik{stroke:var(--mf)}
+.los circle,.los rect{stroke-dasharray:3.5 3}
+.p-punkt.av{opacity:.13}.p-punkt.paa circle{stroke-width:2.5}
+.p-punkt .p-puls,.p-nett .p-puls{fill:var(--mf);fill-opacity:.2;stroke:var(--mf);stroke-width:1.5;stroke-dasharray:none;animation:puls 1.1s ease-out 2}
+@keyframes puls{from{transform:scale(2.6);opacity:0}to{transform:none;opacity:1}}
+.p-sak{pointer-events:none}.p-sak path{fill:var(--warn);stroke:var(--surface);stroke-width:2;stroke-linejoin:round}.p-sak.a-høy path,.p-sak.a-kritisk path{fill:var(--crit)}.p-sak text{font-size:13px;font-weight:700;fill:var(--surface)}
+.p-husflate{fill:var(--surface);stroke:var(--line-strong);stroke-width:1.5}
+.p-uteflate{fill:var(--k-ute);fill-opacity:.85;stroke:var(--k-utekant);stroke-width:1.6}
+.t-carport .p-uteflate{fill:var(--k-rolig);stroke-dasharray:8 5}
+.p-trinn{fill:none;stroke:var(--k-utekant);stroke-width:1.1}.p-pil{fill:none;stroke:var(--k-blad);stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}.p-pilfot{fill:var(--k-blad)}
+.inne .p-uteflate{fill:var(--k-rolig);stroke:var(--k-vegg);stroke-width:1.2}.inne .p-trinn{stroke:var(--k-vegg);opacity:.6}.p-ute.inne{pointer-events:none}
+.p-rekkverk{fill:none;stroke:var(--k-utekant);stroke-width:3}.p-rekkverk.tett{stroke:var(--k-vegg);stroke-width:4.5}
+.p-stolpe{fill:var(--k-vegg)}.p-utenavn{font-weight:600;fill:var(--ink)}
+.p-ute.dempet{opacity:.6;pointer-events:none}.p-ute.kanred{cursor:pointer}
+.p-gammel{pointer-events:none}
+@media (prefers-reduced-motion:reduce){.p-puls{animation:none!important}.p-gruppe,.p-punkt,.p-nett,.kart-ark{transition:none!important}}
+@media (max-width:760px){
+  .helkart main{padding:0;margin-bottom:calc(59px + env(safe-area-inset-bottom,0px))}.helkart .top-in{padding-block:8px}
+  .kart{display:block}
+  .kart-flate{position:absolute;inset:0}
+  .kart-topp{top:8px;left:0;right:0;gap:8px;padding-inline:10px}
+  .kart-sok{flex:1 1 100%}.kart-lag{padding-inline:10px;margin-inline:-10px;flex:1 1 100%}
+  .kart .lagknapp{min-height:36px}
+  .kart-treff{left:10px;width:calc(100% - 20px)}
+  .kart-redrad{border-radius:10px}
+  .kart .kart-et{left:10px;right:10px;top:auto;bottom:88px;flex-direction:row;max-width:none;overflow:hidden}.kart .kart-et button{flex:1 1 auto;min-width:0;min-height:44px;padding:0 4px;font-size:13.5px;text-align:center;white-space:nowrap;border-top:0;border-left:1px solid var(--line)}.kart .kart-et button:first-child{border-left:0}
+  .et-treff{top:3px;right:3px;transform:none;min-width:16px;line-height:16px;font-size:11px;padding:0 3px}.kart-et button:has(.et-treff){padding-right:12px}
+  .kart-knapper{right:10px;top:104px;bottom:auto}.kart-zoom .kart-ik:not(:last-child){display:none}.kart-zoom{position:static}
+  .kart-nede{left:10px;bottom:auto;top:104px}
+  .kart-nede .kart-stav{display:none}
+  .kart-sol{left:10px;right:10px;bottom:142px;transform:none;width:auto;min-width:0}
+  .kart-ark{position:absolute;left:0;right:0;bottom:0;height:78px;border:0;border-radius:18px 18px 0 0;box-shadow:0 -2px 18px rgba(20,30,45,.2);transition:height .26s cubic-bezier(.2,.8,.2,1);overflow:hidden}
+  .kart-ark.dras{transition:none}
+  .kart[data-ark=halv] .kart-ark{height:min(46%,380px)}.kart[data-ark=full] .kart-ark{height:90%}
+  .ark-tak{display:grid;place-items:center;flex:none;width:100%;height:20px;margin-bottom:-4px;border:0;background:transparent;touch-action:none;cursor:grab}
+  .ark-tak::after{content:"";position:absolute;inset:0 60px auto 0;height:64px}
+  .ark-tak i{width:40px;height:4px;border-radius:2px;background:var(--line-strong)}
+  .ark-hode{padding:4px 8px 10px 18px}.ark-hode h2{font-size:20px}
+  .kart[data-ark=liten] .ark-kropp{overflow:hidden}.kart[data-ark=liten] .ark-hode .meta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kart:not([data-ark=liten]) .ark-tak::after{display:none}
+  .kart:not([data-ark=liten]) .kart-et,.kart:not([data-ark=liten]) .kart-sol{visibility:hidden}
+}
+
+/* å rette i tegningen */
+.kart{--ark:78px}
+.kart.red::after{content:"";position:absolute;inset:0;z-index:3;border:3px solid var(--accent);pointer-events:none}
+.kart.setter .planark{cursor:crosshair}
+.kart-steg{display:flex;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 1px 5px rgba(20,30,45,.15)}.kart-steg .kart-ik:disabled{opacity:.3}
+.p-grep{cursor:grab;outline:0}.p-grep rect{fill:var(--accent);stroke:var(--surface);stroke-width:2}.p-grep .felt{fill:transparent;stroke:none}.p-grep.ns{cursor:ns-resize}.p-grep.ew{cursor:ew-resize}
+.p-grep:focus-visible rect:not(.felt){stroke:var(--ink);stroke-width:3}
+.p-grep circle{fill:var(--surface);stroke:var(--accent);stroke-width:3}.p-grep circle.felt{fill:transparent;stroke:none}
+.p-apnvalgt{fill:none;stroke:var(--accent);stroke-opacity:.35;stroke-linecap:round}
+.p-lapp rect{fill:var(--accent)}.p-lapp text{fill:var(--accent-ink,#fff);font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}.p-lapp{pointer-events:none}
+.verktoy{display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:8px}
+.verktoy button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:58px;padding:4px;border:1px solid var(--line-strong);border-radius:10px;background:var(--surface);font-size:13px;font-weight:500}
+.verktoy button:hover{background:var(--surface-2)}.verktoy button[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent)}
+.verktoy svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.steller{display:flex;align-items:center;justify-content:space-between;gap:12px}.steller > div{display:flex;align-items:center;border:1px solid var(--line-strong);border-radius:10px;overflow:hidden}.steller b{min-width:74px;text-align:center;font-variant-numeric:tabular-nums}.steller .kart-ik{width:48px;height:46px;border-radius:0}
+.kart-ark .segment{align-self:stretch}.kart-ark .segment button{flex:1}
+@media (max-width:760px){
+  .kart.red{--ark:160px}.kart[data-ark=liten] .kart-ark{height:var(--ark)}
+  .kart .kart-et{bottom:calc(var(--ark) + 10px)}
+  .kart.red .kart-knapper{top:auto;bottom:calc(var(--ark) + 64px);left:10px;justify-content:flex-end}.kart.red .kart-steg{margin-right:auto}.kart.red .kart-zoom{display:none}
+  .kart.red:not([data-ark=liten]) .kart-knapper{visibility:hidden}
+}
+
+.kart-knapper,.kart-et{pointer-events:none}.kart-knapper > *,.kart-et > *{pointer-events:auto}
+.helkart:has(.kart.red) .steg{display:none}
+.verktoy{grid-template-columns:repeat(auto-fit,minmax(60px,1fr))}
+@media (max-width:760px){.kart.red .kart-nede{display:none}.helkart #toast{bottom:auto;top:calc(150px + env(safe-area-inset-top,0px));width:max-content}}

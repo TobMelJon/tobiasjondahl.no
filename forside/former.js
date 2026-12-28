@@ -25,9 +25,9 @@ const klemt = x => x < -1 ? -1 : x > 1 ? 1 : x;
 const SLOR = [[0, 46, -.42, .5, 1.1, 5.2, -.2, 1.2], [46, 84, .1, .55, 2.6, 4.3, -.2, 1.2], [84, 108, .5, .36, .3, 6.4, -.2, 1.2],
     [108, 115, -1.25, .13, .4, 3, .1, .33], [115, 122, -1.12, .16, 1.9, 3, .68, .96], [122, 128, 1.22, .1, .9, 3, .3, .52]];
 const SLOR_TELEFON = [[0, 54, ...SLOR[0].slice(2)], [54, 99, ...SLOR[1].slice(2)], [99, 128, ...SLOR[2].slice(2)]];
-FORMER.baand = (N, M, W, H, smal, midt) => {
+FORMER.baand = (N, M, W, H, smal, midt, slor = smal || H < 500 ? SLOR_TELEFON : SLOR) => {
     const R = smal ? Math.min(W * .4, H * .17) : Math.min(H * .25, W * .15);
-    const [X, Y, C, Z, KS, KC, D] = Array.from({ length: 7 }, () => new Float32Array(M)), slor = smal || H < 500 ? SLOR_TELEFON : SLOR;
+    const [X, Y, C, Z, KS, KC, D] = Array.from({ length: 7 }, () => new Float32Array(M));
     return {
         slor,
         gjor(ut, tid) {
@@ -83,6 +83,11 @@ FORMER.slutt = (N, M, W, H, smal) => {
     rot.stor = true;
     return {
         rot,
+        /** Tittelen: like bred som navnet øverst, og står på streken */
+        tittel(ord, marg) {
+            const cap = Skrift.storHoyde, h = Math.min((W - 2 * marg) / ord.naturlig(Skrift.navn, smal ? 45 : 110) * cap, rot.y - 120, H * .5);
+            return { x: marg, str: h / cap, bredde: Math.min(W - 2 * marg, ord.naturlig(Skrift.navn, 138) * h / cap), y: rot.y - (smal ? 24 : 40) };
+        },
         gjor(ut) { // ti av trådene bærer streken, like tykk som bakken under huset; resten går opp i den
             for (let i = 0, o = 0; i < N; i++) for (let k = 0, b = i - N + 10; k < M; k++, o += FELT) {
                 ut[o] = bland(-W * .1, W * 1.1, k / (M - 1)); ut[o + 1] = rot.y + (b >= 0 ? (b - 4.5) * .32 : 0); ut[o + 2] = 0; ut[o + 3] = .9; ut[o + 4] = b >= 0 ? .8 : 0;
