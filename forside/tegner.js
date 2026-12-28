@@ -18,7 +18,10 @@ function Tegner(lerret, N, M) {
         gl.linkProgram(p);
         return p;
     };
-    const PAPIR = [247 / 255, 239 / 255, 216 / 255], BLEKK = [21 / 255, 18 / 255, 12 / 255];
+    // Fargene. En side kan ha sine egne i window.KLANG: papir, blekk, skygge og perle (sju farger som går rundt), og mork når blekket er lysere enn papiret.
+    const KLANG = { papir: [247, 239, 216], blekk: [21, 18, 12], skygge: [120, 102, 117], perle: [[143, 209, 247], [148, 242, 209], [255, 247, 168], [255, 212, 87], [255, 168, 102], [255, 138, 163], [209, 163, 242]], ...window.KLANG };
+    const PAPIR = KLANG.papir.map(x => x / 255), BLEKK = KLANG.blekk.map(x => x / 255), vec3 = f => `vec3(${f.map(x => (x / 255).toFixed(4))})`;
+    const DYP = 'mix(c*c*vec3(.86,.8,.84),c*vec3(.58,.42,.5)+vec3(.2,.06,.2),sky)', LYS = 'c'; // farge på lyst og på mørkt
     let tapt = false, feltB = 0, feltH = 0;
     let hinneP, hinneV, hinneB, hinneF, hinneT, forT, skumP, skumF, skumT, hinneAntall = 0, hinneStr = 0, delInn, inndeling;
     let traadP, fyllP, flateP, dybdeP, dybdeV, dybdeB, dybdeF, dybdeT, traadB, fyllB, traadV, fyllV, kantB, flate, bilde;
@@ -42,7 +45,7 @@ function Tegner(lerret, N, M) {
             return vec2(mix(1.02-.5*smoothstep(.3,1.05,g),a+l*.3,sky),mix(smoothstep(.3,.8,g),1.,sky));
         }`, SKALA = `
         vec3 perle(float t){
-            const vec3 F[7]=vec3[7](vec3(.56,.82,.97),vec3(.58,.95,.82),vec3(1.,.97,.66),vec3(1.,.83,.34),vec3(1.,.66,.40),vec3(1.,.54,.64),vec3(.82,.64,.95));
+            const vec3 F[7]=vec3[7](${KLANG.perle.map(vec3)});
             t=fract(t)*7.; int i=int(t); return mix(F[i],F[(i+1)%7],smoothstep(0.,1.,t-float(i)));
         }`;
     const settOpp = () => {
@@ -53,7 +56,7 @@ function Tegner(lerret, N, M) {
             layout(location=0) out vec4 ut; layout(location=1) out vec4 fore; // streken på papiret, og den delen som ligger foran bokstavene
             void main(){ float d=clamp(f.y+.5-abs(f.x),0.,1.)*f.z*smoothstep(0.,60.,front-g.x);
                 if(g.z>0.) d*=1.-g.z*smoothstep(.004,.011,g.y-texture(dybde,gl_FragCoord.xy/str).r); // bak en flate
-                vec3 c=perle(t.x); ut=vec4(mix(blekk,mix(c*c*vec3(.86,.8,.84),c*vec3(.58,.42,.5)+vec3(.2,.06,.2),sky),glod*t.y)*d,d); d*=f.w; fore=vec4(c*d,d); }`);
+                vec3 c=perle(t.x); ut=vec4(mix(blekk,${KLANG.mork ? LYS : DYP},glod*t.y)*d,d); d*=f.w; c=${KLANG.mork ? DYP : LYS}; fore=vec4(c*d,d); }`);
         // Hinnen mellom trådene: tett og skarp nederst i hvert slør, og tynnere oppover
         hinneP = program(FARGE + `
             layout(location=0) in vec4 a; layout(location=1) in vec4 b; layout(location=2) in vec3 s; out float t, d;
@@ -71,7 +74,7 @@ function Tegner(lerret, N, M) {
             out vec2 u; void main(){ u=vec2(gl_VertexID&1,gl_VertexID>>1)*2.; gl_Position=vec4(u*2.-1.,0,1); }`, `
             in vec2 u; uniform sampler2D felt, hinne, skum; uniform vec3 bunn; uniform float sky; out vec4 ut;
             void main(){ vec3 c=bunn;
-                if(sky>0.){ vec4 h=texture(hinne,u); c=mix(c,vec3(.47,.40,.46),texture(skum,u).r*.42*sky); c=h.rgb+c*(1.-h.a); } // bak skyen skumrer det litt
+                if(sky>0.){ vec4 h=texture(hinne,u); c=mix(c,${vec3(KLANG.skygge)},texture(skum,u).r*.42*sky); c=h.rgb+c*(1.-h.a); } // bak skyen skumrer det litt
                 vec4 f=texture(felt,u); ut=vec4(f.rgb+c*(1.-f.a),1); }`);
         skumP = program(`
             out vec2 u; void main(){ u=vec2(gl_VertexID&1,gl_VertexID>>1)*2.; gl_Position=vec4(u*2.-1.,0,1); }`, `
