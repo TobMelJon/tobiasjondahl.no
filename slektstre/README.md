@@ -94,8 +94,8 @@ over sin egen karakter.
   å se det stort. Vedleggene lagres med en gang, uavhengig av *Lagre* nederst, og kan endres av den
   som kan redigere personen de ligger hos. Importblokker kan også ha med vedlegg (se
   [IMPORT.md](IMPORT.md)).
-- **Innledningen** lages av faktaboksen og familien («Tove (født på Haukeland) er mor til Tobias. Hun
-  var gift med Jan Erik (skilt). Hun har tre barn: …»), og oppdaterer seg selv når opplysningene endres.
+- **Innledningen** lages av faktaboksen og familien («Kari (født på Voss) er mor til Nils. Hun
+  var gift med Ola (skilt). Hun har tre barn: …»), og oppdaterer seg selv når opplysningene endres.
   I redigeringen står den som første avsnitt i teksten, markert med en gul strek. Skriver du den om,
   blir den din egen tekst og oppdaterer seg ikke lenger. *Bruk den automatiske igjen* tar den tilbake.
   Sykehus og noen steder får «på» (på Haukeland, på Voss); skriv «på …» eller «i …» selv i feltet
