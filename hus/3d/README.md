@@ -53,9 +53,10 @@ Avtalen står i `../DATAMODELL.md`. Dette kommer i tillegg:
 - `velg({ type, id })` bytter til etasjen det valgte står i, hvis den ikke vises. Den kaller ikke `onVelg`. `velg(null)` fjerner valget.
 - `onVelg` kalles når noen trykker i modellen. Trykk på det samme en gang til, eller Esc, gir `null`. Et trykk på en åpen sak, eller på merket for flere punkter uten plass, velger rommet.
 - Rom uten mål kan velges fra lista nede til venstre. Uteplasser kan ikke velges.
-- Navn med bad, dusj, vask, toalett, WC eller do gir fliser på gulvet. Andre rom får bord. Rom i Utleiedel har en egen, dempet farge.
 - Taket går rett over innhuk i fasaden som er grunnere enn 1,5 meter. Er innhuket større, følger taket fasaden. Et smalt utbygg får eget lokk.
 - En trapp med `rom` lager hull i dekket over når øverste høyde passer med gulvet i en etasje.
+- Laget `spreng` (av fra start) løfter etasjene fra hverandre når hele huset vises, så man ser hva som ligger over hva. Terrassene tones bort så lenge.
+- Gulvet følger navnet på rommet: fliser i våtrom, mørke heller i inngang og vindfang, betong i bod, garasje og teknisk rom, lyse bord i soverom og vanlige bord ellers. Det viser romtypen, ikke hva som faktisk ligger der.
 - Fargene i dataene er slik flata ser ut i sol. I skyggen blir den mørkere.
 - Bildene i `bilder/` er eksempelhuset i kveldssol, lyst og mørkt, til forsiden.
 - `uteplassId` på et punkt eller nettutstyr går foran `romId`. Finnes ikke uteplassen, gjelder rommet. En trapp kan ikke ha punkter.

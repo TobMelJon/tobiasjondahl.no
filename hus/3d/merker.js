@@ -84,7 +84,7 @@ export class Merker {
   /* Kalles før hver tegning. px: størrelse i skjermpunkter. */
   oppdater(b, h, px) {
     this.flate.set(b, h);
-    this.liste.forEach((m, i) => { this.sted.setXYZ(i, m.x, m.y, m.z); this.flytt.setXY(i, (m.rad || 0) * px, -(m.dy || 0)); this.vis.setXY(i, px * (m.skala || 1), m.alfa == null ? 1 : m.alfa); });
+    this.liste.forEach((m, i) => { this.sted.setXYZ(i, m.x, m.y + (m.loft || 0), m.z); this.flytt.setXY(i, (m.rad || 0) * px, -(m.dy || 0)); this.vis.setXY(i, px * (m.skala || 1), m.alfa == null ? 1 : m.alfa); });
     if (this.liste.length) { this.sted.needsUpdate = true; this.vis.needsUpdate = true; this.flytt.needsUpdate = true; }
   }
   fjernMesh() { for (const m of this.mesh) this.scene.remove(m); if (this.geo) this.geo.dispose(); this.mesh = []; this.geo = null; }

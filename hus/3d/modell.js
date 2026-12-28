@@ -451,12 +451,15 @@ export const erVaatrom = navn => /bad|dusj|vask|toalett|(^|[^a-zæøå])(wc|do)(
 
 /* ---------- det som ligger i rommene ---------- */
 const HOYDE = { Stikkontakt: 0.3, Bryter: 1.1 };
+/* Hva slags gulv rommet får, ut fra navnet. Bare for å skille romtypene, det sier ikke hva som ligger der. */
+export const gulvtype = navn => { const n = String(navn || ''); return erVaatrom(n) ? 'flis' : /inngang|entr[eé]|vindfang/i.test(n) ? 'skifer' : /(^|[^a-zæøå])(bod|garasje|lager|verksted)|bod($|[^a-zæøå])|teknisk|fyrrom|krypkjeller/i.test(n) ? 'betong' : /soverom|gjesterom|barnerom/i.test(n) ? 'lyst' : 'gulv'; };
+
 /* Hvor et punkt står i sitt rom, i meter på arket og over gulvet. Trekkes så vidt inn fra veggen, så det ikke havner inni den. */
 /* En uteplass brukt som et rom, så punkter og nettutstyr kan stå på den. pos gjelder da rammen rundt uteplassen. */
 export function uteSomRom(H, id) {
   const u = H.uteplasser.find(q => q.id === id && q.form); if (!u) return null;
   const r = ramme(u.form), lav = H.etasjer.find(e => e.omriss.length);
-  return { id: 'uteplass:' + id, navn: u.navn, etasje: UTE, paa: u.etasje || (lav && lav.navn) || null, form: u.form, plan: { x: r.x0, y: r.y0, b: r.x1 - r.x0, d: r.y1 - r.y0 }, midt: midte(u.form), h: 2.4, flate: u.hoyde, uteplass: true };
+  return { id: 'uteplass:' + id, navn: u.navn, etasje: UTE, paa: u.etasje || (lav && lav.navn) || null, form: u.form, plan: { x: r.x0, y: r.y0, b: r.x1 - r.x0, d: r.y1 - r.y0 }, midt: midte(u.form), h: 2.4, flate: u.hoyde, uteplass: true, fast: !u.etasje };
 }
 export function plasser(r, p) {
   const q = p.pos;
