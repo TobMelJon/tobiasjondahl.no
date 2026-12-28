@@ -49,9 +49,18 @@ Valget «Smart» legger smarthuset oppå modellen. Så lenge ingen Homey er kobl
 | `/hus/?smart=lys#3d` | Kveld. Bare rom med lys på lyser. Trykk på en lampe for å tenne eller slukke, eller på «Lys» når du går inne. |
 | `/hus/?smart=varme#3d` | Rommene farges etter temperatur, med graden under navnet. |
 | `/hus/?smart=strom#3d` | Rommet som bruker mest strøm nå, er tydeligst. |
+| `/hus/?smart=apent#3d` | Rom med åpen dør eller åpent vindu, bevegelse, vann eller røyk. |
 
 Er en Homey koblet til, styrer trykkene i «Lys» de ekte lysene. I utseendet «Kveld» uten Smart endres bare bildet.
 
 ## Eksempelmøbler
 
 `/hus/?mobler=1#3d` eller knappen «Eksempelmøbler». Hvert rom får vanlige møbler etter navnet, lagt der det er plass og klar av dører og trapp. De er ikke fra dataene og er av som standard.
+
+## Årstider
+
+`/hus/?aarstid=vaar#3d`, `sommer`, `host`, `vinter`, eller `naa` som følger datoen. Bakken får blomster, løv eller snø, og taket får snø om vinteren. Gjelder Naturtro og Kveld. «Vanlig» er standard.
+
+## Startbildet
+
+Huset ses nå fra bakken, i øyehøyde og litt på skrå. Dra nedover for å se det ovenfra. «Nullstill visning» går tilbake til bakken.

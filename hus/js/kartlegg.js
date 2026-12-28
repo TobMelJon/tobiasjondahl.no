@@ -11,7 +11,7 @@ const TYPER = [['Stikkontakt', 'punkter'], ['Bryter', 'punkter'], ['Lys', 'punkt
 const FORST = 7, VANLIG = { Stikkontakt: 0.3, Bryter: 1.1 };   // det samme som 3D-visningen bruker når høyden ikke er satt
 const { tegnFor, ikon } = SV;
 
-const st = ui.runde = { rom: '', sted: null, valgt: null, plasser: null, flere: false, sisteKurs: [], melding: '' };
+const st = ui.runde = { rom: '', sted: null, valgt: null, plasser: null, flere: false, sisteKurs: [], melding: '', serie: null };
 const nullstill = () => Object.assign(st, { sted: null, valgt: null, plasser: null, flere: false, melding: '' });
 
 /* ---------- rommene ---------- */
@@ -32,7 +32,7 @@ SV.kartlegg = (id) => SV.go(adresse(id));
 /* Fra rom til rom uten nye steg i historikken, så «tilbake» på telefonen alltid går til lista */
 function byttRom(id) {
   history.replaceState(null, '', location.pathname + location.search + '#' + adresse(id));
-  nullstill(); SV.ruteFraHash(); SV.render();
+  st.serie = null; nullstill(); SV.ruteFraHash(); SV.render();
 }
 
 /* ---------- lagre og angre ---------- */
@@ -44,11 +44,11 @@ function steg(vei) {
   nullstill(); st.melding = svar; SV.render();
 }
 const navnFor = (t) => { const n = ting(st.rom).filter((x) => x.type === t).length; return n ? `${t} ${n + 1}` : t; };
-function nyttPunkt(type, c) {
+function nyttPunkt(type, c, kursId = '') {
   const id = nyId(), navn = navnFor(type), felles = { navn, romId: st.rom, type, notat: '', pos: { x: st.sted.x, y: st.sted.y }, ...(st.sted.uteplassId ? { uteplassId: st.sted.uteplassId } : {}) };
-  write(c, id, c === 'punkter' ? { ...felles, kursId: '', bekreftet: false, watt: null }
+  write(c, id, c === 'punkter' ? { ...felles, kursId, bekreftet: false, watt: null }
     : { ...felles, forelderId: (type !== 'Ruter' && (liste('nett').find((n) => n.type === 'Ruter') || {}).id) || '', kobling: 'ukjent', merke: '', status: 'antatt', sort: 50 });
-  nullstill(); st.valgt = { c, id }; st.melding = navn + ' er lagret.'; SV.render();
+  nullstill(); if (st.serie) { st.serie.antall++; st.serie.sist = navn; } else st.valgt = { c, id }; st.melding = navn + ' er lagret.'; SV.render();
 }
 function sett(x, sted) {
   const r = S[x.c][x.id]; if (!r) return;
@@ -132,7 +132,7 @@ flate.addEventListener('pointerup', (e) => {
   const b = flate.getBoundingClientRect(), sx = e.clientX - b.left, sy = e.clientY - b.top;
   if (!st.plasser) {
     const naer = plassert(st.rom).map((x) => { const [a, c] = paaSkjerm(SV.sted(x).x, SV.sted(x).y); return { x, a: Math.hypot(a - sx, c - sy) }; }).sort((a, c) => a.a - c.a)[0];
-    if (naer && naer.a < 18) { nullstill(); st.valgt = { c: naer.x.c, id: naer.x.id }; SV.render(); return; }
+    if (naer && naer.a < (st.serie ? 9 : 18)) { st.serie = null; nullstill(); st.valgt = { c: naer.x.c, id: naer.x.id }; SV.render(); return; }
   }
   /* ute kan flater ligge over hverandre, som en carport under en terrasse. Da kan den andre velges etterpå. */
   const X = sk.x0 + (sx - sk.ox) / sk.k, Y = sk.y0 + (sy - sk.oy) / sk.k;
@@ -140,7 +140,7 @@ flate.addEventListener('pointerup', (e) => {
   if (!treff.length) return;
   const alle = treff.filter((x) => x.inne === treff[0].inne).map(({ q, s }) => (q.id ? { ...s, uteplassId: q.id, flate: q.navn } : s)), sted = { ...alle[0], alle };
   if (st.plasser) { plasser(st.plasser, sted, st.plasser.videre); return; }
-  nullstill(); st.sted = sted; SV.render();
+  nullstill(); st.sted = sted; if (st.serie) { nyttPunkt(st.serie.type, st.serie.c, st.serie.kursId); return; } SV.render();
 });
 
 /* ---------- panelet under tegningen ---------- */
@@ -178,9 +178,15 @@ function detaljer({ c, id }) {
       h('input', { id: 'kl_navn', type: 'text', 'aria-label': 'Navn', autocomplete: 'off', value: x.navn, onchange: (e) => { const v = e.target.value.trim(); if (v && S[c][id] && v !== S[c][id].navn) { endre({ navn: v }); st.melding = ''; } } }),
       kurser.length ? h('select', { id: 'kl_kurs', 'aria-label': 'Kurs', value: x.kursId || '', onchange: (e) => { const v = e.target.value; e.target.blur(); settKurs(v); } }, h('option', { value: '' }, 'Ukjent kurs'), kurser.map(([v, n]) => h('option', { value: v }, n))) : null),
     !ui.readOnly && forslag.length ? h('div', { class: 'kl-chips', role: 'group', 'aria-label': 'Hvilken kurs?' }, forslag.map((k) => h('button', { type: 'button', class: 'btn mini kl-kurs', onclick: () => settKurs(k) }, h('i', { style: `background:${SV.kursFarge(k)}` }), SV.kursTittel(S.kurser[k])))) : null,
-    rw(h('div', { class: 'acts' }, btn(bilder ? `Bilde (${bilder})` : 'Ta bilde', () => taBilde(c, id), 'mini'), btn('Flytt', () => { nullstill(); st.plasser = { c, id }; SV.render(); }, 'mini'),
+    rw(h('div', { class: 'acts' }, btn('Flere slike', () => { nullstill(); st.serie = { type: x.type, c, kursId: x.kursId || '', antall: 0, sist: '' }; SV.render(); }, 'mini'), btn(bilder ? `Bilde (${bilder})` : 'Ta bilde', () => taBilde(c, id), 'mini'), btn('Flytt', () => { st.serie = null; nullstill(); st.plasser = { c, id }; SV.render(); }, 'mini'),
       btn('Slett', () => { remove(c, id); nullstill(); st.melding = x.navn + ' er slettet.'; SV.render(); }, 'danger mini')))
   ];
+}
+/* Fire stikk på rad: velg typen én gang, så er det ett trykk for hver */
+function seriePanel() {
+  const x = st.serie, k = S.kurser[x.kursId];
+  return [h('div', { class: 'kl-hode' }, h('p', null, 'Hvert trykk på tegningen setter ut: ', h('b', { text: x.type }), k ? h('span', { class: 'dim', text: ', ' + SV.kursTittel(k) }) : null), btn('Ferdig', () => { st.serie = null; nullstill(); SV.render(); }, 'primary mini')),
+    h('p', { class: 'small dim', role: 'status', text: x.antall ? `${x.sist} er lagret. ${x.antall} satt ut.` : 'Ingen satt ut ennå.' })];
 }
 function plasserPanel() {
   const x = S[st.plasser.c][st.plasser.id], l = uplassert(st.rom), i = l.findIndex((y) => y.id === st.plasser.id);
@@ -195,7 +201,7 @@ function hvile(r) {
 const stegKnapp = (vei, id, navn, d) => h('button', { type: 'button', class: 'btn', id, 'aria-label': navn, title: navn, disabled: !(vei === 'bak' ? SV.steg.harBak() : SV.steg.harFram()), onclick: () => steg(vei) }, s('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true', class: 'ik' }, s('path', { d })));
 function vRom(id) {
   const r = S.rom[id], n = plassert(id).length, u = uplassert(id).length;
-  if (st.rom !== id) { nullstill(); st.rom = id; }
+  if (st.rom !== id) { st.serie = null; nullstill(); st.rom = id; }
   for (const k of ['valgt', 'plasser']) if (st[k] && !(S[st[k].c][st[k].id] && S[st[k].c][st[k].id].romId === id)) st[k] = null;
   requestAnimationFrame(tegn);
   const nx = neste(id);
@@ -204,7 +210,7 @@ function vRom(id) {
       h('div', null, h('h1', { text: r.navn }), h('p', { class: 'small dim', text: `${n} plassert${u ? `, ${u} igjen` : ''}${r.kartlagt ? ' · ferdig' : ''}` })), h('span', { class: 'sync', id: 'kl_sync', role: 'status' })),
     h('div', { class: 'kl-kart' }, flate),
     h('div', { class: 'kl-panel' },
-      h('div', { class: 'kl-innhold', 'aria-live': 'polite' }, st.plasser ? plasserPanel() : st.sted ? velgType() : st.valgt ? detaljer(st.valgt) : hvile(r)),
+      h('div', { class: 'kl-innhold', 'aria-live': 'polite' }, st.plasser ? plasserPanel() : st.serie ? seriePanel() : st.sted ? velgType() : st.valgt ? detaljer(st.valgt) : hvile(r)),
       h('div', { class: 'kl-bunn' }, rw(h('div', { class: 'kl-steg' }, stegKnapp('bak', 'kl_angre', 'Angre', 'M8 5L4 9l4 4M4 9h10a6 6 0 0 1 0 12h-3'), stegKnapp('fram', 'kl_gjorom', 'Gjør om', 'M16 5l4 4-4 4M20 9H10a6 6 0 0 0 0 12h3'))),
         rw(btn(r.kartlagt ? 'Ikke ferdig' : erUte(r) ? r.navn + ' er ferdig' : 'Rommet er ferdig', () => settFerdig(!r.kartlagt), r.kartlagt ? '' : 'primary')), h('button', { type: 'button', class: 'btn', disabled: !nx, onclick: () => byttRom(nx.id) }, 'Neste rom'))));
 }
@@ -228,7 +234,7 @@ function vListe() {
   ];
 }
 SV.views.kartlegg = () => { const r = ui.sub && S.rom[ui.sub]; return kan(r) ? vRom(ui.sub) : vListe(); };
-SV.forlat.kartlegg = () => { nullstill(); st.rom = ''; };
+SV.forlat.kartlegg = () => { st.serie = null; nullstill(); st.rom = ''; };
 /* Kortet på Hjem */
 SV.kartleggKort = () => {
   const f = framdrift(); if (ui.readOnly || !f.alle) return null;

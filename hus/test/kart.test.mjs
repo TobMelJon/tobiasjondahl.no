@@ -258,3 +258,10 @@ test('mange punkter uten plass blir ett merke med antall, og langt unna vises ba
   await s.click('text=Rediger plan'); await s.waitForSelector('.p-punkt[data-id=u0]'); await s.click('text=Ferdig');
   await s.locator('.planark').focus(); for (let i = 0; i < 4; i++) { await s.keyboard.press('-'); await s.waitForTimeout(260); } await s.waitForFunction(() => document.querySelectorAll('.p-antall:not(.los)').length > 2); assert.equal(await s.locator('.p-tekst[data-navn=gang]').count(), 1);
 });
+
+test('flere slike: etter det første stikket er det ett trykk per stikk, med samme kurs, og alt kan angres', async () => {
+  const s = await side(MOBIL); await s.evaluate(() => { location.hash = 'kartlegg/bad'; }); await s.waitForSelector('.kl-rom-gulv'); await s.waitForTimeout(300); const k = await s.locator('.kl-rom-gulv').boundingBox(), P = () => s.evaluate(() => Object.values(window.SV.S.punkter).filter((p) => p.romId === 'bad' && /^Stikkontakt/.test(p.navn))), sett = (x, y) => s.touchscreen.tap(k.x + k.width * x, k.y + k.height * y);
+  await sett(0.2, 0.5); await s.tap('.kl-type:has-text("Stikkontakt")'); await s.selectOption('#kl_kurs', { index: 1 }); await s.tap('text=Flere slike'); for (const x of [0.25, 0.45, 0.65]) { await sett(x, 0.8); await s.waitForTimeout(120); }
+  let l = await P(); assert.equal(l.length, 4); assert.equal(new Set(l.map((p) => p.kursId)).size, 1); assert.ok(l[0].kursId); assert.equal(new Set(l.map((p) => p.navn)).size, 4); await s.waitForSelector('text=3 satt ut');
+  await s.tap('#kl_angre'); assert.equal((await P()).length, 3); await s.tap('.kl-hode >> text=Ferdig'); await sett(0.5, 0.3); await s.waitForSelector('text=Hva er her?'); assert.equal((await P()).length, 3);
+});
