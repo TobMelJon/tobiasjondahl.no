@@ -71,3 +71,14 @@ test('uten uteplasser vises «Ute» som før, og flyttes et punkt til et annet r
   const e = structuredClone(ute); Object.assign(e.punkter.l1, { uteplassId: 't', pos: { x: 0.5, y: 0.2 } }); const q = await side(e); await q.evaluate(() => window.SV.redigerPunkt('l1')); await q.selectOption('#f_romId', 'v'); await q.click('#dlg .btn.primary'); const p = await S(q, 'punkter.l1'); assert.ok(!p.pos && !p.uteplassId && p.romId === 'v'); await s.close(); await q.close();
 });
 test('ingen feil i konsollen', () => assert.deepEqual(feil, []));
+test('ytterkanten av huset følger med når en yttervegg flyttes, og går tilbake når den flyttes tilbake', async () => {
+  const s = await side(hus(0.25, 0.1)), om = () => S(s, 'meta.bygg.omriss').then((o) => o['1. etasje']), foer = await om(), B = foer[1][0];
+  const flytt = (id, i, m) => s.evaluate(([id, i, m]) => { const SV = window.SV, u = SV.geo.flyttVegg(id, i, m); for (const c of ['rom', 'apninger', 'meta']) for (const [k, x] of Object.entries(u[c] || {})) SV.write(c, k, x); return u.m; }, [id, i, m]);
+  assert.equal(await flytt('o', 1, 1), 1); let n = await om(); assert.equal(n.length, 4); naer(n[1][0], B + 1); naer(n[2][0], B + 1); naer(n[0][0], foer[0][0]);
+  await flytt('o', 1, -1); assert.deepEqual(await om(), foer);
+  /* bare det ene rommet: kanten får et hopp ved veggen mellom rommene */
+  await flytt('o', 0, 0.5); n = await om(); assert.deepEqual(n, [[0, 0], [4.1, 0], [4.1, -0.5], [B, -0.5], ...foer.slice(2)]);
+  await flytt('o', 0, -0.5); assert.deepEqual(await om(), foer); await flytt('o', 0, -0.5); n = await om(); assert.deepEqual(n, [[0, 0], [4.5, 0], [4.5, 0.5], [B, 0.5], ...foer.slice(2)]);
+  /* en vegg inne i huset rører ikke ytterkanten */
+  await flytt('o', 0, 0.5); assert.deepEqual(await om(), foer); await flytt('v', 1, 0.3); assert.deepEqual(await om(), foer); await s.close();
+});

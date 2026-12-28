@@ -33,7 +33,10 @@ a { color: inherit; text-decoration: none; }
 .dor { min-width: 44px; height: 44px; display: grid; place-items: center; }
 .dor b { height: 30px; padding: 0 12px; border-radius: 15px; background: var(--tak); color: var(--lys); font-weight: 600; font-size: 16px; display: flex; gap: 6px; align-items: center; }
 .dor svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
-.rom { height: 44px; display: grid; place-items: center; }
+.rom { display: grid; place-items: center; }
+.rom.to span { white-space: normal; width: min-content; font-size: 13px; line-height: 15px; padding: 3px 7px; border-radius: 11px; text-align: center; }
+.rom.prikk { width: 30px; height: 30px; }
+.rom.prikk span { width: 14px; height: 14px; padding: 0; border-radius: 7px; font-size: 0; }
 .rom span { font-weight: 700; font-size: 15px; line-height: 26px; padding: 0 9px; border-radius: 13px; background: var(--lys); color: var(--brun); }
 .etg { font-weight: 700; font-size: 17px; height: 44px; display: grid; align-items: center; padding: 0 14px; border-radius: 22px; background: var(--dyp); }
 .maal { padding: 4px 11px; border-radius: 14px; background: var(--lampe); color: var(--brun); font-weight: 700; pointer-events: none !important; }
@@ -46,6 +49,8 @@ a { color: inherit; text-decoration: none; }
 .kort > :only-child { flex: 1; }
 .kort h2 { font-size: 20px; line-height: 23px; font-weight: 700; }
 .kort p { font-size: 16px; line-height: 20px; margin-top: 3px; }
+.kort h2, .kort p:not(.knapp) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.kort h2 { -webkit-line-clamp: 3 !important; }
 .kort .valgt { box-shadow: inset 0 0 0 3px var(--lampe); }
 .kort .sak { background: var(--tak); color: var(--lys); }
 .kort .gult { background: var(--lampe); }
@@ -75,6 +80,10 @@ a { color: inherit; text-decoration: none; }
 .ark .kursvalg { display: grid; gap: 8px; margin: 12px 0; }
 .ark .kursvalg button { min-height: 48px; padding: 8px 14px; border-radius: 14px; background: #efe0c6; font-weight: 600; }
 .ark .kursvalg button:first-child { background: var(--lampe); }
+.sakark .hode { display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: start; }
+.sakark .hode button { min-height: 44px; margin-top: -8px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; }
+.sakark h3 { margin-top: 12px; font-size: 17px; font-weight: 700; }
+.sakark .lang { white-space: pre-line; user-select: text; -webkit-user-select: text; }
 .ark .liten { font-size: 15px; }
 .rekke { display: flex; gap: 20px; align-items: center; }
 .rekke button { min-height: 44px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; }
@@ -101,7 +110,7 @@ a { color: inherit; text-decoration: none; }
 .romliste button { min-height: 44px; padding: 8px 0; border-top: 1.5px solid #e4d2b4; line-height: 20px; }
 .romliste b { font-weight: 700; }
 
-@media (max-width: 379px) { #topp h1 { font-size: 34px; } #topp.lang h1 { font-size: 26px; } }
+@media (max-width: 379px) { #topp { right: 14px; } #topp h1 { font-size: 34px; margin-right: 92px; } #topp p { font-size: 15px; } #topp.lang h1 { font-size: 26px; } }
 @media (min-width: 900px) {
     :root { --bunn: 0px; --panel: 0px; }
     #topp { left: 130px; right: 560px; top: 28px; } #topp h1, #topp.lang h1 { font-size: 60px; } #topp.lang { right: 420px; } #topp.lengst h1 { font-size: 40px; } #topp p { font-size: 19px; line-height: 24px; }
