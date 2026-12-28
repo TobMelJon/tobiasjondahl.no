@@ -5,7 +5,7 @@ const SV = window.SV;
 const { S, h, btn } = SV;
 
 const SAMLING = { meta: 'Innstilling', skap: 'Sikringsskap', kurser: 'Kurs', rom: 'Rom', punkter: 'Punkt', apninger: 'Dør eller vindu', uteplasser: 'Uteplass', saker: 'Sak', vedlikehold: 'Vedlikehold', plan: 'Bilde å tegne etter', nett: 'Nettutstyr', nettmal: 'Nettmåling', dokumenter: 'Dokument' };
-const META = { hus: 'Husfakta', nod: 'Hvis noe skjer', sol: 'Sol', bygg: 'Bygget', veiledning: 'Veiledning' };
+const META = { hus: 'Husfakta', nod: 'Hvis noe skjer', sol: 'Sol', bygg: 'Bygget', veiledning: 'Veiledning', smart: 'Smarthuset' };
 const FELT = {
   navn: 'Navn', tittel: 'Tittel', notat: 'Notat', etasje: 'Etasje', del: 'Del av huset', plan: 'Plassering og mål', pos: 'Plassering', kursId: 'Kurs', romId: 'Rom', skapId: 'Sikringsskap', forelderId: 'Koblet til', sakId: 'Sak',
   bekreftet: 'Testet', watt: 'Effekt', ampere: 'Sikring', kar: 'Type sikring', tverrsnitt: 'Kabel', jord: 'Jord', nr: 'Kursnummer', nett: 'Nettsystem', hovedsikring: 'Hovedsikring', jfb: 'Jordfeilbryter', plassering: 'Plassering', sort: 'Rekkefølge',

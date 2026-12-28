@@ -10,6 +10,7 @@ import './tre-d.js';
 import './kartlegg.js';
 import './ute.js';
 import './malestokk.js';
+import './smartside.js';
 import { innlogging, ingenTilgang, ikkeKontakt } from './innlogging.js';
 
 const SV = window.SV, { ui } = SV;
