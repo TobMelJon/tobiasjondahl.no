@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Forslag til Huset</title>
+    <meta name="robots" content="noindex">
+    <meta name="theme-color" content="#f7efd8">
+    <link rel="icon" href="../ikon/ikon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<main>
+    <a class="inn en" href="1/">
+        <h2>Trådene</h2>
+        <svg viewBox="-.6 -.6 11.2 11" aria-hidden="true"><use href="#plan"/><g class="traader" id="traader"></g></svg>
+        <p>Du finner fram med sikringene. En tråd går fra hver av dem til punktene den forsyner.</p>
+        <p class="prov">Prøv: dra langs sikringene, og dra så en tråd ut i et rom.</p>
+    </a>
+</main>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+    <path id="plan" d="M1 0H0V3.5H1.5M2.6 0H4V3.5H3M4 0H4.7M5.7 0H10V2M10 2.8V8H9M4 3.5H4.8M5.7 3.5H6.5V2.4M6.5 1.5V0M6.5 3.5V5H10M0 3.5V8H1M3.4 8H4.2M5.2 8H7"/>
+</defs></svg>
+<script>
+    // Trådene i det første forslaget, fra sikringene under huset og opp til hvert punkt
+    const P = [[.48, 1.4, 0], [1.6, .25, 1], [2.8, .28, 1], [2, 1.75, 2], [.6, 5.3, 2], [3.5, 7.6, 2], [9.3, 6.65, 2], [4, 5.75, 2], [4.25, 2.98, 2], [8.25, 2.5, 4]], g = document.getElementById('traader');
+    let d = '';
+    for (const [x, y, k] of P) for (let s = -3; s <= 3; s++) { const a = 1.6 + k * 1.7 + s * .04, w = s * .13; d += `M${a} 10.4C${a + w} ${10.4 - (10.4 - y) * .5} ${x + w * 1.5} ${y + (10.4 - y) * .45} ${x} ${y}`; }
+    g.innerHTML = `<path d="${d}"/>` + P.map(([x, y]) => `<circle cx="${x}" cy="${y}" r=".11"/>`).join('');
+</script>
+</body>
+</html>
