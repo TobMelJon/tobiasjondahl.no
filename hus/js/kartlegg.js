@@ -223,7 +223,7 @@ function vListe() {
   return [
     h('div', { class: 'vhead' }, h('div', null, h('h1', { text: 'Kartlegg huset' }), h('p', { class: 'lede', text: st.melding || 'Gå fra rom til rom og trykk inn hvor ting sitter. Det virker også der nettet er dårlig, så lenge appen er åpen.' })),
       h('div', { class: 'acts' }, n ? btn((f.ferdige || plassert(n.id).length ? 'Fortsett med ' : 'Start med ') + n.navn, () => SV.kartlegg(n.id), 'primary') : null)),
-    !f.alle ? h('div', { class: 'empty' }, h('h2', { text: 'Ingen rom ennå' }), h('p', { text: 'Legg inn rommene først.' }), rw(btn('Legg inn rom', () => SV.redigerRom(), 'primary')))
+    !f.alle ? h('div', { class: 'empty' }, h('h2', { text: 'Ingen rom ennå' }), h('p', { text: 'Legg inn rommene først.' }), rw(btn('Legg inn rom', () => SV.nyttRom(), 'primary')))
       : h('section', null, h('div', { class: 'sheet' }, h('div', { class: 'stat' }, h('p', null, h('b', { text: `${f.ferdige} av ${f.alle}` }), ' rom er ferdige'), SV.fremdrift(f.ferdige, f.alle)))),
     [...grupper].map(([e, rom]) => h('section', null, h('h2', { text: e }), h('div', { class: 'sheet' }, rom.map((r) => {
       const a = plassert(r.id).length, b = uplassert(r.id).length, har = kan(r);

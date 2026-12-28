@@ -154,6 +154,9 @@ function lagRamme() {
   svgEl.addEventListener('dblclick', e => { if (!st.rediger) { const r = svgEl.getBoundingClientRect(); zoom(2, e.clientX - r.left, e.clientY - r.top, 260); } });
   document.addEventListener('pointerdown', e => { if (!K.treff.hidden && !K.sokrad.contains(e.target) && !K.treff.contains(e.target)) lukkTreff(); });
   arkDrag();
+  /* Arket kommer opp under fingeren. Trykket som åpnet det, skal ikke også treffe en knapp i arket. */
+  K.rot.addEventListener('pointerdown', e => { K.fraKart = svgEl.contains(e.target); }, true);
+  K.ark.addEventListener('click', e => { if (K.fraKart && e.detail) { e.preventDefault(); e.stopPropagation(); } }, true);
   new ResizeObserver(() => {
     const r = svgEl.getBoundingClientRect(); if (!r.width || (r.width === kam.w && r.height === kam.h)) return;
     const varSmal = K.smal; K.smal = smal(); kam.w = r.width; kam.h = r.height; if (varSmal !== K.smal) SV.scheduleRender(); if (kam.rort) settKam(); else { visAlt(0); } tegn();
@@ -171,7 +174,7 @@ function bytt(el, ...nytt) {
 function vPlan() {
   const et = etasjer();
   if (!et.length) return [h('div', { class: 'vhead' }, h('div', null, h('h1', { text: 'Plantegning' }))),
-    h('div', { class: 'empty' }, h('h2', { text: 'Ingen rom ennå' }), h('p', { text: 'Legg inn rommene først. Da kan du dra dem på plass her.' }), rw(btn('Legg inn rom', () => SV.redigerRom(), 'primary')))];
+    h('div', { class: 'empty' }, h('h2', { text: 'Ingen rom ennå' }), h('p', { text: 'Legg inn rommene først. Da kan du dra dem på plass her.' }), rw(btn('Legg inn rom', () => SV.nyttRom(), 'primary')))];
   if (!K) lagRamme();
   if (!et.includes(st.etasje)) st.etasje = et.includes('2. etasje') ? '2. etasje' : et[0];
   if (st.valgt && !(S.rom[st.valgt] && S.rom[st.valgt].etasje === st.etasje)) st.valgt = null;
@@ -524,6 +527,8 @@ function tingTegn(q, F) {
 function velg(id) { velgRom(id); const g = svgEl.querySelector(`[data-rom="${CSS.escape(id)}"].p-gruppe`); if (g) g.focus({ preventScroll: true }); }
 
 /* Nytt rom med navn og mål i ett skjema, lagt inntil et rom som er tegnet fra før */
+/* Det samme skjemaet uansett hvor du står. Er du ikke i kartet, velger du etasje selv. */
+SV.nyttRom = () => { if (ui.view === 'plan' && liste('rom').length) nyttRom(); else SV.redigerRom(null, null, true); };
 function nyttRom(ved) {
   const andre = oppsett(st.etasje).filter(q => !q.ghost), v0 = typeof ved === 'string' ? ved : st.valgt && andre.some(q => q.r.id === st.valgt) ? st.valgt : (andre[andre.length - 1] || { r: {} }).r.id || '';
   openForm({ title: 'Nytt rom', values: { ved: v0, side: 'h', etasje: st.etasje, del: 'Hoveddel' },
