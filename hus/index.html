@@ -57,15 +57,20 @@
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script>
-/* Lar appen åpnes uten nett (sw.js). Ligger her, så den også virker når skriptene under er gamle: første gang kan nettleseren
-   blande nye filer med noen den har husket i opptil ti minutter. Da lastes siden én gang til, og service workeren gir alt nytt. */
+/* Lar appen åpnes uten nett (sw.js). Ligger her, så den også virker når skriptene under er gamle: nettleseren kan bruke filer den
+   har husket i opptil ti minutter, uten å spørre service workeren. Når en ny service worker tar over, lastes siden da på nytt
+   til alt er nytt. Det skjer høyst tre ganger per ny service worker, og aldri mens noen skriver eller har en dialog åpen. */
 if ('serviceWorker' in navigator) window.addEventListener('load', function () {
-  var sw = navigator.serviceWorker, husket = !sw.controller && performance.getEntriesByType('resource').some(function (x) { return /\.(js|css)$/.test(x.name) && x.transferSize === 0 && x.decodedBodySize > 0; });
-  sw.addEventListener('controllerchange', function () {
-    if (husket && !document.querySelector('dialog[open]') && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName)) location.reload();
-    husket = false;
-  });
-  sw.register('sw.js', { updateViaCache: 'none' }).catch(function () { /* sperret: appen virker, men kan ikke åpnes uten nett */ });
+  var sw = navigator.serviceWorker, igjen = 0, husket = performance.getEntriesByType('resource').some(function (x) { return /\.(js|css)$/.test(x.name) && !x.workerStart && x.transferSize === 0 && x.decodedBodySize > 0; });
+  function last(n) {
+    if (document.querySelector('dialog[open]') || /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName)) return;
+    try { sessionStorage.setItem('hus-nytt', n); } catch (e) { return; }
+    location.reload();
+  }
+  try { igjen = +sessionStorage.getItem('hus-nytt') || 0; sessionStorage.removeItem('hus-nytt'); } catch (e) { /* sperret */ }
+  if (husket && igjen) { last(igjen - 1); return; }
+  sw.addEventListener('controllerchange', function () { if (husket) last(2); husket = false; });
+  sw.register('sw.js', { updateViaCache: 'none' }).then(function (r) { return r.update(); }).catch(function () { /* uten nett, eller sperret: appen virker likevel */ });
 });
 </script>
 <script src="js/kjerne.js"></script>

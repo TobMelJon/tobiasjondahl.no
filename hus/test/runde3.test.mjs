@@ -101,9 +101,10 @@ test('den ekte 3D-modulen åpnes med dataene, og ryddes opp', async () => {
   const n = feil.length, s = await side(MOBIL, '3d'); await s.waitForSelector('.segment button:enabled', { timeout: 20000 }); assert.equal(await s.locator('.tre-d canvas').count(), 1); await s.click('#bunn a[href="#plan"]'); await s.waitForSelector('.planark'); assert.equal(await s.locator('canvas').count(), 0);
   assert.deepEqual(feil.splice(n).filter((x) => !/GPU stall|swiftshader/i.test(x)), []);
 });
-test('en ny utgave av 3D-huset vises med en gang, selv om nettleseren husker den gamle', async () => {
-  let utgave = 'gammel'; const q = await tjener({ husk: true, endre: (sti, b) => (sti.endsWith('/hus/3d/ute.js') ? b + '\n// utgave: ' + utgave : b) }); after(() => q.stopp()); const s = await (await b.newContext(MOBIL)).newPage(), klar = () => s.waitForSelector('.segment button:enabled', { timeout: 20000 });
-  const lest = () => s.evaluate(async () => (await (await fetch('3d/ute.js', { cache: 'force-cache' })).text()).split('utgave: ')[1]);
+/* Uten service worker er det som ved Ctrl+Shift+R, som går utenom den */
+for (const serviceWorkers of ['block', 'allow']) test('en ny utgave av 3D-huset vises med en gang, selv om nettleseren husker den gamle (service worker: ' + serviceWorkers + ')', async () => {
+  let utgave = 'gammel'; const q = await tjener({ husk: true }); after(() => q.stopp()); q.styr.bytt['/hus/3d/ute.js'] = (x) => x + '\n// utgave: ' + utgave;
+  const s = await (await b.newContext({ ...MOBIL, serviceWorkers })).newPage(), klar = () => s.waitForSelector('.segment button:enabled', { timeout: 20000 }), lest = () => s.evaluate(async () => (await (await fetch('3d/ute.js', { cache: 'force-cache' })).text()).split('utgave: ')[1]);
   await s.goto(q.url + '?demo#3d'); await klar(); assert.equal(await lest(), 'gammel'); utgave = 'ny'; await s.reload(); await klar(); assert.equal(await lest(), 'ny');
 });
 test('ingen feil i konsollen', () => assert.deepEqual(feil, []));
