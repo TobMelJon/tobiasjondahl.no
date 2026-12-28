@@ -11,6 +11,7 @@ import './kartlegg.js';
 import './ute.js';
 import './malestokk.js';
 import './smartside.js';
+import './hjembilde.js';
 import { innlogging, ingenTilgang, ikkeKontakt } from './innlogging.js';
 
 const SV = window.SV, { ui } = SV;
@@ -52,7 +53,7 @@ async function start() {
     const ko = koLager(bruker.id);
     const loggUt = async () => {
       if (((lager && !await lager.ferdig()) || await venterFiler()) && !confirm('Noe er ikke sendt ennå, og blir borte hvis du logger ut nå. Logge ut likevel?')) return;
-      steng(); ko.tom(); await slettKopier(); await glemFiler(bruker.id); await api.loggUt(); start();
+      steng(); ko.tom(); await slettKopier(); await glemFiler(bruker.id); SV.glemHusbilde(); await api.loggUt(); start();
     };
     const meg = await spor(() => api.start(), kopi && { rolle: kopi.rolle }); if (avbrutt()) return;
     if (!meg || !meg.rolle) { await slettKopier(); vis(ingenTilgang({ epost: bruker.epost, provIgjen: start, loggUt })); return; }

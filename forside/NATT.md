@@ -13,5 +13,5 @@ Telefonstørrelse (390 × 844), 1,6 Mbit/s, 150 ms forsinkelse og en prosessor s
 - Vår egen kode bruker lite tid: under 50 ms per funksjon de første 3,5 sekundene, også med bremset prosessor. Resten er tegningen på skjermkortet, som ikke kan måles riktig her.
 - Slektstre: prøvde å hente alle skriptene samtidig. Innloggingen ble klar 0,28 s før, men det første på skjermen kom 0,9 s senere. Derfor ikke tatt i bruk.
 - Prøvd på nytt etter endringen på forsiden, Kontakt og 404: tastatur, 200 % zoom (640 × 400), redusert bevegelse og uten WebGL. Ingenting går utenfor siden, og alt kan leses.
-- Ro: 38 sekunder uten aktivitet gir 0 tegninger på 2 sekunder på forsiden og Kontakt (444 og 623 mens siden lever). Da bruker den ikke strøm på å tegne.
+- Ro: 38 sekunder uten aktivitet gir 0 tegninger på 2 sekunder på forsiden og Kontakt (444 og 623 mens siden lever). 404 går til ro først etter 45 sekunder. Det er lest i koden, ikke målt.
 - Rettet: i menyen var ringen rundt lenken man står på med tastaturet nesten usynlig og klippet i kantene. Nå er det en tykk strek under.
