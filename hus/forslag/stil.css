@@ -1,6 +1,7 @@
 @font-face { font-family: "Google Sans Flex"; src: url("../../forside/skrift/google-sans-flex.woff2") format("woff2"); font-weight: 300 700; font-display: swap; }
 @font-face { font-family: "Tittel"; src: url("../../forside/skrift/tittel.woff2") format("woff2"); font-display: swap; }
 @font-face { font-family: "National Park"; src: url("skrift/national-park.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+@font-face { font-family: "Gabarito"; src: url("skrift/gabarito.woff2") format("woff2"); font-weight: 400 900; font-display: swap; }
 * { box-sizing: border-box; margin: 0; }
 html { background: #f7efd8; -webkit-text-size-adjust: 100%; }
 body { font: 400 18px/1.35 "Google Sans Flex", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
@@ -24,5 +25,10 @@ main { display: grid; min-height: 100vh; min-height: 100svh; }
 .to text { font-size: .42px; text-anchor: middle; fill: #5a6670; }
 .to .rod path { stroke: #c92f17; stroke-width: .05; }
 .to .rod text { fill: #c92f17; font-weight: 700; font-size: .6px; }
+.tre { background: #35505c; color: #fdf4e3; font-family: "Gabarito", system-ui, sans-serif; }
+.tre h2 { font-weight: 800; font-size: clamp(44px, 5.4vw, 82px); }
+.tre svg * { stroke: none; }
+.tre .skinn { fill: url(#skinn); }
+.tre .terskel { fill: #c98f58; }
 
 @media (min-width: 900px) { main { grid-template-columns: 1fr 1fr; } .inn:only-child { grid-column: 1 / -1; } }

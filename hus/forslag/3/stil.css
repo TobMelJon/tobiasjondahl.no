@@ -1,0 +1,117 @@
+@font-face { font-family: "Gabarito"; src: url("../skrift/gabarito.woff2") format("woff2"); font-weight: 400 900; font-display: block; }
+:root { color-scheme: light; --vegg: #35505c; --dyp: #263c46; --lys: #fdf4e3; --brun: #3a2921; --tak: #6b4637; --tre: #c98f58; --lampe: #ffc65a; --bunn: 74px; --panel: 214px; }
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+body { background: var(--vegg); color: var(--lys); font: 400 17px/1.3 "Gabarito", system-ui, sans-serif; -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+button, input { font: inherit; color: inherit; }
+button { border: 0; background: none; padding: 0; cursor: pointer; text-align: left; -webkit-tap-highlight-color: transparent; }
+a { color: inherit; text-decoration: none; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid var(--lampe); outline-offset: 2px; }
+#scene { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; }
+
+#topp { position: fixed; z-index: 2; left: 20px; right: 110px; top: calc(14px + env(safe-area-inset-top)); pointer-events: none; }
+#topp h1 { font-size: 40px; line-height: 1; font-weight: 800; letter-spacing: -.01em; text-wrap: balance; }
+#topp.lang h1 { font-size: 29px; }
+#topp.lengst { right: 20px; }
+#topp.lengst h1 { font-size: 24px; }
+#topp p { margin-top: 5px; font-size: 16px; line-height: 20px; }
+#tid { position: fixed; z-index: 4; top: calc(14px + env(safe-area-inset-top)); right: 14px; display: grid; justify-items: end; }
+#tid span { display: grid; place-items: center; height: 44px; padding: 0 14px; border-radius: 22px; background: var(--dyp); font-weight: 600; cursor: pointer; }
+#tid input { width: 0; opacity: 0; height: 44px; accent-color: var(--lampe); pointer-events: none; }
+#tid.aapen input, #tid input:focus-visible { width: min(300px, calc(100vw - 40px)); opacity: 1; pointer-events: auto; }
+#etasjer { position: fixed; z-index: 2; left: 0; right: 0; top: calc(82px + env(safe-area-inset-top)); display: flex; gap: 8px; padding: 0 14px; overflow-x: auto; scrollbar-width: none; }
+#etasjer::-webkit-scrollbar { display: none; }
+#etasjer button { flex: none; height: 44px; padding: 0 16px; border-radius: 22px; font-weight: 600; background: var(--dyp); }
+#etasjer [aria-current] { background: var(--lys); color: var(--brun); }
+
+/* Skilt i scenen: dører, rom og etasjer */
+#skilt { position: fixed; inset: 0; z-index: 1; pointer-events: none; transition: opacity .2s; }
+#skilt.borte { opacity: 0; }
+#skilt > * { position: absolute; left: 0; top: 0; white-space: nowrap; pointer-events: auto; }
+#skilt.borte > * { pointer-events: none; }
+.dor { min-width: 44px; height: 44px; display: grid; place-items: center; }
+.dor b { height: 30px; padding: 0 12px; border-radius: 15px; background: var(--tak); color: var(--lys); font-weight: 600; font-size: 16px; display: flex; gap: 6px; align-items: center; }
+.dor svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.rom { height: 44px; display: grid; place-items: center; }
+.rom span { font-weight: 700; font-size: 15px; line-height: 26px; padding: 0 9px; border-radius: 13px; background: var(--lys); color: var(--brun); }
+.etg { font-weight: 700; font-size: 17px; height: 44px; display: grid; align-items: center; padding: 0 14px; border-radius: 22px; background: var(--dyp); }
+.maal { padding: 4px 11px; border-radius: 14px; background: var(--lampe); color: var(--brun); font-weight: 700; pointer-events: none !important; }
+
+/* Panelet ligger der tommelen er */
+#panel { position: fixed; z-index: 3; left: 0; right: 0; bottom: calc(var(--bunn) + env(safe-area-inset-bottom)); }
+.kort { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 6px 16px 14px; }
+.kort::-webkit-scrollbar { display: none; }
+.kort > * { flex: 0 0 250px; scroll-snap-align: center; min-height: 128px; border-radius: 20px; background: var(--lys); color: var(--brun); padding: 14px 16px; display: flex; flex-direction: column; align-items: flex-start; cursor: pointer; }
+.kort > :only-child { flex: 1; }
+.kort h2 { font-size: 20px; line-height: 23px; font-weight: 700; }
+.kort p { font-size: 16px; line-height: 20px; margin-top: 3px; }
+.kort .valgt { box-shadow: inset 0 0 0 3px var(--lampe); }
+.kort .sak { background: var(--tak); color: var(--lys); }
+.kort .gult { background: var(--lampe); }
+.knapp { margin-top: auto; min-height: 44px; display: inline-flex; align-items: center; gap: 8px; font-weight: 700; }
+.knapp i { width: 14px; height: 22px; border: 2px solid currentColor; border-radius: 3px; position: relative; }
+.knapp i::after { content: ""; position: absolute; left: 2px; right: 2px; height: 7px; top: 2px; background: currentColor; }
+.knapp.av i::after { top: 9px; }
+
+#bunn { position: fixed; z-index: 3; left: 0; right: 0; bottom: 0; height: calc(var(--bunn) + env(safe-area-inset-bottom)); padding: 0 10px env(safe-area-inset-bottom); display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; align-items: center; background: var(--dyp); }
+#bunn > * { height: 60px; display: grid; justify-items: center; align-content: center; gap: 3px; font-size: 15px; font-weight: 600; border-radius: 16px; }
+#bunn svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+#bunn [aria-current] { background: var(--vegg); }
+#bunn .ny { background: var(--lampe); color: var(--brun); }
+
+/* Skuffen med ting man drar inn i rommet */
+.skuff { margin: 0 12px 12px; border-radius: 24px; background: var(--tre); color: var(--brun); padding: 14px 12px 12px; }
+.skuff > p { padding: 0 6px 10px; font-weight: 600; font-size: 17px; }
+.ting { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.ting button { height: 88px; border-radius: 16px; background: var(--lys); display: grid; justify-items: center; align-content: center; gap: 4px; font-size: 14px; font-weight: 600; touch-action: none; }
+.ting canvas { width: 44px; height: 44px; }
+.ting [aria-pressed=true] { box-shadow: 0 0 0 3px var(--brun); }
+.ark { margin: 0 12px 12px; border-radius: 24px; background: var(--lys); color: var(--brun); padding: 16px 18px; max-height: 58vh; overflow-y: auto; scrollbar-width: none; }
+.ark.lav { max-height: 42vh; }
+.ark h2 { font-size: 24px; line-height: 28px; font-weight: 800; }
+.ark p { font-size: 16px; line-height: 21px; }
+.ark input { width: 100%; font-size: 22px; font-weight: 700; border: 0; border-bottom: 2px solid var(--brun); border-radius: 0; background: none; outline: none; padding: 2px 0 4px; user-select: text; -webkit-user-select: text; }
+.ark .kursvalg { display: grid; gap: 8px; margin: 12px 0; }
+.ark .kursvalg button { min-height: 48px; padding: 8px 14px; border-radius: 14px; background: #efe0c6; font-weight: 600; }
+.ark .kursvalg button:first-child { background: var(--lampe); }
+.ark .liten { font-size: 15px; }
+.rekke { display: flex; gap: 20px; align-items: center; }
+.rekke button { min-height: 44px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; }
+
+/* Sikringene */
+.sikringer { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 8px 6px; margin-top: 12px; }
+.sikringer h3 { grid-column: 1 / -1; font-size: 16px; font-weight: 600; padding-top: 4px; }
+.sikringer button { height: 82px; border-radius: 12px; background: #efe0c6; display: grid; justify-items: center; align-content: center; gap: 5px; font-weight: 700; font-size: 17px; }
+.sikringer i, .bryter i { display: block; width: 20px; height: 34px; border-radius: 5px; background: var(--brun); position: relative; }
+.sikringer i::after, .bryter i::after { content: ""; position: absolute; left: 4px; right: 4px; top: 4px; height: 12px; border-radius: 2px; background: var(--lampe); transition: top .18s, background .18s; }
+.sikringer .av i::after { top: 18px; background: #9d8a79; }
+.sikringer .over { background: #f0b49a; }
+.sikringer .planlagt { opacity: .55; }
+.bryter { display: grid; grid-template-columns: auto 1fr; gap: 0 16px; align-items: center; }
+.bryter > button { width: 78px; height: 112px; border-radius: 16px; background: #efe0c6; display: grid; place-items: center; }
+.bryter i { width: 38px; height: 78px; border-radius: 9px; }
+.bryter i::after { left: 7px; right: 7px; top: 7px; height: 29px; border-radius: 5px; }
+
+.bryter.av i::after { top: 42px; background: #9d8a79; }
+.maaler { height: 12px; border-radius: 6px; background: #e4d2b4; overflow: hidden; margin: 8px 0 4px; }
+.maaler b { display: block; height: 100%; background: var(--tre); border-radius: 6px; }
+.maaler .over { background: #c4492a; }
+.romliste { display: grid; margin-top: 10px; }
+.romliste button { min-height: 44px; padding: 8px 0; border-top: 1.5px solid #e4d2b4; line-height: 20px; }
+.romliste b { font-weight: 700; }
+
+@media (min-width: 900px) {
+    :root { --bunn: 0px; --panel: 0px; }
+    #topp { left: 130px; right: 560px; top: 28px; } #topp h1, #topp.lang h1 { font-size: 60px; } #topp.lang { right: 420px; } #topp.lengst h1 { font-size: 40px; } #topp p { font-size: 19px; line-height: 24px; }
+    #tid { right: 424px; top: 28px; }
+    #etasjer { left: 116px; right: auto; top: auto; bottom: 26px; }
+    #bunn { right: auto; top: 0; height: auto; width: 96px; padding: 24px 8px; grid-template-columns: 1fr; align-content: start; gap: 10px; }
+    #bunn > * { height: 78px; cursor: pointer; }
+    #bunn a { order: 9; }
+    #panel { left: auto; right: 0; top: 0; bottom: 0; width: 400px; background: var(--dyp); overflow-y: auto; scrollbar-width: thin; padding: 22px 20px; }
+    .kort { display: grid; gap: 12px; padding: 0; overflow: visible; } .kort > * { min-height: 0; } .kort .knapp { margin-top: 4px; }
+    .skuff, .ark, .ark.lav { margin: 0 0 14px; max-height: none; } .ting { grid-template-columns: repeat(3, 1fr); } .ting button { height: 104px; cursor: grab; }
+    #bunn > :hover { background: var(--vegg); } #bunn .ny:hover { background: #ffd684; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
