@@ -52,6 +52,22 @@ test('en ny utgave brukes med en gang, og er den som åpnes uten nett etterpå',
     let ny = false; for (let i = 0; i < 60 && !ny; i++) { ny = await s.evaluate(async () => (await (await (await caches.open('hus-skall-1')).match('js/hjem.js')).text()).includes('NY_UTGAVE')); if (!ny) await s.waitForTimeout(100); } assert.ok(ny, 'mellomlageret fikk ny utgave'); t.styr.nede = true; await s.reload(); await apen(s); assert.equal(await s.evaluate(() => window.NY_UTGAVE), 2);
   } finally { t.styr.nede = false; t.styr.bytt = {}; await c.close(); }
 });
+/* Hver fil sier hvilken utgave den er fra. Tjeneren svarer som GitHub Pages, så nettleseren husker filene i ti minutter. */
+async function medUtgaver(gjor) {
+  const q = await tjener({ husk: true }), skript = [...readdirSync(join(ROT, 'hus/js')).map((f) => '/hus/js/' + f), ...readdirSync(join(ROT, 'hus/3d')).filter((f) => f.endsWith('.js')).map((f) => '/hus/3d/' + f)];
+  const utgave = (n, mer = {}) => { q.styr.bytt = { ...Object.fromEntries(skript.map((f) => [f, (x) => x + `\n;(globalThis.UTG ||= []).push('${n}');`])), ...mer }; };
+  const c = await b.newContext({ ...MOBIL, serviceWorkers: 'allow' }), s = await c.newPage(); vokt(s, feil);
+  try { await gjor({ q, c, s, utgave, sett: () => s.evaluate(() => [...new Set(window.UTG)].join()), klar3d: () => s.waitForSelector('.segment button:enabled', { timeout: 20000 }) }); } finally { await c.close(); q.stopp(); }
+}
+test('GitHub Pages: vanlig oppdatering gir ny utgave av alt, også 3D, aldri en blanding', () => medUtgaver(async ({ q, s, utgave, sett, klar3d }) => {
+  let ganger = 0; s.on('load', () => ganger++); utgave('en'); await s.goto(q.url + '?demo'); await apen(s); await s.waitForFunction(() => !!navigator.serviceWorker.controller); await s.waitForTimeout(500); assert.equal(ganger, 1, 'lastes ikke om igjen ved første besøk'); await s.goto(q.url + '?demo#3d'); await klar3d();
+  for (const n of ['to', 'tre']) { utgave(n); await s.reload(); await klar3d(); assert.equal(await sett(), n); }
+}));
+test('GitHub Pages: første overgang, fra en utgave uten service worker, ender med bare nye filer', () => medUtgaver(async ({ q, s, utgave, sett }) => {
+  utgave('gammel', { '/hus/index.html': (x) => x.replace(/<script>[\s\S]*?<\/script>\n/, '') }); await s.goto(q.url + '?demo'); await apen(s); assert.equal(await s.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length), 0);
+  utgave('ny'); await s.goto('about:blank'); let u; await s.goto(q.url + '?demo&ny'); for (let i = 0; i < 80 && u !== 'ny'; i++) { await s.waitForTimeout(100); u = await sett().catch(() => ''); } assert.equal(u, 'ny'); await apen(s);
+  await s.evaluate(() => { window.HER = 1; }); await s.waitForTimeout(1500); assert.equal(await s.evaluate(() => window.HER), 1, 'lastes bare om igjen én gang');
+}));
 test('svarer ikke nettet, åpnes appen likevel etter noen sekunder', async () => {
   const { c, s } = await medSw(); t.styr.treg = true; const n = Date.now(); try { await s.reload(); await apen(s); const tid = Date.now() - n; assert.ok(tid > 4000 && tid < 9000, tid + ' ms'); } finally { t.styr.treg = false; await c.close(); }
 });

@@ -56,6 +56,18 @@
 <dialog id="spor"></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
 
+<script>
+/* Lar appen åpnes uten nett (sw.js). Ligger her, så den også virker når skriptene under er gamle: første gang kan nettleseren
+   blande nye filer med noen den har husket i opptil ti minutter. Da lastes siden én gang til, og service workeren gir alt nytt. */
+if ('serviceWorker' in navigator) window.addEventListener('load', function () {
+  var sw = navigator.serviceWorker, husket = !sw.controller && performance.getEntriesByType('resource').some(function (x) { return /\.(js|css)$/.test(x.name) && x.transferSize === 0 && x.decodedBodySize > 0; });
+  sw.addEventListener('controllerchange', function () {
+    if (husket && !document.querySelector('dialog[open]') && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName)) location.reload();
+    husket = false;
+  });
+  sw.register('sw.js', { updateViaCache: 'none' }).catch(function () { /* sperret: appen virker, men kan ikke åpnes uten nett */ });
+});
+</script>
 <script src="js/kjerne.js"></script>
 <script src="js/geometri.js"></script>
 <script src="js/sol.js"></script>

@@ -9,6 +9,8 @@ const FILER = [SIDEN, 'stil.css', 'manifest.webmanifest', 'ikon/ikon.svg', 'ikon
   '../slektstre/config.js', '../slektstre/vendor/supabase.js'].map((f) => new URL(f, self.registration.scope).href);
 const FRIST = 5000, HVERT = 10 * 60 * 1000;
 
+/* no-store: ellers husker siden filene selv i ti minutter (GitHub Pages sier max-age=600) og spør ikke hit ved oppdatering */
+const uhusket = async (s) => new Response(await s.blob(), { status: s.status, statusText: s.statusText, headers: { 'content-type': s.headers.get('content-type') || '', 'cache-control': 'no-store' } });
 /* Hele utgaven hentes og byttes samlet, så gamle og nye filer ikke blandes. no-cache spør alltid serveren om filen er ny. */
 let sist = 0, henter = null;
 function hentAlt() {
@@ -16,7 +18,7 @@ function hentAlt() {
     /* hver fil leses ferdig med en gang, ellers holder den på forbindelsen de neste trenger */
     const svar = await Promise.all(FILER.map(async (f) => {
       const s = await fetch(f, { cache: 'no-cache' }); if (!s.ok) throw new Error('Appen ble ikke hentet i sin helhet');
-      return new Response(await s.blob(), { headers: { 'content-type': s.headers.get('content-type') || '' } });
+      return uhusket(s);
     })), c = await caches.open(LAGER);
     await Promise.all(FILER.map((f, i) => c.put(f, svar[i])));
     sist = Date.now();
@@ -36,7 +38,7 @@ async function nettForst(req, f, side) {
   const lagret = await fraLager(f), av = new AbortController(), t = lagret && setTimeout(() => av.abort(), FRIST);
   try {
     const s = await fetch(req, { cache: 'no-cache', signal: av.signal });
-    if (s.status < 500 || !lagret) return s;
+    if (s.status < 500 || !lagret) return s.ok && !s.redirected ? await uhusket(s) : s;
   } catch (e) { if (!lagret) throw e; } finally { clearTimeout(t); }
   if (side) utenNett.add(side);
   return lagret;
