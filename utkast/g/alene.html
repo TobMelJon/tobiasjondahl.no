@@ -295,7 +295,7 @@ const Skrift = (() => {
 //   rot       { x, y } der streken på bakken møter formen, og eventuelt venstre (formens venstre kant) og under (det som stikker under streken)
 //   tur       når hver tråd skal på plass, 0 først og 1 sist. Da synker den gamle formen ned i bakken, og trådene løper langs den til plassen sin.
 //             En tråd med tur -1 blir liggende på bakken. gjor får da t som fjerde tall, og formen reiser seg fra bakken selv.
-//   losner    trådene trekkes ut igjen som snorer, i motsatt rekkefølge av tur
+//   losner    formen kan synke ned i bakken igjen, og trådene trekkes ut som snorer langs den
 //   dybde     avstanden til hvert punkt, og flater() trekanter som skjuler det som ligger bak
 const FELT = 5;
 const FORMER = {};
@@ -366,7 +366,11 @@ FORMER.slutt = (N, M, W, H, smal) => {
     rot.stor = true;
     return {
         rot,
-        gjor(ut) { for (let n = 0, o = 0; n < N * M; n++, o += FELT) { ut[o] = bland(-W * .1, W * 1.1, n % M / (M - 1)); ut[o + 1] = rot.y; ut[o + 2] = 0; ut[o + 3] = 1.5; ut[o + 4] = .5; } },
+        gjor(ut) { // ti av trådene bærer streken, like tykk som bakken under huset; resten går opp i den
+            for (let i = 0, o = 0; i < N; i++) for (let k = 0, b = i - N + 10; k < M; k++, o += FELT) {
+                ut[o] = bland(-W * .1, W * 1.1, k / (M - 1)); ut[o + 1] = rot.y + (b >= 0 ? (b - 4.5) * .32 : 0); ut[o + 2] = 0; ut[o + 3] = .9; ut[o + 4] = b >= 0 ? .8 : 0;
+            }
+        },
     };
 };
 
@@ -855,13 +859,13 @@ FORMER.hus = (N, M, W, H, smal) => {
         }
     };
 
-    /* Den andre veien: trådene trekkes ut av formen som garn, strømmer mot venstre, legger seg på streken og kommer inn igjen langs den som den neste formen. Det som kom sist, går først. */
+    /* Den andre veien: når formen ligger flatt, trekkes trådene ut av den, løper mot venstre langs bakken og kommer inn igjen som den neste formen. */
     const DRAG = Math.round(M * .7);
     const losne = (t, fra, mot) => {
         for (let i = 0; i < N; i++) {
             if (fra.tur[i] < 0) continue;
-            const s = klem((t - .02 - (1 - fra.tur[i]) * .34) / .62), skyv = s * s * (1.5 - .5 * s) * (M - 1 + DRAG);
-            const a0 = i * M * FELT, a = a0 + (M - 1) * FELT, x0 = A[a], y0 = A[a + 1], y3 = mot.rot.y, x3 = -W * .15, x1 = x0 - W * .22, x2 = Math.min(x1, W * .34);
+            const s = klem((t - .02 - fra.tur[i] * .1 - .32) / .54), skyv = s * s * (1.5 - .5 * s) * (M - 1 + DRAG);
+            const a0 = i * M * FELT, a = a0 + (M - 1) * FELT, x0 = A[a], y0 = A[a + 1], y3 = mot.rot.y, x3 = -W * .15, x1 = bland(x0, x3, .33), x2 = bland(x0, x3, .6);
             for (let k = 0, o = a0, n = i * M; k < M; k++, o += FELT, n++) {
                 let j = k + skyv;
                 if (j <= M - 1) { // punktene står på hjørnene, bare enden beveger seg
@@ -870,7 +874,7 @@ FORMER.hus = (N, M, W, H, smal) => {
                     skjul[n] = 1; dyp[n] = fra.dybde[i * M + h];
                 } else if (j < M - 1 + DRAG) {
                     const r = (j - M + 1) / DRAG, m = 1 - r, b0 = m * m * m, b1 = 3 * m * m * r, b2 = 3 * m * r * r, b3 = r * r * r;
-                    Sn[o] = b0 * x0 + b1 * x1 + b2 * x2 + b3 * x3; Sn[o + 1] = (b0 + b1) * y0 + (b2 + b3) * y3;
+                    Sn[o] = b0 * x0 + b1 * x1 + b2 * x2 + b3 * x3; Sn[o + 1] = b0 * y0 + b1 * bland(y0, y3, .7) + (b2 + b3) * y3;
                     for (let c = 2; c < FELT; c++) Sn[o + c] = A[a + c];
                     skjul[n] = klem(1 - r * 12); dyp[n] = fra.dybde[i * M + M - 1];
                 } else {
@@ -886,10 +890,10 @@ FORMER.hus = (N, M, W, H, smal) => {
     const punkter = (p, tid, dt, inn) => {
         const i0 = Math.min(former.length - 1, Math.floor(p)), t = p - i0;
         const to = t > 0 && i0 + 1 < former.length, fra = former[i0], mot = to ? former[i0 + 1] : null;
-        fra.gjor(A, tid, sidelengs);
+        const slipp = to && !mot.tur && fra.losner && mot.rot ? fra.tur : null;
+        fra.gjor(A, tid, sidelengs, slipp ? 1 - .64 * klem(t / .5) : undefined); // synker ned samme vei som den kom opp
         if (to) mot.gjor(Bf, tid, sidelengs, mot.tur ? t : undefined);
         const tur = snor = mot && mot.tur;
-        const slipp = to && !tur && fra.losner && mot.rot ? fra.tur : null;
         if (tur) snorer(t, fra, mot);
         if (slipp) { losne(t, fra, mot); snor = slipp; }
         romlig = fra.flater ? fra : mot && mot.flater ? mot : null; // formen som skjuler det som ligger bak
@@ -1094,7 +1098,7 @@ FORMER.hus = (N, M, W, H, smal) => {
         kvalitet = nivaa;
         // Uten peker går det en svak bølge gjennom av seg selv
         if (!pek.maal && naa - pek.sist > 1400) { const a = tid * .33; pek.tx = W * (.5 + .42 * Math.sin(a)); pek.ty = H * (.5 + .3 * Math.sin(a * 1.62 + 1)); if (pek.paa < .02) { pek.x = pek.tx; pek.y = pek.ty; } }
-        const styrke = pek.maal ? 1 : naa - pek.sist > 1400 ? .22 * (1 - hvile) : 0, f = 1 - Math.exp(-dt * 9);
+        const styrke = pek.maal ? 1 : naa - pek.sist > 1400 && fremdrift(mykt) < slutt.length - 1.1 ? .22 * (1 - hvile) : 0, f = 1 - Math.exp(-dt * 9);
         pek.x += (pek.tx - pek.x) * f; pek.y += (pek.ty - pek.y) * f;
         pek.paa += (styrke * (inn >= 1 ? 1 : 0) - pek.paa) * (1 - Math.exp(-dt * (styrke > pek.paa ? 5 : 2.5)));
         sidelengs += ((pek.maal ? pek.x / W * 2 - 1 : 0) - sidelengs) * (1 - Math.exp(-dt * 2));
