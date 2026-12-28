@@ -19,12 +19,12 @@ export function lagStyring(el, kam, { grense, start, endret, trykk, nullstill, a
   paa('pointerdown', e => {
     stans(); el.focus({ preventScroll: true }); try { el.setPointerCapture(e.pointerId); } catch { /* pekeren er alt borte */ }
     pek.set(e.pointerId, { x: e.clientX, y: e.clientY }); forrige = tilstand();
-    ned = pek.size === 1 ? { x: e.clientX, y: e.clientY, t: performance.now(), knapp: e.button, dratt: false } : null; start();
+    ned = pek.size === 1 ? { x: e.clientX, y: e.clientY, t: performance.now(), knapp: e.button, dratt: false } : null; if (pek.size > 1) start();
   });
   paa('pointermove', e => {
     const p = pek.get(e.pointerId); if (!p) return;
     p.x = e.clientX; p.y = e.clientY;
-    if (ned && !ned.dratt) { if (Math.hypot(p.x - ned.x, p.y - ned.y) < 6) return; ned.dratt = true; forrige = tilstand(); return; }
+    if (ned && !ned.dratt) { if (Math.hypot(p.x - ned.x, p.y - ned.y) < 6) return; ned.dratt = true; forrige = tilstand(); start(); return; }
     const n = tilstand(), dx = n.x - forrige.x, dy = n.y - forrige.y;
     if (pek.size >= 2) { zoom(forrige.l / Math.max(n.l, 1)); let dv = n.v - forrige.v; dv = Math.atan2(Math.sin(dv), Math.cos(dv)); kam.az += dv; flytt(dx, dy); fart = null; }
     else if ((ned && ned.knapp === 2) || e.shiftKey) flytt(dx, dy);
