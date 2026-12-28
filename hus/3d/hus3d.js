@@ -444,7 +444,7 @@ export function lagHus3d(element, { data, onVelg, onEtasje, onLys, rein, vinkel 
   /* ---------- lys ---------- */
   function lyssett() {
     const inn = innst((D.meta || {}).sol); solInfo = null; tomListe(solRydd); solrot.clear();
-    const inne = !!aapenEtasje(); let ret = inne && !gaar ? new Vector3(-0.4, 1.5, 0.45) : new Vector3(-0.6, 1, 0.75), L = U.lys || { sol: F.sol, himmel: F.himmel, farge: '#fff3e2', hFarge: '#ffffff' }, styrke = L.sol, farge = L.farge, h = L.himmel * (gaar ? 1.18 : inne && U.lamper ? 1.5 : 1), hFarge = L.hFarge, lokk = false;
+    const inne = !!aapenEtasje(); let ret = inne && !gaar ? new Vector3(-0.4, 1.5, 0.45) : new Vector3(-0.42, 0.62, 0.95), L = U.lys || { sol: F.sol, himmel: F.himmel, farge: '#fff3e2', hFarge: '#ffffff' }, styrke = L.sol, farge = L.farge, h = L.himmel * (gaar ? 1.18 : inne && U.lamper ? 1.5 : 1), hFarge = L.hFarge, lokk = false;
     if (lag.sol) {
       const ms = klokke(), p = solPos(ms, inn.lat, inn.lon), oppe = synlig(p, inn), kjent = inn.forside != null; solInfo = { p, oppe, kjent, ms, inn };
       const v = (az, alt) => { const a = (az - (kjent ? inn.forside : 180)) * RAD, c = Math.cos(alt * RAD); return new Vector3(-Math.sin(a) * c, Math.sin(alt * RAD), Math.cos(a) * c); };
