@@ -104,7 +104,8 @@ test('El og Rom: en sikring viser hva som henger på den, og veien til kartet', 
   const c = await b.newContext(MOBIL), s = await c.newPage(), feil = vokt(s);
   await s.goto(t.url + '?demo#kurser'); await s.click('.skinne .sikring >> nth=1');
   await s.waitForSelector('.kursark >> text=Alt på samtidig'); await s.click('.kursark >> text=Vis i kartet');
-  await s.waitForSelector('.p-punkt'); assert.equal(await s.evaluate(() => location.hash), '#plan'); assert.ok(await s.evaluate(() => window.SV.ui.plan.kurs));
+  await s.waitForSelector('.p-punkt'); assert.equal(await s.evaluate(() => location.hash), '#plan'); assert.match(await s.title(), /^Plan/); assert.ok(await s.evaluate(() => window.SV.ui.plan.kurs));
+  await s.goto(t.url + '?demo#kurser'); await s.click('.kursrad >> nth=2'); await s.click('.kursark >> text=Slå av og test'); await s.waitForSelector('.kart-top >> text=Slå av denne sikringen'); await s.waitForSelector('.pt-toggle');
   await s.goto(t.url + '?demo#rom'); const hode = s.locator('.rom-hode', { hasText: 'Kjøkken' });
   assert.equal(await hode.getAttribute('aria-expanded'), 'false'); await hode.click(); assert.equal(await hode.getAttribute('aria-expanded'), 'true');
   await s.waitForSelector('.romark .rad.medmerke'); assert.deepEqual(feil, []); await c.close();
@@ -126,4 +127,33 @@ test('40 rom og 400 punkter: kartet åpnes og flyttes uten å regne ut siden på
   await pek('touchStart', 30); const start = await s.evaluate(() => window.LEST); for (let d = 34; d < 110; d += 4) await pek('touchMove', d);
   assert.equal(await s.evaluate(() => window.LEST), start, 'ingen måling av siden underveis'); await pek('touchEnd'); await s.waitForTimeout(250);
   assert.ok((await boks(s))[2] < for_[2] * 0.6, 'kartet er zoomet inn'); assert.deepEqual(feil, []); await c.close();
+});
+
+test('tomt hus: første rom med mål er tegnet med en gang, neste legges ved siden av', async () => {
+  const c = await b.newContext(MOBIL), s = await c.newPage(), feil = vokt(s); await s.goto(t.url + '?demo#oversikt'); await s.waitForSelector('.hero');
+  await s.evaluate(() => { const q = JSON.parse(localStorage.getItem('hus-demo-v1')); q.rader = {}; q.logg = []; localStorage.setItem('hus-demo-v1', JSON.stringify(q)); }); await s.reload();
+  const nytt = async (navn, b, d) => { await s.fill('#f_navn', navn); await s.fill('#f_b', b); await s.fill('#f_d', d); await s.click('#dlg button:has-text("Lagre")'); await s.waitForFunction((n) => Object.values(window.SV.S.rom).some((r) => r.navn === n), navn); };
+  await s.click('button:has-text("Legg inn rom")'); await nytt('Første', '4', '3,5');
+  await s.evaluate(() => { location.hash = 'rom'; }); await s.click('text=Nytt rom'); await nytt('Andre', '3', '3');
+  const p = await s.evaluate(() => Object.values(window.SV.S.rom).map((r) => r.plan)); assert.deepEqual([p[0].x, p[0].b, p[0].d], [0, 4, 3.5]); assert.ok(p[1].x >= 4 && p[1].x < 4.5, JSON.stringify(p[1]));
+  await s.evaluate(() => { location.hash = 'plan'; }); await s.waitForFunction(() => document.querySelectorAll('.p-gruppe').length === 2); assert.ok(await s.locator('.kart-et').isHidden(), 'ingen etasjeknapper når det bare er én');
+  await s.click('text=Rediger plan'); await s.click('.verktoy >> text=Nytt rom'); await s.selectOption('#f_etasje', '2. etasje'); await nytt('Oppe', '4', '3'); await s.waitForSelector('.ark-hode >> text=Oppe');
+  assert.deepEqual(await s.evaluate(() => { const o = Object.values(window.SV.S.rom).find((r) => r.navn === 'Oppe'); return [o.etasje, window.SV.ui.plan.etasje]; }), ['2. etasje', '2. etasje']); assert.ok(await s.locator('.kart-et').isVisible()); assert.deepEqual(feil, []); await c.close();
+});
+
+test('fra en annen side: kartet viser rommet, punktet eller kursen over arket', async () => {
+  const c = await b.newContext(MOBIL), s = await c.newPage(), feil = vokt(s); await s.goto(t.url + '?demo#rom'); await s.waitForSelector('.rom-hode');
+  const over = async (sel) => { await s.waitForTimeout(250); const [q, a] = [await s.locator(sel).first().boundingBox(), await s.locator('.kart-ark').boundingBox()]; assert.ok(q.y > 90 && q.y + q.height <= a.y + 1, sel + ' ' + JSON.stringify([q, a])); };
+  await s.click('.rom-hode:has-text("Stue")'); await s.click('.romark >> text=Vis i kartet'); await s.waitForSelector('.kart[data-ark=halv]'); await over('.p-gruppe[data-rom=stue] .p-rom');
+  const p = await s.evaluate(() => { const SV = window.SV, i = Object.keys(SV.S.punkter).find((k) => SV.S.punkter[k].pos && SV.S.rom[SV.S.punkter[k].romId].etasje === '2. etasje'); location.hash = 'rom'; setTimeout(() => SV.visITegning('punkter', i), 50); return i; }); await s.waitForSelector(`.p-punkt[data-id="${p}"]`); await over(`.p-punkt[data-id="${p}"]`);
+  await s.evaluate(() => { location.hash = 'kurser'; }); await s.click('.kursrad >> nth=8 >> .rad-main', { trial: true }); const k = await s.evaluate(() => { const SV = window.SV, p = Object.values(SV.S.punkter).find((q) => q.kursId && SV.S.rom[q.romId].etasje.startsWith('Kjeller')); SV.visITegning('kurser', p.kursId); return SV.ui.plan.etasje; });
+  assert.ok(k.startsWith('Kjeller'), k); assert.deepEqual(feil, []); await c.close();
+});
+
+test('bilde av et rom og en sak: tas der du står, vises der, og kan åpnes stort', async () => {
+  const s = await side(MOBIL), png = { name: 'b.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64') };
+  const ta = async (knapp) => { const [v] = await Promise.all([s.waitForEvent('filechooser'), s.click(knapp)]); await v.setFiles(png); };
+  await s.evaluate(() => window.SV.apneRom('stue')); await ta('.kart-ark >> text=Ta bilde'); await s.click('.kart-ark .ark-bilder button'); await s.waitForSelector('.bildevisning img'); await s.click('.bildevisning >> text=Lukk');
+  await s.evaluate(() => { location.hash = 'saker'; }); const [k1, k2] = [await s.locator('#angre').boundingBox(), await s.locator('#gjorom').boundingBox()]; assert.ok(k1.y === k2.y && k2.x > k1.x, 'angre og gjør om ligger ved siden av hverandre'); await s.click('.sak-rad'); await ta('text=Ta bilde'); await s.waitForSelector('.bildene .ark-bilder img');
+  assert.deepEqual(await s.evaluate(() => { const l = Object.values(window.SV.S.dokumenter).filter((d) => d.kategori === 'Bilde' && d.fil); return [l.length, l.filter((d) => d.sakId).length, l.filter((d) => d.romId === 'stue').length]; }), [2, 1, 1]);
 });

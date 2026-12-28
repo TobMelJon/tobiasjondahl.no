@@ -155,14 +155,8 @@ function velgType() {
   ];
 }
 function taBilde(c, id) {
-  const inp = h('input', { type: 'file', accept: 'image/*', capture: 'environment', onchange: async () => {
-    const f = inp.files[0]; if (!f) return;
-    const r = await SV.lastOpp(f, { ko: true }), x = S[c][id]; if (!r || !x) return;
-    const dok = nyId();
-    write('dokumenter', dok, { tittel: x.navn, kategori: 'Bilde', dato: SV.today(), romId: x.romId || '', sakId: '', [c === 'punkter' ? 'punktId' : 'nettId']: id, fil: r.id, filtype: r.contentType, storrelse: r.sizeBytes, lenke: '', notat: '' });
-    st.melding = r.venter ? 'Bildet er husket, og sendes når nettet er tilbake.' : 'Bildet er lagret.'; SV.render();
-  } });
-  inp.click();
+  const x = S[c][id];
+  SV.taBilde({ tittel: x.navn, romId: x.romId || '', [c === 'punkter' ? 'punktId' : 'nettId']: id }, { kamera: true, ferdig: (m) => { st.melding = m; } });
 }
 function detaljer({ c, id }) {
   const x = S[c][id], r = S.rom[st.rom], z = x.pos && x.pos.z, ute = erUte(r), vanlig = VANLIG[x.type] || (x.type === 'Lys' ? (ute ? 2.35 : null) : 0.8), lukk = () => { nullstill(); SV.render(); };
@@ -223,7 +217,7 @@ function vListe() {
   return [
     h('div', { class: 'vhead' }, h('div', null, h('h1', { text: 'Kartlegg huset' }), h('p', { class: 'lede', text: st.melding || 'Gå fra rom til rom og trykk inn hvor ting sitter. Det virker også der nettet er dårlig, så lenge appen er åpen.' })),
       h('div', { class: 'acts' }, n ? btn((f.ferdige || plassert(n.id).length ? 'Fortsett med ' : 'Start med ') + n.navn, () => SV.kartlegg(n.id), 'primary') : null)),
-    !f.alle ? h('div', { class: 'empty' }, h('h2', { text: 'Ingen rom ennå' }), h('p', { text: 'Legg inn rommene først.' }), rw(btn('Legg inn rom', () => SV.redigerRom(), 'primary')))
+    !f.alle ? h('div', { class: 'empty' }, h('h2', { text: 'Ingen rom ennå' }), h('p', { text: 'Legg inn rommene først.' }), rw(btn('Legg inn rom', () => SV.nyttRom(), 'primary')))
       : h('section', null, h('div', { class: 'sheet' }, h('div', { class: 'stat' }, h('p', null, h('b', { text: `${f.ferdige} av ${f.alle}` }), ' rom er ferdige'), SV.fremdrift(f.ferdige, f.alle)))),
     [...grupper].map(([e, rom]) => h('section', null, h('h2', { text: e }), h('div', { class: 'sheet' }, rom.map((r) => {
       const a = plassert(r.id).length, b = uplassert(r.id).length, har = kan(r);

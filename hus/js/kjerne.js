@@ -337,6 +337,8 @@ function render() {
   if (ui.sisteView !== ui.view) {
     ui.sisteView = ui.view;
     const t = $('tabs'), cur = t.querySelector('[aria-current]');
+    /* sidetittelen følger med, så skjermleser, historikk og faner sier hvor du er */
+    const side = cur ? [...cur.childNodes].filter(n => n.nodeType === 3).map(n => n.data.trim()).join('') : ''; document.title = (side && side !== 'Hjem' ? side + ' – ' : '') + (ui.demo ? 'Eksempelhuset' : 'Huset');
     if (cur) t.scrollLeft = cur.offsetLeft - t.offsetLeft - (t.clientWidth - cur.offsetWidth) / 2;
   }
   if (fid) { const el = $(fid); if (el && el !== document.activeElement) el.focus({ preventScroll: true }); }
@@ -401,7 +403,7 @@ function vOversikt() {
         h('li', { text: 'Legg inn rommene. Bredde og dybde er nok til at de kan tegnes.' }),
         h('li', { text: 'Legg inn sikringsskapet og kursene slik de står i fortegnelsen i skapdøra.' }),
         h('li', { text: 'Gå rundt med telefonen og trykk inn stikk, brytere og lys.' })),
-      rw(h('div', { class: 'acts' }, btn('Legg inn rom', () => redigerRom(), 'primary'), btn('Legg inn sikringsskap', () => redigerSkap()), btn('Ny sak', () => redigerSak())))), SV.nodinfo(), husfakta];
+      rw(h('div', { class: 'acts' }, btn('Legg inn rom', () => SV.nyttRom(), 'primary'), btn('Legg inn sikringsskap', () => redigerSkap()), btn('Ny sak', () => redigerSak())))), SV.nodinfo(), husfakta];
   }
   /* det som haster mest, står først. Resten ett trykk unna. */
   const haster = saker.filter(x => ['kritisk', 'høy'].includes(x.alvor)), andre = saker.filter(x => !haster.includes(x));
@@ -479,7 +481,7 @@ function kursArk(id) {
   const ps = liste('punkter').filter(p => p.kursId === id), rom = romSortert().filter(r => ps.some(p => p.romId === r.id)), rad = (a, b) => h('p', { class: 'ark-fakta' }, h('span', { text: a }), h('b', { text: b }));
   dlg.replaceChildren(h('div', { class: 'form kursark' }, h('header', { class: 'form-head' }, h('i', { class: 'merke stor', style: `background:${SV.kursFarge(id)}`, text: nrTekst(k) }), h('div', { class: 'grow' }, h('h2', { text: k.navn || 'Uten navn' }), kursStatus(k)), btn('Lukk', () => dlg.close(), 'ghost')),
     h('div', { class: 'form-body' },
-      h('div', { class: 'acts' }, ps.some(p => S.rom[p.romId]) ? btn('Vis i kartet', lukk(() => SV.visITegning('kurser', id)), 'primary') : null, rw([k.status !== 'planlagt' ? btn('Slå av og test', lukk(() => { ui.kartlegg = k.id; if (ui.view !== 'kurser') { ui.keep = true; location.hash = 'kurser'; } else { render(); window.scrollTo(0, 0); } })) : null, btn('Rediger', () => { dlg.close(); redigerKurs(id); })])),
+      h('div', { class: 'acts' }, ps.some(p => S.rom[p.romId]) ? btn('Vis i kartet', lukk(() => SV.visITegning('kurser', id)), 'primary') : null, rw([k.status !== 'planlagt' ? btn('Slå av og test', lukk(() => { ui.kartlegg = id; if (ui.view !== 'kurser') { ui.keep = true; location.hash = 'kurser'; } else { render(); window.scrollTo(0, 0); } })) : null, btn('Rediger', () => { dlg.close(); redigerKurs(id); })])),
       h('div', { class: 'faktablokk' }, rad('Sikring', sikringTekst(k)), rad('Kabel', k.tverrsnitt ? nb(k.tverrsnitt) + ' mm²' : 'ukjent'), rad('Jord', { ja: 'jordet', nei: 'ujordet' }[k.jord] || 'ukjent'),
         l.w ? [rad('Alt på samtidig', `${fmtA(l.a)}${k.ampere ? ` av ${k.ampere} A` : ''}, ${fmtW(l.w)}`), k.ampere ? bar(l.a / k.ampere, niva) : null] : null),
       kab ? h('p', { class: 'flag warn', text: kab }) : null, k.jord === 'nei' ? h('p', { class: 'flag warn', text: 'Kursen er ujordet.' }) : null, k.notat ? h('p', { class: 'note', text: k.notat }) : null,
@@ -513,7 +515,7 @@ function vKartlegg(kid) {
           pts.filter(p => p.romId === r.id).sort(navnSort).map(p => vToggle(p, kid)),
           rw(h('button', { class: 'pt-add', type: 'button', onclick: () => redigerPunkt(null, { romId: r.id, kursId: kid, bekreftet: true }) }, '+ Punkt'))))))) :
       h('div', { class: 'empty' }, h('h2', { text: 'Ingen rom ennå' }), h('p', { text: 'Legg inn rommene først, så kan du merke punktene etter hvert som du går runden.' })),
-    rw(h('div', null, btn('Nytt rom', () => redigerRom())))
+    rw(h('div', null, btn('Nytt rom', () => SV.nyttRom())))
   ];
 }
 function vToggle(p, kid) {
@@ -535,11 +537,11 @@ function vRom() {
         h('p', { class: 'lede', text: 'Alt som er verdt å finne igjen: stikk, lys, faste apparater, kraner og sluk.' })),
       h('div', { class: 'acts' },
         h('label', { class: 'inline' }, h('input', { type: 'checkbox', id: 'bareUkjent', checked: ui.bareUkjent, onchange: e => { ui.bareUkjent = e.target.checked; render(); } }), 'Bare uten kjent kurs'),
-        rw(btn('Nytt rom', () => redigerRom())))),
+        rw(btn('Nytt rom', () => SV.nyttRom())))),
     rom.length ? grupperEtasje(rom).map(([et, rs]) => { const l = rs.map(vRomArk).filter(Boolean); return l.length ? h('section', { class: 'romliste' }, h('h2', { class: 'etasje', text: et }), l) : null; }).concat(ui.bareUkjent && !liste('punkter').some(p => erEl(p.type) && !(p.kursId && S.kurser[p.kursId])) ? h('p', { class: 'lede', text: 'Alle elektriske punkter har kjent kurs.' }) : null) :
       h('div', { class: 'empty' }, h('h2', { text: 'Ingen rom lagt inn' }),
         h('p', { text: 'Legg inn ett rom om gangen, og punktene i rommet etter hvert som du finner dem.' }),
-        rw(btn('Legg inn rom', () => redigerRom(), 'primary')))
+        rw(btn('Legg inn rom', () => SV.nyttRom(), 'primary')))
   ];
 }
 /* Rommet i smått, med sin egen form. Et rom uten mål får en stiplet rute. */
@@ -656,6 +658,8 @@ function vSak(id) {
           h('div', { class: 'rad-main' }, h('span', { class: 'meta', text: x.type || 'Notat' }), h('p', { class: 'pre', text: x.tekst })),
           rw(slettKnapp(() => endreSak(id, y => { taUt(y.logg, x, x.i); }), 'Fjern', 'mini')))) :
           h('p', { class: 'sheet-empty', text: 'Ingenting loggført ennå.' }))),
+    (() => { const dok = liste('dokumenter').filter(x => x.sakId === id); return dok.length || !ui.readOnly ? h('section', null, h('div', { class: 'vhead' }, h('h2', { text: 'Bilder og dokumenter' }), rw(btn('Ta bilde', () => SV.taBilde({ tittel: s.tittel || 'Sak', sakId: id, romId: s.romId || '' }), 'mini'))),
+      dok.length ? h('div', { class: 'sheet blk' }, SV.bildene(dok)) : h('p', { class: 'small dim', text: 'Et bilde av det du ser, er til hjelp når du skal vise saken til en fagperson.' })) : null; })(),
     rw(h('div', null, slettKnapp(() => { const g = remove('saker', id); ui.sakId = null; render(); toast('Saken er slettet.', g); }, 'Slett saken')))
   ];
 }
@@ -771,7 +775,7 @@ function vAarshjul(alle) {
           return h('div', { class: 'aar-m' + (i === 0 ? ' naa' : '') },
             h('div', { class: 'aar-stack' }, m.slice(0, 5).map(c => h('i', { class: c })), m.length > 5 ? h('small', { text: '+' + (m.length - 5) }) : null),
             h('b', { text: MND_KORT[mi] }),
-            h('small', { text: i === 0 || mi === 0 ? String(y) : ' ' }));
+            h('small', { text: mi === 0 || (i === 0 && mi !== 11) ? String(y) : ' ' }));
         })),
       h('p', { class: 'small dim', text: 'Én strek per jobb. Røde streker er jobber som har gått over fristen.' })));
 }
@@ -1098,16 +1102,26 @@ function redigerKurs(id, skapId) {
     onDelete: id ? () => toast('Kursen er slettet.', slettKurs(id)) : null
   });
 }
-function redigerRom(id, preset) {
+function redigerRom(id, preset, medMaal) {
   const old = id ? S.rom[id] : {};
   openForm({
     title: id ? 'Rediger rom' : 'Nytt rom', values: id ? old : { etasje: '1. etasje', del: 'Hoveddel', ...preset },
     fields: [
       { key: 'navn', label: 'Navn', required: true, placeholder: 'Stue' },
+      ...(medMaal && !id ? [{ key: 'b', label: 'Bredde på arket (m)', type: 'number', half: true }, { key: 'd', label: 'Dybde på arket (m)', type: 'number', half: true, hint: 'Med mål tegnes rommet i plantegningen. Målene kan også settes senere.' }] : []),
       { key: 'etasje', label: 'Etasje', type: 'select', options: ETASJER, half: true },
       { key: 'del', label: 'Del av huset', type: 'select', options: ['Hoveddel', 'Utleiedel'], half: true },
       { key: 'notat', label: 'Notat', type: 'textarea' }],
-    onSave: v => write('rom', id || nyId(), { ...clone(old), ...v }),
+    sjekk: v => { const f = {}; if (!medMaal || id) return f; for (const k of ['b', 'd']) if (v[k] != null && (v[k] < 0.3 || v[k] > 40)) f[k] = 'Skriv et mål mellom 0,3 og 40 meter.'; if ((v.b == null) !== (v.d == null)) f[v.b == null ? 'b' : 'd'] = 'Skriv begge målene, eller ingen.'; return f; },
+    onSave: v => {
+      const { b, d, ...rad } = v;
+      if (b != null && d != null) {
+        /* legges til høyre for det som alt er tegnet i etasjen, og kan dras på plass */
+        const andre = liste('rom').filter(r => r.etasje === rad.etasje && r.plan && typeof r.plan.b === 'number');
+        rad.plan = { x: andre.length ? SV.geo.cm(Math.max(...andre.map(r => r.plan.x + r.plan.b)) + SV.kart.inner()) : 0, y: andre.length ? Math.min(...andre.map(r => r.plan.y)) : 0, b: SV.geo.cm(b), d: SV.geo.cm(d), malt: false };
+      }
+      write('rom', id || nyId(), { ...clone(old), ...rad });
+    },
     onDelete: id ? () => {
       for (const p of liste('punkter').filter(p => p.romId === id)) remove('punkter', p.id);
       for (const s of liste('saker').filter(s => s.romId === id)) write('saker', s.id, { ...clone(S.saker[s.id]), romId: '' });
@@ -1127,7 +1141,7 @@ function medHoyde(old, v) {
 }
 function redigerPunkt(id, preset) {
   const rom = romSortert();
-  if (!rom.length) { toast('Legg inn et rom først.'); redigerRom(); return; }
+  if (!rom.length) { toast('Legg inn et rom først.'); SV.nyttRom(); return; }
   const old = id ? S.punkter[id] : {};
   const kursvalg = [['', 'Ukjent eller ikke aktuelt']];
   for (const s of skapSortert()) for (const k of kurserI(s.id)) kursvalg.push([k.id, `${s.navn}: ${kursTittel(k)}${k.status === 'planlagt' ? ' (planlagt)' : ''}`]);
@@ -1178,6 +1192,7 @@ const visMer = () => {
   $('dlg').showModal();
 };
 $('mer').addEventListener('click', visMer); $('mer2').addEventListener('click', visMer);
+$('hopp').addEventListener('click', e => { e.preventDefault(); $('view').tabIndex = -1; $('view').focus(); });
 window.addEventListener('hashchange', () => {
   if ($('dlg').open && !ui.keep) $('dlg').close();
   if (!ui.keep) { ui.sakId = null; ui.kartlegg = null; }
