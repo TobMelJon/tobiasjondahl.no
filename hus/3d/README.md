@@ -43,6 +43,8 @@ Ta med målebånd eller laser, telefon og plantegningen hvis du har den. Mål **
 - Plasser punktet i rommet på plantegningen. Høyden trengs bare når den er uvanlig, for eksempel over kjøkkenbenken.
 - Punktene har form etter type og farge etter kurs. `kursfarge(id)` gir fargen til en kurs, så appen kan vise den samme. Punkter som ikke er elektriske, er hvite med farget kant.
 - Punkter som ligger oppå hverandre på skjermen, samles i en klynge med antallet i. Trykk på den går nærmere, eller legger dem i ring hvis de står på samme sted. En klynge er ikke et valg og gir ikke `onVelg`.
+- `settKant({ topp, bunn, kort })` sier hvor mange skjermpunkter appen dekker med knapper oppå lerretet. Huset rammes inn i det som er ledig, og knappene i modulen flytter seg.
+- Dobbelttrykk går nærmere stedet man traff. Knip og hjul zoomer mot fingrene eller pekeren.
 - Trykk på et punkt eller rom, og `velg()`, flytter kameraet dit. Ute vises punkter bak en vegg svakt. En valgt kurs lyser gjennom vegger og tak.
 - Stikk og brytere som er satt innenfor 30 cm fra en vegg, tegnes på veggen.
 - Punkter uten plassering samles i ett merke med antallet i når du ser ned i etasjen. De vises ikke på huset utenfra. Er kursen ukjent, får de et gult spørsmålstegn.
