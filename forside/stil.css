@@ -45,6 +45,7 @@ a { color: inherit; text-decoration: none; }
 #meny nav { min-width: 0; overflow-x: auto; scrollbar-width: none; }
 #meny nav::-webkit-scrollbar { display: none; }
 #meny nav a { flex: none; }
+#meny [aria-current] { font-weight: 700; }
 #meny.trang { gap: 18px; }
 #meny.trang nav { gap: 14px; }
 #meny.trang .hjem span { display: none; }
