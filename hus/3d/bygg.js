@@ -1,5 +1,5 @@
 /* Fra geometrien i modell.js til flater three.js kan tegne. Arkets x og y blir x og z, og høyden blir y. */
-import { BufferGeometry, CanvasTexture, Float32BufferAttribute, Group, Mesh, MeshLambertMaterial, MeshBasicMaterial, ShapeUtils, SRGBColorSpace, Vector2, DoubleSide } from './vendor/three.js';
+import { BufferGeometry, CanvasTexture, Color, Float32BufferAttribute, Group, Mesh, MeshLambertMaterial, MeshBasicMaterial, ShapeUtils, SRGBColorSpace, Vector2, DoubleSide } from './vendor/three.js';
 import { areal, gulvtype, inni, klipp, naermest, takHoyde, utvid } from './modell.js';
 import { bjelke, byggUteplass, lagTerreng, rekkverk, trapp, trappehull } from './ute.js';
 import { lagMonstre } from './flater.js';
@@ -399,6 +399,14 @@ export function byggTomt(hus, bakke, terreng, F, { forside, nord, mobil }) {
   const a = document.createElement('canvas'), n = 256; a.width = a.height = n; const t = a.getContext('2d');
   t.shadowColor = `rgba(0,0,0,${F.bordskygge})`; t.shadowBlur = 26; t.shadowOffsetX = 9999; const qx = x => (x - Q.x0) / (Q.x1 - Q.x0) * n, qy = y => (y - Q.y0) / (Q.y1 - Q.y0) * n; t.fillRect(qx(R.x0) - 9999, qy(R.y0) + 4, qx(R.x1) - qx(R.x0), qy(R.y1) - qy(R.y0));
   g.add(new Mesh(ta(bord.geometri(Q)), ta(new MeshBasicMaterial({ map: ta(new CanvasTexture(a)), transparent: true, depthWrite: false }))));
+  /* Bakken rundt tomta, helt ut til horisonten. Vises bare når man ser huset fra bakken eller innenfra. Utenfor kanten jevnes høyden ut. */
+  const kantH = poly.map(q => terreng(...q)), snitt = N === 1 ? bakke : kantH.reduce((a, q) => a + q, 0) / kantH.length, mark = (x, y) => { const dx = x - cx, dy = y - cy, t = Math.max(Math.abs(dx) / (b / 2), Math.abs(dy) / (d / 2)); if (t <= 1) return N === 1 ? bakke : terreng(x, y); if (N === 1) return bakke; const l = Math.hypot(dx, dy) * (1 - 1 / t), u = Math.min(1, l / 22), h = terreng(cx + dx / t, cy + dy / t); return h + (snitt - h) * u * u * (3 - 2 * u); };
+  const rundt = []; poly.forEach((a, i) => { const e = poly[(i + 1) % poly.length], n = Math.max(1, Math.round(Math.hypot(e[0] - a[0], e[1] - a[1]) / 1.2)); for (let k = 0; k < n; k++) rundt.push([a[0] + (e[0] - a[0]) * k / n, a[1] + (e[1] - a[1]) * k / n]); });
+  const egen = hus.terrengFarge && !F.fastTomt && !F.aar, gress = new Color(egen ? hus.terrengFarge : F.tomtBilde); if ((egen || F.aar) && F.mork) gress.lerp(new Color('#0c1214'), 0.42); const dis = gress.clone().lerp(new Color(F.mork ? '#2a3440' : '#cfdbe0'), 0.5);
+  const mp = [], mf = [], mi = [], ut = [-0.2, 0, 0.6, 1.6, 3.2, 6, 10, 16, 26, 45, 90, 200, 480]; for (const l of ut) for (const [x, y] of rundt) { const v = Math.hypot(x - cx, y - cy), k = (v + l) / v, q = [cx + (x - cx) * k, cy + (y - cy) * k], c = gress.clone().lerp(dis, Math.min(1, Math.max(0, l - 40) / 400) ** 0.5).multiplyScalar(0.97 + 0.06 * (((Math.sin(x * 12.9 + y * 78.2 + l) * 43758.5) % 1 + 1) % 1)); mp.push(q[0], mark(...q) + (l < 0 ? -0.03 : l ? 0.004 : 0.014), q[1]); mf.push(c.r, c.g, c.b); }
+  for (let j = 0; j + 1 < ut.length; j++) for (let i = 0; i < rundt.length; i++) { const a = j * rundt.length + i, e = j * rundt.length + (i + 1) % rundt.length; mi.push(a, e, a + rundt.length, e, e + rundt.length, a + rundt.length); }
+  const mg = ta(new BufferGeometry()); mg.setAttribute('position', new Float32BufferAttribute(mp, 3)); mg.setAttribute('normal', new Float32BufferAttribute(mp.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); mg.setAttribute('color', new Float32BufferAttribute(mf, 3)); mg.setIndex(mi);
+  const vidde = new Mesh(mg, ta(new MeshLambertMaterial({ vertexColors: true, transparent: true, side: DoubleSide }))); vidde.receiveShadow = true; vidde.frustumCulled = false; vidde.raycast = () => {}; vidde.visible = false; vidde.renderOrder = -1; g.add(vidde);
   /* stikker i hjørnene med snor når tomta er tom */
   if (!hus.ramme) {
     const s = new Samler(), snor = new Samler(), hj = [[R.x0 + 1.4, R.y0 + 1.4], [R.x1 - 1.4, R.y0 + 1.4], [R.x1 - 1.4, R.y1 - 1.4], [R.x0 + 1.4, R.y1 - 1.4]], w = 0.05;
@@ -406,5 +414,5 @@ export function byggTomt(hus, bakke, terreng, F, { forside, nord, mobil }) {
     hj.forEach((p, i) => { const q = hj[(i + 1) % 4], v = 0.012, dx = Math.sign(q[1] - p[1]) * v, dy = Math.sign(q[0] - p[0]) * v, f = [[p[0] - dx, p[1] - dy], [q[0] - dx, q[1] - dy], [q[0] + dx, q[1] + dy], [p[0] + dx, p[1] + dy]]; if (areal(f) < 0) f.reverse(); snor.kant(f, bakke + 0.6, bakke + 0.625); snor.felt(f, bakke + 0.625); });
     const m1 = new Mesh(ta(s.geometri()), ta(new MeshLambertMaterial({ color: F.stikke }))), m2 = new Mesh(ta(snor.geometri()), ta(new MeshLambertMaterial({ color: F.snor }))); m1.castShadow = true; m2.castShadow = true; g.add(m1, m2);
   }
-  return { gruppe: g, ramme: R, rydd };
+  return { gruppe: g, ramme: R, rydd, vidde, mark, side: mk };
 }

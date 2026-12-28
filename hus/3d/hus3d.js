@@ -40,7 +40,7 @@ function himmelfarge(alt, mork) {
   return `linear-gradient(${f(1)} 0,${f(2)} 26%,${f(3)} 55%)`;
 }
 
-export function lagHus3d(element, { data, onVelg, onEtasje, onLys, rein, onTapt, naa, utseende, ferd: ferd0 } = {}) {
+export function lagHus3d(element, { data, onVelg, onEtasje, onLys, rein, vinkel = 'bakke', onTapt, naa, utseende, ferd: ferd0 } = {}) {
   const klokke = typeof naa === 'function' ? naa : () => Date.now();
   const rot = lagEl('div', 'h3d'), stil = lagEl('style'); stil.textContent = STIL;
   const flate = lagEl('canvas', 'h3d-flate'); flate.tabIndex = 0; flate.setAttribute('role', 'application');
@@ -96,7 +96,7 @@ export function lagHus3d(element, { data, onVelg, onEtasje, onLys, rein, onTapt,
     /* Henger enheten etter mens noe beveger seg, tegnes det grovere, og skarpt igjen når det står stille. */
     if (dt < 250) { tregt = dt > 34 ? tregt + 1 : Math.max(0, tregt - 1); if (tregt > 6 && !grovt) { grovt = true; opplosning(); } }
     if (grovt) { clearTimeout(finTid); finTid = setTimeout(() => { grovt = false; tregt = 0; opplosning(); be(); }, 220); }
-    holdUte(); settKamera(); const px = piksler(); liten = px < 38; navnelag.classList.toggle('liten', liten);
+    holdUte(); overBakken(); settKamera(); visVidde(); const px = piksler(); liten = px < 38; navnelag.classList.toggle('liten', liten);
     for (const m of merker.liste) m.loft = loft(m.rom);
     for (const m of merker.liste) if (m.dyk) m.dy = m.dyk * Math.min(m.rom.plan.d * px * 0.36, Math.max(25, Math.min(45, px * (liten ? 0.95 : 1.1))));
     storrelse = Math.max(20, Math.min(34, px * 0.46)); plasserNavn(px); merker.oppdater(bredde, hoyde, storrelse, klynger());
@@ -112,6 +112,10 @@ export function lagHus3d(element, { data, onVelg, onEtasje, onLys, rein, onTapt,
     const s = Math.sin(kam.pol), av = kam.dist * Math.tan(FOV * RAD / 2) / Math.tan(kam.fov * RAD / 2); kamera.fov = kam.fov; kamera.position.set(kam.x + Math.sin(kam.az) * s * av, kam.y + Math.cos(kam.pol) * av, kam.z + Math.cos(kam.az) * s * av);
     kamera.up.set(0, 1, 0); kamera.lookAt(kam.x, kam.y, kam.z); kamera.near = Math.max(0.3, av - sfaere * 2.5); kamera.far = av + sfaere * 4; kamera.aspect = bredde / hoyde; kamera.updateProjectionMatrix(); kamera.updateMatrixWorld();
   }
+  /* Kameraet skal heller ikke under bakken */
+  function overBakken() { if (gaar || !T || kam.pol < 1.35) return; const p = husrot.position, s = Math.sin(kam.pol), min = T.mark(kam.x + Math.sin(kam.az) * s * kam.dist - p.x, kam.z + Math.cos(kam.az) * s * kam.dist - p.z) + p.y + 1.2; if (kam.y + Math.cos(kam.pol) * kam.dist < min) kam.pol = Math.acos(Math.max(-1, Math.min(1, (min - kam.y) / kam.dist))); }
+  /* Sett ovenfra er tomta en plate. Nede ved bakken fortsetter den til horisonten. */
+  function visVidde() { if (!T || !T.vidde) return; const t = gaar ? 1 : sprengt() || aktiv() >= 0 || !H.ramme ? 0 : Math.max(0, Math.min(1, (kam.pol - 1.3) / 0.14)), m = T.vidde.material; T.vidde.visible = t > 0; T.side.visible = t < 1; m.opacity = t * t * (3 - 2 * t); const tett = t >= 1; if (m.transparent === tett) { m.transparent = !tett; m.needsUpdate = true; } if (t > 0) { kamera.near = gaar ? 0.06 : Math.min(kamera.near, 1.5); kamera.far = 620; kamera.updateProjectionMatrix(); } }
   /* Kameraet skal ikke inn i huset: utenfra holdes det utenfor vegger og tak, og sett ovenfra over veggene. */
   function holdUte() {
     if (gaar || !H.husramme || (bev && bev.til) || sprengt() || kam.fov < 20) return; const r = H.husramme, p = husrot.position, a = aapenEtasje(), s = Math.sin(kam.pol), d = [Math.sin(kam.az) * s, Math.cos(kam.pol), Math.cos(kam.az) * s];
@@ -222,7 +226,7 @@ export function lagHus3d(element, { data, onVelg, onEtasje, onLys, rein, onTapt,
   function utstrekning(b) {
     const p = husrot.position, l = [], pt = (x, y, z) => l.push([x + p.x, y + p.y, z + p.z]);
     /* På høye, smale skjermer er det selve huset som skal fylle bredden. Terrasser og plattinger får gå litt ut av bildet. */
-    const smal = bredde / Math.max(hoyde, 1) < 0.85, R = H.husramme, inn = smal && R ? (v, a, e) => { const k = Math.max(a, Math.min(e, v)); return k + (v - k) * 0.45; } : v => v, utePt = (x, y, z) => pt(R ? inn(x, R.x0, R.x1) : x, y, R ? inn(z, R.y0, R.y1) : z);
+    const smal = !helt && bredde / Math.max(hoyde, 1) < 0.85, R = H.husramme, inn = smal && R ? (v, a, e) => { const k = Math.max(a, Math.min(e, v)); return k + (v - k) * 0.45; } : v => v, utePt = (x, y, z) => pt(R ? inn(x, R.x0, R.x1) : x, y, R ? inn(z, R.y0, R.y1) : z);
     if (sprengt()) {
       const g = sprengAvstand(); let n = -1;
       for (const e of H.etasjer) if (e.omriss.length) { n++; for (const o of e.omriss) for (const q of o.ytre) { pt(q[0], e.gulv + n * g, q[1]); pt(q[0], e.gulv + e.H + n * g, q[1]); } }
@@ -240,6 +244,13 @@ export function lagHus3d(element, { data, onVelg, onEtasje, onLys, rein, onTapt,
     return l;
   }
   /* Avstanden og midtpunktet som gjør at alt sammen får plass med luft rundt, sett fra den gitte vinkelen. Nederst er det satt av plass til knappene. */
+  let helt = false;
+  /* Huset sett av en som står på bakken: øyehøyde, litt på skrå og med alt innenfor bildet. */
+  function fraBakken(az) {
+    helt = true; const th = Math.tan(FOV * RAD / 2), p = husrot.position, lavt = bredde < hoyde ? 0.2 : 0; let pol = 1.55, u = null;
+    for (let i = 0; i < 5; i++) { u = innramming(az, pol); u.y += th * u.dist * lavt; const s = Math.sin(pol), oye = T.mark(u.x + Math.sin(az) * s * u.dist - p.x, u.z + Math.cos(az) * s * u.dist - p.z) + p.y + 1.7; pol = Math.acos(Math.max(-0.2, Math.min(0.2, (oye - u.y) / u.dist))); }
+    helt = false; u.pol = pol; return u;
+  }
   function innramming(az, pol) {
     const b = boks(), M = [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2], w = Math.max(bredde, 1), h = Math.max(hoyde, 1), s = Math.sin(pol), c = Math.cos(pol), sa = Math.sin(az), ca = Math.cos(az);
     const H0 = [ca, 0, -sa], O = [-sa * c, s, -ca * c], K = [sa * s, c, ca * s], prikk = (a, q) => a[0] * q[0] + a[1] * q[1] + a[2] * q[2], th = Math.tan(FOV * RAD / 2), tw = th * w / h;
@@ -255,6 +266,7 @@ export function lagHus3d(element, { data, onVelg, onEtasje, onLys, rein, onTapt,
     const inne = H.ramme && aktiv() >= 0, smal = bredde / Math.max(hoyde, 1) < 0.85;
     if (ferd === 'kart') return { ...innramming(kartvinkel(), 0.002 + vipp * 1.05), fov: 6 + 18 * Math.min(1, vipp * 2) };
     if (sprengt()) return innramming(smal ? 0.5 : 0.42, sprengvinkel());
+    if (!inne && H.ramme && vinkel === 'bakke' && (lag.tak || !H.tak)) return { fov: FOV, ...(smal ? [0.5, 0.7, 0.9] : [0.5]).map(fraBakken).sort((a, b) => a.dist - b.dist)[0] };
     return inne ? { ...innramming(0, 0.42), fov: FOV } : { fov: FOV, ...(smal && H.ramme ? [0.66, 0.78, 0.88] : [smal ? 0.72 : 0.55]).map(a => innramming(a, H.ramme ? (lag.tak || !H.tak ? (smal ? 1.12 : 1.17) : 0.62) : 0.98)).sort((a, b) => a.dist - b.dist)[0] };
   }
   /* Går mykt til riktig etasje og utsnitt. Med redusert bevegelse skjer det med en gang. */
@@ -389,7 +401,7 @@ export function lagHus3d(element, { data, onVelg, onEtasje, onLys, rein, onTapt,
       if (kjent) solbane(dagsbane(ms, inn.lat, inn.lon), v, p);
       if (!solTid) solTid = setInterval(() => { if (!document.hidden) { lyssett(); visMelding(); be(); } }, 60000);
     } else if (solTid) { clearInterval(solTid); solTid = 0; }
-    rot.style.background = lag.sol && !U.flate ? himmelfarge(solInfo.p.alt, F.mork) : U.bakgrunn || (gaar || F.aar ? himmelfarge(30, F.mork) : '');
+    rot.style.background = lag.sol && !U.flate ? himmelfarge(solInfo.p.alt, F.mork) : U.bakgrunn || (gaar || F.aar || (H.ramme && aktiv() < 0 && !sprengt()) ? himmelfarge(30, F.mork) : '');
     sol.position.copy(ret.normalize().multiplyScalar(sfaere * 2.4)); const demp = kursId ? (inne ? 0.86 : 0.62) : 1; sol.intensity = styrke * demp; sol.color.set(farge); himmel.intensity = h * demp; himmel.color.set(hFarge);
     /* Inne heller himmellyset litt, så to vegger som møtes får hver sin tone. Om kvelden er det varmt i rom med lampe og blått i de andre. */
     if (gaar) himmel.position.set(0.5, 1, 0.28); else himmel.position.set(0, 1, 0); himmel.groundColor.set('#cfcbc4'); if (gaar && U.flate && !U.strek) { himmel.intensity = h * 1.2 * demp; himmel.color.set('#fbf7f0'); }
