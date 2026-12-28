@@ -89,6 +89,7 @@ h2 { font-size: clamp(2rem, 4.2vw, 3.4rem); font-weight: 720; font-stretch: 84%;
 /* ---------- Om meg ---------- */
 #om { padding-top: 0; display: grid; gap: 3rem; }
 .omtekst p { margin-top: 1rem; max-width: 34em; }
+.omtekst.andre p:first-child { margin-top: 0; }
 .par { display: grid; grid-template-columns: 2fr 3fr; align-items: end; }
 .par.snudd { grid-template-columns: 3fr 2.4fr; }
 .par figure { margin: 0; }
@@ -101,7 +102,7 @@ h2 { font-size: clamp(2rem, 4.2vw, 3.4rem); font-weight: 720; font-stretch: 84%;
 #kontakt > div { padding: clamp(3rem, 7vw, 6.5rem) var(--kant); }
 #kontakt p { margin-top: 1rem; max-width: 30em; }
 #kontakt .mangler { border-color: var(--ull); }
-#kontakt img { aspect-ratio: 1 / 1; object-fit: cover; object-position: 50% 78%; }
+#kontakt img { aspect-ratio: 4 / 5; object-fit: cover; object-position: 50% 80%; }
 
 footer { padding: 1.5rem var(--kant) 2.5rem; color: var(--dus); font-size: 1rem; }
 
@@ -112,13 +113,15 @@ footer { padding: 1.5rem var(--kant) 2.5rem; color: var(--dus); font-size: 1rem;
     h1 { font-size: clamp(4.5rem, 9.2vw, 9.5rem); }
     .hilsen p { margin-top: 1.75rem; }
 
-    #om { grid-template-columns: repeat(12, 1fr); column-gap: 1.5rem; row-gap: 4rem; align-items: start; }
-    .omtekst { grid-column: 1 / 6; position: sticky; top: 2.5rem; grid-row: 1 / span 2; font-size: 1.2rem; }
-    .par { grid-column: 7 / -1; }
+    #om { grid-template-columns: repeat(12, 1fr); column-gap: 1.5rem; row-gap: 5.5rem; align-items: center; }
+    /* Tekst og bilder bytter side, så hvert avsnitt har bildene sine ved siden av seg */
+    .omtekst { grid-column: 1 / 6; padding-right: 1.5rem; font-size: 1.2rem; }
+    .par { grid-column: 6 / -1; }
+    .omtekst.andre { grid-column: 9 / -1; grid-row: 2; padding-right: 0; }
+    .par.forste { grid-column: 1 / 8; grid-row: 2; }
 
-    #kontakt { display: grid; grid-template-columns: 1fr 1fr; }
+    #kontakt { display: grid; grid-template-columns: 1.25fr 1fr; }
     #kontakt > div { align-self: center; font-size: 1.2rem; }
-    #kontakt img { aspect-ratio: 1 / 1; object-position: 50% 78%; }
 }
 
 @media (prefers-reduced-motion: reduce) {
