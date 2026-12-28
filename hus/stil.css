@@ -722,7 +722,7 @@ path.p-mur[d]{fill:none}
 .p-rekkverk{fill:none;stroke:var(--k-utekant);stroke-width:3}.p-rekkverk.tett{stroke:var(--k-vegg);stroke-width:4.5}
 .p-stolpe{fill:var(--k-vegg)}.p-utenavn{font-weight:600;fill:var(--ink)}
 .p-ute.dempet{opacity:.6;pointer-events:none}.p-ute.kanred{cursor:pointer}
-.p-gammel{pointer-events:none}
+.p-gammel,.p-gammel *{pointer-events:none!important}
 @media (prefers-reduced-motion:reduce){.p-puls{animation:none!important}.p-gruppe,.p-punkt,.p-nett,.kart-ark{transition:none!important}}
 @media (max-width:760px){
   .helkart main{padding:0;margin-bottom:calc(59px + env(safe-area-inset-bottom,0px))}.helkart .top-in{padding-block:8px}

@@ -276,3 +276,20 @@ test('Eksempelmøbler er av fra start, sier at de er eksempler, står inne i rom
   await s.reload(); await s.waitForSelector('.p-gruppe'); await s.click('.segment >> text=1. etasje'); await s.waitForSelector('.p-mobel');
   await s.context().close();
 });
+
+test('Overgangene rydder opp etter seg ved raske bytter, og er borte med redusert bevegelse', async () => {
+  const s = await side({ ...MOBIL, reducedMotion: 'no-preference' }), gamle = () => s.evaluate(() => document.querySelectorAll('.p-gammel').length);
+  const trykk = (id) => s.evaluate((i) => document.querySelector(`.p-gruppe[data-rom=${i}]`).dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })), id);
+  await s.waitForFunction(() => !document.querySelector('.p-gammel'));
+  await trykk('bad'); assert.equal(await gamle(), 1); await trykk('stue'); await trykk('gang'); assert.equal(await gamle(), 1);
+  await s.click('.kart-ark [aria-label=Lukk]'); for (const e of ['2. etasje', 'Sokkel', '1. etasje']) await s.evaluate((n) => [...document.querySelectorAll('.kart-et button')].find((k) => k.textContent.startsWith(n)).click(), e);
+  await s.waitForFunction(() => !document.querySelector('.p-gammel')); assert.equal(await s.locator('.p-etasje').count(), 1); assert.equal(await s.locator('.p-gruppe[data-rom=bad]').count(), 1);
+  await s.context().close();
+  const r = await side(MOBIL); await r.evaluate(() => document.querySelector('.p-gruppe[data-rom=bad]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))); assert.equal(await r.locator('.p-gammel').count(), 0);
+  await r.context().close();
+});
+
+test('Fra rommet på kartet går knappen til 3D, og tilbake står rommet fortsatt åpent', async () => {
+  const s = await side(MOBIL); await rom(s, 'bad'); await s.evaluate(() => document.querySelector('.p-gruppe[data-rom=bad]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
+  await s.click('[aria-label="Se rommet i 3D"]'); await s.waitForSelector('.tre-d'); await s.goBack(); await s.waitForSelector('.p-gruppe[data-rom=bad].valgt'); await s.context().close();
+});
