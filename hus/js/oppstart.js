@@ -96,6 +96,5 @@ addEventListener('focus', friskt);
 addEventListener('online', () => { if (lager) lager.prov(); sendFiler(); friskt(); });
 
 // Lenkene i appen beholder ?demo, siden de bare bytter det bak #
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => { /* sperret: appen virker, men kan ikke åpnes uten nett */ });
 document.title = vilHaDemo() ? 'Eksempelhuset' : 'Huset';
 start();
