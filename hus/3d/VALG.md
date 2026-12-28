@@ -4,6 +4,10 @@ Alle er samme modell, bygget av de samme dataene. Lenkene virker i appen. Valget
 
 ## Utseende
 
+![De fem utseendene på eksempelhuset](bilder/valg-utseende.webp)
+
+Øverst: naturtro, hvit modell, strektegning. Nederst: blåkopi, kveld.
+
 | Lenke | Hva som er annerledes |
 |---|---|
 | `/hus/?utseende=naturtro#3d` | Fargene og materialene fra dataene, dagslys, gress. |
@@ -17,6 +21,10 @@ Mitt valg som standard er **naturtro**: det er det eneste der man kjenner igjen 
 Kveld bruker lyspunktene som er lagt inn. Et lys uten plassering lyser midt i rommet. Er ingen lyspunkter lagt inn, lyser det i alle vinduer.
 
 ## Måter å bevege seg på
+
+![De tre måtene å bevege seg på](bilder/valg-bevegelse.webp)
+
+Fra venstre: snu, kart, gå inne.
 
 | Lenke | Hva som er annerledes |
 |---|---|
