@@ -19,12 +19,12 @@ const Skrift = (() => {
     };
     const les = k => T[v.a + k] * v.A + T[v.b + k] * v.B + T[v.c + k] * v.C + T[v.d + k] * v.D;
 
-    // Knipning for hånd, i tusendels av skriftstørrelsen ved bredde 100
-    const KNIP = { To: -92, ob: -6, bi: -4, ia: -4, as: -8, Me: -10, el: -6, um: -4, Jo: -12, on: -4, nd: -8, da: -8, ah: -6, hl: -2, Sl: -8, le: -10, ek: -10, kt: -22, ts: -12, st: -14, tr: -10, re: -16, Hu: -4, us: -8, se: -10, et: -14 };
+    // Knipningen er skriftens egen, i tusendels av skriftstørrelsen ved bredde 100
+    const { knip, tett } = BOKSTAVER;
 
     const info = c => tegn[c] || tegn['-'];
     /** Hvor mye plass en bokstav tar, i em */
-    const plass = (c, neste, w, b) => { still(info(c), w, b); return les(0) / em + (neste ? (KNIP[c + neste] || 0) / 1000 * b / 100 : 0); };
+    const plass = (c, neste, w, b) => { still(info(c), w, b); return les(0) / em + (neste ? ((knip[c + neste] || 0) + tett) / 1000 * b / 100 : 0); };
     /** Ytterkantene av selve svarten, i em */
     const kanter = (c, w, b) => {
         const f = info(c); still(f, w, b);
@@ -110,5 +110,12 @@ const Skrift = (() => {
         /** Bredden på ordet i em når alle bokstavene er like */
         naturlig(w, b) { this.gir = this.gir || new Float32Array(this.n); this.w.fill(w); this.b.fill(b); return this.maal(0); }
     }
-    return { Ord, tegnTil, storHoyde: stor / em };
+    const hoyde = c => { const f = info(c); still(f, BOKSTAVER.navn, 100); let m = 0; for (let k = 0; k < f[2].length; k++) m = Math.max(m, les(2 + 2 * k)); return m / em; };
+    // Den tynneste vekten der stammen fortsatt er minst t em tykk
+    const { stamme } = BOKSTAVER;
+    const tynnest = t => {
+        let i = 0; while (i < stamme.length - 2 && stamme[i + 1] < t) i++;
+        return KL(vekt[i] + (t - stamme[i]) / (stamme[i + 1] - stamme[i]) * (vekt[i + 1] - vekt[i]), vekt[0], BOKSTAVER.navn);
+    };
+    return { Ord, tegnTil, tynnest, storHoyde: stor / em, over: hoyde('l') - stor / em, navn: BOKSTAVER.navn, tittel: BOKSTAVER.tittel, minst: vekt[0], mest: vekt[vekt.length - 1] };
 })();

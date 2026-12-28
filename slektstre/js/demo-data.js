@@ -27,7 +27,7 @@ export const DEMO_PERSONER = [
     fodested: 'Arna',
     yrke: 'Student i informasjonsvitenskap (UiB)',
     hobbyer: 'Koding, fotografering, turer i Bergen',
-    bildeSti: '../images/Tobias%20front%20profile.jpg',
+    bildeSti: '../arkiv/images/Tobias%20front%20profile.jpg',
     historie: 'Det er meg! Oppvokst i Arna, like utenfor Bergen.\n\nDette er demo-utgaven av slektstreet. Alt du endrer her lagres bare i din egen nettleser.'
   }),
   p('soster', 'Søster', 'k', { historie: 'Plassholder. Inviter søsteren din, så kan hun fylle ut sin egen karakter.' }),
