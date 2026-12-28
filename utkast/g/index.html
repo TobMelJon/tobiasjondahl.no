@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Tobias Mellum Jondahl</title>
+    <meta name="description" content="Nettsiden til Tobias Mellum Jondahl, med slektstreet og huset.">
+    <meta name="robots" content="noindex"> <!-- Bare så lenge dette er et utkast -->
+    <meta name="theme-color" content="#f7efd8">
+    <link rel="preload" href="skrift/google-sans-flex.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<canvas id="felt" aria-hidden="true"></canvas>
+
+<header id="meny">
+    <a class="hjem" href="#topp">Tobias Mellum Jondahl</a>
+    <nav aria-label="Prosjekter">
+        <a href="../../slektstre/">Slektstre</a>
+        <a href="../../hus/">Huset</a>
+    </nav>
+    <i id="merke"></i>
+</header>
+
+<main>
+    <section class="navn" id="topp">
+        <h1><span>Tobias</span> <span>Mellum</span> <span>Jondahl</span></h1>
+    </section>
+    <div id="prosjekter">
+        <section class="prosjekt">
+            <div class="flate">
+                <h2>Slektstre</h2>
+                <div class="tekst">
+                    <p>Hvem vi er, hvor vi kom fra, og historiene som følger med.</p>
+                    <a href="../../slektstre/">Åpne slektstreet</a>
+                </div>
+            </div>
+        </section>
+        <section class="prosjekt">
+            <div class="flate">
+                <h2>Huset</h2>
+                <div class="tekst">
+                    <p>Alt om huset, fra sikringene til taket.</p>
+                    <a href="../../hus/">Åpne huset</a>
+                </div>
+            </div>
+        </section>
+    </div>
+</main>
+
+<script src="prosjekter.js"></script>
+<script src="bokstaver.js"></script>
+<script src="skrift.js"></script>
+<script src="former.js"></script>
+<script src="side.js"></script>
+</body>
+</html>
