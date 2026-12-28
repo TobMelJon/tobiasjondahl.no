@@ -1,0 +1,128 @@
+@font-face {
+    font-family: "Archivo";
+    src: url("skrift/archivo.woff2") format("woff2");
+    font-weight: 100 900;
+    font-stretch: 62% 125%;
+    font-display: swap;
+}
+
+:root {
+    color-scheme: light dark;
+    --bunn: #e6ebee;
+    --blekk: #0f2233;
+    --dus: #47596a;
+    --fjord: #12395c;
+    --ull: #f5f3ec;
+    --lenke: #a52a1c;
+}
+@media (prefers-color-scheme: dark) {
+    :root {
+        --bunn: #0c1722;
+        --blekk: #edf1f3;
+        --dus: #a9b8c5;
+        --fjord: #12304c;
+        --lenke: #ff9c86;
+    }
+}
+
+* { box-sizing: border-box; margin: 0; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body {
+    background: var(--bunn);
+    color: var(--blekk);
+    font: clamp(1.125rem, .55rem + .62vw, 1.5rem)/1.55 "Archivo", system-ui, sans-serif;
+    --kant: clamp(1.1rem, 4.5vw, 4.5rem);
+}
+img { display: block; width: 100%; height: auto; }
+a { color: inherit; text-underline-offset: .2em; }
+:focus-visible { outline: 3px solid var(--lenke); outline-offset: 3px; }
+
+.hopp-til { position: absolute; left: -999px; }
+.hopp-til:focus { left: 1rem; top: 1rem; background: var(--bunn); padding: .5rem 1rem; z-index: 2; }
+
+/* ---------- Åpningen ---------- */
+.apning { background: var(--fjord); color: var(--ull); display: flex; flex-direction: column-reverse; }
+.portrett { aspect-ratio: 1 / 1; object-fit: cover; object-position: 50% 38%; }
+.hilsen { padding: 1rem var(--kant) 2rem; display: grid; gap: 2.5rem; }
+.apning nav { display: flex; gap: 1.4rem; font-weight: 600; }
+.apning nav a { text-decoration: none; padding: .25rem 0; }
+.apning nav a:hover { text-decoration: underline; }
+.apning :focus-visible { outline-color: var(--ull); }
+h1 {
+    font-size: clamp(3.2rem, 17vw, 5.6rem);
+    font-weight: 760;
+    font-stretch: 78%;
+    line-height: .92;
+    letter-spacing: -.02em;
+}
+.hilsen p { margin-top: 1.25rem; max-width: 34em; font-size: clamp(1.125rem, 1.5vw, 1.4rem); }
+
+.bord { height: 78px; background: var(--ull); }
+.bord svg, .monster svg { display: block; width: 100%; height: 100%; }
+
+/* ---------- Prosjektene ---------- */
+section { padding: clamp(3rem, 7vw, 6.5rem) var(--kant); }
+h2 { font-size: clamp(2rem, 4.2vw, 3.4rem); font-weight: 720; font-stretch: 84%; line-height: 1; letter-spacing: -.015em; }
+.ingress { margin-top: 1rem; max-width: 36em; color: var(--dus); }
+
+/* Bredden på lappene settes av strikk.js ut fra hvor mange prosjekter det er */
+.lapper { list-style: none; padding: 0; margin-top: 2.25rem; display: grid; gap: 2.5rem 1.5rem; grid-template-columns: repeat(var(--fyll, auto-fit), minmax(min(100%, var(--lapp, 420px)), 1fr)); }
+.lapper a { display: block; text-decoration: none; }
+.monster { height: var(--hoyde, 300px); overflow: hidden; }
+.monster img { height: 100%; object-fit: cover; }
+.monster svg { transition: transform .5s cubic-bezier(.2, .7, .2, 1); }
+.lapper a:hover svg, .lapper a:focus-visible svg { transform: scale(1.09); }
+.lapper h3 { margin-top: .8rem; font-size: var(--navn, 2rem); font-weight: 700; font-stretch: 88%; line-height: 1.1; }
+.lapper a:hover h3 { text-decoration: underline; text-decoration-thickness: 2px; }
+.lapper p { margin-top: .3rem; max-width: 38em; text-wrap: pretty; }
+.lapper .info { color: var(--dus); font-size: 1rem; }
+
+/* Mange prosjekter på liten skjerm: mønsteret blir et lite felt ved siden av teksten */
+@media (max-width: 640px) {
+    .lapper.mange { gap: 1.4rem; }
+    .lapper.mange a { display: grid; grid-template-columns: 92px 1fr; column-gap: 1rem; align-content: start; }
+    .lapper.mange .monster { grid-row: 1 / span 4; height: 100%; min-height: 92px; }
+    .lapper.mange h3 { margin-top: 0; font-size: 1.3rem; }
+    .lapper.mange p { margin-top: .1rem; line-height: 1.4; }
+}
+
+/* ---------- Om meg ---------- */
+#om { padding-top: 0; display: grid; gap: 3rem; }
+.omtekst p { margin-top: 1rem; max-width: 34em; }
+.par { display: grid; grid-template-columns: 2fr 3fr; align-items: end; }
+.par.snudd { grid-template-columns: 3fr 2.4fr; }
+.par figure { margin: 0; }
+.par p { grid-column: 1 / -1; margin-top: .7rem; font-size: 1.35rem; font-weight: 650; font-stretch: 88%; }
+
+.mangler { border: 2px dashed var(--lenke); padding: .6rem .9rem; font-size: 1rem; }
+
+/* ---------- Kontakt ---------- */
+#kontakt { padding: 0; background: var(--fjord); color: var(--ull); }
+#kontakt > div { padding: clamp(3rem, 7vw, 6.5rem) var(--kant); }
+#kontakt p { margin-top: 1rem; max-width: 30em; }
+#kontakt .mangler { border-color: var(--ull); }
+#kontakt img { aspect-ratio: 1 / 1; object-fit: cover; object-position: 50% 78%; }
+
+footer { padding: 1.5rem var(--kant) 2.5rem; color: var(--dus); font-size: 1rem; }
+
+@media (min-width: 860px) {
+    .apning { display: grid; grid-template-columns: 1fr 45vw; min-height: min(86vh, 900px); }
+    .hilsen { order: 1; align-content: space-between; padding: 1.75rem var(--kant) 3rem; }
+    .portrett { order: 2; aspect-ratio: auto; height: 100%; max-height: 900px; object-position: 50% 45%; }
+    h1 { font-size: clamp(4.5rem, 9.2vw, 9.5rem); }
+    .hilsen p { margin-top: 1.75rem; }
+
+    #om { grid-template-columns: repeat(12, 1fr); column-gap: 1.5rem; row-gap: 4rem; align-items: start; }
+    .omtekst { grid-column: 1 / 6; position: sticky; top: 2.5rem; grid-row: 1 / span 2; font-size: 1.2rem; }
+    .par { grid-column: 7 / -1; }
+
+    #kontakt { display: grid; grid-template-columns: 1fr 1fr; }
+    #kontakt > div { align-self: center; font-size: 1.2rem; }
+    #kontakt img { aspect-ratio: 1 / 1; object-position: 50% 78%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .monster svg { transition: none; }
+    .lapper a:hover svg, .lapper a:focus-visible svg { transform: none; }
+}
