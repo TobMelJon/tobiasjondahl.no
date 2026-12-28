@@ -16,8 +16,10 @@ export function lagStyring(el, kam, { grense, start, endret, trykk, nullstill, a
   const stans = () => { cancelAnimationFrame(raf); raf = 0; fart = null; };
   const tilstand = () => { const p = [...pek.values()]; if (p.length < 2) return p[0] ? { x: p[0].x, y: p[0].y } : null; const [a, b] = p; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, l: Math.hypot(a.x - b.x, a.y - b.y), v: Math.atan2(b.y - a.y, b.x - a.x) }; };
 
+  /* rammen rundt lerretet vises bare når tastaturet er i bruk */
+  paa('keyup', () => el.classList.add('tast'));
   paa('pointerdown', e => {
-    stans(); el.focus({ preventScroll: true }); try { el.setPointerCapture(e.pointerId); } catch { /* pekeren er alt borte */ }
+    stans(); el.classList.remove('tast'); el.focus({ preventScroll: true }); try { el.setPointerCapture(e.pointerId); } catch { /* pekeren er alt borte */ }
     pek.set(e.pointerId, { x: e.clientX, y: e.clientY }); forrige = tilstand();
     ned = pek.size === 1 ? { x: e.clientX, y: e.clientY, t: performance.now(), knapp: e.button, dratt: false } : null; if (pek.size > 1) start();
   });

@@ -4,8 +4,8 @@ const SV = window.SV;
 const { S, ui, h, btn, rw, liste } = SV;
 
 const vert = h('div', { class: 'tre-d-flate' });
-const st = { hus: null, tilstand: 'av', feil: '', forsok: 0, nr: -1, etasje: null, kurs: '', valgt: null, lag: { el: true, nett: false, saker: false, tak: true, sol: false } };
-const LAG = [['el', 'El'], ['nett', 'Nett'], ['saker', 'Saker'], ['tak', 'Tak'], ['sol', 'Sol']];
+const st = { hus: null, tilstand: 'av', feil: '', forsok: 0, nr: -1, etasje: null, kurs: '', valgt: null, lag: { el: true, nett: false, saker: false, tak: true, sol: false, spreng: false } };
+const LAG = [['el', 'El'], ['nett', 'Nett'], ['saker', 'Saker'], ['tak', 'Tak'], ['sol', 'Sol'], ['spreng', 'Del opp']];
 const data = () => ({ meta: S.meta, rom: S.rom, punkter: S.punkter, kurser: S.kurser, nett: S.nett, nettmal: S.nettmal, saker: S.saker, apninger: S.apninger, uteplasser: S.uteplasser });
 const harPlan = (r) => r.plan && ['x', 'y', 'b', 'd'].every((k) => typeof r.plan[k] === 'number');
 

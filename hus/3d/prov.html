@@ -38,7 +38,7 @@
 import { lagHus3d } from './hus3d.js';
 import { eksempelhus, utenMal, medHull, bareOmriss } from './eksempelhus.js';
 const $ = id => document.getElementById(id);
-const st = { data: eksempelhus, etasje: null, lag: { el: false, nett: false, saker: false, tak: true, sol: false }, kurs: '', dato: '2026-05-20', min: 1110 };
+const st = { data: eksempelhus, etasje: null, lag: { el: false, nett: false, saker: false, tak: true, sol: false, spreng: false }, kurs: '', dato: '2026-05-20', min: 1110 };
 let hus = null;
 const knapp = (rad, tekst, f, paa) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn mini'; b.textContent = tekst; if (paa) { b.oppd = () => b.setAttribute('aria-pressed', String(paa())); b.oppd(); } b.addEventListener('click', () => { f(); oppd(); }); $(rad).append(b); return b; };
 const oppd = () => { for (const b of document.querySelectorAll('button')) if (b.oppd) b.oppd(); };
@@ -50,7 +50,7 @@ function start() {
 }
 const tid = () => { $('tidut').textContent = String(Math.floor(st.min / 60)).padStart(2, '0') + ':' + String(st.min % 60).padStart(2, '0'); if (hus) hus.settLag({ sol: st.lag.sol }); };
 for (const [e, n] of [[null, 'Hele huset'], ['2. etasje', '2. etasje'], ['Kjeller / sokkel', 'Sokkel'], ['1. etasje', '1. etasje'], ['Loft', 'Loft'], ['Ute', 'Ute']]) knapp('etasjer', n, () => { st.etasje = e; hus.settEtasje(e); }, () => st.etasje === e);
-for (const [k, n] of [['tak', 'Tak'], ['el', 'Strøm'], ['nett', 'Nett'], ['saker', 'Åpne saker'], ['sol', 'Sol']]) knapp('lag', n, () => { st.lag[k] = !st.lag[k]; hus.settLag({ ...st.lag }); }, () => st.lag[k]);
+for (const [k, n] of [['tak', 'Tak'], ['el', 'Strøm'], ['nett', 'Nett'], ['saker', 'Åpne saker'], ['sol', 'Sol'], ['spreng', 'Del opp']]) knapp('lag', n, () => { st.lag[k] = !st.lag[k]; hus.settLag({ ...st.lag }); }, () => st.lag[k]);
 $('kurs').append(new Option('Alle', ''), ...Object.entries(eksempelhus.kurser).map(([id, k]) => new Option(`Kurs ${k.nr} ${k.navn}`, id)));
 $('kurs').addEventListener('change', e => { st.kurs = e.target.value; hus.settKurs(st.kurs || null); });
 $('dato').value = st.dato; $('tid').value = st.min; $('dato').addEventListener('change', e => { if (e.target.value) { st.dato = e.target.value; tid(); } }); $('tid').addEventListener('input', e => { st.min = Number(e.target.value); tid(); });
