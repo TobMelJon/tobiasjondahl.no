@@ -39,3 +39,15 @@ Mitt valg som standard er **snu**: man ser hele huset og kommer til alt. **Kart*
 Har huset en innetrapp i dataene, står det «Opp til …» eller «Ned til …» ved den, og man går i trappa.
 
 Når man går, brukes dørene i dataene. Mangler det en dør mellom to rom, flyttes man rett inn i rommet når man velger det i lista.
+
+## Smart
+
+Valget «Smart» legger smarthuset oppå modellen. Så lenge ingen Homey er koblet til, står det «Eksempel» ved tallene.
+
+| Lenke | Hva den viser |
+|---|---|
+| `/hus/?smart=lys#3d` | Kveld. Bare rom med lys på lyser. Trykk på en lampe for å tenne eller slukke, eller på «Lys» når du går inne. |
+| `/hus/?smart=varme#3d` | Rommene farges etter temperatur, med graden under navnet. |
+| `/hus/?smart=strom#3d` | Rommet som bruker mest strøm nå, er tydeligst. |
+
+Er en Homey koblet til, styrer trykkene i «Lys» de ekte lysene. I utseendet «Kveld» uten Smart endres bare bildet.
