@@ -16,10 +16,15 @@ SV.settUt = romId => {
 };
 
 /* ---------- rett i kartet ---------- */
+const legg = (p, t) => { p.sist = nytt(p.romId, t, antall(p.romId, t) + 1, p.kurs, p.sted); p.sted = null; };
+/* Er typen valgt først, er hvert trykk i kartet et ferdig punkt, og arket blir én linje så kartet får plassen */
+SV.settFast = () => legg(st.settPkt, st.settPkt.fast);
+const velgFast = t => { const p = st.settPkt; p.fast = t; st.ark = t ? 'liten' : 'halv'; SV.render(); SV.flyTilRom(p.romId); };
 SV.punktark = () => {
   const p = st.settPkt, r = S.rom[p.romId] || {}, sist = S.punkter[p.sist];
-  return [h('header', { class: 'ark-hode' }, h('div', { class: 'grow' }, h('h2', { text: p.sted ? 'Hva er her?' : 'Sett ut punkter' }), h('p', { class: 'meta', role: 'status', text: p.sted ? r.navn || 'Rom' : sist ? `${sist.navn} er lagret. Trykk der det neste er.` : 'Trykk i kartet der punktet er.' })), btn('Ferdig', () => { st.settPkt = null; SV.render(); }, 'mini primary')),
-    h('div', { class: 'blk ark-acts' }, h('div', { class: 'kl-typer' }, TYPER.slice(0, p.flere ? 10 : 7).map(t => h('button', { type: 'button', class: 'kl-type punkter', disabled: !p.sted, onclick: () => { p.sist = nytt(p.romId, t, antall(p.romId, t) + 1, p.kurs, p.sted); p.sted = null; SV.render(); } }, ikon(t), h('span', { text: t }))), p.flere ? null : h('button', { type: 'button', class: 'kl-type mer', onclick: () => { p.flere = true; SV.render(); } }, h('span', { text: 'Flere' }))),
+  if (p.fast && st.ark === 'liten') return [h('header', { class: 'ark-hode' }, h('div', { class: 'grow' }, h('h2', { text: p.fast }), h('p', { class: 'meta', role: 'status', text: sist ? `${sist.navn} er lagret` : 'Trykk i kartet der den er.' })), btn('Bytt type', () => velgFast(''), 'mini'), btn('Ferdig', () => { st.settPkt = null; SV.render(); }, 'mini primary'))];
+  return [h('header', { class: 'ark-hode' }, h('div', { class: 'grow' }, h('h2', { text: p.sted ? 'Hva er her?' : 'Sett ut punkter' }), h('p', { class: 'meta', role: 'status', text: p.sted ? r.navn || 'Rom' : sist ? `${sist.navn} er lagret. Trykk der det neste er, eller velg typen først.` : 'Trykk der punktet er, eller velg typen først.' })), btn('Ferdig', () => { st.settPkt = null; SV.render(); }, 'mini primary')),
+    h('div', { class: 'blk ark-acts' }, h('div', { class: 'kl-typer' }, TYPER.slice(0, p.flere ? 10 : 7).map(t => h('button', { type: 'button', class: 'kl-type punkter', 'aria-pressed': p.sted ? null : String(p.fast === t), onclick: () => { if (p.sted) { legg(p, t); SV.render(); } else velgFast(t); } }, ikon(t), h('span', { text: t }))), p.flere ? null : h('button', { type: 'button', class: 'kl-type mer', onclick: () => { p.flere = true; SV.render(); } }, h('span', { text: 'Flere' }))),
       kursvalg(p.kurs, v => { p.kurs = v; const x = S.punkter[p.sist]; if (v && x && !x.kursId && !p.sted && SV.erEl(x.type)) { write('punkter', p.sist, { ...clone(x), kursId: v }); } SV.render(); }),
       sist && !p.sted ? h('div', { class: 'acts' }, btn('Angre', () => { SV.steg.bak(); p.sist = ''; SV.render(); }, 'mini'), btn('Rediger ' + sist.navn, () => SV.redigerPunkt(p.sist), 'mini ghost')) : null)];
 };

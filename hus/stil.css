@@ -968,3 +968,5 @@ body.stengt:has(.inn) .top{display:none}
 :root[data-kart=illustrert]{--mob:#f6ead6;--mobs:#4a3420}:root[data-kart=illustrert] .p-mobel path:not(.inni){fill-opacity:.92}
 :root[data-kart=blaakopi] .p-mobel path{fill-opacity:.35}
 .treff-ny{padding:0 16px 14px}
+/* rammen rundt kartet er for tastatur, ikke for fingre */
+.kart[data-peker] .planark:focus-visible{outline:none}
