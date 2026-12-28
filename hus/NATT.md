@@ -1,3 +1,3 @@
-- Ferdig: etasjekartet, retting i kartet, felles angre og gjør om, kartlegging, menyen i grupper, Hjem som svarer på hva som bør gjøres nå.
-- I arbeid: El og Rom (kortere rader, vei til kartet), så Vedlikehold, Nett, Dokumenter, Sol, For AI, Innstillinger.
-- Neste: ytelse med 40 rom og 400 punkter, treg telefon. Tilgjengelighet og mørk modus på hver side.
+- Ferdig: etasjekartet, retting i kartet, felles angre og gjør om, kartlegging, menyen i grupper, Hjem, El, Rom, Vedlikehold, Nett og Dokumenter på telefon.
+- I arbeid: ytelse med 40 rom og 400 punkter, treg telefon.
+- Neste: tilgjengelighet og mørk modus på hver side, saksbildet, tomme tilstander, Sol og Innstillinger.
