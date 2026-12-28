@@ -20,7 +20,7 @@ const Skrift = (() => {
     const les = k => T[v.a + k] * v.A + T[v.b + k] * v.B + T[v.c + k] * v.C + T[v.d + k] * v.D;
 
     // Knipning for hånd, i tusendels av skriftstørrelsen ved bredde 100
-    const KNIP = { To: -92, ob: -6, bi: -4, ia: -4, as: -8, Me: -10, el: -6, um: -4, Jo: -12, on: -4, nd: -8, da: -8, ah: -6, hl: -2, Sl: -8, le: -10, ek: -10, kt: -22, ts: -12, st: -14, tr: -10, re: -16, Hu: -4, us: -8, se: -10, et: -14 };
+    const KNIP = { To: -92, ob: -6, bi: -4, ia: -4, as: -8, Me: -10, el: -6, um: -4, Jo: -12, on: -4, nd: -8, da: -8, ah: -6, hl: -2, Sl: -8, le: -10, ek: -10, kt: 14, ts: -12, st: -14, tr: -10, re: -16, Hu: -4, us: -8, se: -10, et: -14 };
 
     const info = c => tegn[c] || tegn['-'];
     /** Hvor mye plass en bokstav tar, i em */
