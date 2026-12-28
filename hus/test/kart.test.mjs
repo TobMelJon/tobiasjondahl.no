@@ -185,3 +185,21 @@ test('en side som feiler, sier hva man gjør, og resten virker', async () => {
   const s = await side(MOBIL); await s.evaluate(() => { console.error = () => {}; window.SV.views.sol = () => { throw new Error('prøvefeil'); }; location.hash = 'sol'; });
   await s.waitForSelector('[role=alert] >> text=Siden kunne ikke vises'); await s.click('text=Se siste endringer'); await s.waitForSelector('h1:has-text("Innstillinger")'); await s.click('#bunn a[href="#plan"]'); await s.waitForSelector('.p-gruppe');
 });
+
+test('valgene: lenken virker, huskes på enheten, og kan byttes etterpå', async () => {
+  const s = await side(MOBIL), les = () => s.evaluate(() => [document.documentElement.dataset.kart, document.documentElement.dataset.farge, location.search]);
+  await s.goto(s.url().replace('?demo', '?demo&kart=blaakopi&farge=skog')); await s.waitForSelector('.p-gruppe'); assert.deepEqual(await les(), ['blaakopi', 'skog', '?demo']); await s.reload(); await s.waitForSelector('.p-gruppe'); assert.equal((await les())[0], 'blaakopi');
+  await s.click('#tegnemate'); await s.click('#valg_kart_flat'); assert.equal((await les())[0], 'flat'); await s.click('#dlg >> text=Ferdig'); await s.goto(s.url().replace('?demo', '?demo&kart=tull')); await s.waitForSelector('.p-gruppe'); assert.equal((await les())[0], 'flat');
+  await s.evaluate(() => { location.hash = 'innstillinger'; }); await s.click('#valg_farge_blaa'); assert.equal((await les())[1], 'blaa');
+});
+test('punkter rett i kartet: to trykk per punkt, med kurs, og angre', async () => {
+  const s = await side(MOBIL), P = () => s.evaluate(() => Object.values(window.SV.S.punkter).filter((p) => p.romId === 'bad')); await s.evaluate(() => { window.SV.valg.velg('punkt', 'kart'); window.SV.settUt('bad'); }); await s.waitForSelector('.setterpkt'); await s.waitForTimeout(700); const n = (await P()).length;
+  const b = await s.locator('.p-gruppe[data-rom=bad] .p-rom').boundingBox(); await s.touchscreen.tap(b.x + 4, b.y + b.height / 2); await s.selectOption('.pk-kurs select', { index: 1 }); await s.click('.kart-ark .kl-type:has-text("Stikkontakt")');
+  let l = await P(); assert.equal(l.length, n + 1); const ny = l.find((p) => p.type === 'Stikkontakt'); assert.ok(ny.pos.x < 0.02 && Math.abs(ny.pos.y - 0.5) < 0.05, JSON.stringify(ny.pos)); assert.ok(ny.kursId);
+  await s.touchscreen.tap(b.x + b.width / 2, b.y + b.height * 0.7); await s.click('.kart-ark .kl-type:has-text("Lys")'); assert.equal((await P()).length, n + 2); await s.click('.kart-ark >> text=Angre'); assert.equal((await P()).length, n + 1); await s.click('.kart-ark >> text=Ferdig'); await s.waitForSelector('.ark-hode >> text=Bad');
+});
+test('rask liste: ti punkter i ett rom, neste rom, og ingenting går tapt når arket lukkes', async () => {
+  const s = await side(MOBIL), P = (r) => s.evaluate((r) => Object.values(window.SV.S.punkter).filter((p) => p.romId === r), r); await s.evaluate(() => { window.SV.valg.velg('punkt', 'liste'); window.SV.settUt('gang'); }); const n = (await P('gang')).length;
+  for (let i = 0; i < 6; i++) await s.click('#pk_p0'); for (let i = 0; i < 4; i++) await s.click('#pk_p2'); await s.click('#dlg >> text=Legg inn 10'); const l = await P('gang'); assert.equal(l.length, n + 10); assert.equal(new Set(l.map((p) => p.navn)).size, l.length);
+  await s.click('text=Neste rom'); const r = await s.inputValue('#pk_rom'); assert.notEqual(r, 'gang'); const m = (await P(r)).length; await s.click('#pk_p1'); await s.keyboard.press('Escape'); await s.waitForSelector('#toast >> text=lagt inn'); assert.equal((await P(r)).length, m + 1);
+});

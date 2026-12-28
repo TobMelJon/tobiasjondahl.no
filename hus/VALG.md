@@ -1,0 +1,36 @@
+# Valg
+
+Alt under bruker de samme dataene. Et valg huskes på enheten, og kan byttes med «Tegnemåte» i kartet eller under Innstillinger. Legg `?demo&` foran for å se det i eksempelhuset, for eksempel `/hus/?demo&kart=flat#plan`.
+
+## Tegnemåte i kartet
+
+| Lenke | Hva som er annerledes |
+|---|---|
+| `/hus/?kart=arkitekt#plan` | Mørke vegger, lyse og rolige gulv, dørslag. Symbolene og kursfargene er lettest å lese her. |
+| `/hus/?kart=illustrert#plan` | Tregulv, fliser og skygge langs veggene, med grønt utenfor. Ingen møbler, for dem finnes det ikke data om. |
+| `/hus/?kart=flat#plan` | Fargen viser bruken: opphold, kjøkken, våtrom, soverom, arbeid, gang, bod, utleie og ute. Den leses av romnavnet. |
+| `/hus/?kart=blaakopi#plan` | Hvite streker på blått, også knappene oppå kartet. |
+
+**Jeg ville valgt Arkitekt** til daglig, fordi kursfargene ikke konkurrerer med gulvet. Illustrert er finest å vise fram.
+
+## Å legge inn punkter
+
+Gjelder knappen «Sett ut punkter» på et rom.
+
+| Lenke | Hva som er annerledes |
+|---|---|
+| `/hus/?punkt=rom#plan` | Ett rom fyller skjermen. Trykk på stedet, velg type, gå til neste rom. |
+| `/hus/?punkt=kart#plan` | Samme trykk, men i selve kartet. Kursen du velger, følger med til de neste punktene. |
+| `/hus/?punkt=liste#plan` | Tell opp med pluss og minus, uten å plassere noe. Punktene settes på plass senere. |
+
+**Jeg ville valgt Rom for rom** når plasseringen skal bli riktig, og Rask liste når du bare vil få med alt.
+
+## Farger i appen
+
+| Lenke | Hva som er annerledes |
+|---|---|
+| `/hus/?farge=blaa` | Kjølig grå og blå. |
+| `/hus/?farge=skog` | Grønn og dempet. |
+| `/hus/?farge=leire` | Varm bunn og teglrødt. |
+
+**Jeg ville valgt Blå**, fordi grønt og rødt allerede betyr «i orden» og «haster» i appen.
