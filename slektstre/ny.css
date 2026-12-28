@@ -1,0 +1,218 @@
+/* Forslag: Slektstre i samme stil som forsiden. Slås på med ?stil=ny i adressen. Rører bare utseendet.
+   Skal det bli det vanlige: legg inn <link rel="stylesheet" href="ny.css"> rett etter style.css, og fjern linjen med ?stil=ny. */
+
+/* Flere bokstaver til navn (ä, ö, É, Š og så videre). Hentes bare når siden trenger dem. */
+@font-face { font-family: "Tittel"; src: url("ny/tittel-flere.woff2") format("woff2"); font-display: swap; unicode-range: U+21-25, U+27-2B, U+2F, U+3A-40, U+5B-60, U+7B-7E, U+A0-C4, U+C7-D7, U+D9-E4, U+E7-E8, U+EA-F7, U+F9-FB, U+FD-FF, U+152-153; }
+@font-face { font-family: "Tittel"; src: url("ny/tittel-ext.woff2") format("woff2"); font-display: swap; unicode-range: U+100-130, U+132-148, U+14A-151, U+154-17E, U+18F, U+1C4-1D4, U+1E6-1E7, U+218-21B; }
+@font-face { font-family: "Google Sans Flex"; src: url("ny/tekst-flere.woff2") format("woff2"); font-weight: 1 1000; font-display: swap; unicode-range: U+22-25, U+27, U+2A-2B, U+3C-3E, U+40, U+5B-60, U+7B-7E, U+A0-AA, U+AC-BA, U+BC-C4, U+C7-D7, U+D9-E4, U+E7-E8, U+EA-F7, U+F9-FB, U+FD-FF, U+152-153, U+2014, U+2018, U+201C-201E, U+2022, U+2026, U+2212; }
+@font-face { font-family: "Google Sans Flex"; src: url("ny/tekst-ext.woff2") format("woff2"); font-weight: 1 1000; font-display: swap; unicode-range: U+100-107, U+10A-113, U+116-11B, U+11E-123, U+126-12B, U+12E-130, U+132-133, U+136-137, U+139-148, U+14C-14D, U+150-151, U+154-15B, U+15E-165, U+168-17E, U+218-21B; }
+
+:root {
+    --papir: #f7efd8; --papir-mork: #efe4c6; --kort: #f7efd8;
+    --blekk: #15120c; --dempet: #5c5546; --strek: rgba(21, 18, 12, .2); --linje: #15120c;
+    --gull: #15120c; --gronn: #2f7a4c; --rod: #a8362e;
+    --sans: "Google Sans Flex", system-ui, sans-serif; --serif: var(--sans); --tittel: "Tittel", var(--sans);
+    --skygge: none; --marg: clamp(18px, 2.8vw, 56px);
+}
+::selection { background: var(--blekk); color: var(--papir); }
+:is(a, button, summary, input, select, textarea, [tabindex="0"]):focus-visible { outline: 2px solid var(--blekk) !important; outline-offset: 3px !important; }
+
+/* ---------- Topplinjen: tekst uten rammer, slik som på forsiden ---------- */
+.topp { padding: 12px var(--marg); border: 0; background: var(--papir); backdrop-filter: none; -webkit-backdrop-filter: none; }
+.tittel h1 { font: 400 1.6rem/1 var(--tittel); }
+.undertittel { margin-top: 5px; }
+.hjem { width: 30px; border: 0; background: none; color: var(--blekk); font-size: 1.2rem; place-items: center start; }
+.verktoy { gap: 22px; }
+.sok input { padding: 8px 0 7px; border: 0; border-bottom: 1.5px solid var(--blekk); border-radius: 0; background: none; }
+.sok input:focus, .skjema :is(input, select, textarea):focus, .historie-sok:focus { outline: none !important; }
+.sok input:focus, .historie-sok:focus { box-shadow: 0 1.5px 0 var(--blekk); }
+.sok input::placeholder { color: var(--dempet); opacity: 1; }
+.fest, .hele, .historier-lenke { padding: 0; border: 0; background: none; color: var(--blekk); font-size: .95rem; }
+:is(.fest, .hele, .historier-lenke):hover { background: none; text-decoration: underline; text-underline-offset: 5px; }
+.fest[aria-pressed="true"], .visning:not([data-modus="naer"]) > summary, .hele[aria-pressed="true"] { background: none; color: var(--blekk); font-weight: 700; }
+.fest[aria-pressed="true"] svg { fill: currentColor; }
+.visning[open] > summary { box-shadow: none; font-weight: 700; }
+.zoom { border: 0; background: none; }
+.zoom button { min-width: 34px; border: 0; }
+.zoom button:hover { background: none; font-weight: 700; }
+.meny-bilde { border: 0; border-radius: 0; box-shadow: none; font: 400 .95rem/1 var(--tittel); }
+.meny summary { border-radius: 0; }
+.meny-innhold, .sok-liste, .visning-panel, .verktoy-sprett, .ord-forklaring { border: 1.5px solid var(--blekk); border-radius: 0; background: var(--papir); box-shadow: none; }
+:is(.meny-innhold a, .meny-innhold button, .sok-treff, .visning-valg, .sprett-liste li) { border-radius: 0; }
+.visning-panel legend, .visning-opp label { font-size: .9rem; font-weight: 400; letter-spacing: 0; text-transform: none; }
+.visning-valg:has(input:checked) { background: var(--papir-mork); }
+.visning-valg:hover { background: var(--papir-mork); }
+.visning-opp select { border: 0; border-bottom: 1.5px solid var(--blekk); border-radius: 0; background: none; }
+.sok-navn mark { background: none; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.sok-bilde { border: 0; border-radius: 0; background: none; font: 400 .85rem/1 var(--tittel); }
+
+/* ---------- Treet: papir, svart skrift og bunter av tynne tråder ---------- */
+.flate { background-image: none; }
+.gen-strek { stroke: none; }
+.gen-navn { font-style: normal; color: var(--dempet); }
+.linje { --t: var(--gf, #c0607a); stroke-width: 1.3; stroke: var(--t); stroke-linecap: butt; transform: translate(-4px, -4px);
+    filter: drop-shadow(2.7px 2.7px 0 color-mix(in srgb, var(--t) 45%, #eda23c)) drop-shadow(5.4px 5.4px 0 color-mix(in srgb, var(--t) 50%, #8a78d8)); }
+.partner-linje { transform: translateY(-4px); filter: drop-shadow(0 2.7px 0 #eda23c) drop-shadow(0 5.4px 0 #8a78d8); }
+.linje:is(.ikke-bio, .usikker, .tidligere, .stubb), .linje.lys { transform: none; filter: none; }
+.linje:is(.ikke-bio, .usikker, .tidligere, .stubb) { stroke-width: 1.6; }
+.linje.lys { stroke: var(--blekk); stroke-width: 2.4; }
+/* Når hele slekta er framme, blir det for mange tråder til å tegne hver av dem tre ganger */
+.flate.hele-slekta .linje { transform: none; filter: none; stroke-width: 2; }
+
+.kort { padding: 14px 6px 10px; border: 0; border-top: 4px solid var(--farge); border-radius: 0; background: var(--papir); }
+.kort:hover { transform: none; box-shadow: 0 0 0 1.5px var(--blekk); }
+.kort:focus-visible { outline: 3px solid var(--blekk) !important; }
+.kort.valgt { box-shadow: 0 0 0 1.5px var(--blekk); }
+.kort-bilde { width: 92px; height: 92px; border: 0; border-radius: 0; background: none; font: 400 46px/1 var(--tittel); letter-spacing: -.02em; }
+.kort-relasjon { margin-top: 8px; font-size: 12.5px; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--dempet); }
+.kort-relasjon::first-letter { text-transform: uppercase; }
+.kort-navn { margin-top: 1px; font-size: 16.5px; font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; }
+.kort.er-rot, .kort.er-rot:hover, .kort.er-rot.valgt { border-color: var(--blekk); background: var(--blekk); box-shadow: none; color: var(--papir); }
+.kort.er-rot :is(.kort-bilde, .kort-relasjon, .kort-aar) { color: var(--papir); }
+.kort-mer, .kort.er-rot:hover .kort-mer { padding: 5px 12px; border: 1.5px solid var(--blekk); border-radius: 0; background: var(--papir); box-shadow: none; color: var(--blekk); font-size: 12.5px; }
+.kort.er-rot:hover .kort-mer { text-decoration: underline; text-underline-offset: 3px; }
+.kort-bruker { top: 8px; right: 8px; width: 9px; height: 9px; box-shadow: none; }
+.kort.er-rot .kort-bruker { background: #7fd09c; }
+.kort-linjer { top: 6px; left: 4px; padding: 0; border: 0; background: none; color: var(--dempet); font-size: 11px; }
+.kort.ukjent-person { border: 1.5px dashed var(--dempet); border-top: 4px solid var(--farge); background: var(--papir); }
+.kort.ukjent-person .kort-navn { font-style: normal; }
+.fest-kort { border: 0; background: none; box-shadow: none; color: var(--papir); }
+.fest-kort:hover { background: none; color: #fff; }
+.fest-kort[aria-pressed="true"] { background: none; box-shadow: none; color: var(--papir); }
+.fest-kort[aria-pressed="true"] svg { fill: currentColor; }
+.fest-kort:focus-visible { outline-color: var(--papir) !important; outline-offset: -3px !important; }
+.pluss, .pluss.minus { border: 1.5px solid var(--blekk); color: var(--blekk); box-shadow: none; font-weight: 500; }
+.pluss:hover, .pluss:focus-visible { background: var(--blekk); color: var(--papir); }
+
+.forklaring { left: var(--marg); padding: 0; border: 0; background: var(--papir); box-shadow: 0 0 0 8px var(--papir); }
+.forklaring li::before { width: 14px; height: 4px; border-radius: 0; }
+.demo-merke { right: var(--marg); padding: 0; border: 0; border-radius: 0; background: var(--papir); box-shadow: 0 0 0 8px var(--papir); color: var(--dempet); }
+.sti { padding: 0 14px 0 0; border: 0; border-radius: 0; background: var(--papir); }
+.sti-hjem { border-radius: 0; }
+
+/* ---------- Kort info ---------- */
+.mini { border: 1.5px solid var(--blekk); border-top: 4px solid var(--farge); border-radius: 0; box-shadow: none; }
+.mini-bilde { border: 0; border-radius: 0; background: none; font: 400 30px/1 var(--tittel); }
+.mini-rel { font-size: .85rem; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--dempet); }
+.mini-rel::first-letter { text-transform: uppercase; }
+.mini h2 { font-weight: 700; }
+.mini-felles { padding: 0; border: 0; background: none; color: inherit; }
+.mini-historie { color: inherit; }
+
+/* ---------- Knapper og skjema ---------- */
+.knapp { border: 1.5px solid var(--blekk); border-radius: 0; background: none; }
+.knapp:hover { background: var(--blekk); color: var(--papir); }
+.knapp.primar:hover { background: #3a3427; }
+.knapp.fare { border-color: var(--rod); }
+.knapp.fare:hover { background: var(--rod); color: var(--papir); }
+.skjema :is(input[type="text"], input[type="email"], select, textarea), .galleri-last-opp input[type="text"], .kopier-rad input,
+.admin select, .historie-sok, .historie-filter select, .faktaboks-rediger.infoboks :is(input[type="text"], select), .verktoy-sprett input, .import-tekst {
+    padding: 8px 0; border: 0; border-bottom: 1.5px solid var(--blekk); border-radius: 0; background-color: transparent; }
+.skjema textarea, .import-tekst { padding: 10px; border: 1.5px solid var(--blekk); font-family: var(--sans); }
+:is(.skjema, .galleri-last-opp, .kopier-rad) :is(input, select):focus { box-shadow: 0 1.5px 0 var(--blekk); }
+.skjema textarea:focus { box-shadow: inset 0 0 0 1px var(--blekk); }
+fieldset.relasjoner { padding: 14px 0 0; border: 0; border-top: 1.5px solid var(--blekk); border-radius: 0; }
+fieldset.relasjoner legend { padding: 0 10px 0 0; color: var(--blekk); }
+.lenkeknapp { color: var(--blekk); text-underline-offset: 3px; }
+
+.side-innhold :is(input[type="search"], input[type="text"], input:not([type])) { border-radius: 0; background: none; }
+.side-innhold input[type="search"] { padding: 8px 0; border: 0; border-bottom: 1.5px solid var(--blekk); }
+
+/* ---------- Sider ---------- */
+.side { padding: 0; background: var(--papir); backdrop-filter: none; -webkit-backdrop-filter: none; }
+.side-innhold { min-height: 100%; padding: 56px var(--marg) 64px; border-radius: 0; box-shadow: none; }
+.side-innhold h1, .wiki-topp h1, .profil-topp h1 { margin-bottom: 14px; font: 400 clamp(2.1rem, 5.2vw, 4.4rem)/.95 var(--tittel); overflow-wrap: anywhere; text-wrap: balance; }
+.side-innhold h2, .side-innhold .wiki-seksjon > h2, .side-innhold .wiki-tekst h2, .side-innhold.historier h2 {
+    padding: 0; border: 0; font: 400 1.5rem/1.1 var(--tittel); letter-spacing: 0; text-transform: none; color: var(--blekk); }
+.side-innhold .wiki-seksjon > h3, .side-innhold .wiki-tekst h3 { font-weight: 700; }
+.lukk, .lukk:hover { border-radius: 0; background: none; }
+.lukk:hover { font-weight: 700; }
+.profil-bilde { border: 0; border-radius: 0; background: none; font: 400 4rem/1 var(--tittel); }
+.profil-bilde.liten { font-size: 2.6rem; }
+.profil-relasjon { font-size: 1rem; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--dempet); }
+.profil-relasjon::first-letter { text-transform: uppercase; }
+.brikke, .merke, .profil-status, .privat-merke { border-radius: 0; }
+.side-innhold .brikke, .side-innhold .sosken-rad, .side-innhold .rediger-rad { border-radius: 0; }
+.side-innhold .brikke { border: 0; border-left: 4px solid var(--farge, var(--strek)); background: none; }
+.brikke-bilde { border: 0 !important; border-radius: 0 !important; background: none !important; font: 400 1rem/1 var(--tittel) !important; }
+.sjekk-boks, .import-advarsler, .invitasjon-boks, .avviste-par, .import-person, .import-koblinger > li, .import-format, .import-farsnavn, .historikk-tekst {
+    border: 0; border-top: 1.5px solid var(--blekk); border-radius: 0; background: none; padding-left: 0; padding-right: 0; }
+
+/* Personsiden */
+.wiki-topp h1 { margin-top: 10px; }
+.side.side-wiki, .side-wiki .side-innhold.wiki { background: var(--papir); }
+.side-wiki .side-innhold.wiki { max-width: 1180px; padding: 0 var(--marg) 72px; border: 0; }
+.wiki-stripe { margin: 0 calc(-1 * var(--marg)); padding: 10px var(--marg); border: 0; background: var(--papir); backdrop-filter: none; -webkit-backdrop-filter: none; }
+.wiki-tilbake { color: var(--blekk); }
+.wiki-fanerad { border-bottom: 1.5px solid var(--blekk); }
+.wiki-faner { gap: 22px; margin: 0; }
+.wiki-fane, .wiki-fane.valgt { padding: 8px 0 10px; border: 0; border-radius: 0; background: none; color: var(--blekk); font-size: 1rem; }
+.wiki-fane.valgt { font-weight: 700; }
+.wiki-fane:hover { background: none; text-decoration: underline; text-underline-offset: 5px; }
+.wiki-lenke, .lenke-knapp, .rediger-lenke a, .historie-kapitler a, .dagens-les, .innledning-hint .lenkeknapp { color: var(--blekk); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+:is(.wiki-lenke, .lenke-knapp, .rediger-lenke a, .historie-kapitler a):hover { text-decoration-thickness: 2px; }
+.wiki-lenke.rod { color: var(--rod); }
+.rediger-lenke::before, .rediger-lenke::after { content: none; }
+.ingress, .wiki-tekst.innledning.egen > p:first-child { font-size: 1.22rem; line-height: 1.5; }
+.wiki-tekst p, .wiki-seksjon > p, .wiki-seksjon > ul, .wiki-seksjon > ol, .wiki-tekst ul, .wiki-tekst ol, .kilder p, .kilder ul { line-height: 1.6; }
+.wiki-tekst blockquote, .wiki-seksjon > blockquote { border-left: 4px solid var(--blekk); color: inherit; font-style: normal; }
+.wiki-tekst.redigerbar > p[data-auto] { border-color: var(--blekk); border-radius: 0; background: var(--papir-mork); }
+.infoboks { position: relative; z-index: 1; border: 0; border-top: 4px solid var(--farge); background: var(--papir); font-size: .95rem; }
+.infoboks-tittel { padding: 12px 0 4px; background: none; font-size: 1.1rem; font-weight: 700; text-align: left; }
+.infoboks-bilde { margin: 8px 0; text-align: left; }
+.infoboks .profil-bilde { margin: 0 0 6px; border-radius: 0; font-size: 5.4rem; place-items: center start; }
+.infoboks :is(th, td) { padding-left: 0; }
+.faktaboks-felt { padding: 4px 0 14px; }
+.faktaboks-del { font-size: .95rem; letter-spacing: 0; text-transform: none; color: var(--blekk); }
+.wiki-innhold { padding: 0; border: 0; background: none; }
+.wiki-innhold-tittel { text-align: left; }
+.wiki-verktoy, .verktoy-gruppe, .verktoy-knapp, .skjema select.verktoy-format { border-radius: 0; }
+.wiki-verktoy { border: 1.5px solid var(--blekk); background: var(--papir); box-shadow: 0 -16px 0 var(--papir); }
+.verktoy-gruppe { border-color: transparent; background: none; }
+.verktoy-knapp { background: none; }
+.wiki-tekst.redigerbar { border: 1.5px solid var(--blekk); border-radius: 0; background: none; }
+.import-bunn { border-radius: 0; background: var(--papir); }
+
+/* Historier */
+.dagens-historie { padding: 20px 0; border: 0; border-top: 4px solid var(--farge); border-radius: 0; background: none; }
+.dagens-historie:hover { box-shadow: none; }
+.dagens-historie:hover .dagens-tittel { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
+.dagens-bilde, .historie-bilde { border-radius: 0; background: none; color: var(--blekk); font-family: var(--tittel); }
+.dagens-bilde { font-size: 3.4rem; }
+.dagens-merke { font-weight: 400; color: var(--dempet); }
+.dagens-tittel { font: 400 1.9rem/1.05 var(--tittel); }
+.historie-valg, .historie-valg:hover, .historie-valg[aria-pressed="true"] { padding: 7px 0; border: 0; border-radius: 0; background: none; color: var(--blekk); font-size: 1rem; }
+.historie-valg:hover { text-decoration: underline; text-underline-offset: 5px; }
+.historie-valg[aria-pressed="true"] { font-weight: 700; }
+.historie-valg[aria-pressed="true"] span { color: var(--dempet); }
+.historie-sider { gap: 4px 20px; }
+.historie-liste { gap: 26px; }
+.historie-kort { padding: 14px 0; border: 0; border-top: 4px solid var(--farge); border-radius: 0; background: none; }
+
+.laster { background: var(--papir); }
+.melding { border-radius: 0; box-shadow: none; }
+.invitasjon-info, .invitasjon-info.ugyldig { padding: 12px 0; border-top: 1.5px solid var(--blekk); border-radius: 0; background: none; }
+
+@media (max-width: 760px) {
+    .topp { padding: 10px var(--marg); }
+    .tittel h1 { font-size: 1.35rem; }
+    .verktoy { gap: 14px; }
+    .historier-lenke { right: var(--marg); }
+    .forklaring { left: 0; right: 0; bottom: 0; padding: 10px var(--marg); justify-content: flex-start; box-shadow: none; }
+    .dagens-bilde { width: 100px; height: 64px; font-size: 2.6rem; place-items: center start; }
+    .infoboks .profil-bilde:not(:has(img)) { width: auto; height: 84px; font-size: 4rem; }
+    .dagens-bilde:has(img) { height: 100px; }
+    .side-wiki .side-innhold.wiki { padding: 0 var(--marg) 48px; }
+    .wiki-stripe { margin: 0 calc(-1 * var(--marg)); padding: 8px var(--marg); }
+}
+
+/* Rader og bokser som ellers er hvite og runde */
+.familie-gruppe .brikke { min-height: 44px; }
+.brikke:hover { background: var(--papir-mork); }
+.brikke-rel { font-size: .82rem; color: var(--dempet); }
+.kobling-rad, .kobling-liste.erstatninger .kobling-rad, .vedlegg-skjema.nytt, .vedlegg-kort, .galleri figure { border-radius: 0; background: none; border-color: var(--strek); }
+.familie-gruppe .brikke, .side-innhold .kobling-rad :is(.brikke, input[type], select) { border-radius: 0; }
+.side:focus, .side-innhold:focus { outline: none; }
+.legg-til { border-top-style: solid; }
+.vedlegg-skjema.nytt { border-style: solid; }
+[tabindex="-1"]:focus { outline: none !important; }
