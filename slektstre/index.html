@@ -22,6 +22,7 @@
     <link rel="preload" href="../forside/skrift/tittel.woff2" as="font" type="font/woff2" crossorigin>
     <!-- To forslag til ny stil: åpne siden med ?stil=ny eller ?stil=bok. Uten det er alt som før. -->
     <script>{ const stil = new URLSearchParams(location.search).get('stil'); if (stil === 'ny' || stil === 'bok') document.head.insertAdjacentHTML('beforeend', `<link rel="stylesheet" href="${stil}.css">`); }</script>
+    <link rel="stylesheet" href="utskrift.css" media="print">
 </head>
 <body>
     <header class="topp" id="topp" hidden>

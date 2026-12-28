@@ -1,0 +1,70 @@
+/* Utskrift av personsiden og historiene på A4. Lastes bare når siden skrives ut, og endrer ingenting på skjermen. */
+@page { size: A4; margin: 20mm 19mm 22mm; @bottom-right { content: counter(page); font: 10pt Georgia, serif; } }
+
+/* Bort med alt som bare er til for å trykke på. Private notater skrives aldri ut. */
+.personside :is(.topp, .flate, .sti, .mini, .forklaring, .demo-merke, .laster, .melding, .innlogging, .til-forsiden),
+.side-wiki :is(.wiki-stripe, .wiki-fanerad, .rediger-lenke, .wiki-innhold, .legg-til, .sjekk-boks, .invitasjon-boks, .tom-tekst, .privat, .ord-forklaring),
+.side-wiki :is(.historie-sok, .historie-filter, .historie-antall, .knapp, .dagens-les, .vedlegg-lenker),
+.side-wiki :is(.galleri-bilde, .vedlegg-kort, .tekst-bilde):has(.privat-merke),
+.side-wiki .infoboks tr:has(.wiki-bruker) { display: none !important; }
+
+html:has(.personside), body.personside { height: auto; overflow: visible; background: #fff; color: #000; }
+.personside { --papir: #fff; --kort: #fff; --blekk: #000; --dempet: #444; --rubrikk: #7a2218; font-size: 11pt; }
+.personside .side.side-wiki { position: static; overflow: visible; padding: 0; background: #fff; }
+.personside .side-wiki .side-innhold.wiki { width: auto; max-width: none; min-height: 0; margin: 0; padding: 0; border: 0; background: #fff; }
+
+/* Tittelen */
+.personside .wiki-topp { margin: 0; }
+.personside .wiki-topp h1 { margin: 0 0 3mm; font-size: 30pt; line-height: 1.05; }
+.personside .wiki-kilde { margin: 0 0 1mm; font-size: 10pt; }
+.personside .wiki-kropp { display: flow-root; margin-top: 5mm; }
+
+/* Teksten */
+.personside :is(.ingress, .wiki-tekst p, .wiki-seksjon > p, .wiki-tekst ul, .wiki-tekst ol, .wiki-seksjon > ul, .wiki-seksjon > ol, .wiki-seksjon > blockquote, .wiki-tekst blockquote, .wiki-tekst.innledning.egen > p:first-child) {
+    max-width: none; font-size: 11.5pt; line-height: 1.5; orphans: 3; widows: 3; hyphens: auto; }
+.personside .side-innhold :is(.wiki-seksjon > h2, .wiki-tekst h2) { margin: 8mm 0 3mm; font-size: 17pt; line-height: 1.15; break-after: avoid; }
+.personside .side-innhold :is(.wiki-seksjon > h3, .wiki-tekst h3, .familie-gruppe h3) { margin: 4mm 0 1.5mm; font-size: 12pt; break-after: avoid; }
+.personside .side-wiki blockquote { color: #000; break-inside: avoid; }
+.personside :is(.wiki-tekst, .wiki-seksjon) > :is(ul, ol):not(.note-liste) { break-inside: avoid; }
+.personside .side-wiki a { color: inherit !important; text-decoration: none; }
+.personside .wiki-lenke.ekstern::after { content: none; }
+.personside .ord { text-decoration: none; }
+.personside .note-tall { color: inherit; }
+
+/* Bildene deles aldri over to sider, og blir aldri høyere enn at teksten får plass */
+.personside .tekst-bilde, .personside .tekst-bilde.venstre { float: right; clear: right; width: 66mm; margin: 1.5mm 0 5mm 7mm; break-inside: avoid; }
+.personside .tekst-bilde.bred { float: none; clear: both; width: auto; max-width: none; margin: 4mm 0 6mm; }
+.personside .tekst-bilde img { width: 100%; max-width: 100%; max-height: 100mm; object-fit: contain; object-position: left top; border-radius: 0; }
+.personside .tekst-bilde.bred img { max-height: 125mm; }
+.personside .tekst-bilde figcaption { margin-top: 1.5mm; font-size: 9.5pt; line-height: 1.35; color: #000; }
+
+/* Fakta */
+.personside .infoboks { float: right; width: 66mm; margin: 0 0 6mm 7mm; border: 0; background: none; font-size: 9.5pt; line-height: 1.4; break-inside: avoid; }
+.personside .infoboks-tittel, .personside .infoboks-bilde:not(:has(img)) { display: none; }
+.personside .infoboks-bilde { margin: 0 0 3mm; text-align: left; }
+.personside .infoboks .profil-bilde { width: 66mm; height: 66mm; margin: 0 0 1.5mm; border: 0; border-radius: 0; }
+.personside .infoboks tr { display: table-row; }
+.personside .infoboks :is(th, td) { display: table-cell; padding: 1mm 0; border: 0; border-top: .25pt solid #999; }
+.personside .infoboks th { width: 20mm; padding-right: 3mm; color: #000; }
+.personside .infoboks .wiki-lenke { text-decoration: none; }
+
+/* Familien som en kort liste, uten sirklene */
+.personside .brikker { display: block; }
+.personside .side-innhold .brikke { display: block; min-height: 0; margin: 0 0 1mm; padding: 0; border: 0; background: none; box-shadow: none; break-inside: avoid; }
+.personside .brikke-bilde { display: none; }
+.personside .brikke :is(.brikke-navn, .brikke-rel, .brikke-detalj) { display: inline; font-size: 11pt; color: #000; }
+.personside .brikke :is(.brikke-rel, .brikke-detalj)::before { content: ", "; }
+.personside .familie-gruppe { break-inside: avoid; }
+
+/* Bilder og utklipp nederst */
+.personside .galleri-rutenett { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4mm; }
+.personside :is(.galleri-bilde, .galleri figure, .vedlegg-kort) { break-inside: avoid; border-radius: 0; box-shadow: none; }
+
+/* Noter og kilder */
+.personside .side-innhold .note-liste, .personside :is(.kilder p, .kilder ul) { max-width: none; font-size: 9.5pt; line-height: 1.45; }
+.personside .note-liste li { break-inside: avoid; }
+
+/* Historiesiden */
+.personside .dagens-historie { padding: 0 0 5mm; border: 0; background: none; break-inside: avoid; }
+.personside .historie-liste { display: block; }
+.personside .historie-kort { margin: 0 0 5mm; padding: 3mm 0 0; border: 0; border-top: .5pt solid #000; border-radius: 0; background: none; break-inside: avoid; }
