@@ -11,7 +11,7 @@ export const UTSEENDER = {
     F: { tomtBilde: '#fbfaf6', rute: 'rgba(60,70,84,.30)', skrift: 'rgba(42,47,54,.8)', tomtKant: '#e9e6de', bordskygge: 0.12, fastTomt: true, valgtGulv: '#b7cdec' } },
   blakopi: { navn: 'Blåkopi', flate: '#1d4f8f', snitt: '#dbe9fa', glass: '#7fb0e6', strek: '#e4eefb', glød: 0.62, natt: true, bakgrunn: 'linear-gradient(#174479,#12386a)', lys: { sol: 0.8, himmel: 0.85, farge: '#ffffff', hFarge: '#ffffff' },
     F: { tomtBilde: '#1a4a87', rute: 'rgba(214,230,250,.55)', skrift: 'rgba(228,238,251,.9)', tomtKant: '#163f74', bordskygge: 0.25, fastTomt: true, valgtGulv: '#5b9be8', valgt: '#ffffff', kurs: '#f2b134' } },
-  kveld: { navn: 'Kveld', natt: true, lamper: true, bakgrunn: 'linear-gradient(#0e1730 0,#2b3865 32%,#7d6380 58%,#2a2c40 100%)', lys: { sol: 0.42, himmel: 0.72, farge: '#a9bfe8', hFarge: '#93a6d6' },
+  kveld: { navn: 'Kveld', natt: true, lamper: true, bakgrunn: 'linear-gradient(#0e1730 0,#2b3865 32%,#7d6380 58%,#2a2c40 100%)', lys: { sol: 0.95, himmel: 1.15, farge: '#b4c6ea', hFarge: '#9fb0dc' },
     F: { rute: 'rgba(255,255,255,.10)', skrift: 'rgba(235,238,250,.5)', bordskygge: 0.6, valgtGulv: '#7fa6de' } }
 };
 
@@ -41,8 +41,7 @@ function kanter(p, ut) {
 function delOpp(l) { const ut = []; for (let i = 0; i < l.length; i += 6) { const a = l.slice(i, i + 3), b = l.slice(i + 3, i + 6), n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 0.6)), p = t => a.map((q, j) => q + (b[j] - q) * t); for (let k = 0; k < n; k++) ut.push(...p(k / n), ...p((k + 1) / n)); } return ut; }
 
 /* Kler modellen i utseendet. Kalles én gang etter at den er bygget. */
-export function kle(U, B, T, lysrom, inne) {
-  if (U.lamper) for (const q of B.romflater.values()) if (lysrom.has(q.rom.id) && !q.bareMerket) { q.glod = new Color('#ffb262').multiply(q.farge).multiplyScalar(0.26); q.mesh.material.emissive.copy(q.glod); }
+export function kle(U, B, T, inne) {
   if (!U.flate) return;
   const f = new Color(U.flate), sett = new Set(), glod = (m, c) => { if (U.glød) { m.emissive.copy(c).multiplyScalar(U.glød); m.color.copy(c).multiplyScalar(1 - U.glød * 0.55); } else m.color.copy(c); };
   const en = m => { if (!m.emissive || sett.has(m)) return; sett.add(m); if (m.transparent && m.opacity < 0.9) { m.color.set(U.glass); m.opacity = U.strek ? 0.3 : 0.5; return; } const s = m.userData.slag; glod(m, s === 'snitt' ? new Color(U.snitt) : f); if (m.map && m.map.userData.lys && !(U.mønster && s !== 'gulv')) { m.map = null; } if (U.strek) { m.aoMapIntensity = 0; if (m.map && !m.map.userData.lys) m.map = null; m.polygonOffset = true; m.polygonOffsetFactor = 1; m.polygonOffsetUnits = 1; } m.needsUpdate = true; };
