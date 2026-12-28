@@ -175,8 +175,7 @@ function lagRamme() {
   document.addEventListener('pointerdown', e => { if (!K.treff.hidden && !K.sokrad.contains(e.target) && !K.treff.contains(e.target)) lukkTreff(); });
   arkDrag();
   /* Arket kommer opp under fingeren. Trykket som åpnet det, skal ikke også treffe en knapp i arket. */
-  K.rot.addEventListener('pointerdown', e => { K.fraKart = svgEl.contains(e.target); K.rot.dataset.peker = '1'; }, true);
-  document.addEventListener('keydown', () => { if (K) delete K.rot.dataset.peker; }, true);
+  K.rot.addEventListener('pointerdown', e => { K.fraKart = svgEl.contains(e.target); }, true);
   K.ark.addEventListener('click', e => { if (K.fraKart && e.detail) { e.preventDefault(); e.stopPropagation(); } }, true);
   new ResizeObserver(() => {
     const r = svgEl.getBoundingClientRect(); if (!r.width || (r.width === kam.w && r.height === kam.h)) return;

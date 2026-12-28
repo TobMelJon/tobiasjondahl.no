@@ -969,4 +969,4 @@ body.stengt:has(.inn) .top{display:none}
 :root[data-kart=blaakopi] .p-mobel path{fill-opacity:.35}
 .treff-ny{padding:0 16px 14px}
 /* rammen rundt kartet er for tastatur, ikke for fingre */
-.kart[data-peker] .planark:focus-visible{outline:none}
+.planark:focus:not(:focus-visible),.planark :focus:not(:focus-visible){outline:none}
