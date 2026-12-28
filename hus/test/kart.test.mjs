@@ -140,3 +140,11 @@ test('tomt hus: første rom med mål er tegnet med en gang, neste legges ved sid
   await s.click('text=Rediger plan'); await s.click('.verktoy >> text=Nytt rom'); await s.selectOption('#f_etasje', '2. etasje'); await nytt('Oppe', '4', '3'); await s.waitForSelector('.ark-hode >> text=Oppe');
   assert.deepEqual(await s.evaluate(() => { const o = Object.values(window.SV.S.rom).find((r) => r.navn === 'Oppe'); return [o.etasje, window.SV.ui.plan.etasje]; }), ['2. etasje', '2. etasje']); assert.ok(await s.locator('.kart-et').isVisible()); assert.deepEqual(feil, []); await c.close();
 });
+
+test('bilde av et rom og en sak: tas der du står, vises der, og kan åpnes stort', async () => {
+  const s = await side(MOBIL), png = { name: 'b.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64') };
+  const ta = async (knapp) => { const [v] = await Promise.all([s.waitForEvent('filechooser'), s.click(knapp)]); await v.setFiles(png); };
+  await s.evaluate(() => window.SV.apneRom('stue')); await ta('.kart-ark >> text=Ta bilde'); await s.click('.kart-ark .ark-bilder button'); await s.waitForSelector('.bildevisning img'); await s.click('.bildevisning >> text=Lukk');
+  await s.evaluate(() => { location.hash = 'saker'; }); const [k1, k2] = [await s.locator('#angre').boundingBox(), await s.locator('#gjorom').boundingBox()]; assert.ok(k1.y === k2.y && k2.x > k1.x, 'angre og gjør om ligger ved siden av hverandre'); await s.click('.sak-rad'); await ta('text=Ta bilde'); await s.waitForSelector('.bildene .ark-bilder img');
+  assert.deepEqual(await s.evaluate(() => { const l = Object.values(window.SV.S.dokumenter).filter((d) => d.kategori === 'Bilde' && d.fil); return [l.length, l.filter((d) => d.sakId).length, l.filter((d) => d.romId === 'stue').length]; }), [2, 1, 1]);
+});
