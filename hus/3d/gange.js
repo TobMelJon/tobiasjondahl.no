@@ -29,6 +29,12 @@ export function lagGange(H, e) {
   const rom = (x, y) => e.rom.find(r => inni(r.form, x, y)) || e.rom.map(r => [naermest(r.form, x, y).d, r]).sort((a, b) => a[0] - b[0])[0][1];
   /* dørene ut av et rom, med rommet på den andre siden */
   const ut = r => dorer.flatMap(({ v, o, n0 }) => { const m = (o.s0 + o.s1) / 2, p = n => [v.a[0] + v.dx * m + v.dy * n, v.a[1] + v.dy * m - v.dx * n], a = e.rom.find(q => inni(q.form, ...p(n0 - 0.35))), b = e.rom.find(q => inni(q.form, ...p(n0 + 0.35))); if (!a || !b || a === b || (a !== r && b !== r)) return []; const [x, y] = p(n0); return [{ til: a === r ? b : a, x, y, h: Math.min(o.topp, e.H) }]; });
+  /* innetrappene fra denne etasjen: hvor man stiller seg, hvor man kommer ut, og hvilken etasje det er */
+  const trapp = H.uteplasser.filter(u => u.inne && u.fra && u.til).flatMap(u => {
+    const [lav, hoy] = u.fra[2] <= u.til[2] ? [u.fra, u.til] : [u.til, u.fra], opp = Math.abs(lav[2] - e.gulv) < 0.8, ned = !opp && Math.abs(hoy[2] - e.gulv) < 0.8; if (!opp && !ned) return [];
+    const [a, b] = opp ? [lav, hoy] : [hoy, lav], til = H.etasjer.filter(q => q !== e && q.rom.length).sort((p, q) => Math.abs(p.gulv - b[2]) - Math.abs(q.gulv - b[2]))[0]; if (!til || Math.abs(til.gulv - b[2]) > 0.8) return [];
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, dx = (b[0] - a[0]) / L, dy = (b[1] - a[1]) / L; return [{ opp, til, fra: [a[0] - dx * 0.45, a[1] - dy * 0.45], a, b }];
+  });
   const start = r => { const k = naer(r.midt.x, r.midt.y); return k < 0 ? null : midt(k); };
-  return { ledig, vei, rom, ut, start, gulv: e.gulv };
+  return { ledig, vei, rom, ut, start, trapp, naer: (x, y) => { const k = naer(x, y); return k < 0 ? null : midt(k); }, gulv: e.gulv };
 }

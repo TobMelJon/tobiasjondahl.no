@@ -39,7 +39,7 @@ function himmelfarge(alt, mork) {
   return `linear-gradient(${f(1)} 0,${f(2)} 26%,${f(3)} 55%)`;
 }
 
-export function lagHus3d(element, { data, onVelg, onTapt, naa, utseende, ferd: ferd0 } = {}) {
+export function lagHus3d(element, { data, onVelg, onEtasje, onTapt, naa, utseende, ferd: ferd0 } = {}) {
   const klokke = typeof naa === 'function' ? naa : () => Date.now();
   const rot = lagEl('div', 'h3d'), stil = lagEl('style'); stil.textContent = STIL;
   const flate = lagEl('canvas', 'h3d-flate'); flate.tabIndex = 0; flate.setAttribute('role', 'application');
@@ -259,42 +259,56 @@ export function lagHus3d(element, { data, onVelg, onTapt, naa, utseende, ferd: f
   /* ---------- gå inne ---------- */
   function blikkInn(g, r, x, z, fra) {
     const dorer = g.ut(r); let az = 0, best = -1;
-    for (let k = 0; k < 24; k++) { const a = k * Math.PI / 12, dx = -Math.sin(a), dz = -Math.cos(a); let n = 0; while (n < 60 && g.ledig(x + dx * n * 0.15, z + dz * n * 0.15)) n++; const d = dorer.filter(q => { const l = Math.hypot(q.x - x, q.y - z) || 1; return ((q.x - x) * dx + (q.y - z) * dz) / l > 0.93; }).length, v = n * 0.15 + Math.min(d, 2) * 2.5 + (fra == null ? 0 : 2 * Math.cos(a - fra)); if (v > best) { best = v; az = a; } }
+    for (let k = 0; k < 24; k++) { const a = k * Math.PI / 12, dx = -Math.sin(a), dz = -Math.cos(a); const sikt = fri => { let n = 0; while (n < 60 && fri(x + dx * n * 0.15, z + dz * n * 0.15)) n++; return n; }, n = Math.max(sikt(g.ledig), sikt((a, b) => inni(r.form, a, b))); const d = dorer.filter(q => { const l = Math.hypot(q.x - x, q.y - z) || 1; return ((q.x - x) * dx + (q.y - z) * dz) / l > 0.93; }).length, v = n * 0.15 + Math.min(d, 2) * 2.5 + (fra == null ? 0 : 2 * Math.cos(a - fra)); if (v > best) { best = v; az = a; } }
     return az;
   }
   function startGange() {
     const e = aapenEtasje() || [...H.etasjer].reverse().find(q => q.rom.length), g = e && lagGange(H, e); if (!g) return false;
-    const r = (valgt && valgt.type === 'rom' && e.rom.find(q => q.id === valgt.id)) || [...e.rom].sort((a, b) => b.areal - a.areal)[0], f = gaar && gaar.g.ledig(gaar.x, gaar.z) ? [gaar.x, gaar.z] : null, s = f && g.ledig(...f) ? f : g.start(r); if (!s) return false;
+    const r = (valgt && valgt.type === 'rom' && e.rom.find(q => q.id === valgt.id)) || [...e.rom].sort((a, b) => b.areal - a.areal)[0], f = gaar && (gaar.trappet || gaar.g.ledig(gaar.x, gaar.z)) ? [gaar.x, gaar.z] : null, s = f && g.ledig(...f) ? f : (gaar && gaar.trappet && g.naer(...f)) || g.start(r); if (!s) return false;
     /* start med blikket dit det er langt å se, og helst mot en dør */
-    const ny = !gaar || gaar.g.gulv !== g.gulv, az = blikkInn(g, g.rom(...s), ...s, gaar ? gaar.az : null);
+    const ny = !gaar || gaar.g.gulv !== g.gulv, az = blikkInn(g, g.rom(...s), ...s, gaar && !gaar.trappet ? gaar.az : null);
     gaar = { g, x: s[0], z: s[1], y: e.gulv + OYE, az: ny ? az : gaar.az, se: -0.06, vei: [], taster: new Set(), igang: false, t: 0, rom: g.rom(...s), mot: null, blikk: null }; return true;
   }
-  function gaaTilSted(x, z, blikk) { if (!gaar) return; styring.stans(); gaar.vei = gaar.g.vei([gaar.x, gaar.z], [x, z]); gaar.blikk = blikk || null; gaar.slutt = null; gaar.t = 0; if (rolig()) { const s = gaar.vei.at(-1), f = gaar.vei.at(-2) || [gaar.x, gaar.z]; if (s) { gaar.x = s[0]; gaar.z = s[1]; if (!blikk && Math.hypot(s[0] - f[0], s[1] - f[1]) > 0.2) gaar.az = Math.atan2(f[0] - s[0], f[1] - s[1]); } gaar.vei = []; } gaar.igang = true; be(); }
+  function gaaTilSted(x, z, blikk) { if (!gaar || (gaar.trapp && gaar.y !== gaar.g.gulv + OYE)) return; gaar.trapp = null; gaar.fri = false; styring.stans(); gaar.vei = gaar.g.vei([gaar.x, gaar.z], [x, z]); gaar.blikk = blikk || null; gaar.slutt = null; gaar.t = 0; if (rolig()) { const s = gaar.vei.at(-1), f = gaar.vei.at(-2) || [gaar.x, gaar.z]; if (s) { gaar.x = s[0]; gaar.z = s[1]; if (!blikk && Math.hypot(s[0] - f[0], s[1] - f[1]) > 0.2) gaar.az = Math.atan2(f[0] - s[0], f[1] - s[1]); } gaar.vei = []; } gaar.igang = true; be(); }
   /* Til et rom: gå hvis dørene i dataene gir en vei dit, ellers flytt rett inn i rommet. */
   function gaaTilRom(r, sted, blikk) {
-    if (!gaar || !r) return; const s = sted || gaar.g.start(r) || [r.midt.x, r.midt.y], v = gaar.g.vei([gaar.x, gaar.z], s), e = v.at(-1) || [gaar.x, gaar.z];
+    if (!gaar || !r || (gaar.trapp && gaar.y !== gaar.g.gulv + OYE)) return; const s = sted || gaar.g.start(r) || [r.midt.x, r.midt.y], v = gaar.g.vei([gaar.x, gaar.z], s), e = v.at(-1) || [gaar.x, gaar.z];
     if (gaar.g.rom(...e) !== r) { const n = gaar.g.start(r); if (!n) { gaar.x = r.midt.x; gaar.z = r.midt.y; } else { gaar.x = n[0]; gaar.z = n[1]; } gaar.az = blikkInn(gaar.g, r, gaar.x, gaar.z); gaar.vei = []; }
     gaaTilSted(...s, blikk);
     if (!blikk) { const m = gaar.vei.at(-1), f = gaar.vei.at(-2) || [gaar.x, gaar.z]; if (m) gaar.slutt = blikkInn(gaar.g, r, ...m, Math.atan2(f[0] - m[0], f[1] - m[1])); else gaar.az = blikkInn(gaar.g, r, gaar.x, gaar.z, gaar.az); }
+  }
+  /* Gå til trappa, opp eller ned den, og videre i den andre etasjen. */
+  function gaaTrapp(t) {
+    const over = gaar && lagGange(H, t.til), ut = over && over.naer(t.b[0], t.b[1]); if (!ut) return; const s = gaar.g.naer(...t.fra), v = gaar.g.vei([gaar.x, gaar.z], t.fra), e = v.at(-1) || [gaar.x, gaar.z]; if (!s) return;
+    if (Math.hypot(e[0] - s[0], e[1] - s[1]) > 0.5) [gaar.x, gaar.z] = s;
+    gaaTilSted(...t.fra); t = { ...t, ut }; gaar.trapp = { t, l: [[t.a[0], t.a[1], t.a[2]], [t.b[0], t.b[1], t.b[2]], [t.ut[0], t.ut[1], t.b[2]]] }; if (rolig()) trappFerdig(t);
+  }
+  function trappFerdig(t) {
+    const az = Math.atan2(t.a[0] - t.b[0], t.a[1] - t.b[1]); gaar.trapp = null; gaar.vei = []; gaar.x = t.ut[0]; gaar.z = t.ut[1]; gaar.az = az; gaar.trappet = true; etasje = t.til.navn;
+    if (!startGange()) { settFerd('snu'); return; } lyssett(); gaTil(null, false); fargelegg(); if (onEtasje) onEtasje(etasje);
   }
   function gaaSteg(t) {
     const G = gaar, dt = G.t ? Math.min(0.05, (t - G.t) / 1000) : 0.016; G.t = t; let igang = false; const vri = (til, fart) => { const d = Math.atan2(Math.sin(til - G.az), Math.cos(til - G.az)); G.az += Math.abs(d) < 0.004 ? d : d * Math.min(1, dt * fart); return Math.abs(d) > 0.004; };
     const k = n => G.taster.has(n), frem = (k('ArrowUp') || k('w') ? 1 : 0) - (k('ArrowDown') || k('s') ? 1 : 0), side = (k('d') ? 1 : 0) - (k('a') ? 1 : 0), dreie = (k('ArrowLeft') || k('q') ? 1 : 0) - (k('ArrowRight') || k('e') ? 1 : 0);
     if (dreie) { G.az += dreie * dt * 1.9; igang = true; }
     if (frem || side) {
-      G.vei = []; G.blikk = G.slutt = null; const v = 2.3 * dt / Math.hypot(frem, side), s = Math.sin(G.az), c = Math.cos(G.az), dx = (-s * frem + c * side) * v, dz = (-c * frem - s * side) * v;
+      if (G.trapp && G.y !== G.g.gulv + OYE) { /* midt i trappa: fullfør */ G.taster.clear(); G.igang = true; return; } G.trapp = null; G.vei = []; G.blikk = G.slutt = null; const v = 2.3 * dt / Math.hypot(frem, side), s = Math.sin(G.az), c = Math.cos(G.az), dx = (-s * frem + c * side) * v, dz = (-c * frem - s * side) * v;
       /* gli langs veggen når det ikke er plass rett fram */
       if (G.g.ledig(G.x + dx, G.z + dz)) { G.x += dx; G.z += dz; } else if (G.g.ledig(G.x + dx, G.z)) G.x += dx; else if (G.g.ledig(G.x, G.z + dz)) G.z += dz; igang = true;
     } else if (G.vei.length) {
       let igjen = 2.7 * dt; while (igjen > 0 && G.vei.length) { const [x, z] = G.vei[0], d = Math.hypot(x - G.x, z - G.z); if (d <= igjen) { G.x = x; G.z = z; G.vei.shift(); igjen -= d; } else { G.x += (x - G.x) / d * igjen; G.z += (z - G.z) / d * igjen; igjen = 0; } }
-      const m = G.vei[0]; if (m && Math.hypot(m[0] - G.x, m[1] - G.z) > 0.25) vri(Math.atan2(G.x - m[0], G.z - m[1]), 5); igang = true;
+      const m = G.vei[0]; if (m && !G.fri && Math.hypot(m[0] - G.x, m[1] - G.z) > 0.25) vri(Math.atan2(G.x - m[0], G.z - m[1]), 5); igang = true;
+    } else if (G.trapp) {
+      const { l } = G.trapp; let igjen = 1.9 * dt; const O = G.y - OYE;
+      let y = O; while (igjen > 0 && l.length) { const [x, z, h] = l[0], d = Math.hypot(x - G.x, z - G.z, h - y); if (d <= igjen) { G.x = x; G.z = z; y = h; l.shift(); igjen -= d; } else { const k = igjen / d; G.x += (x - G.x) * k; G.z += (z - G.z) * k; y += (h - y) * k; igjen = 0; } } G.y = y + OYE;
+      if (l[0]) { if (!G.fri) vri(Math.atan2(G.x - l.at(-1)[0], G.z - l.at(-1)[1]), 5); G.se += (-0.06 - G.se) * Math.min(1, dt * 4); igang = true; } else { trappFerdig(G.trapp.t); return; }
     } else if (G.slutt != null) { igang = vri(G.slutt, 5); if (!igang) G.slutt = null;
     } else if (G.blikk) { const b = G.blikk, a = vri(Math.atan2(G.x - b[0], G.z - b[1]), 7), se = Math.max(-0.7, Math.min(0.7, Math.atan2(b[2] - G.y, Math.hypot(b[0] - G.x, b[1] - G.z)))), d = se - G.se; G.se += rolig() ? d : d * Math.min(1, dt * 7); if (rolig()) G.az = Math.atan2(G.x - b[0], G.z - b[1]); if (!a && Math.abs(d) < 0.004) G.blikk = null; igang = !!G.blikk && !rolig(); }
     G.igang = igang; if (!igang) G.t = 0;
     const r = G.g.rom(G.x, G.z); if (r !== G.rom) { G.rom = r; if (U.lamper) lyssett(); fargelegg(); }
   }
   const gangstyring = {
-    snu(dx, dy, h) { const f = kamera.fov * RAD / Math.max(h, 1); gaar.blikk = gaar.slutt = null; gaar.az += dx / 0.0065 * f; gaar.se = Math.max(-1.2, Math.min(1.2, gaar.se + dy / 0.0055 * f)); },
+    snu(dx, dy, h) { const f = kamera.fov * RAD / Math.max(h, 1); gaar.blikk = gaar.slutt = null; gaar.fri = true; gaar.az += dx / 0.0065 * f; gaar.se = Math.max(-1.2, Math.min(1.2, gaar.se + dy / 0.0055 * f)); },
     zoom: () => false, flytt: () => {},
     tast(n, ned) { if (n == null) { gaar.taster.clear(); return false; } const l = n.length === 1 ? n.toLowerCase() : n; if (!/^(Arrow(Up|Down|Left|Right)|[wasdqe])$/.test(l)) return false; if (ned) gaar.taster.add(l); else gaar.taster.delete(l); gaar.igang = true; be(); return true; }
   };
@@ -469,6 +483,7 @@ export function lagHus3d(element, { data, onVelg, onTapt, naa, utseende, ferd: f
   /* ---------- tekst oppå modellen ---------- */
   function etikettene(aapen, siste, utenPos, tent, kurs, vis) {
     const fokus = document.activeElement && navnelag.contains(document.activeElement) ? document.activeElement.dataset.rom : null, nye = new Map();
+    if (gaar) for (const [i, d] of gaar.g.trapp.entries()) { const r = H.etasjer[aktiv()].rom, her = gaar.g.rom(...d.fra) === gaar.rom || r.length < 2; if (!her) continue; const e = lagEl('button', 'h3d-rom h3d-etasje h3d-dor'); e.type = 'button'; e.append(lagEl('b', '', `${d.opp ? 'Opp' : 'Ned'} til ${d.til.navn.replace(/^Kjeller.*/, 'kjelleren').replace(/^Loft/, 'loftet')}`)); e.addEventListener('click', () => gaaTrapp(d)); nye.set('trapp' + i, { e, x: d.a[0], y: gaar.g.gulv + 1.15, z: d.a[1], plass: 6 }); }
     if (gaar) for (const [i, d] of gaar.g.ut(gaar.rom).entries()) { const e = lagEl('button', 'h3d-rom h3d-etasje h3d-dor'); e.type = 'button'; e.append(lagEl('b', '', d.til.navn)); e.addEventListener('click', () => gaaTilRom(d.til)); nye.set('dor' + i, { e, x: d.x, y: gaar.g.gulv + d.h * 0.72, z: d.y, plass: 5 }); }
     const synlige = gaar ? [] : H.rom.filter(r => erAapen(r) || (r.etasje === UTE && aktiv() < 0 && !sprengt()) || (!aapen && erValgt('rom', r.id)));
     for (const r of synlige) {
@@ -624,7 +639,7 @@ export function lagHus3d(element, { data, onVelg, onTapt, naa, utseende, ferd: f
   /* ---------- styring og hendelser ---------- */
   const rorNaa = () => { if (bev && bev.til) bev.til = null; rort = true; tilbake.hidden = false; };
   const nullstill = () => { if (gaar) { gaar.se = -0.06; be(); return; } vipp = 0; vippe.value = '0'; rort = false; tilbake.hidden = true; styring.stans(); gaTil(utsyn(), true); };
-  const styring = lagStyring(flate, kam, { grense: () => { const r = T.ramme, p = husrot.position; return { min: 3, maks: sfaere * 9, x0: r.x0 + p.x, x1: r.x1 + p.x, z0: r.y0 + p.z, z1: r.y1 + p.z, y0: 0, y1: Math.max(1, H.topp + p.y) }; }, start: () => { if (!gaar) rorNaa(); else { gaar.vei = []; gaar.slutt = null; } }, endret: be, ferd: () => (gaar ? gangstyring : ferd === 'kart' && vipp < 0.12 ? kartstyring : null), trykk, dobbel, punkt: punktUnder, nullstill, avbryt: () => { if (valgt) brukervalg(null); }, rolig });
+  const styring = lagStyring(flate, kam, { grense: () => { const r = T.ramme, p = husrot.position; return { min: 3, maks: sfaere * 9, x0: r.x0 + p.x, x1: r.x1 + p.x, z0: r.y0 + p.z, z1: r.y1 + p.z, y0: 0, y1: Math.max(1, H.topp + p.y) }; }, start: () => { if (!gaar) rorNaa(); else { gaar.slutt = null; } }, endret: be, ferd: () => (gaar ? gangstyring : ferd === 'kart' && vipp < 0.12 ? kartstyring : null), trykk, dobbel, punkt: punktUnder, nullstill, avbryt: () => { if (valgt) brukervalg(null); }, rolig });
   const av = new AbortController(), sig = { signal: av.signal };
   tilbake.addEventListener('click', nullstill, sig);
   hvorValg.addEventListener('change', () => { const r = gaar && aapenEtasje().rom.find(q => q.id === hvorValg.value); hvorValg.blur(); gaaTilRom(r); }, sig);

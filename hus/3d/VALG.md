@@ -28,4 +28,6 @@ De kan kombineres med utseendene, for eksempel `/hus/?ferd=gaa&utseende=kveld#3d
 
 Mitt valg som standard er **snu**: man ser hele huset og kommer til alt. **Kart** er best på telefon når man leter etter et punkt, fordi ingenting står i veien. **Gå inne** er best for å kjenne seg igjen i et rom.
 
+Har huset en innetrapp i dataene, står det «Opp til …» eller «Ned til …» ved den, og man går i trappa.
+
 Når man går, brukes dørene i dataene. Mangler det en dør mellom to rom, flyttes man rett inn i rommet når man velger det i lista.
