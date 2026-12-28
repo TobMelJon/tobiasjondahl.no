@@ -22,8 +22,8 @@ export async function tjener({ husk = false, endre = (sti, b) => b } = {}) {
 }
 
 /* Service workeren er av i testene: gjennom den går kall utenom etterlikningen av Supabase. uten-nett.test.mjs tester den. */
-export const MOBIL = { serviceWorkers: 'block', viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 };
-export const PC = { serviceWorkers: 'block', viewport: { width: 1280, height: 900 } };
+export const MOBIL = { serviceWorkers: 'block', reducedMotion: 'reduce', viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 };
+export const PC = { serviceWorkers: 'block', reducedMotion: 'reduce', viewport: { width: 1280, height: 900 } };
 
 /** Samler alt som havner i konsollen som feil */
 export function vokt(side, feil = []) {
