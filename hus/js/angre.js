@@ -6,7 +6,7 @@
 const SV = window.SV;
 const { S, ui, $, clone, nb } = SV;
 const NAVN = { rom: 'rommet', punkter: 'punktet', kurser: 'kursen', skap: 'skapet', saker: 'saken', vedlikehold: 'oppgaven', nett: 'enheten', nettmal: 'målingen', dokumenter: 'dokumentet', plan: 'plantegningen', apninger: 'åpningen', uteplasser: 'uteplassen', meta: 'opplysningene' };
-let bak = [], fram = [], retning = null;
+let bak = [], fram = [], retning = null, samle = '';
 const lik = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const felt = p => [...new Set([...Object.keys(p.fra || {}), ...Object.keys(p.til || {})])].filter(k => !lik((p.fra || {})[k], (p.til || {})[k]));
 
@@ -14,9 +14,12 @@ const felt = p => [...new Set([...Object.keys(p.fra || {}), ...Object.keys(p.til
 function noter(c, id, fra, til, gruppe) {
   const liste = retning === 'bak' ? fram : bak; if (!retning) fram = [];
   let sist = liste[liste.length - 1];
+  /* flere trykk på − og + for det samme blir ett steg */
+  if (samle && !retning) { if (sist && sist.samle === samle) sist.gruppe = gruppe; }
   if (!sist || sist.gruppe !== gruppe) { sist = { gruppe, poster: [] }; liste.push(sist); if (liste.length > 60) liste.shift(); }
   const gml = sist.poster.find(p => p.c === c && p.id === id);
   if (gml) gml.til = til ? clone(til) : null; else sist.poster.push({ c, id, fra: fra ? clone(fra) : null, til: til ? clone(til) : null });
+  if (!retning) sist.samle = samle;
 }
 /* «Stua», «Kurs 04» eller «punktet». Er det flere rader, nevnes den viktigste og hvor mange til. */
 function tekst(x) {
@@ -39,11 +42,13 @@ function ta(x, vei) {
   } finally { retning = null; }
   return { hoppet, gjort };
 }
-function gaa(vei, gruppe) {
+/* stille: gir teksten tilbake i stedet for å vise den */
+function gaa(vei, gruppe, stille) {
   if (ui.readOnly) return false; const l = vei === 'bak' ? bak : fram, i = gruppe ? l.findIndex(x => x.gruppe === gruppe) : l.length - 1; if (i < 0) return false;
   const [x] = l.splice(i, 1), t = tekst(x), r = ta(x, vei);
-  SV.render();
-  SV.toast(!r.gjort ? `Kan ikke ${vei === 'bak' ? 'angres' : 'gjøres om'}: ${t}. Noe er endret etterpå.` : `${vei === 'bak' ? 'Angret' : 'Gjort om'}: ${t}.${r.hoppet ? ' Noe var endret etterpå og er ikke rørt.' : ''}`, null, r.gjort && vei === 'bak' && fram.length ? ['Gjør om', () => gaa('fram')] : null);
+  const svar = !r.gjort ? `Kan ikke ${vei === 'bak' ? 'angres' : 'gjøres om'}: ${t}. Noe er endret etterpå.` : `${vei === 'bak' ? 'Angret' : 'Gjort om'}: ${t}.${r.hoppet ? ' Noe var endret etterpå og er ikke rørt.' : ''}`;
+  if (stille) return svar;
+  SV.render(); SV.toast(svar, null, r.gjort && vei === 'bak' && fram.length ? ['Gjør om', () => gaa('fram')] : null);
   return true;
 }
 function vis() {
@@ -54,5 +59,6 @@ document.addEventListener('keydown', e => {
   if (!(e.ctrlKey || e.metaKey) || e.altKey || document.querySelector('dialog[open]') || /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '') && !['checkbox', 'range'].includes(document.activeElement.type)) return;
   const k = e.key.toLowerCase(), vei = k === 'y' || (k === 'z' && e.shiftKey) ? 'fram' : k === 'z' ? 'bak' : null; if (vei && gaa(vei)) e.preventDefault();
 });
-SV.steg = { noter, vis, bak: g => gaa('bak', g), fram: () => gaa('fram'), harBak: () => bak.length > 0, harFram: () => fram.length > 0, har: g => bak.some(x => x.gruppe === g), nullstill: () => { bak = []; fram = []; } };
+SV.steg = { noter, samlet: (nokkel, fn) => { samle = nokkel; try { return fn(); } finally { samle = ''; } }, vis, bak: (g, stille) => gaa('bak', g, stille), fram: (g, stille) => gaa('fram', g, stille),
+  sist: vei => { const x = (vei === 'bak' ? bak : fram).slice(-1)[0]; if (!x) return null; const p = x.poster[0]; return { tekst: tekst(x), romId: p.c === 'rom' ? p.id : (p.til || p.fra || {}).romId || '' }; }, harBak: () => bak.length > 0, harFram: () => fram.length > 0, har: g => bak.some(x => x.gruppe === g), nullstill: () => { bak = []; fram = []; } };
 })();

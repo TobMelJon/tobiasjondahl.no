@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+    <title>Arkitektens ark – forslag til Huset</title>
+    <meta name="robots" content="noindex">
+    <meta name="theme-color" content="#f3f4f0">
+    <link rel="icon" href="../../ikon/ikon.svg" type="image/svg+xml">
+    <link rel="preload" href="../skrift/national-park.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<h1 class="skjult" id="tittel"></h1>
+<canvas id="ark" aria-hidden="true"></canvas>
+<div id="merknader"></div>
+<footer id="felt">
+    <a id="ut" href="../">Forslag</a>
+    <div id="sted" role="status"><b></b><span></span></div>
+    <nav id="faner" aria-label="På arket"></nav>
+    <div id="maal"><span></span><i></i></div>
+    <button type="button" id="tegn">Tegn punkt</button>
+</footer>
+<form id="blyant" hidden></form>
+<noscript>Forslaget trenger JavaScript.</noscript>
+<script type="module" src="side.js"></script>
+</body>
+</html>
