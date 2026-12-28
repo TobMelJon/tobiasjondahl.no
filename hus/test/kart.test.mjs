@@ -109,3 +109,21 @@ test('El og Rom: en sikring viser hva som henger på den, og veien til kartet', 
   assert.equal(await hode.getAttribute('aria-expanded'), 'false'); await hode.click(); assert.equal(await hode.getAttribute('aria-expanded'), 'true');
   await s.waitForSelector('.romark .rad.medmerke'); assert.deepEqual(feil, []); await c.close();
 });
+
+test('40 rom og 400 punkter: kartet åpnes og flyttes uten å regne ut siden på nytt for hver bevegelse', async () => {
+  const c = await b.newContext(MOBIL), s = await c.newPage(), feil = vokt(s);
+  await s.goto(t.url + '?demo#oversikt'); await s.waitForSelector('.hero');
+  await s.evaluate(() => {
+    const SV = window.SV, et = ['Kjeller / sokkel', '1. etasje', '2. etasje', 'Loft'], ty = ['Stikk', 'Lys', 'Bryter', 'Vann'];
+    for (let i = 0; i < 40; i++) SV.settRad('rom', 'stor' + i, { navn: 'Rom ' + i, etasje: et[i % 4], plan: { x: (Math.floor(i / 4) % 5) * 3.2, y: Math.floor(i / 20) * 4.2 + 20, b: 3, d: 4 } });
+    for (let i = 0; i < 400; i++) SV.settRad('punkter', 'sp' + i, { navn: 'Punkt ' + i, type: ty[i % 4], romId: 'stor' + (i % 40), pos: { x: (i * 7 % 10) / 10 + 0.04, y: (i * 3 % 10) / 10 + 0.04 } });
+    location.hash = 'plan';
+  });
+  await s.waitForSelector('.p-gruppe'); await s.click('.segment >> text=1. etasje'); await s.waitForSelector('.p-gruppe[data-rom=stor1]');
+  const k = await s.locator('.planark').boundingBox(), x = k.x + k.width / 2, y = k.y + k.height / 2, cdp = await c.newCDPSession(s);
+  await s.evaluate(() => { window.LEST = 0; const f = Element.prototype.getBoundingClientRect; Element.prototype.getBoundingClientRect = function () { window.LEST++; return f.call(this); }; });
+  const pek = (type, d) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: d == null ? [] : [{ x: x - d, y, id: 0 }, { x: x + d, y, id: 1 }] }), for_ = await boks(s);
+  await pek('touchStart', 30); const start = await s.evaluate(() => window.LEST); for (let d = 34; d < 110; d += 4) await pek('touchMove', d);
+  assert.equal(await s.evaluate(() => window.LEST), start, 'ingen måling av siden underveis'); await pek('touchEnd'); await s.waitForTimeout(250);
+  assert.ok((await boks(s))[2] < for_[2] * 0.6, 'kartet er zoomet inn'); assert.deepEqual(feil, []); await c.close();
+});

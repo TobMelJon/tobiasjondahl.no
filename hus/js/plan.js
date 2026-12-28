@@ -22,7 +22,9 @@ const nokkel = e => ({ 'Kjeller / sokkel': 'sokkel', '1. etasje': 'etasje-1', '2
 const kortEtasje = e => (e === 'Kjeller / sokkel' ? 'Sokkel' : e);
 const rund = v => Math.round(v * 10) / 10;
 const kort = (t, n) => (t.length > n ? t.slice(0, n - 1) + '…' : t);
-const smal = () => innerWidth <= 760;
+/* Svaret huskes: å spørre om bredden midt i en bevegelse tvinger nettleseren til å regne ut hele siden på nytt */
+const smalMq = matchMedia('(max-width:760px)'); let smal_ = smalMq.matches; smalMq.addEventListener('change', () => { smal_ = smalMq.matches; });
+const smal = () => smal_;
 const rolig = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const apningerI = etasje => liste('apninger').filter(a => a.etasje === etasje && ['x1', 'y1', 'x2', 'y2'].every(k => typeof a[k] === 'number'));
@@ -710,7 +712,7 @@ function fest(p, id, hjorne) {
 function tilArk(e) { const r = svgEl.getBoundingClientRect(); return { x: kam.x + (e.clientX - r.left - kam.w / 2) * kam.u / M, y: kam.y + (e.clientY - r.top - kam.h / 2) * kam.u / M }; }
 const finger = new Map(); let pan = null, knip = null;
 function nullPan(e) { pan = { x: e.clientX, y: e.clientY, kx: kam.x, ky: kam.y, flyttet: false, spor: [[e.timeStamp, e.clientX, e.clientY]], mal: e.target }; }
-function nullKnip() { const [a, b] = [...finger.values()], r = svgEl.getBoundingClientRect(), mx = (a.x + b.x) / 2 - r.left, my = (a.y + b.y) / 2 - r.top; kam.for = null; knip = { l: Math.hypot(a.x - b.x, a.y - b.y) || 1, u: kam.u, ax: kam.x + (mx - kam.w / 2) * kam.u / M, ay: kam.y + (my - kam.h / 2) * kam.u / M }; }
+function nullKnip() { const [a, b] = [...finger.values()], r = svgEl.getBoundingClientRect(), mx = (a.x + b.x) / 2 - r.left, my = (a.y + b.y) / 2 - r.top; kam.for = null; knip = { r, l: Math.hypot(a.x - b.x, a.y - b.y) || 1, u: kam.u, ax: kam.x + (mx - kam.w / 2) * kam.u / M, ay: kam.y + (my - kam.h / 2) * kam.u / M }; }
 function ned(e) {
   if (e.button) return;
   cancelAnimationFrame(kam.anim); kam.anim = 0; lukkTreff(); if (document.activeElement === K.sok) K.sok.blur();
@@ -733,17 +735,19 @@ function ned(e) {
   nullPan(e);
 }
 let ramme_ = 0;
+/* To fingre gir to meldinger per bilde. Kartet flyttes én gang per bilde. */
+let kamR = 0; const kamSnart = () => { if (!kamR) kamR = requestAnimationFrame(() => { kamR = 0; settKam(); }); };
 const snart = () => { if (!ramme_) ramme_ = requestAnimationFrame(() => { ramme_ = 0; if (drag) tegn(); }); };
 function flytt(e) {
   const f0 = finger.get(e.pointerId); if (f0) { f0.x = e.clientX; f0.y = e.clientY; }
   if (knip && finger.size >= 2) {
-    const [a, b] = [...finger.values()], r = svgEl.getBoundingClientRect(), mx = (a.x + b.x) / 2 - r.left, my = (a.y + b.y) / 2 - r.top;
-    kam.u = Math.max(U_MIN, Math.min(U_MAX, knip.u * knip.l / (Math.hypot(a.x - b.x, a.y - b.y) || 1))); kam.x = knip.ax - (mx - kam.w / 2) * kam.u / M; kam.y = knip.ay - (my - kam.h / 2) * kam.u / M; kam.rort = true; settKam(); return;
+    const [a, b] = [...finger.values()], r = knip.r, mx = (a.x + b.x) / 2 - r.left, my = (a.y + b.y) / 2 - r.top;
+    kam.u = Math.max(U_MIN, Math.min(U_MAX, knip.u * knip.l / (Math.hypot(a.x - b.x, a.y - b.y) || 1))); kam.x = knip.ax - (mx - kam.w / 2) * kam.u / M; kam.y = knip.ay - (my - kam.h / 2) * kam.u / M; kam.rort = true; kamSnart(); return;
   }
   if (pan && f0) {
     const dx = e.clientX - pan.x, dy = e.clientY - pan.y; if (!pan.flyttet && Math.hypot(dx, dy) < 6) return;
     if (!pan.flyttet) { pan.flyttet = true; kam.for = null; svgEl.classList.add('drar'); }
-    kam.x = pan.kx - dx * kam.u / M; kam.y = pan.ky - dy * kam.u / M; kam.rort = true; pan.spor.push([e.timeStamp, e.clientX, e.clientY]); if (pan.spor.length > 6) pan.spor.shift(); settKam(); return;
+    kam.x = pan.kx - dx * kam.u / M; kam.y = pan.ky - dy * kam.u / M; kam.rort = true; pan.spor.push([e.timeStamp, e.clientX, e.clientY]); if (pan.spor.length > 6) pan.spor.shift(); kamSnart(); return;
   }
   if (!drag || !st.rediger) return;
   if (!drag.flyttet && Math.hypot(e.clientX - drag.px, e.clientY - drag.py) < 5) return;

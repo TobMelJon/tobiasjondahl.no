@@ -64,7 +64,7 @@ test('GitHub Pages: vanlig oppdatering gir ny utgave av alt, også 3D, aldri en 
   for (const n of ['to', 'tre']) { utgave(n); await s.reload(); await klar3d(); assert.equal(await sett(), n); }
 }));
 test('GitHub Pages: første overgang, fra en utgave uten service worker, ender med bare nye filer', () => medUtgaver(async ({ q, s, utgave, sett }) => {
-  utgave('gammel', { '/hus/index.html': (x) => x.replace(/<script>[\s\S]*?<\/script>\n/, '') }); await s.goto(q.url + '?demo'); await apen(s); assert.equal(await s.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length), 0);
+  utgave('gammel', { '/hus/index.html': (x) => x.replace(/<script>(?:(?!<\/script>)[\s\S])*serviceWorker[\s\S]*?<\/script>\n/, '') }); await s.goto(q.url + '?demo'); await apen(s); assert.equal(await s.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length), 0);
   utgave('ny'); await s.goto('about:blank'); let u; await s.goto(q.url + '?demo&ny'); for (let i = 0; i < 80 && u !== 'ny'; i++) { await s.waitForTimeout(100); u = await sett().catch(() => ''); } assert.equal(u, 'ny'); await apen(s);
   await s.evaluate(() => { window.HER = 1; }); await s.waitForTimeout(1500); assert.equal(await s.evaluate(() => window.HER), 1, 'lastes bare om igjen én gang');
 }));
