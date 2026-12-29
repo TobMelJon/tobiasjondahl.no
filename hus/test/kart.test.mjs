@@ -447,3 +447,25 @@ test('Liggende telefon og nettbrett: tegningen får plass, og knappene ligger ik
     await s.evaluate(() => { location.hash = 'kartlegg/stue'; }); const b = await s.locator('.kl-flate').boundingBox(); assert.ok(b.height > height * 0.5 && b.width > 280, `${width}×${height}: ${b.width}×${b.height}`); assert.ok(await s.evaluate(() => [...document.querySelectorAll('.kl-bunn .btn')].every((e) => e.getBoundingClientRect().right <= innerWidth)), 'knappene nederst er kuttet'); await s.context().close();
   }
 });
+
+test('Husboka: alt som er lagt inn er med, kapitler kan velges bort, og hver del får sin side på papiret', async () => {
+  const s = await side(PC); await s.evaluate(() => { location.hash = 'husboka'; }); await s.waitForSelector('.bok-forside'); const tekst = await s.locator('.bok').innerText();
+  for (const x of await s.evaluate(() => { const { S } = window.SV; return [...Object.values(S.punkter), ...Object.values(S.nett)].map((q) => q.navn).concat([...Object.values(S.saker), ...Object.values(S.vedlikehold), ...Object.values(S.dokumenter)].map((q) => q.tittel), Object.values(S.kurser).map((k) => k.navn)); })) assert.ok(tekst.includes(x), x + ' mangler');
+  const antall = await s.locator('.bok-kap').count(); await s.click('#bok_v_saker'); assert.equal(await s.locator('.bok-kap').count(), antall - 1); assert.equal(await s.locator('#bok_saker').count(), 0);
+  await s.evaluate(() => { window.print = () => {}; window.SV.skrivUt(); }); await s.waitForSelector('#papir .hark', { state: 'attached' }); const pdf = (await s.pdf({ preferCSSPageSize: true, printBackground: true })).toString('latin1'); assert.ok(pdf.match(/\/Type\s*\/Page\b/g).length >= antall);
+  await s.evaluate(() => dispatchEvent(new Event('afterprint'))); assert.equal(await s.locator('#view .bok-kap').count(), antall - 1);
+  /* et tomt hus gir ei bok uten tomme kapitler */
+  await s.evaluate(() => { const { S } = window.SV; for (const c of Object.keys(S)) if (c !== 'meta') S[c] = {}; S.meta.nod = {}; window.SV.dataNr++; window.SV.render(); }); assert.equal(await s.locator('.bok-kap').count(), 0); assert.equal(await s.locator('.bok-forside').count(), 1); await s.context().close();
+});
+
+test('Lapper: hver kode har en adresse som åpner riktig sted, lapper kan tas bort, og tilbake går til Hjem', async () => {
+  /* fasiten er lest tilbake med en uavhengig leser (jsQR) da den ble laget */
+  const { qr } = await import('../js/qr.js'), { createHash } = await import('node:crypto'); assert.equal(createHash('sha256').update(qr('https://tobiasjondahl.no/hus/#plan/rom/stue').flat().join('')).digest('hex').slice(0, 16), '195b6d185cc2b4b9'); assert.throws(() => qr('x'.repeat(214)));
+  const s = await side(PC), til = async (x) => { await s.evaluate((v) => { location.hash = v; }, x); await s.waitForFunction(() => !location.hash.startsWith('#lapp/')); await s.waitForTimeout(150); };
+  await s.evaluate(() => { location.hash = 'lapper'; }); await s.waitForSelector('.lapp'); const n = await s.locator('.lapp').count(), rom = await s.evaluate(() => Object.keys(window.SV.S.rom).length); assert.ok(n > rom);
+  await s.locator('[id="lapp_rom/stue"]').click(); assert.equal(await s.locator('.lapp.av').count(), 1); await s.click('#lapp_viktig'); assert.equal(await s.locator('.lapp:not(.av)').count(), n - rom);
+  await til('lapp/rom/stue'); assert.equal(await s.evaluate(() => location.hash + window.SV.ui.plan.valgt), '#planstue'); await s.goBack(); await s.waitForFunction(() => location.hash === '#oversikt');
+  await til('lapp/vann'); assert.equal(await s.evaluate(() => document.activeElement.id), 'nod-hovedkran');
+  const skap = await s.evaluate(() => Object.keys(window.SV.S.skap)[0]); await til('lapp/skap/' + skap); assert.equal(await s.evaluate(() => location.hash), '#kurser');
+  await s.evaluate(() => { location.hash = 'lapp/rom/finnesikke'; }); await s.waitForSelector('text=Lappen passer ikke lenger'); await s.context().close();
+});

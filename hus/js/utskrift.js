@@ -9,10 +9,11 @@ const NOKKEL = 'hus.utskrift', st = { ark: 'A4', mobler: true, mal: true, ute: n
 try { const g = JSON.parse(localStorage.getItem(NOKKEL) || '{}'); if (ARK[g.ark]) st.ark = g.ark; for (const k of ['mobler', 'mal', 'ute']) if (typeof g[k] === 'boolean') st[k] = g[k]; if (typeof g.adresse === 'string') st.adresse = g.adresse.slice(0, 120); } catch { /* da gjelder standardvalgene */ }
 const husk = () => { try { const { ark, mobler, mal, ute, adresse } = st; localStorage.setItem(NOKKEL, JSON.stringify({ ark, mobler, mal, ute, adresse })); } catch { /* huskes ikke */ } };
 
-const kortE = (e) => (e === 'Kjeller / sokkel' ? 'Sokkel' : e), harPlan = (r) => r.plan && ['x', 'y', 'b', 'd'].every((k) => Number.isFinite(r.plan[k])) && r.plan.b > 0 && r.plan.d > 0;
-const rommene = (e) => liste('rom').filter((r) => r.etasje === e && harPlan(r)).map((r) => ({ r, ...r.plan }));
-const etasjer = () => [...SV.ETASJER].reverse().filter((e) => e !== 'Ikke plassert' && (rommene(e).length || (e === 'Ute' && SV.ute.finnes())));
-function ramme(etasje, medUte = true) {
+export const adresse = () => st.adresse;
+export const kortE = (e) => (e === 'Kjeller / sokkel' ? 'Sokkel' : e), harPlan = (r) => r.plan && ['x', 'y', 'b', 'd'].every((k) => Number.isFinite(r.plan[k])) && r.plan.b > 0 && r.plan.d > 0;
+export const rommene = (e) => liste('rom').filter((r) => r.etasje === e && harPlan(r)).map((r) => ({ r, ...r.plan }));
+export const etasjer = () => [...SV.ETASJER].reverse().filter((e) => e !== 'Ikke plassert' && (rommene(e).length || (e === 'Ute' && SV.ute.finnes())));
+export function ramme(etasje, medUte = true) {
   const p = rommene(etasje).flatMap(hjorner), om = etasje === 'Ute' ? null : SV.kart.omrissFor(etasje), t = etasje === 'Ute' || om ? 0 : SV.kart.ytter(), u = medUte ? SV.ute.grenser(etasje) : null, hus = etasje === 'Ute' ? SV.ute.huset().flat() : [];
   p.push(...(om || []), ...hus); const g = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
   for (const [x, y] of p) { g.x0 = Math.min(g.x0, x - t); g.x1 = Math.max(g.x1, x + t); g.y0 = Math.min(g.y0, y - t); g.y1 = Math.max(g.y1, y + t); }
@@ -34,16 +35,18 @@ function navneplass(q, b, hh, mob) {
 }
 
 /** Tegningen av en etasje, i kartets enheter. mm: millimeter på arket per meter. */
-export function tegning(etasje, mm, { mobler = true, mal = true, skrift = 1, hindre = [], uteplass = true } = {}) {
+export function tegning(etasje, mm, { mobler = true, mal = true, skrift = 1, hindre = [], uteplass = true, rundt = null } = {}) {
   const os = rommene(etasje), F = 2.5 * skrift / 11 * M / mm, g = [SV.kart.monstre(), ...SV.kart.murer(etasje, os)], ute = etasje === 'Ute';
+  /* er bare et utsnitt synlig, tegnes bare rommene som er i det */
+  const syns = rundt ? os.filter((q) => { const p = hjorner(q), xs = p.map((a) => a[0]), ys = p.map((a) => a[1]); return Math.max(...xs) > rundt.x0 && Math.min(...xs) < rundt.x1 && Math.max(...ys) > rundt.y0 && Math.min(...ys) < rundt.y1; }) : os;
   if (ute) g.push(...SV.ute.tegn(etasje, M, false, F));
-  for (const q of os) { const d = SV.kart.vei(hjorner(q)), gulv = SV.kart.gulv(q.r); g.push(s('path', { d, class: `p-rom g-${gulv} b-${SV.kart.bruk(q.r)}` })); if (gulv !== 'rolig') g.push(s('path', { d, class: 'p-monster', fill: `url(#m-${gulv})` })); if (SV.valg.les('kart') === 'akvarell') g.push(...SV.kart.akvarell(q)); }
+  for (const q of syns) { const d = SV.kart.vei(hjorner(q)), gulv = SV.kart.gulv(q.r); g.push(s('path', { d, class: `p-rom g-${gulv} b-${SV.kart.bruk(q.r)}` })); if (gulv !== 'rolig') g.push(s('path', { d, class: 'p-monster', fill: `url(#m-${gulv})` })); if (SV.valg.les('kart') === 'akvarell') g.push(...SV.kart.akvarell(q)); }
   g.push(...SV.kart.delevegger(etasje, os)); if (mobler) g.push(...SV.moblerTegn(etasje, ''));
   for (const a of liste('apninger')) if (a.etasje === etasje && ['x1', 'y1', 'x2', 'y2'].every((k) => typeof a[k] === 'number')) g.push(SV.kart.apning(a, os, false));
   /* uten uteplass er bare trappene inne med */
   if (!ute) g.push(...SV.ute.tegn(etasje, M, false, F).filter((el) => uteplass || el.classList.contains('inne')));
   const snudd = SV.kartSnudd; SV.kartSnudd = false; if (mal) g.push(...SV.kart.maal(etasje, os, F)); SV.kartSnudd = snudd;
-  for (const q of os) {
+  for (const q of syns) {
     const navn = q.r.navn || 'Rom', plass = q.b * mm - 3, str = Math.max(1.9 * skrift, Math.min(3.8 * skrift, plass / (navn.length * 0.56))), as = Math.min(3 * skrift, str * 0.8), n = Math.floor(plass / (str * 0.56)), ord = navn.split(' ');
     const linjer = navn.length <= n ? [navn] : ord.length > 1 ? [ord[0], ord.slice(1).join(' ')].map((l) => (l.length > n + 1 ? l.slice(0, Math.max(2, n)) + '…' : l)) : [navn.slice(0, Math.max(2, n)) + '…'];
     const m2 = `${nb(Math.round(areal(q) * 10) / 10)} m²`, b = Math.max(...linjer.map((l) => l.length * str * 0.56), m2.length * as * 0.54) / mm, hh = (linjer.length * str * 1.15 + as * 1.25) / mm, p = navneplass(q, b, hh, [...(mobler ? SV.moblerFlater(etasje, q.r.id) : []), ...hindre]), e = M / mm;
@@ -85,7 +88,7 @@ function arket(etasje) {
 let papir = null;
 function klarTilPapir() {
   if (papir) return; const plan = SV.ui.view === 'utskrift', l = [...document.querySelectorAll(plan ? '.va-sider .visark' : '#view .hark')]; if (!l.length) return; const ark = plan ? l[0].viewBox.baseVal : null;
-  papir = h('div', { id: 'papir' }, h('style', { text: ark ? `@page{size:${ark.width}mm ${ark.height}mm;margin:0}` : '@page{size:A4;margin:13mm}' }), l); document.body.append(papir); document.documentElement.classList.add('skriver');
+  papir = h('div', { id: 'papir' }, h('style', { text: ark ? `@page{size:${ark.width}mm ${ark.height}mm;margin:0}` : '@page{size:A4;margin:13mm' + (SV.ui.view === 'husboka' ? ' 13mm 16mm;@bottom-right{content:counter(page);font:9pt Inter,sans-serif;color:#465564}}@page:first{@bottom-right{content:""}}' : '}') }), l); document.body.append(papir); document.documentElement.classList.add('skriver');
 }
 function etterPapir() { if (!papir) return; papir.remove(); papir = null; document.documentElement.classList.remove('skriver'); SV.render(); }
 addEventListener('beforeprint', klarTilPapir); addEventListener('afterprint', etterPapir);

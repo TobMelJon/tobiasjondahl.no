@@ -15,6 +15,8 @@ import './hjembilde.js';
 import './mobler.js';
 import './utskrift.js';
 import './handverker.js';
+import './husbok.js';
+import './lapper.js';
 import './hvor.js';
 import './aarshjul.js';
 import { innlogging, ingenTilgang, ikkeKontakt } from './innlogging.js';

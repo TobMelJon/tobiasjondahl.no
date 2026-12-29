@@ -74,6 +74,10 @@ Huset ses nå fra bakken, i øyehøyde og litt på skrå. Dra nedover for å se 
 - [Lys](https://tobiasjondahl.no/hus/?smart=lys#3d): alltid kveld, også når «Sol» står på. Taket er på.
 - «Av» setter huset tilbake slik det var.
 
+## Snitt
+
+[Snitt gjennom huset](https://tobiasjondahl.no/hus/?ferd=snitt#3d): huset er skåret opp som et dukkehus, så alle etasjene synes samtidig med navn på rommene. Dra skyveren for å flytte snittet innover, fra gavlen eller fra langsiden. Virker sammen med Varme, Lys, Et døgn, alle utseendene og [eksempelmøbler](https://tobiasjondahl.no/hus/?ferd=snitt&mobler=1#3d).
+
 ## Rundtur
 
 [Vis meg huset](https://tobiasjondahl.no/hus/?tur=1#3d): fra bakken, rundt hjørnet, taket av, ned gjennom etasjene, inn i stua og kjøkkenet og ut igjen til kveldslys, på omtrent et halvt minutt. Den er finest med Eksempelmøbler på: [med møbler](https://tobiasjondahl.no/hus/?tur=1&mobler=1#3d). Knappen står også i startbildet. Trykk i huset for å stoppe der du er. Er bevegelse slått av på enheten, blir det stillbilder du blar i. Den virker også i Kveld og med Eksempelmøbler på.

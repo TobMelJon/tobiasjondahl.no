@@ -3,7 +3,7 @@
 
 /* ---------- konstanter ---------- */
 const COLLS = ['meta', 'skap', 'kurser', 'rom', 'punkter', 'apninger', 'uteplasser', 'saker', 'vedlikehold', 'plan', 'nett', 'nettmal', 'dokumenter'];
-const VIEWS = ['oversikt', 'plan', 'sol', 'kurser', 'nett', 'rom', 'saker', 'vedlikehold', 'maling', 'dokumenter', 'ai', 'innstillinger', '3d', 'kartlegg', 'smart', 'utskrift', 'handverker'];
+const VIEWS = ['oversikt', 'plan', 'sol', 'kurser', 'nett', 'rom', 'saker', 'vedlikehold', 'maling', 'dokumenter', 'ai', 'innstillinger', '3d', 'kartlegg', 'smart', 'utskrift', 'handverker', 'husboka', 'lapper', 'lapp'];
 const KATEGORIER = ['Utvendig', 'Tak', 'El og brann', 'Vann og avløp', 'Varme og ventilasjon', 'Innvendig', 'Hage og uteområde', 'Annet'];
 const MND = ['januar', 'februar', 'mars', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'desember'];
 const MND_KORT = ['jan', 'feb', 'mar', 'apr', 'mai', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'des'];
@@ -471,7 +471,7 @@ function vKurser() {
 }
 function vSkap(s) {
   const ks = kurserI(s.id);
-  return h('section', { class: 'sheet skap' },
+  return h('section', { class: 'sheet skap', id: 'skap_' + s.id },
     h('header', { class: 'sheet-head' },
       h('div', { class: 'grow' },
         h('h2', { text: s.navn || 'Skap uten navn' }),
@@ -1218,7 +1218,7 @@ const visMer = () => {
   /* de samme lenkene som øverst, i grupper, så alt i huset er ett trykk unna */
   const grupper = new Map(); for (const a of document.querySelectorAll('#tabs a[data-gruppe]')) { const g = a.dataset.gruppe; if (!g) continue; const b = a.cloneNode(true); b.querySelectorAll('[id]').forEach(x => x.removeAttribute('id')); b.addEventListener('click', () => $('dlg').close()); if (!grupper.has(g)) grupper.set(g, []); grupper.get(g).push(b); }
   $('dlg').replaceChildren(h('div', { class: 'form' }, h('header', { class: 'form-head' }, h('h2', { text: 'Alt om huset' }), btn('Lukk', () => $('dlg').close(), 'ghost')), h('nav', { class: 'mer-liste', 'aria-label': 'Alle visninger' }, [...grupper].map(([g, l]) => h('section', null, h('h3', { text: g }), h('div', null, l))),
-    h('section', null, h('h3', { text: 'Rett til' }), h('div', { class: 'mer-rett' }, [['Skriv ut plan', '#utskrift'], ['Kveld', '#smart/kveld']].map(([t, href]) => h('a', { href, onclick: () => $('dlg').close() }, t)))))));
+    h('section', null, h('h3', { text: 'Rett til' }), h('div', { class: 'mer-rett' }, [['Husboka', '#husboka'], ['Skriv ut plan', '#utskrift'], ['Lapper med QR-kode', '#lapper'], ['Kveld', '#smart/kveld']].map(([t, href]) => h('a', { href, onclick: () => $('dlg').close() }, t)))))));
   $('dlg').showModal();
 };
 $('mer').addEventListener('click', visMer); $('mer2').addEventListener('click', visMer);
@@ -1236,7 +1236,7 @@ $('tabs').addEventListener('click', e => {
 });
 const SV = window.SV = {
   S, ui, $, h, s, btn, rw, toast, openForm, write, remove, render, scheduleRender, go, liste, clone, nyId, today, fmtDato, nb, stor,
-  slettKnapp, navnSort, kursKort, kursTittel, erEl, ETASJER, romSortert, stedValg, skapSortert, kurserI, sakSort, oppgaver, fristTekst, statusTekst, parseIso, leggTil, MND, MND_KORT, registrerUtfort,
+  slettKnapp, navnSort, kursKort, kursTittel, erEl, ETASJER, romSortert, stedValg, skapSortert, kurserI, sakSort, oppgaver, fristTekst, statusTekst, parseIso, leggTil, MND, MND_KORT, registrerUtfort, intervallTekst, utfortListe, sistUtfort,
   redigerRom, redigerPunkt, redigerSak, fremdrift, views: {}, forlat: {}, eksport: [], nb2, dataNr: 0, aktiv: '', hoydefelt, medHoyde,
   COLLS, klar, utenNettTekst, renderChrome, ruteFraHash, settRad, kobleTil, tomAlt, bilde, lastNed, jsonKopi, taUt, lager: null, angre: () => {}
 };
