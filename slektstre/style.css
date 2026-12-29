@@ -336,6 +336,9 @@ fieldset.relasjoner legend { padding: 0 6px; font-size: 0.85rem; font-weight: 60
     width: 1px; height: 1px;
     overflow: visible;
 }
+.kortlag { position: absolute; left: 0; top: 0; }
+/* Uten egne lag sammenligner nettleseren hvert kort med hver linje, og det tar flere sekunder i et stort tre */
+.verden.mange .linjer, .verden.mange .kortlag { will-change: opacity; }
 .linjer, .gen-navn { transition: opacity 0.35s ease; }
 .verden.flytter .linjer, .verden.flytter .gen-navn { opacity: 0; transition: none; }
 

@@ -12,6 +12,7 @@ const GEN_H = 292;
 const FAMILIE_LUFT = 40;
 const MIN_K = 0.12;
 const MAKS_K = 2.5;
+const MANGE = 300; // så mange kort at linjene og kortene får hvert sitt lag (se .verden.mange)
 const NS = 'http://www.w3.org/2000/svg';
 const NAAL = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>';
 
@@ -706,6 +707,8 @@ export class Tre {
     this.svg.setAttribute('class', 'linjer');
     this.svg.setAttribute('aria-hidden', 'true');
     this.verden.appendChild(this.svg);
+    this.kortlag = h('div', { class: 'kortlag' });
+    this.verden.appendChild(this.kortlag);
     flate.appendChild(this.verden);
     this.vis = { x: 0, y: 0, k: 1 };
     this.animId = null;
@@ -808,7 +811,7 @@ export class Tre {
       strek.setAttribute('y1', y - KORT_H / 2 - 22);
       strek.setAttribute('y2', y - KORT_H / 2 - 22);
       this.svg.appendChild(strek);
-      this.verden.appendChild(h('div', {
+      this.kortlag.appendChild(h('div', {
         class: 'gen-navn',
         style: { left: `${this.grenser.minX - 170}px`, top: `${y - KORT_H / 2 - 16}px` }
       }, generasjonsnavn(gen, midten)));
@@ -825,12 +828,13 @@ export class Tre {
       else if (glir) kort.classList.add('ny');
       plasserKort(kort, fra || n);
       this.kort.set(id, kort);
-      this.verden.appendChild(kort);
+      this.kortlag.appendChild(kort);
     }
 
     this.lagFestKnapp(pos.get(rotId));
 
     this.verden.classList.toggle('flytter', glir);
+    this.verden.classList.toggle('mange', pos.size > MANGE);
     if (glir) {
       void this.verden.offsetWidth; // start overgangen fra gammel plass
       for (const [kort, n] of flytt) plasserKort(kort, n);
@@ -919,7 +923,7 @@ export class Tre {
     knapp.innerHTML = NAAL;
     this.festKnapp = knapp;
     this.oppdaterFestKnapp();
-    this.verden.appendChild(knapp);
+    this.kortlag.appendChild(knapp);
   }
 
   oppdaterFestKnapp() {
@@ -974,7 +978,7 @@ export class Tre {
         title: tekst,
         'aria-label': tekst
       }, minus ? '−' : '+');
-      this.verden.appendChild(knapp);
+      this.kortlag.appendChild(knapp);
     };
     const navn = (ider) => ider.map((id) => slekt.byId.get(id).kortnavn).join(' og ');
 
