@@ -79,7 +79,7 @@ SV.ute = {
     const l = liste('uteplasser').sort(SV.navnSort);
     return h('div', { class: 'sheet blk forst' }, h('h3', { text: 'Terrasser, carport og trapper' }),
       l.length ? h('ul', { class: 'plan-liste' }, l.map((u) => { const f = flate(u); return h('li', null, SV.ui.readOnly ? h('span', { text: u.navn }) : h('button', { type: 'button', class: 'plan-lenke knapplenke', onclick: () => rediger_(u.id) }, u.navn || 'Uten navn'), h('span', { class: 'dim', text: !f ? 'mangler mål' : u.type === 'trapp' ? 'trapp' : SV.nb(areal({ hjorner: f })) + ' m²' })); })) : h('p', { class: 'small dim', text: 'Ingen lagt inn.' }),
-      rw(h('div', { class: 'acts' }, btn('Ny flate', () => rediger_(), 'mini'), btn('Ny trapp', () => rediger_(null, true), 'mini'))));
+      !SV.tegner() ? null : rw(h('div', { class: 'acts' }, btn('Ny flate', () => rediger_(), 'mini'), btn('Ny trapp', () => rediger_(null, true), 'mini'))));
   }
 };
 

@@ -7,7 +7,7 @@ let t, b; const feil = [];
 before(async () => { t = await tjener(); b = await chromium.launch(); });
 after(async () => { await b.close(); t.stopp(); assert.deepEqual(feil, []); });
 /* alt: med det som er skjult i SV.AV */
-const side = async (valg, alt = '') => { const c = await b.newContext(valg), s = await c.newPage(); s.setDefaultTimeout(6000); vokt(s, feil); await s.goto(t.url + '?demo' + alt + '#plan'); await s.waitForSelector('.p-gruppe'); await s.click('.segment >> text=1. etasje'); return s; };
+const side = async (valg, alt = '') => { const c = await b.newContext(valg), s = await c.newPage(); s.setDefaultTimeout(6000); vokt(s, feil); await s.goto(t.url + '?demo&tegne=paa' + alt + '#plan'); await s.waitForSelector('.p-gruppe'); await s.click('.segment >> text=1. etasje'); return s; };
 const boks = (s) => s.evaluate(() => document.querySelector('.planark').getAttribute('viewBox').split(' ').map(Number));
 const rom = (s, id) => s.locator(`.p-gruppe[data-rom=${id}] .p-rom`).boundingBox();
 
@@ -131,7 +131,7 @@ test('40 rom og 400 punkter: kartet åpnes og flyttes uten å regne ut siden på
 });
 
 test('tomt hus: første rom med mål er tegnet med en gang, neste legges ved siden av', async () => {
-  const c = await b.newContext(MOBIL), s = await c.newPage(), feil = vokt(s); await s.goto(t.url + '?demo#oversikt'); await s.waitForSelector('.hero');
+  const c = await b.newContext(MOBIL), s = await c.newPage(), feil = vokt(s); await s.goto(t.url + '?demo&tegne=paa#oversikt'); await s.waitForSelector('.hero');
   await s.evaluate(() => { const q = JSON.parse(localStorage.getItem('hus-demo-v1')); q.rader = {}; q.logg = []; localStorage.setItem('hus-demo-v1', JSON.stringify(q)); }); await s.reload();
   const nytt = async (navn, b, d) => { await s.fill('#f_navn', navn); await s.fill('#f_b', b); await s.fill('#f_d', d); await s.click('#dlg button:has-text("Lagre")'); await s.waitForFunction((n) => Object.values(window.SV.S.rom).some((r) => r.navn === n), navn); };
   await s.click('button:has-text("Legg inn rom")'); await nytt('Første', '4', '3,5'); await s.waitForSelector('#toast[data-on] >> text=Vis i kartet');
@@ -267,8 +267,8 @@ test('flere slike: etter det første stikket er det ett trykk per stikk, med sam
   await s.tap('#kl_angre'); assert.equal((await P()).length, 3); await s.tap('.kl-hode >> text=Ferdig'); await sett(0.5, 0.3); await s.waitForSelector('text=Hva er her?'); assert.equal((await P()).length, 3);
 });
 
-test('Eksempelmøbler er på fra start, sier at de er eksempler, står inne i rommene sine og fanger ikke trykk', async () => {
-  const s = await side(MOBIL); const bytt = (n) => s.evaluate((n) => [...document.querySelectorAll('.lagknapp')].find((k) => k.textContent === n).click(), n); await s.waitForSelector('.p-mobel');
+test('Eksempelmøbler slås på med ett trykk, sier at de er eksempler, står inne i rommene sine og fanger ikke trykk', async () => {
+  const s = await side(MOBIL); const bytt = (n) => s.evaluate((n) => [...document.querySelectorAll('.lagknapp')].find((k) => k.textContent === n).click(), n); assert.equal(await s.locator('.p-mobel').count(), 0); await bytt('Møbler'); await s.waitForSelector('.p-mobel');
   await bytt('Eksempelmøbler'); await s.waitForFunction(() => !document.querySelector('.p-mobel')); await s.reload(); await s.waitForSelector('.p-gruppe'); await s.click('.segment >> text=1. etasje'); await s.waitForTimeout(400); assert.equal(await s.locator('.p-mobel').count(), 0, 'valget huskes'); await bytt('Møbler'); await s.waitForSelector('.p-mobel');
   assert.equal(await s.locator('.lagknapp', { hasText: 'Eksempelmøbler' }).count(), 1);
   const ut = await s.evaluate(() => { const r = [...document.querySelectorAll('.p-gruppe .p-rom')].map((e) => e.getBoundingClientRect()); return [...document.querySelectorAll('.p-mobel')].filter((e) => { const b = e.getBoundingClientRect(); return !r.some((q) => b.left >= q.left - 2 && b.right <= q.right + 2 && b.top >= q.top - 2 && b.bottom <= q.bottom + 2); }).map((e) => e.dataset.mobel); });

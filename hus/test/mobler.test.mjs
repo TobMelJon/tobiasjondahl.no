@@ -9,7 +9,7 @@ import { flett } from '../js/flett.js';
 let t, b; before(async () => { t = await tjener(); b = await chromium.launch(); }); after(async () => { await b.close(); await t.stopp?.(); });
 async function apne(m, rediger = true) {
   const s = await (await b.newContext({ ...m, reducedMotion: 'reduce', acceptDownloads: true })).newPage(); s.feil = []; s.on('pageerror', (e) => s.feil.push(e.message)); s.on('console', (x) => { if (x.type() === 'error') s.feil.push(x.text()); });
-  await s.goto(t.url + '?demo&mobler=1#plan'); await s.waitForSelector('.p-gruppe'); await s.evaluate((r) => { Object.assign(SV.ui.plan, { etasje: '1. etasje', rediger: r, ark: 'liten' }); SV.render(); }, rediger); await s.waitForSelector('.p-etasje:not(.p-gammel) .p-mobel'); await s.waitForTimeout(150); return s;
+  await s.goto(t.url + '?demo&mobler=1&tegne=paa#plan'); await s.waitForSelector('.p-gruppe'); await s.evaluate((r) => { Object.assign(SV.ui.plan, { etasje: '1. etasje', rediger: r, ark: 'liten' }); SV.render(); }, rediger); await s.waitForSelector('.p-etasje:not(.p-gammel) .p-mobel'); await s.waitForTimeout(150); return s;
 }
 const felt = (s, rom = 'stue') => s.evaluate((r) => SV.S.rom[r].mobler, rom);
 const finn = (s, id, rom = 'stue') => s.evaluate(([r, i]) => { const x = SV.mobler.finn(r, i); return x && { x: x.x, y: x.y, vinkel: x.vinkel, flyttet: x.flyttet }; }, [rom, id]);

@@ -20,7 +20,7 @@ test('slås på med ett trykk: cellene lyser ved punktet, stopper ved veggen, og
   assert.equal((await farge(s, p.r.x - 1.2, p.r.y - 3))[3], 0, 'ingenting utenfor huset');
   const g = await s.evaluate(() => { const r = window.SV.S.rom.gang.plan; return [r.x + r.b * 0.2, r.y + r.d * 0.2]; }); assert.ok(lys(await farge(s, ...g)) < 160, 'gangen har ingenting');
   const bg = (v) => s.evaluate((v) => getComputedStyle(document.querySelector(v)).backgroundColor, v); assert.equal(await bg('body'), for_); assert.equal(await bg('.kart-flate'), 'rgb(11, 13, 14)'); assert.equal(await bg('.kart-ark'), 'rgb(255, 255, 255)');
-  assert.equal(await s.locator('.p-mobel, .p-punkt').count(), 0); await s.click('#varmekart'); await s.waitForSelector('.p-mobel'); assert.equal(await s.locator('.kart.varme').count(), 0); await s.context().close();
+  assert.equal(await s.locator('.p-mobel, .p-punkt').count(), 0); await s.click('#varmekart'); await s.waitForSelector('.p-punkt'); assert.equal(await s.locator('.kart.varme').count(), 0); await s.context().close();
 });
 test('et hus med tegnet omriss: ingenting av tegningen ligger over cellene', async () => {
   const s = await side(PC), midt = await s.evaluate(() => { const V = window.SV, l = V.liste('rom').filter((r) => r.etasje === '1. etasje' && V.geo.harPlan(r)).map((r) => r.plan), x0 = Math.min(...l.map((p) => p.x)) - 0.3, y0 = Math.min(...l.map((p) => p.y)) - 0.3, x1 = Math.max(...l.map((p) => p.x + p.b)) + 0.3, y1 = Math.max(...l.map((p) => p.y + p.d)) + 0.3; V.write('meta', 'bygg', { ...V.S.meta.bygg, yttervegg: 0.25, innervegg: 0.1, omriss: { '1. etasje': [[x0, y0], [x1, y0], [x1, y1], [x0, y1]] } }); return V.S.rom.kjokken.plan; });

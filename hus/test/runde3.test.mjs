@@ -9,7 +9,7 @@ const { juster } = await import('../js/malestokk.js'), { flate, etasjerFor, lesP
 
 const t = await tjener(), b = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] }), feil = [];
 after(async () => { await b.close(); t.stopp(); });
-async function side(valg = MOBIL, vei = 'oversikt') { const s = await (await b.newContext(valg)).newPage(); vokt(s, feil); await s.goto(t.url + '?demo#' + vei); await s.waitForSelector('body:not(.stengt)'); return s; }
+async function side(valg = MOBIL, vei = 'oversikt') { const s = await (await b.newContext(valg)).newPage(); vokt(s, feil); await s.goto(t.url + '?demo&tegne=paa#' + vei); await s.waitForSelector('body:not(.stengt)'); return s; }
 const S = (s, vei) => s.evaluate((v) => v.split('.').reduce((a, k) => a && a[k], window.SV.S) ?? null, vei);
 const nye = (s, c, rom) => s.evaluate(([c, rom]) => Object.values(window.SV.S[c]).filter((x) => x.romId === rom), [c, rom]);
 /* Trykk i rommet: x og y fra 0 til 1 innenfor rammen */

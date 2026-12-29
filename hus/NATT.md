@@ -20,6 +20,7 @@ Fem ting å fylle ut først, i denne rekkefølgen. Trykkene er talt på telefon 
 - Ferdig 29.12.2026: dører og vinduer i «Rediger plan» kan trykkes på, og lista og kartet lyser opp det samme.
 - Ferdig 29.12.2026: flere ting på samme sted blir ett merke med antall, med liste, høyde, over og under (`js/samlet.js`). Stikket bak ovnen har feltet `bak`.
 - Ferdig 29.12.2026: møbler flyttes, dreies og tas bort i «Rediger plan» (`rom.mobler`).
+- Ferdig 29.12.2026: «Tegne planen selv» i Innstillinger, av fra start. Av skjuler tegneverktøyene, og «Rediger plan» heter «Flytt ting». Møblene er av på kartet fra start.
 - Neste: bare rettelser.
 
 ## Ustabile tester
