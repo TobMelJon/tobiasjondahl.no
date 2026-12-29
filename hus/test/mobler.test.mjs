@@ -74,5 +74,5 @@ test('3D og «Rediger plan» sier at møblene kan flyttes, og bare de som ikke e
   const s = await apne(PC); await s.evaluate(() => { SV.ui.plan.valgt = SV.ui.plan.mobel = null; SV.render(); }); assert.match(await s.textContent('.ark-acts'), /Møblene kan dras/);
   const les = async () => { await s.evaluate(() => { location.hash = '#3d'; }); if (!await s.locator('#tre_mobler').count()) await s.click('#tre_panel:not([disabled])'); await s.waitForSelector('#tre_mobler', { state: 'attached' }); return s.evaluate(() => document.querySelector('#tre_mobler').parentElement.textContent); };
   assert.match(await les(), /Eksempelmøbler.*Rediger plan/); await s.evaluate(() => { const x = SV.mobler.finn('stue', 'sofa'); SV.mobler.sett('stue', { id: 'sofa', x: x.x, y: x.y, vinkel: (x.vinkel + 90) % 360 }); SV.render(); });
-  const n = await les(); assert.match(n, /ikke er flyttet, er eksempler/); assert.doesNotMatch(n, /Eksempelmøbler/); assert.deepEqual(s.feil, []);
+  const n = await les(); assert.match(n, /ikke har flyttet, er eksempler/); assert.doesNotMatch(n, /Eksempelmøbler/); assert.deepEqual(s.feil, []);
 });

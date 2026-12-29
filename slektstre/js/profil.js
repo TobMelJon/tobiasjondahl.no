@@ -2,7 +2,7 @@
 // med fanene Les, Rediger og (for admin) Historikk.
 import { h, initialer, feilmelding, melding } from './hjelp.js';
 import { FARGER, PARTNERFORMER, AVSLUTNING, FORELDERTYPER, blodsband, aneavfallTekst, foranTil, stegOrd } from './relasjoner.js';
-import { erDod, aarKort, iSted, stedUten } from './person.js';
+import { erDod, livUkjent, aarKort, iSted, stedUten } from './person.js';
 import { visDato, visDatoISetning, alderTekst } from './dato.js';
 import { finnAvvik } from './regler.js';
 import { delArtikkel, blokkNode, inlineNoder, tolkBlokker, escMd, nySamling } from './wiki.js';
@@ -159,7 +159,8 @@ export function ingress(app, p, r) {
 export function infoboks(app, p, r, erMeg) {
   const s = app.slekt;
   const lever = !erDod(p);
-  const alder = alderTekst(p.fodt, p.dod, lever);
+  const uvisst = livUkjent(p);
+  const alder = uvisst ? null : alderTekst(p.fodt, p.dod, lever);
   const rader = [];
   const rad = (tittel, ...innhold) => {
     const verdi = innhold.flat().filter((x) => x !== null && x !== undefined && x !== '');
@@ -177,10 +178,10 @@ export function infoboks(app, p, r, erMeg) {
   if (p.dod || p.dodssted || p.erDod) {
     rad('Død', p.dod ? visDato(p.dod) : (p.dodssted ? null : 'Ja, ukjent når'), p.dod && alder ? ` (${alder})` : null,
       p.dodssted ? h('div', {}, stedUten(p.dodssted)) : null);
-  }
+  } else if (uvisst) rad('Død', 'Ukjent');
   rad('Født som', p.fodenavn);
   rad('Også kjent som', p.andreNavn);
-  rad(lever ? 'Bosted' : 'Bodde', p.bosted);
+  rad(lever && !uvisst ? 'Bosted' : 'Bodde', p.bosted);
   rad('Yrke', p.yrke);
   const foreldre = s.foreldreSortert(p.id).map((k) => k.fra);
   rad(foreldre.length === 1 ? 'Forelder' : 'Foreldre', linjer(foreldre, (f) => {
