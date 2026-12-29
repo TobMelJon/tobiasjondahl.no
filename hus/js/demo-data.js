@@ -94,10 +94,13 @@ export function demoData() {
       n3: { navn: 'Node i stua', type: 'Wifi-node', forelderId: 'n2', kobling: 'kabel', romId: 'stue', merke: '00:01', status: 'bekreftet', notat: '', sort: 1, pos: { x: 0.9, y: 0.85, z: 0.9 } },
       n4: { navn: 'Node på kontoret', type: 'Wifi-node', forelderId: 'n3', kobling: 'wifi', romId: 'kontor', merke: '00:02', status: 'bekreftet', notat: 'Bør få kabel.', sort: 2, pos: { x: 0.2, y: 0.2, z: 1 } },
       n5: { navn: 'PC på kontoret', type: 'PC', forelderId: 'n4', kobling: 'kabel', romId: 'kontor', merke: '', status: 'bekreftet', notat: '', sort: 3, pos: { x: 0.8, y: 0.2, z: 0.7 } },
-      n6: { navn: 'TV i stua', type: 'TV og media', forelderId: 'n3', kobling: 'kabel', romId: 'stue', merke: '', status: 'antatt', notat: '', sort: 4 }
+      n6: { navn: 'TV i stua', type: 'TV og media', forelderId: 'n3', kobling: 'kabel', romId: 'stue', merke: '', status: 'antatt', notat: '', sort: 4 },
+      n7: { navn: 'Node i gangen oppe', type: 'Wifi-node', forelderId: 'n3', kobling: 'wifi', romId: 'gangoppe', merke: '00:03', status: 'antatt', notat: '', sort: 5 },
+      n8: { navn: 'Bærbar PC', type: 'PC', forelderId: 'n4', kobling: 'wifi', romId: '', merke: '', status: 'bekreftet', notat: 'Flyttes rundt.', sort: 6 }
     },
     nettmal: {
-      m1: mal('Stue', 'stue', -46, '00:01', 2.8, 540, 420), m2: mal('Kontor', 'kontor', -63, '00:02', 17.4, 180, 120), m3: mal('Hybel', 'hybel', -74, '00:01', 9.1, 60, 35), m4: mal('Soverom stort', 'sov1', -67, '00:01', 6.2, 150, 90)
+      m1: mal('Stue', 'stue', -46, '00:01', 2.8, 540, 420), m2: mal('Kontor', 'kontor', -51, '00:02', 17.4, 180, 120), m3: mal('Hybel', 'hybel', -68, '00:01', 9.1, 60, 35), m4: mal('Soverom stort', 'sov1', -67, '00:01', 6.2, 150, 90),
+      m5: mal('Bilen i oppkjørselen', '', -81, '00:01', 22, 12, 6)
     },
     dokumenter: {
       d1: { tittel: 'Samsvarserklæring, nytt sikringsskap', kategori: 'Samsvarserklæring', dato: (iaar - 4) + '-05-12', romId: 'kjellergang', sakId: '', lenke: 'https://example.com/samsvar', notat: 'Oppdiktet eksempel.' },

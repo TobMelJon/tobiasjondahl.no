@@ -1,7 +1,7 @@
-// Eksempelmøbler på etasjekartet, sett rett ovenfra. De er ikke fra dataene, og er av til noen slår på laget.
+// Møblene på etasjekartet, sett rett ovenfra. De er eksempler til noen flytter på dem i «Rediger plan». Da ligger stedet i rom.mobler.
 // Plassen til hvert møbel kommer fra 3d/mobler.js, så kartet og 3D-visningen alltid viser det samme.
 const SV = window.SV;
-const { S, s } = SV;
+const { S, s, clone, write } = SV;
 const M = 40;
 let modul = null, venter = null, minne = { nr: -1, etasjer: new Map() };
 SV.moblerNr = 0;
@@ -36,7 +36,7 @@ async function last() {
 }
 function iEtasjen(etasje) {
   /* bare rom, dører, trapper og høyder flytter på møblene, ikke at et punkt er lagret */
-  if (minne.nr !== SV.dataNr) { const form = JSON.stringify([Object.entries(S.rom).map(([id, x]) => [id, x.navn, x.etasje, x.plan]), S.apninger, S.uteplasser, (S.meta || {}).bygg]); if (form === minne.form) minne.nr = SV.dataNr; else minne = { nr: SV.dataNr, form, etasjer: new Map(), hus: null }; }
+  if (SV.moblerFrisk || minne.nr !== SV.dataNr) { const form = JSON.stringify([Object.entries(S.rom).map(([id, x]) => [id, x.navn, x.etasje, x.plan, x.mobler]), S.apninger, S.uteplasser, (S.meta || {}).bygg]); if (form === minne.form) minne.nr = SV.dataNr; else minne = { nr: SV.dataNr, form, etasjer: new Map(), hus: null }; if (SV.moblerFrisk) minne.nr = -1; }
   if (!minne.etasjer.has(etasje)) {
     let l = [];
     try { minne.hus ||= modul.lesHus({ meta: S.meta, rom: S.rom, apninger: S.apninger, uteplasser: S.uteplasser, punkter: {}, kurser: {}, nett: {}, nettmal: {}, saker: {} }); const e = minne.hus.etasjer.find((x) => x.navn === etasje); if (e) l = modul.mobler(minne.hus, e); } catch (e) { console.warn('Møblene kunne ikke plasseres:', e); }
@@ -44,16 +44,53 @@ function iEtasjen(etasje) {
   }
   return minne.etasjer.get(etasje);
 }
+/* «kommode-2» vises som «Kommode 2» */
+const navnPaa = (id) => SV.stor(id.replace(/-(\d+)$/, ' $1'));
 const ramme = (t) => { const x = t.flate.map((p) => p[0]), y = t.flate.map((p) => p[1]); return { x0: Math.min(...x), y0: Math.min(...y), x1: Math.max(...x), y1: Math.max(...y) }; };
 /** Hvor møblene står i et rom, i meter, så navnet kan vike for dem */
 SV.moblerFlater = (etasje, romId) => (modul ? iEtasjen(etasje).filter((t) => t.rom.id === romId).map(ramme) : []);
 /** Møblene i en etasje som SVG. Første gang hentes plasseringen, og kartet tegnes på nytt når den er klar. */
-SV.moblerTegn = (etasje, valgt, punkter = [], radius = 0) => {
+SV.moblerTegn = (etasje, valgt, punkter = [], radius = 0, rediger = null) => {
   if (!modul) { venter ||= last(); return []; }
   return iEtasjen(etasje).map((t) => {
     const o = t.sted, f = t.flate, b = Math.hypot(f[1][0] - f[0][0], f[1][1] - f[0][1]), d = Math.hypot(f[3][0] - f[0][0], f[3][1] - f[0][1]);
     const [flate, inni, over, over2] = (TEGN[t.navn] || enkel)(b, d);
-    return s('g', { class: 'p-mobel' + (valgt && t.rom.id !== valgt ? ' svak' : punkter.some((p) => { const r = ramme(t); return p.x > r.x0 - radius && p.x < r.x1 + radius && p.y > r.y0 - radius && p.y < r.y1 + radius; }) ? ' under' : ''), 'aria-hidden': 'true', 'data-mobel': t.navn, transform: `matrix(${o.dx} ${o.dy} ${o.nx} ${o.ny} ${(o.x * M).toFixed(1)} ${(o.y * M).toFixed(1)})` },
+    return s('g', { class: 'p-mobel' + (t.flyttet ? ' egen' : '') + (rediger ? ' flyttbar' + (rediger.valgt === t.rom.id + '/' + t.id ? ' valgt' : '') : '') + (!rediger && valgt && t.rom.id !== valgt ? ' svak' : !rediger && punkter.some((p) => { const r = ramme(t); return p.x > r.x0 - radius && p.x < r.x1 + radius && p.y > r.y0 - radius && p.y < r.y1 + radius; }) ? ' under' : ''), ...(rediger ? { 'data-mid': t.id, 'data-mrom': t.rom.id, tabindex: '0', role: 'button', 'aria-pressed': String(rediger.valgt === t.rom.id + '/' + t.id), 'aria-label': `${navnPaa(t.id)} i ${t.rom.navn || 'rommet'}. Piltastene flytter, R dreier.` } : { 'aria-hidden': 'true' }), 'data-mobel': t.navn, transform: `matrix(${o.dx} ${o.dy} ${o.nx} ${o.ny} ${(o.x * M).toFixed(1)} ${(o.y * M).toFixed(1)})` },
       s('path', { d: flate }), inni ? s('path', { d: inni, class: 'inni' }) : null, over ? s('path', { d: over }) : null, over2 ? s('path', { d: over2, class: 'inni' }) : null);
   });
+};
+
+/* ---------- flytte på dem: rom.mobler ---------- */
+/* Bare det noen har flyttet eller tatt bort, lagres: [{ id, x, y, vinkel }] eller [{ id, borte: true }]. Uten feltet står alt som før. */
+const egne = (romId) => { const l = (S.rom[romId] || {}).mobler; return Array.isArray(l) ? l.filter((q) => q && q.id) : []; };
+const iRommet = (romId) => (modul && S.rom[romId] ? iEtasjen(S.rom[romId].etasje).filter((t) => t.rom.id === romId) : []);
+const medListe = (r, l) => { const ny = clone(r); if (l.length) ny.mobler = l; else delete ny.mobler; return ny; };
+const lagre = (romId, l, nokkel) => { const gjor = () => write('rom', romId, medListe(S.rom[romId], l)); return nokkel ? SV.steg.samlet(nokkel, gjor) : gjor(); };
+const byttet = (romId, felt) => [...egne(romId).filter((q) => q.id !== felt.id), felt];
+/** Rommet slik det blir om møbelet settes der, uten at noe lagres */
+function forhand(romId, felt) {
+  const k = (v) => Math.max(0, Math.min(1, v));
+  return medListe(S.rom[romId], byttet(romId, { id: felt.id, x: k(felt.x), y: k(felt.y), vinkel: felt.vinkel || 0 }));
+}
+/** Stedet møbelet faktisk får, når det holdes inne i rommet */
+function stedet(romId, felt) {
+  const gml = S.rom[romId]; S.rom[romId] = forhand(romId, felt); SV.moblerFrisk = true;
+  try { const t = iRommet(romId).find((q) => q.id === felt.id && q.flyttet); return t ? { id: t.id, x: t.x, y: t.y, vinkel: t.vinkel } : null; } finally { S.rom[romId] = gml; SV.moblerFrisk = false; }
+}
+const inniFlate = (f, x, y, luft) => { let v = Infinity; const areal = f.reduce((a, p, i) => { const q = f[(i + 1) % 4]; return a + p[0] * q[1] - q[0] * p[1]; }, 0) > 0 ? 1 : -1; f.forEach((p, i) => { const q = f[(i + 1) % 4], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; v = Math.min(v, areal * ((q[0] - p[0]) * (y - p[1]) - (q[1] - p[1]) * (x - p[0])) / l); }); return v >= -luft ? v : null; };
+SV.mobler = {
+  navn: navnPaa, iRommet, egne, forhand,
+  borte: (romId) => egne(romId).filter((q) => q.borte === true).map((q) => q.id),
+  finn: (romId, id) => iRommet(romId).find((t) => t.id === id) || null,
+  /** Har noen flyttet på noe i huset? Da er de ikke lenger bare eksempler. */
+  noen: () => Object.values(S.rom).some((r) => Array.isArray(r.mobler) && r.mobler.some((q) => q && q.id && q.borte !== true)),
+  tekst: (etasje) => { const l = modul ? iEtasjen(etasje) : [], n = l.filter((t) => t.flyttet).length; return !l.length || n === l.length ? '' : n ? 'Møblene som ikke er flyttet, er eksempler.' : 'Møblene er eksempler.'; },
+  /** Møbelet på et sted i meter. luft er hvor langt utenfor fingeren kan være. */
+  ved: (etasje, x, y, luft = 0) => (modul ? iEtasjen(etasje) : []).map((t) => ({ t, v: inniFlate(t.flate, x, y, luft) })).filter((o) => o.v != null).sort((a, b) => (b.v >= 0) - (a.v >= 0) || (b.v < 0 ? b.v - a.v : a.v - b.v)).map((o) => o.t)[0] || null,
+  /** Gir false når det ikke er plass */
+  sett: (romId, felt, nokkel) => { const n = stedet(romId, felt); if (!n) return false; lagre(romId, byttet(romId, n), nokkel); return n; },
+  taBort: (romId, id) => lagre(romId, byttet(romId, { id, borte: true })),
+  /** Tilbake til plassen appen ville valgt */
+  tilbake: (romId, id) => lagre(romId, egne(romId).filter((q) => q.id !== id)),
+  nullstill: (romId) => lagre(romId, [])
 };

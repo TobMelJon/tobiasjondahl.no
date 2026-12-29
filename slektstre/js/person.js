@@ -20,6 +20,15 @@ export function fyllUt(p) {
 /** Død hvis det er oppgitt, eller hvis personen er født for over 110 år siden */
 export const erDod = (p) => !!(p.dod || p.erDod || antattDod(p.fodt));
 
+const LIV_SETNING = /(?:^|\s)(?:Vi|Me) (?:vet|veit) ikk(?:e|je) om [^.\n]{1,80} lever(?: i dag)?\./i;
+/**
+ * Vi vet ikke om personen lever. Det står i teksten: «Vi vet ikke om Randi lever i dag.»
+ * Fylles dødsdatoen ut, eller tas setningen bort, vises personen som alle andre.
+ */
+export const livUkjent = (p) => !erDod(p) && !p.brukerId && LIV_SETNING.test(p.historie || '');
+/** Teksten uten den setningen, til utdrag der det alt er sagt */
+export const utenLivSetning = (tekst) => String(tekst || '').replace(LIV_SETNING, '').trim();
+
 /** Årstall på kortet: «1940–2015», «f. 1998», «1850–?», «d. 1900» eller «» */
 export function aarKort(p) {
   const f = p.fodt ? visDato(p.fodt, { kort: true }) : '';
@@ -57,7 +66,8 @@ export function iSted(sted) {
 /** «Født 14. mars 1952 i Arna, død ca. 2010 (58 år)» */
 export function livTekst(p) {
   const lever = !erDod(p);
-  const alder = alderTekst(p.fodt, p.dod, lever);
+  const uvisst = livUkjent(p);
+  const alder = uvisst ? null : alderTekst(p.fodt, p.dod, lever);
   const fodt = p.fodt
     ? `Født ${visDatoISetning(p.fodt)}${p.fodested ? ` ${iSted(p.fodested)}` : ''}`
     : (p.fodested ? `Født ${iSted(p.fodested)}` : '');
@@ -65,6 +75,7 @@ export function livTekst(p) {
   if (p.dod) dod = `død ${visDatoISetning(p.dod)}${p.dodssted ? ` ${iSted(p.dodssted)}` : ''}`;
   else if (p.dodssted) dod = `død ${iSted(p.dodssted)}`;
   else if (p.erDod) dod = 'død (ukjent når)';
+  else if (uvisst) dod = 'ukjent om personen lever';
   const deler = [fodt, dod].filter(Boolean);
   let tekst = deler.join(', ');
   if (tekst) tekst = tekst[0].toUpperCase() + tekst.slice(1);

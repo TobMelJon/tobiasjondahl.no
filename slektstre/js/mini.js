@@ -3,7 +3,7 @@
 import { $, h, initialer } from './hjelp.js';
 import { FARGER, partnerOrd, relasjon, blodsband, aneavfallTekst, foranTil } from './relasjoner.js';
 import { forMeg } from './tre.js';
-import { livTekst, erDod } from './person.js';
+import { livTekst, erDod, livUkjent, utenLivSetning } from './person.js';
 import { renTekst } from './wiki.js';
 
 export function visMini(app, id) {
@@ -41,13 +41,13 @@ export function visMini(app, id) {
   const barneTekst = barn.length
     ? (barn.length <= 3 ? barn.map((b) => s.byId.get(b).kortnavn).join(', ') : `${barn.length} barn`) : '';
   const fakta = [
-    [erDod(p) ? 'Bodde' : 'Bosted', p.bosted],
+    [erDod(p) || livUkjent(p) ? 'Bodde' : 'Bosted', p.bosted],
     ['Yrke', p.yrke],
     [partnere.length > 1 ? 'Partnere' : 'Partner', partnere.join(', ')],
     ['Barn', barneTekst]
   ].filter(([, v]) => v);
   // Utdrag: begynnelsen av teksten om personen
-  const historie = renTekst(p.historie).find((x) => x.trim()) || '';
+  const historie = utenLivSetning(renTekst(p.historie).find((x) => x.trim()) || '');
   // Felles ane: med i flere linjer til den i midten
   const felles = midt && s.byId.has(midt) && id !== midt ? aneavfallTekst(s, midt, id) : '';
   const utdrag = historie.length > 180 ? historie.slice(0, 170).replace(/\s+\S*$/, '') + ' …' : historie;

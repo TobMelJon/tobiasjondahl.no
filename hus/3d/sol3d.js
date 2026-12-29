@@ -8,7 +8,12 @@ const tall = (v, d) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
 export function innst(m) {
   m = m && typeof m === 'object' ? m : {};
   const f = tall(m.forside, null), h = Array.isArray(m.hinder) ? m.hinder : [];
-  return { lat: tall(m.lat, 60.4), lon: tall(m.lon, 5.3), forside: f == null ? null : norm(f), hinder: HIMMELNAVN.map((_, i) => tall(h[i], 0)) };
+  return { lat: tall(m.lat, 60.4), lon: tall(m.lon, 5.3), forside: f == null ? null : norm(f), hinder: HIMMELNAVN.map((_, i) => tall(h[i], 0)), horisont: horisont(m) };
+}
+/* Fjellene rundt huset. Gjelder bare punktet de er regnet for. */
+function horisont(m) {
+  const h = m.horisont, ok = x => typeof x === 'number' && Number.isFinite(x); if (!h || !Array.isArray(h.v) || h.v.length < 8 || !h.v.every(ok)) return null;
+  return [h.lat, h.lon, m.lat, m.lon].every(ok) && Math.abs(h.lat - m.lat) <= 0.003 && Math.abs(h.lon - m.lon) <= 0.006 ? h.v.map(x => Math.max(-3, Math.min(80, x))) : null;
 }
 function bane(ms) {
   const T = (ms / 86400000 + 2440587.5 - 2451545) / 36525;
@@ -32,8 +37,10 @@ export function solPos(ms, lat, lon) {
   const alt = Math.asin(Math.sin(f) * Math.sin(d) + Math.cos(f) * Math.cos(d) * Math.cos(ha)) / RAD;
   return { az: norm(Math.atan2(Math.sin(ha), Math.cos(ha) * Math.sin(f) - Math.tan(d) * Math.cos(f)) / RAD + 180), alt };
 }
-const hinderVed = (az, h) => { const i = norm(az) / 45, a = Math.floor(i) % 8, t = i - Math.floor(i); return h[a] * (1 - t) + h[(a + 1) % 8] * t; };
-export const synlig = (p, inn) => p.alt > Math.max(-0.5, hinderVed(p.az, inn.hinder));
+const rundt = (az, v) => { const i = norm(az) / 360 * v.length, a = Math.floor(i) % v.length, t = i - Math.floor(i); return v[a] * (1 - t) + v[(a + 1) % v.length] * t; };
+/* Er det fjellet (høydekartet) som skygger, og ikke en hindring som er skrevet inn? */
+export const bakFjell = (p, inn) => !!inn.horisont && rundt(p.az, inn.horisont) >= Math.max(0, rundt(p.az, inn.hinder));
+export const synlig = (p, inn) => p.alt > Math.max(-0.5, rundt(p.az, inn.hinder), inn.horisont ? rundt(p.az, inn.horisont) : 0);
 const klokke = new Intl.DateTimeFormat('nb-NO', { timeZone: 'Europe/Oslo', hourCycle: 'h23', hour: '2-digit', minute: '2-digit' });
 export const kl = ms => klokke.format(ms).replace('.', ':');
 /* Dagens bane i norsk tid: ett punkt hvert tiende minutt fra midnatt til midnatt. */

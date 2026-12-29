@@ -9,7 +9,7 @@ Repoet er offentlig. Ekte opplysninger om huset hører bare hjemme i databasen, 
 - `supabase/hus.sql`: tabeller, tilgang, logg og angring. Kan kjøres flere ganger. Første eier legges inn nederst.
 - `js/lager.js` og `js/flett.js`: kø, fletting og spørsmål når to har endret det samme. `js/api-demo.js` og `js/api-supabase.js` har samme grensesnitt.
 - `sw.js`: åpner appen uten nett. Nett først, bare `/hus/`, bare appens egne filer. **Nye filer må inn i lista der.** Skal den fjernes, må `sw.js` byttes ut med en som avregistrerer seg selv, ikke bare slettes.
-- `js/angre.js`: angre og gjør om på alle sidene. Hvert trykk er ett steg, og angringen er en vanlig endring gjennom laget.
+- `js/angre.js`: angre og gjør om på alle sidene. Hvert trykk er ett steg, og angringen er en vanlig endring gjennom laget. Pilene gjelder det siste som ble gjort, i ti minutter, og spør først når det ble gjort på en annen side.
 - `js/plan.js`: etasjekartet: kamera, søk, ark, lag og redigering. `js/kart.js` tegner vegger, dører, vinduer, gulv og mål. `js/symboler.js` har symbolene og kursfargene.
 - `js/kopi.js`: en kopi av radene per bruker, så huset kan vises uten nett. Slettes ved utlogging og når tilgangen er borte.
 - `js/import.js`: hent inn en kopi. Ingenting lagres før du har sett hva som kommer.
@@ -32,6 +32,8 @@ Repoet er offentlig. Ekte opplysninger om huset hører bare hjemme i databasen, 
 - `js/aarshjul.js`: årshjulet i Vedlikehold.
 - `js/mobler.js`: laget «Eksempelmøbler» på kartet. Plassene kommer fra `3d/mobler.js`, symbolene tegnes her.
 - Skjulte deler står i listen `AV` øverst i `js/kjerne.js` (`SV.paa('navn')`). Se «Skjult» i `VALG.md`.
+- `js/samlet.js`: flere ting på samme sted, med liste, høyde, over og under.
+- `js/nettkart.js`: kartet på Nett, med målinger, anslag og koblinger.
 - `js/varmekart.js`: varmekartet på Plan. Hva hvert lag viser, cellene og forklaringen.
 - `js/valg.js`: tegnemåte, farger og måten punkter legges inn på. Se `VALG.md`.
 - `js/punkter.js`: punkter rett i kartet, og den raske lista.
@@ -50,3 +52,7 @@ Krever Node, Playwright med Chromium og en lokal Postgres. Ingen av testene snak
     node hus/test/runde4.test.mjs
     node hus/test/uten-nett.test.mjs
     node hus/test/varmekart.test.mjs
+    node hus/test/nettkart.test.mjs
+    node hus/test/apninger.test.mjs
+    node hus/test/samlet.test.mjs
+    node hus/test/mobler.test.mjs

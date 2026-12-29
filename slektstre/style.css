@@ -368,6 +368,11 @@ fieldset.relasjoner legend { padding: 0 6px; font-size: 0.85rem; font-weight: 60
 .linje.lys { stroke: var(--gull); stroke-width: 4; }
 .har-markering .linje:not(.lys) { opacity: 0.45; }
 
+.gren-felt { fill: var(--gren); opacity: 0.065; }
+.gren-navn { position: absolute; white-space: nowrap; font-family: var(--serif); line-height: 1.1; color: var(--gren); transform: translateY(-100%); }
+.har-markering .gren-navn { opacity: 0.6; }
+.verden.flytter .gren-navn { opacity: 0; }
+
 .gen-strek { stroke: rgba(74, 50, 33, 0.1); stroke-width: 1; stroke-dasharray: 3 7; }
 .gen-navn {
     position: absolute;
