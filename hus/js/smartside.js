@@ -2,7 +2,7 @@
 // Tallene kommer fra smart.js. Er kilden eksempelet, står det over dem. Planen ligger i meta/smart.
 import * as smart from './smart.js';
 const SV = window.SV;
-const { S, ui, h, btn, rw, liste, clone, write, toast, nb } = SV;
+const { S, ui, h, s, btn, rw, liste, clone, write, toast, nb } = SV;
 
 const st = ui.smart = { fane: 'naa', feil: '' }, hk = { adresse: '', nokkel: '', svar: null, tester: false };
 const er = () => smart.kilde() === 'eksempel';
@@ -64,6 +64,13 @@ async function godNatt(lys, laaser) {
   const jobber = [...lys.map((e) => [e, 'onoff', false]), ...laaser.map((e) => [e, 'locked', true])], svar = await Promise.allSettled(jobber.map(([e, k, v]) => smart.sett(e.id, k, v))), feilet = jobber.filter((_, i) => svar[i].status === 'rejected').map(([e]) => e.navn);
   if (feilet.length) toast('Gikk ikke: ' + feilet.join(', ') + '.'); SV.smartNr = (SV.smartNr || 0) + 1; SV.render();
 }
+/* Huset slik det er tegnet, etasje over etasje, med lys i rommene der det er på og en ramme rundt det som står åpent */
+function kveldshus(inne, aapne) {
+  const M = 40, paa = new Set(inne.map((e) => e.rom)), ap = new Set(aapne.map((e) => e.rom)), rom = liste('rom').filter((r) => SV.geo.harPlan(r) && !['Ute', 'Ikke plassert'].includes(r.etasje)); if (!rom.length) return null;
+  const x0 = Math.min(...rom.map((r) => r.plan.x)), x1 = Math.max(...rom.map((r) => r.plan.x + r.plan.b)), y0 = Math.min(...rom.map((r) => r.plan.y)), y1 = Math.max(...rom.map((r) => r.plan.y + r.plan.d)), etasjer = SV.ETASJER.filter((e) => rom.some((r) => r.etasje === e)).reverse();
+  return h('div', { class: 'kv-hus', role: 'img', 'aria-label': paa.size ? 'Lys på i ' + [...paa].map((id) => (S.rom[id] || {}).navn).filter(Boolean).join(', ') : 'Huset er mørkt' }, etasjer.map((e) => h('div', null, h('small', { text: e }), s('svg', { viewBox: `${(x0 - 0.3) * M} ${(y0 - 0.3) * M} ${(x1 - x0 + 0.6) * M} ${(y1 - y0 + 0.6) * M}`, 'aria-hidden': 'true' },
+    s('defs', null, s('radialGradient', { id: 'kv-lys', r: '.75' }, s('stop', { offset: '0', 'stop-color': '#f2b25a' }), s('stop', { offset: '1', 'stop-color': '#8a4d1a' }))), rom.filter((r) => r.etasje === e).map((r) => s('path', { d: SV.kart.vei(SV.geo.hjorner(r.plan)), class: ap.has(r.id) ? 'aapen' : '', fill: paa.has(r.id) ? 'url(#kv-lys)' : 'var(--surface-2)' }))))));
+}
 function vKveld() {
   const l = smart.enheter(), sta = smart.status(), v = (k) => l.filter((e) => k in e.evner), lys = l.filter((e) => erLys(e) && e.evner.onoff && !e.borte), inne = lys.filter((e) => !ute(e)), utelys = lys.filter(ute), aapne = v('alarm_contact').filter((e) => e.evner.alarm_contact), ulaast = v('locked').filter((e) => !e.evner.locked && !e.borte), staar = (e) => aapne.some((d) => d.type === 'dør' && (d.rom === e.rom || !d.rom || !e.rom)), kanLaases = ulaast.filter((e) => !staar(e)), alarm = l.filter((e) => e.evner.alarm_water || e.evner.alarm_smoke), borte = l.filter((e) => e.borte);
   const hvor = (e) => (S.rom[e.rom] ? S.rom[e.rom].navn : ''), rad = (navn, under, knapp, cls) => h('div', { class: 'kv-rad ' + (cls || '') }, h('span', { class: 'rad-main' }, h('b', { text: navn }), under ? h('span', { class: 'meta', text: under }) : null), knapp || null), laast = ui.readOnly && !er();
@@ -73,9 +80,11 @@ function vKveld() {
   const uteT = v('measure_temperature').filter((e) => ute(e) && !e.borte).sort((a, b) => (b.type === 'føler') - (a.type === 'føler'))[0];
   const temper = [...temp].sort(([a], [b]) => /sov/i.test(S.rom[b].navn || '') - /sov/i.test(S.rom[a].navn || '')), kan = inne.length || kanLaases.length, tell = (n, en, fl) => (n === 1 ? en : `${n} ${fl}`), gjor = [inne.length ? `slå av ${tell(inne.length, 'ett lys', 'lys')}` : '', kanLaases.length ? `lås ${tell(kanLaases.length, 'døra', 'dører')}` : ''].filter(Boolean).join(' og ');
   const n = inne.length + ulaast.length + aapne.length, gammelt = sta.ok === false;
+  const hus = l.length ? kveldshus(inne, aapne) : null;
   return [er() ? h('p', { class: 'sm-merke' }, h('b', { text: 'Eksempel. ' }), 'Ingenting i huset blir styrt. ', h('a', { href: '#innstillinger' }, 'Koble til Homey')) : gammelt ? h('p', { class: 'sm-merke', role: 'status' }, h('b', { text: 'Får ikke kontakt med Homey. ' }), sta.tid ? `Viser det som var kjent ${new Date(sta.tid).toLocaleString('nb-NO', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}.` : sta.feil) : null,
     alarm.length ? h('p', { class: 'flag crit kv-alarm', role: 'alert', text: alarm.map((e) => `${e.navn}: ${e.evner.alarm_water ? 'vann oppdaget' : 'røyk oppdaget'}`).join('. ') }) : null,
     !l.length ? h('div', { class: 'empty' }, h('h3', { text: 'Ingen enheter' }), h('p', { text: 'Homey har ikke sendt noen enheter ennå.' })) : [
+      hus,
       h('p', { class: 'kv-stor', role: 'status', text: alarm.length ? 'Se til huset' : n ? `${n === 1 ? 'Én ting' : n + ' ting'} før du sover` : gammelt ? 'Alt var i orden sist' : 'Alt er i orden' }),
       kan ? h('button', { type: 'button', class: 'btn primary kv-natt', id: 'kv_natt', disabled: laast || gammelt, onclick: () => godNatt(inne, kanLaases) }, h('b', { text: 'God natt' }), h('span', { text: gjor[0].toUpperCase() + gjor.slice(1) })) : null,
       h('section', { class: 'sheet kv-liste' }, aapne.map((e) => rad(e.navn, [e.type === 'vindu' ? 'Åpent' : 'Åpen', hvor(e)].filter(Boolean).join(' · '), null, 'obs')), ulaast.map((e) => rad(e.navn, staar(e) ? 'Ulåst · lukk døra først' : 'Ulåst', laast || gammelt || staar(e) ? null : btn('Lås', () => sett(e, 'locked', true), 'mini'), 'obs')),
@@ -141,7 +150,7 @@ SV.views.smart = () => {
   /* #smart/kveld og #smart/drom kan lagres som egne snarveier */
   st.fane = ['kveld', 'drom'].includes(ui.sub) ? ui.sub : 'naa'; document.documentElement.classList.toggle('kveld', st.fane === 'kveld');
   foelg(st.fane !== 'drom');
-  return [h('div', { class: 'vhead' }, h('div', null, h('h1', { text: 'Smart' })), h('div', { class: 'segment', role: 'group', 'aria-label': 'Del av siden' }, [['naa', 'Nå'], ['kveld', 'Kveld'], ['drom', 'Drømmen']].map(([k, t]) => h('button', { type: 'button', id: 'smf_' + k, 'aria-pressed': String(st.fane === k), onclick: () => SV.go(k === 'naa' ? 'smart' : 'smart/' + k) }, t)))), ...(st.fane === 'naa' ? vNaa() : st.fane === 'kveld' ? vKveld() : vDrom())];
+  return [h('div', { class: 'vhead' }, h('div', null, h('h1', { text: 'Smart' })), h('div', { class: 'segment', role: 'group', 'aria-label': 'Del av siden' }, [['naa', 'Nå'], ['kveld', 'Kveld'], ['drom', 'Drømmen']].map(([k, t]) => h('button', { type: 'button', id: 'smf_' + k, 'aria-pressed': String(st.fane === k), onclick: () => SV.go(k === 'naa' ? 'smart' : 'smart/' + k) }, t)))), ...(st.fane === 'naa' ? vNaa() : st.fane === 'kveld' ? [h('div', { class: 'kv' }, vKveld())] : vDrom())];
 };
 SV.forlat.smart = () => { foelg(false); document.documentElement.classList.remove('kveld'); };
 

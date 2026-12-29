@@ -139,7 +139,7 @@ const CSS = `
   .tre-d-lag{position:absolute;left:0;right:0;top:calc(100cqh - 56px);padding:4px 8px 8px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}.tre-d-lag::-webkit-scrollbar{display:none}
   .tre-d .lagknapp,.tre-d-kurs{height:44px;min-height:44px}.tre-d-kurs select{max-width:118px}.tre-d-bunn{bottom:56px;padding:0 8px 2px}.tre-d .bare-tlf{display:inline-flex}.tre-d-panel{left:8px;right:8px;top:62px;bottom:auto;width:auto;max-height:calc(100% - 124px);overflow-y:auto}.tre-d-valg button{min-height:44px;flex:none}.tre-d-valg div{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -14px;padding:2px 14px}
 }
-@media (min-width:761px){.tre-d .segment{order:-2}.tre-d-tur{order:-1;height:40px}}
+@media (min-width:761px){.tre-d-topp{justify-content:flex-start}.tre-d .segment{order:-2}.tre-d-tur{order:-1;height:40px}.tre-d-smart{order:-1}.tre-d-lag{flex:1 0 100%;min-width:0}}
 @media (max-height:520px) and (min-width:761px){.tre-d{height:calc(100vh - 84px);min-height:240px}}
 @media (max-height:520px) and (orientation:landscape){.tre-d .tre-d-panel{left:auto;right:8px;top:8px;width:min(330px,52%);max-height:calc(100% - 70px);box-sizing:border-box;overflow-y:auto;gap:7px;padding:9px 14px 6px}.tre-d-valg b{margin-bottom:2px}.tre-d-valg div{flex-wrap:nowrap;overflow-x:auto;margin:0 -14px;padding:2px 14px}.tre-d-valg button{flex:none}}`;
 document.head.append(h('style', { text: CSS }));

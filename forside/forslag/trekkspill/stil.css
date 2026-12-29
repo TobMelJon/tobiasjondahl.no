@@ -14,3 +14,4 @@
 @media (prefers-reduced-motion: reduce) { .levende #ord span { transition: none !important; } }
 /* Ordet som har fokus, blir tungt og bredt, så en ramme rundt hele flaten trengs ikke */
 .levende #ord a:focus-visible { outline: none; }
+.levende #ord li { margin: 0; }

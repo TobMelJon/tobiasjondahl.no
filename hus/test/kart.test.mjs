@@ -408,7 +408,9 @@ test('Akvarell og Natt: malingen blir i rommet, og bare rom med lys på gløder'
   await s.evaluate(() => window.SV.valg.velg('kart', 'natt')); await lys(true); const n = await s.locator('.p-glod').count(); assert.ok(n > 0 && n < await s.locator('.p-gruppe').count()); assert.match(await s.locator('.plan-fot').innerText(), /oppdiktet/);
   await lys(false); assert.equal(await s.locator('.p-glod').count(), 0);
   /* i et ekte hus uten Homey skal ingenting gløde */
-  await lys(true); await s.evaluate(() => { window.SV.ui.demo = false; window.SV.render(); }); assert.equal(await s.locator('.p-glod').count(), 0); assert.match(await s.locator('.plan-fot').innerText(), /Homey/); assert.equal(await s.locator('.p-smart').count(), 0); await s.context().close();
+  await lys(true); await s.evaluate(() => { window.SV.ui.demo = false; window.SV.render(); }); assert.equal(await s.locator('.p-glod').count(), 0); assert.match(await s.locator('.plan-fot').innerText(), /Homey/); assert.equal(await s.locator('.p-smart').count(), 0);
+  /* der kan rommene tennes for å se hvordan det blir, uten at noe lagres */
+  const for_ = await s.evaluate(() => JSON.stringify(window.SV.S)); await s.locator('.p-gruppe').first().focus(); await s.keyboard.press('Enter'); assert.equal(await s.locator('.p-glod').count(), 1); await s.keyboard.press('Enter'); assert.equal(await s.locator('.p-glod').count(), 0); assert.equal(await s.evaluate(() => JSON.stringify(window.SV.S)), for_); await s.context().close();
 });
 
 test('Hvor er det: en ting finnes med vanlige ord, vises i kartet, og kan legges inn fra søket', async () => {
