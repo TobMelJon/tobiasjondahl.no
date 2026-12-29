@@ -14,7 +14,6 @@ const KAR = ['B', 'C', 'D', 'Smeltesikring', 'Ukjent'];
 const SYSTEMER = ['El', 'VVS', 'Fukt', 'Bygg', 'Nett', 'Smarthus', 'Annet'];
 const ALVOR = ['kritisk', 'høy', 'middels', 'lav'];
 const SAKSTATUS = ['åpen', 'pågår', 'løst'];
-const LOGGTYPER = ['Observasjon', 'Måling', 'Tiltak', 'Notat'];
 /* Fjerner x fra lista på id, eller på plass for gamle punkter uten id. Lista kan ha endret seg siden den ble tegnet. */
 function taUt(l, x, i) { const n = x.id != null ? l.findIndex(y => y.id === x.id) : i; if (n >= 0) l.splice(n, 1); }
 const HYPSTATUS = ['åpen', 'bekreftet', 'avkreftet'];
@@ -578,7 +577,7 @@ function vPunktRad(p) {
 /* ---------- Saker ---------- */
 function nullDraft() { ui.draft = { hyp: '', loggTekst: '', loggType: 'Observasjon', loggDato: '' }; }
 function vSaker() {
-  if (ui.sakId && S.saker[ui.sakId]) return vSak(ui.sakId);
+  if (ui.sakId && S.saker[ui.sakId]) return SV.sakside(ui.sakId);
   ui.sakId = null;
   const alle = liste('saker').sort(sakSort);
   const vis = alle.filter(s => ui.visLoste || s.status !== 'løst');
@@ -594,68 +593,6 @@ function vSaker() {
       h('div', { class: 'empty' }, h('h2', { text: alle.length ? 'Ingen åpne saker' : 'Ingen saker ennå' }),
         h('p', { text: 'Opprett en sak når noe ikke virker som det skal: en sikring som går, fukt, lukt, lyder eller noe som lekker.' }),
         rw(btn('Ny sak', () => redigerSak(), 'primary')))
-  ];
-}
-function vSak(id) {
-  const s = S.saker[id];
-  const r = S.rom[s.romId];
-  const d = ui.draft;
-  const hyp = s.hypoteser || [];
-  const logg = (s.logg || []).map((x, i) => ({ ...x, i })).sort((a, b) => String(b.dato || '').localeCompare(String(a.dato || '')) || (b.i - a.i));
-  const leggHyp = () => {
-    const t = d.hyp.trim(); if (!t) return;
-    endreSak(id, x => { (x.hypoteser = x.hypoteser || []).push({ id: nyId(), tekst: t, status: 'åpen' }); });
-    d.hyp = ''; render();
-  };
-  const leggLogg = () => {
-    const t = d.loggTekst.trim(); if (!t) { toast('Skriv hva du så eller målte.'); return; }
-    endreSak(id, x => { (x.logg = x.logg || []).push({ id: nyId(), dato: d.loggDato || today(), type: d.loggType || 'Observasjon', tekst: t }); });
-    d.loggTekst = ''; render();
-  };
-  return [
-    h('div', null, h('button', { class: 'btn ghost back', type: 'button', onclick: () => { ui.sakId = null; render(); window.scrollTo(0, 0); } }, '← Alle saker')),
-    h('section', { class: 'sheet' },
-      h('header', { class: 'sheet-head' },
-        h('div', { class: 'grow' },
-          h('div', { class: 'chips' }, sev(s.alvor), h('span', { class: 'chip', text: s.system || 'Annet' }), r ? h('span', { class: 'chip', text: r.navn }) : null,
-            ui.readOnly ? h('span', { class: 'chip', text: stor(s.status || 'åpen') }) : null),
-          h('h1', { text: s.tittel || 'Uten tittel' }),
-          h('p', { class: 'meta', text: `Opprettet ${fmtDato(s.opprettet)} · sist endret ${fmtDato(s.oppdatert)}` })),
-        rw(h('div', { class: 'acts' },
-          h('label', { class: 'inline' }, 'Status',
-            h('select', { id: 'sak_status', value: s.status || 'åpen', onchange: e => { const v = e.target.value; endreSak(id, x => { x.status = v; }); render(); } }, SAKSTATUS.map(x => h('option', { value: x }, stor(x))))),
-          btn('Rediger', () => redigerSak(id)), btn('Ta bilde', () => SV.taBilde({ tittel: s.tittel || 'Sak', sakId: id, romId: s.romId || '' })), btn('Ark til håndverker', () => SV.tilHandverker('sak', id))))),
-      h('div', { class: 'blk' }, h('h3', { text: 'Symptom' }), h('p', { class: 'pre', text: s.symptom || 'Ikke beskrevet.' })),
-      h('div', { class: 'blk' }, h('h3', { text: 'Neste steg' }), h('p', { class: 'pre', text: s.nesteSteg || 'Ikke bestemt.' }))),
-    h('section', null,
-      h('h2', { text: 'Logg' }),
-      h('div', { class: 'sheet' },
-        rw(h('div', { class: 'logg-ny', style: 'border-top:0' },
-          h('input', { type: 'date', id: 'logg_dato', 'aria-label': 'Dato', value: d.loggDato || today(), oninput: e => { d.loggDato = e.target.value; } }),
-          h('select', { id: 'logg_type', 'aria-label': 'Type', value: d.loggType, onchange: e => { d.loggType = e.target.value; } }, LOGGTYPER.map(x => h('option', { value: x }, x))),
-          h('span'),
-          h('textarea', { id: 'logg_tekst', rows: 2, placeholder: 'Hva så, målte eller gjorde du?', value: d.loggTekst, oninput: e => { d.loggTekst = e.target.value; } }),
-          h('div', { class: 'acts' }, btn('Loggfør', leggLogg, 'primary')))),
-        logg.length ? logg.map(x => h('div', { class: 'logg' },
-          h('time', { text: fmtDato(x.dato) }),
-          h('div', { class: 'rad-main' }, h('span', { class: 'meta', text: x.type || 'Notat' }), h('p', { class: 'pre', text: x.tekst })),
-          rw(slettKnapp(() => endreSak(id, y => { taUt(y.logg, x, x.i); }), 'Fjern', 'mini')))) :
-          h('p', { class: 'sheet-empty', text: 'Ingenting loggført ennå.' }))),
-    h('section', null,
-      h('h2', { text: 'Hypoteser' }),
-      h('div', { class: 'sheet' },
-        hyp.length ? hyp.map((x, i) => h('div', { class: 'hyp', dataset: { s: x.status || 'åpen' }, style: i === 0 ? 'border-top:0' : null },
-          ui.readOnly ? h('span', { class: 'chip', text: stor(x.status || 'åpen') }) :
-            h('button', { type: 'button', class: 'btn mini hypst', title: 'Bytt status', onclick: () => endreSak(id, y => { const z = (x.id != null && y.hypoteser.find(q => q.id === x.id)) || y.hypoteser[i]; z.status = HYPSTATUS[(HYPSTATUS.indexOf(z.status || 'åpen') + 1) % HYPSTATUS.length]; }) }, stor(x.status || 'åpen')),
-          h('p', { text: x.tekst }),
-          rw(slettKnapp(() => endreSak(id, y => { taUt(y.hypoteser, x, i); }), 'Fjern', 'mini')))) :
-          h('p', { class: 'sheet-empty', style: 'border-top:0', text: 'Ingen hypoteser ennå. Skriv ned hva du tror kan være årsaken, så kan du krysse dem av etter hvert.' }),
-        rw(h('form', { class: 'addrow', onsubmit: e => { e.preventDefault(); leggHyp(); } },
-          h('input', { type: 'text', id: 'hyp_ny', placeholder: 'Mulig årsak', value: d.hyp, autocomplete: 'off', oninput: e => { d.hyp = e.target.value; } }),
-          h('button', { type: 'submit', class: 'btn' }, 'Legg til'))))),
-    (() => { const dok = liste('dokumenter').filter(x => x.sakId === id); return dok.length || !ui.readOnly ? h('section', null, h('div', { class: 'vhead' }, h('h2', { text: 'Bilder og dokumenter' }), rw(btn('Ta bilde', () => SV.taBilde({ tittel: s.tittel || 'Sak', sakId: id, romId: s.romId || '' }), 'mini'))),
-      dok.length ? h('div', { class: 'sheet blk' }, SV.bildene(dok)) : h('p', { class: 'small dim', text: 'Et bilde av det du ser, er til hjelp når du skal vise saken til en fagperson.' })) : null; })(),
-    rw(h('div', null, slettKnapp(() => { const g = remove('saker', id); ui.sakId = null; render(); toast('Saken er slettet.', g); }, 'Slett saken')))
   ];
 }
 /* ---------- Vedlikehold ---------- */
@@ -1198,6 +1135,6 @@ const SV = window.SV = {
   S, ui, $, h, s, btn, rw, toast, openForm, write, remove, render, scheduleRender, go, liste, clone, nyId, today, fmtDato, nb, stor,
   slettKnapp, navnSort, kursKort, kursTittel, kursNr: nrTekst, sikringTekst, grupperEtasje, kursArk, rute: ruteFraHash, erEl, ETASJER, romSortert, stedValg, skapSortert, kurserI, sakSort, oppgaver, fristTekst, statusTekst, parseIso, leggTil, MND, MND_KORT, registrerUtfort, intervallTekst, utfortListe, sistUtfort,
   redigerRom, redigerPunkt, redigerSak, fremdrift, views: {}, forlat: {}, eksport: [], nb2, dataNr: 0, aktiv: '', hoydefelt, medHoyde,
-  COLLS, klar, utenNettTekst, renderChrome, ruteFraHash, settRad, kobleTil, tomAlt, bilde, lastNed, jsonKopi, taUt, lager: null, angre: () => {}
+  COLLS, klar, utenNettTekst, renderChrome, ruteFraHash, settRad, kobleTil, tomAlt, bilde, lastNed, jsonKopi, taUt, endreSak, sev, SAKSTATUS, HYPSTATUS, lager: null, angre: () => {}
 };
 })();

@@ -1,3 +1,3 @@
-- Ferdig: runde 1–56. Siste: kurssiden for en kurs som skal stå av.
-- I arbeid: Saker med en hånd (måling, notat, bilde, neste steg), så Hjem og tom tilstand.
+- Ferdig: runde 1–57. Siste: Saker med en hånd (måling, notat, bilde, ett steg om gangen).
+- I arbeid: Hjem som sentralbord, så tom tilstand.
 - Neste: finpuss av det gjennomgangen finner. Å følge med på: uten-nett-testen om ny utgave hang én gang uten kjent årsak.

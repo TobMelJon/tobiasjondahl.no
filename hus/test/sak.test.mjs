@@ -1,0 +1,30 @@
+/* Siden om én sak. Alt er oppdiktet. Kjøres med: node --test hus/test/sak.test.mjs */
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { tjener, chromium, MOBIL, vokt } from './hjelp.mjs';
+
+let t, b; const feil = [];
+before(async () => { t = await tjener(); b = await chromium.launch(); });
+after(async () => { await b.close(); t.stopp(); assert.deepEqual(feil, []); });
+const PLAN = 'La kursen stå avslått til ledningen er byttet.\n1. Grav opp ved porten.\n2. Mål på nytt med 5.5 m kabel.\n3. Skriv ned.';
+async function apne(sak = {}) { const c = await b.newContext(MOBIL), s = await c.newPage(); s.setDefaultTimeout(6000); vokt(s, feil); await s.goto(t.url + '?demo#saker'); await s.evaluate(([p, x]) => { window.SV.write('saker', 'sx', { tittel: 'Jordfeil på kursen til hagelampene', system: 'El', alvor: 'høy', status: 'åpen', romId: '', nesteSteg: p, ...x }); window.SV.go('saker', () => { window.SV.ui.sakId = 'sx'; }); }, [PLAN, sak]); await s.waitForSelector('.sak-steg'); return { c, s, sak: () => s.evaluate(() => window.SV.S.saker.sx) }; }
+
+test('en måling på få trykk: tall, enhet, sted, og en til uten å lukke', async () => {
+  const { c, s, sak } = await apne(); const k = await s.locator('.sak-bunn .btn').first().boundingBox(); assert.ok(k.height >= 44 && k.y > 600, 'nederst der tommelen er');
+  await s.click('.sak-bunn >> text=Måling'); assert.equal(await s.evaluate(() => document.activeElement.id), 'maal_verdi'); await s.click('#dlg button[type=submit]'); await s.waitForSelector('text=Skriv det du leste av'); await s.keyboard.type('0.8'); await s.click('.sak-brikker .btn:text-is("MΩ")'); await s.fill('#maal_hvor', 'L1 mot jord'); await s.click('text=Lagre, og mål en til');
+  assert.equal(await s.inputValue('#maal_verdi'), ''); await s.fill('#maal_verdi', '231'); await s.click('.sak-brikker .btn:text-is("V")'); await s.keyboard.press('Escape'); assert.deepEqual((await sak()).logg.map((x) => [x.type, x.tekst]), [['Måling', 'L1 mot jord: 0,8 MΩ']]);
+  await s.click('.sak-bunn >> text=Måling'); assert.equal(await s.innerText('#maal_enhet'), 'MΩ', 'husker enheten'); await s.click('.sak-brikker >> text=L1 mot jord'); await s.keyboard.type('12'); await s.keyboard.press('Enter'); await s.waitForSelector('.logg.maalt >> text=L1 mot jord: 12 MΩ'); await s.click('#toast button'); assert.equal((await sak()).logg.length, 1); await c.close();
+});
+test('planen: ett steg om gangen, «Gjort» går i loggen, og kursen skal fortsatt stå av', async () => {
+  const { c, s, sak } = await apne(); assert.equal(await s.innerText('.sak-naa'), 'Grav opp ved porten.'); await s.click('.sak-steg summary'); assert.equal(await s.locator('.sak-steg li').count(), 2); await s.click('text=Gjort');
+  assert.equal((await sak()).nesteSteg, 'La kursen stå avslått til ledningen er byttet.\n2. Mål på nytt med 5.5 m kabel.\n3. Skriv ned.'); assert.equal(await s.innerText('.sak-naa'), 'Mål på nytt med 5.5 m kabel.'); await s.waitForSelector('.logg >> text=Gjort: Grav opp ved porten.'); await s.click('#toast button'); assert.equal((await sak()).nesteSteg, PLAN); await c.close();
+  const e = await apne({ nesteSteg: 'La kursen stå avslått til ledningen er byttet.' }); await e.s.click('text=Gjort'); assert.equal((await e.sak()).nesteSteg, ''); await e.s.waitForSelector('text=Skriv neste steg'); assert.ok(await e.s.evaluate(async () => (await import('./js/kurssak.js')).skalAv(window.SV.S.saker.sx)), 'ett trykk på Gjort fjerner ikke varselet'); await e.c.close();
+});
+test('notat: teksten overlever at arket lukkes, og en leser ser ingen knapper', async () => {
+  const { c, s, sak } = await apne(); await s.click('.sak-bunn >> text=Notat'); await s.keyboard.type('Vått i koblingsboksen'); await s.keyboard.press('Escape'); await s.click('.sak-bunn >> text=Notat'); assert.equal(await s.inputValue('#logg_tekst'), 'Vått i koblingsboksen'); await s.click('.sak-brikker >> text=Tiltak'); await s.click('#dlg button[type=submit]'); assert.deepEqual((await sak()).logg.map((x) => [x.type, x.tekst]), [['Tiltak', 'Vått i koblingsboksen']]);
+  assert.equal(await s.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0); await s.evaluate(() => { window.SV.ui.readOnly = true; window.SV.render(); }); await s.waitForFunction(() => !document.querySelector('.sak-bunn, .sak-steg .btn')); await c.close();
+});
+test('stegene leses riktig ut av teksten', async () => {
+  const { c, s } = await apne(); const g = await s.evaluate(async () => { const { stegene } = await import('./js/sak.js'), f = (x) => { const r = stegene(x); return [r.foran, ...r.steg.map((y) => y.tekst)]; }; return ['', 'Ring rørleggeren.', '1. Se 2. Mål 3. Bytt', 'Først: 1) Se 2) Mål', '- Se\n- Mål', 'Bestilt 2. januar', 'Bytt 3 meter. 2 stikk.', 'Se\nMål'].map(f); });
+  assert.deepEqual(g, [[''], ['', 'Ring rørleggeren.'], ['', 'Se', 'Mål', 'Bytt'], ['Først:', 'Se', 'Mål'], ['', 'Se', 'Mål'], ['', 'Bestilt 2. januar'], ['', 'Bytt 3 meter. 2 stikk.'], ['', 'Se\nMål']]); await c.close();
+});

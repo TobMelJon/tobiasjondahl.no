@@ -4,7 +4,7 @@ const LAGER = 'hus-skall-1', EGNE = 'hus-skall-';
 const SIDEN = './';
 /* Nye filer i appen må inn her. hus/test/uten-nett.test.mjs sier fra når noe mangler. */
 const FILER = [SIDEN, 'stil.css', 'manifest.webmanifest', 'ikon/ikon.svg', 'ikon/ikon-180.png', 'ikon/ikon-192.png', 'ikon/ikon-512.png',
-  ...['kjerne', 'geometri', 'sol', 'nett', 'angre', 'symboler', 'kart', 'plan', 'dokumenter', 'hjem', 'valg', 'punkter', 'oppstart', 'api', 'api-demo', 'api-supabase', 'demo-data', 'lager', 'flett', 'kopi', 'filer', 'endringer', 'innstillinger', 'innlogging', 'import', 'tre-d', 'kartlegg', 'ute', 'malestokk', 'smart', 'smartside', 'hjembilde', 'mobler', 'utskrift', 'handverker', 'husbok', 'lapper', 'qr', 'hvor', 'aarshjul', 'bilder', 'runde', 'enheter', 'kurssak'].map((n) => `js/${n}.js`),
+  ...['kjerne', 'geometri', 'sol', 'nett', 'angre', 'symboler', 'kart', 'plan', 'dokumenter', 'hjem', 'valg', 'punkter', 'oppstart', 'api', 'api-demo', 'api-supabase', 'demo-data', 'lager', 'flett', 'kopi', 'filer', 'endringer', 'innstillinger', 'innlogging', 'import', 'tre-d', 'kartlegg', 'ute', 'malestokk', 'smart', 'smartside', 'hjembilde', 'mobler', 'utskrift', 'handverker', 'husbok', 'lapper', 'qr', 'hvor', 'aarshjul', 'bilder', 'runde', 'enheter', 'kurssak', 'sak'].map((n) => `js/${n}.js`),
   ...['hus3d', 'bygg', 'flater', 'gange', 'merker', 'mobler', 'modell', 'sol3d', 'stil', 'styring', 'ute', 'utseende', 'vendor/three', 'husbilde', 'rundtur', 'dogn', 'snitt', 'ledning', 'bildefil'].map((n) => `3d/${n}.js`),
   '../slektstre/config.js', '../slektstre/vendor/supabase.js'].map((f) => new URL(f, self.registration.scope).href);
 /* Den nye toppen er et forslag (?topp= i adressen). Den lagres først når den er hentet, så ingen andre laster den ned. */
