@@ -3,7 +3,7 @@
 
 /* ---------- konstanter ---------- */
 const COLLS = ['meta', 'skap', 'kurser', 'rom', 'punkter', 'apninger', 'uteplasser', 'saker', 'vedlikehold', 'plan', 'nett', 'nettmal', 'dokumenter'];
-const VIEWS = ['oversikt', 'plan', 'sol', 'kurser', 'nett', 'rom', 'saker', 'vedlikehold', 'maling', 'dokumenter', 'ai', 'innstillinger', '3d', 'kartlegg', 'smart', 'utskrift'];
+const VIEWS = ['oversikt', 'plan', 'sol', 'kurser', 'nett', 'rom', 'saker', 'vedlikehold', 'maling', 'dokumenter', 'ai', 'innstillinger', '3d', 'kartlegg', 'smart', 'utskrift', 'handverker'];
 const KATEGORIER = ['Utvendig', 'Tak', 'El og brann', 'Vann og avløp', 'Varme og ventilasjon', 'Innvendig', 'Hage og uteområde', 'Annet'];
 const MND = ['januar', 'februar', 'mars', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'desember'];
 const MND_KORT = ['jan', 'feb', 'mar', 'apr', 'mai', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'des'];
@@ -648,7 +648,7 @@ function vSak(id) {
         rw(h('div', { class: 'acts' },
           h('label', { class: 'inline' }, 'Status',
             h('select', { id: 'sak_status', value: s.status || 'åpen', onchange: e => { const v = e.target.value; endreSak(id, x => { x.status = v; }); render(); } }, SAKSTATUS.map(x => h('option', { value: x }, stor(x))))),
-          btn('Rediger', () => redigerSak(id))))),
+          btn('Rediger', () => redigerSak(id)), btn('Ark til håndverker', () => SV.tilHandverker('sak', id))))),
       h('div', { class: 'blk' }, h('h3', { text: 'Symptom' }), h('p', { class: 'pre', text: s.symptom || 'Ikke beskrevet.' })),
       h('div', { class: 'blk' }, h('h3', { text: 'Neste steg' }), h('p', { class: 'pre', text: s.nesteSteg || 'Ikke bestemt.' }))),
     h('section', null,

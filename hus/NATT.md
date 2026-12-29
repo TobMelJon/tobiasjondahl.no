@@ -1,3 +1,3 @@
-- Ferdig: runde 1–24. Siste: romnavn viker for eksempelmøblene, og «Skriv ut plan» i A4 og A3 med riktig målestokk.
-- I arbeid: ark til håndverker, for en sak eller et rom.
-- Neste: «Kveld» for smarthuset, og gjennomgang med nesten tomt hus, lange navn og mange rom.
+- Ferdig: runde 1–25. Siste: «Skriv ut plan» i A4 og A3, og «Ark til håndverker» for en sak eller et rom.
+- I arbeid: «Kveld» for smarthuset. Å følge med på: uten-nett-testen om ny utgave hang én gang, og gikk ikke igjen på 12 forsøk.
+- Neste: gjennomgang med nesten tomt hus, lange navn og mange rom.

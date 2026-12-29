@@ -34,7 +34,7 @@ function navneplass(q, b, hh, mob) {
 }
 
 /** Tegningen av en etasje, i kartets enheter. mm: millimeter på arket per meter. */
-export function tegning(etasje, mm, { mobler = true, mal = true, skrift = 1 } = {}) {
+export function tegning(etasje, mm, { mobler = true, mal = true, skrift = 1, hindre = [] } = {}) {
   const os = rommene(etasje), F = 2.5 * skrift / 11 * M / mm, g = [SV.kart.monstre(), ...SV.kart.murer(etasje, os)], ute = etasje === 'Ute';
   if (ute) g.push(...SV.ute.tegn(etasje, M, false, F));
   for (const q of os) { const d = SV.kart.vei(hjorner(q)), gulv = SV.kart.gulv(q.r); g.push(s('path', { d, class: `p-rom g-${gulv} b-${SV.kart.bruk(q.r)}` })); if (gulv !== 'rolig') g.push(s('path', { d, class: 'p-monster', fill: `url(#m-${gulv})` })); }
@@ -45,7 +45,7 @@ export function tegning(etasje, mm, { mobler = true, mal = true, skrift = 1 } = 
   for (const q of os) {
     const navn = q.r.navn || 'Rom', plass = q.b * mm - 3, str = Math.max(1.9 * skrift, Math.min(3.5 * skrift, plass / (navn.length * 0.56))), as = Math.min(2.6 * skrift, str * 0.8), n = Math.floor(plass / (str * 0.56)), ord = navn.split(' ');
     const linjer = navn.length <= n ? [navn] : ord.length > 1 ? [ord[0], ord.slice(1).join(' ')].map((l) => (l.length > n + 1 ? l.slice(0, Math.max(2, n)) + '…' : l)) : [navn.slice(0, Math.max(2, n)) + '…'];
-    const m2 = `${nb(Math.round(areal(q) * 10) / 10)} m²`, b = Math.max(...linjer.map((l) => l.length * str * 0.56), m2.length * as * 0.54) / mm, hh = (linjer.length * str * 1.15 + as * 1.25) / mm, p = navneplass(q, b, hh, mobler ? SV.moblerFlater(etasje, q.r.id) : []), e = M / mm;
+    const m2 = `${nb(Math.round(areal(q) * 10) / 10)} m²`, b = Math.max(...linjer.map((l) => l.length * str * 0.56), m2.length * as * 0.54) / mm, hh = (linjer.length * str * 1.15 + as * 1.25) / mm, p = navneplass(q, b, hh, [...(mobler ? SV.moblerFlater(etasje, q.r.id) : []), ...hindre]), e = M / mm;
     g.push(s('g', { class: 'p-tekst', style: `--u:${(str / 14 * e).toFixed(4)}` }, p.paa ? s('rect', { x: (p.x - b / 2) * M - e, y: (p.y - hh / 2) * M - e * 0.5, width: b * M + 2 * e, height: hh * M + e, rx: 1.4 * e, class: `p-navnbunn g-${SV.kart.gulv(q.r)} b-${SV.kart.bruk(q.r)}` }) : null,
       linjer.map((l, i) => s('text', { x: p.x * M, y: (p.y - hh / 2) * M + str * e * (0.9 + i * 1.15), 'text-anchor': 'middle', class: 'p-navn', style: `font-size:${(str * e).toFixed(2)}px` }, l)),
       s('text', { x: p.x * M, y: (p.y - hh / 2) * M + (linjer.length * str * 1.15 + as) * e, 'text-anchor': 'middle', class: 'p-areal', style: `font-size:${(as * e).toFixed(2)}px` }, m2)));
@@ -80,15 +80,16 @@ function arket(etasje) {
 /* Ved utskrift flyttes arkene ut av siden, så bare de kommer med. Virker også når utskriften startes fra nettleserens meny. */
 let papir = null;
 function klarTilPapir() {
-  if (papir || SV.ui.view !== 'utskrift') return; const l = [...document.querySelectorAll('.va-sider .visark')]; if (!l.length) return; const [W, H] = [l[0].viewBox.baseVal.width, l[0].viewBox.baseVal.height];
-  papir = h('div', { id: 'papir' }, h('style', { text: `@page{size:${W}mm ${H}mm;margin:0}` }), l); document.body.append(papir); document.documentElement.classList.add('skriver');
+  if (papir) return; const plan = SV.ui.view === 'utskrift', l = [...document.querySelectorAll(plan ? '.va-sider .visark' : '#view .hark')]; if (!l.length) return; const ark = plan ? l[0].viewBox.baseVal : null;
+  papir = h('div', { id: 'papir' }, h('style', { text: ark ? `@page{size:${ark.width}mm ${ark.height}mm;margin:0}` : '@page{size:A4;margin:13mm}' }), l); document.body.append(papir); document.documentElement.classList.add('skriver');
 }
 function etterPapir() { if (!papir) return; papir.remove(); papir = null; document.documentElement.classList.remove('skriver'); SV.render(); }
 addEventListener('beforeprint', klarTilPapir); addEventListener('afterprint', etterPapir);
 
+SV.skrivUt = () => { klarTilPapir(); window.print(); };
 SV.skrivUtPlan = (etasje) => SV.go('utskrift', () => { st.etasje = etasje || ''; });
 SV.views.utskrift = () => {
-  const et = etasjer(), topp = h('div', { class: 'vhead' }, h('div', null, h('a', { href: '#plan', class: 'va-bak' }, '← Plan'), h('h1', { text: 'Skriv ut plan' })), et.length ? h('div', { class: 'acts' }, btn('Skriv ut eller lagre PDF', () => { klarTilPapir(); window.print(); }, 'primary')) : null);
+  const et = etasjer(), topp = h('div', { class: 'vhead' }, h('div', null, h('a', { href: '#plan', class: 'va-bak' }, '← Plan'), h('h1', { text: 'Skriv ut plan' })), et.length ? h('div', { class: 'acts' }, btn('Skriv ut eller lagre PDF', () => SV.skrivUt(), 'primary')) : null);
   if (!et.length) return [topp, h('p', { class: 'lede', text: 'Ingen rom har mål ennå. Sett mål på rommene i planen, så kan den skrives ut.' })];
   if (st.etasje !== 'alle' && !et.includes(st.etasje)) st.etasje = et.includes('1. etasje') ? '1. etasje' : et[0];
   const sett = (k, v) => { st[k] = v; husk(); SV.render(); }, valg = (k, navn, l, naa = st[k], gjor = (v) => sett(k, v)) => h('div', { class: 'va-valg' }, h('span', { class: 'va-navn', text: navn }), h('div', { class: 'segment', role: 'group', 'aria-label': navn }, l.map(([v, t]) => h('button', { type: 'button', id: `va_${k}_${v}`, 'aria-pressed': String(naa === v), onclick: () => gjor(v) }, t))));

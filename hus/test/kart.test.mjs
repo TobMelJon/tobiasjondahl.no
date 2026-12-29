@@ -340,3 +340,15 @@ test('«Skriv ut plan»: ett ark per etasje i riktig målestokk, også som PDF',
   assert.equal(pdf.match(/\/Type\s*\/Page\b/g).length, 3); await s.evaluate(() => dispatchEvent(new Event('afterprint'))); assert.equal(await s.locator('.va-sider .visark').count(), 3); assert.equal(await s.locator('#papir').count(), 0);
   await s.evaluate(() => { for (const r of Object.values(window.SV.S.rom)) delete r.plan; window.SV.S.uteplasser = {}; window.SV.dataNr++; window.SV.render(); }); await s.waitForSelector('text=Ingen rom har mål ennå'); await s.context().close();
 });
+
+test('«Ark til håndverker» viser punktene i kartet og i tabellen, og lagrer ingenting', async () => {
+  const s = await side(MOBIL), les = () => s.evaluate(() => JSON.stringify(window.SV.S)), for_ = await les(); await s.evaluate(() => { window.print = () => {}; location.hash = 'saker'; });
+  await s.click('text=Sikringen til vaskerommet'); await s.click('text=Ark til håndverker'); await s.waitForSelector('.hark .ha-merke');
+  const n = await s.locator('.ha-merke').count(); assert.ok(n >= 2); assert.ok(await s.locator('.hark table').first().locator('tbody tr').count() >= n);
+  assert.match(await s.locator('.hark').textContent(), /Leste av 20 A[\s\S]*Kurs 04[\s\S]*Slå av strømmen/);
+  const fri = await s.evaluate(() => { const c = [...document.querySelectorAll('.ha-merke circle')].map((x) => [x.cx.baseVal.value, x.cy.baseVal.value]); return c.every((a, i) => c.every((b, j) => i === j || Math.hypot(a[0] - b[0], a[1] - b[1]) > 5)); }); assert.ok(fri, 'merkene dekker hverandre');
+  const form = await s.evaluate(() => { const a = document.querySelector('.ha-kart'), b = a.getBoundingClientRect(), v = a.viewBox.baseVal; return b.width / b.height / (v.width / v.height); }); assert.ok(Math.abs(form - 1) < 0.03, 'kartet er klemt: ' + form);
+  await s.fill('#ha_beskjed', 'Ring før dere kommer'); await s.locator('#ha_beskjed').blur(); await s.waitForSelector('.hark >> text=Ring før dere kommer'); assert.equal(await les(), for_);
+  await s.click('text=Skriv ut eller lagre PDF'); assert.equal(await s.locator('#papir .hark').count(), 1); await s.evaluate(() => dispatchEvent(new Event('afterprint'))); await s.waitForSelector('#view .hark');
+  await s.evaluate(() => { location.hash = 'handverker/rom/finnes-ikke'; }); await s.waitForSelector('text=finnes ikke lenger'); await s.context().close();
+});
