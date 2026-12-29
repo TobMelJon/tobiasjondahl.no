@@ -224,7 +224,7 @@ function fjernt(vei, ledd = 0) {
   const band = vei.flatMap((s, i) => (s.steg === 'p' || (s.steg === 'd' && vei[i + 1] && stegOpp(vei[i + 1].steg)) ? [i] : []));
   if (!band.length || ledd <= (band.length > 1 ? 3 : 4)) return null;
   const gift = band.every((i) => vei[i].kant && vei[i].kant.variant === 'gift');
-  return { ord: gift ? 'ekteskap' : 'andre', id: band.length > 1 ? null : vei[Math.max(0, band[0] - 1)].id };
+  return { ord: gift ? 'ekteskap' : 'flere ledd', id: band.length > 1 ? null : vei[Math.max(0, band[0] - 1)].id };
 }
 
 const kjonnOrd = (p, mann, kvinne, noytral) => (p && p.kjonn === 'm' ? mann : p && p.kjonn === 'k' ? kvinne : noytral);

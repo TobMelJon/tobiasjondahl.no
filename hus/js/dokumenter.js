@@ -44,7 +44,7 @@ function lastPaaNytt(id) {
 function tegnListe() {
   const el = SV.$('dok_liste'); if (!el) return;
   const t = treff();
-  el.replaceChildren(...(t.length ? t.map(rad) : [h('p', { class: 'sheet-empty', text: liste('dokumenter').length ? 'Ingen treff.' : 'Ingen dokumenter ennå. Her passer samsvarserklæringer, kvitteringer, bruksanvisninger og bilder av skjulte rør og kabler.' })]));
+  el.replaceChildren(...(t.length ? t.map(rad) : [liste('dokumenter').length ? h('p', { class: 'sheet-empty', text: 'Ingen treff.' }) : h('div', { class: 'dok-tom' }, h('h2', { text: 'Ingen dokumenter ennå' }), h('p', { text: 'Ta bilde av en samsvarserklæring eller en kvittering, så har du den når forsikringen, en elektriker eller en kjøper spør.' }), rw(btn('Ta bilde av det første', () => SV.taBilde({ tittel: 'Dokument' }), 'primary')))]));
 }
 function vDokumenter() {
   const alle = liste('dokumenter'), har = KAT.filter(k => alle.some(d => d.kategori === k));

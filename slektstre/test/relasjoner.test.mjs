@@ -92,7 +92,7 @@ test('langt ute gjennom ett ekteskap: kort tekst, og hvem det går gjennom', () 
 
 test('gjennom flere ekteskap: ingen enkelt person binder dem sammen', () => {
   assert.deepEqual(rekke([['p', 'Kari', 'k'], ['u', 'A'], ['d', 'B'], ['d', 'C', 'k'], ['p', 'D'], ['u', 'E']]).fjern, { ord: 'ekteskap', id: null });
-  assert.equal(rekke([['p', 'Kari', 'k'], ['u', 'A'], ['d', 'B'], ['d', 'C', 'k'], ['p', 'D'], ['u', 'E']], 'samboer').tekst, 'I slekt gjennom andre');
+  assert.equal(rekke([['p', 'Kari', 'k'], ['u', 'A'], ['d', 'B'], ['d', 'C', 'k'], ['p', 'D'], ['u', 'E']], 'samboer').tekst, 'I slekt gjennom flere ledd');
 });
 
 test('nære ord og blodslekt er som før', () => {
