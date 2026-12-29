@@ -64,7 +64,7 @@ test('valget huskes, og på er alt som før', async () => {
 test('møblene er av på kartet fra start, også der de var på før, og valget huskes', async () => {
   const s = await side(PC, 'plan', '', () => { if (!localStorage.getItem('hus-kart')) localStorage.setItem('hus-kart', JSON.stringify({ lag: { el: true, mobler: true }, mobler: true })); });
   assert.equal(await s.evaluate(() => SV.ui.plan.lag.mobler), false); assert.equal(await s.locator('.p-mobel').count(), 0);
-  await s.click('.lagknapp:has-text("øbler")'); await s.waitForSelector('.p-mobel', { state: 'attached' }); await s.reload(); await s.waitForSelector('.p-gruppe'); assert.equal(await s.evaluate(() => SV.ui.plan.lag.mobler), true); await s.context().close();
+  await s.click('#flere_lag'); await s.click('#dlg .lagknapp:has-text("øbler")'); await s.click('#dlg >> text=Ferdig'); await s.waitForSelector('.p-mobel', { state: 'attached' }); await s.reload(); await s.waitForSelector('.p-gruppe'); assert.equal(await s.evaluate(() => SV.ui.plan.lag.mobler), true); await s.context().close();
 });
 
 test('ingen feil i konsollen', () => { assert.deepEqual(feil, []); });

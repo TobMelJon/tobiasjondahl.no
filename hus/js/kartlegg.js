@@ -324,5 +324,5 @@ SV.setUt = (etasje) => {
 SV.kartlagtAntall = () => framdrift().ferdige;
 SV.kartleggKort = () => {
   const f = framdrift(); if (ui.readOnly || !f.alle) return null;
-  return h('a', { class: 'sheet kl-kort', href: '#kartlegg' }, h('span', { class: 'rad-main' }, h('b', { text: 'Kartlegg huset' }), h('span', { class: 'meta', text: f.ferdige === f.alle ? 'Alle rommene er ferdige' : `${f.ferdige} av ${f.alle} rom er ferdige. Gå rundt med telefonen og sett ut stikk, brytere og lys.` })), f.ferdige ? SV.fremdrift(f.ferdige, f.alle) : null);
+  return h('a', { class: 'sheet kl-kort', href: '#kartlegg' }, h('span', { class: 'rad-main' }, h('b', { text: 'Kartlegg huset' }), h('span', { class: 'meta', text: f.ferdige === f.alle ? 'Alle rommene er merket ferdige' : `${f.ferdige} av ${f.alle} rom er ferdige. Gå rundt med telefonen og sett ut stikk, brytere og lys.` })), f.ferdige ? SV.fremdrift(f.ferdige, f.alle) : null);
 };
