@@ -1,3 +1,3 @@
-- Ferdig: runde 1–65. Siste: Hjem for den som åpner appen første gang, og når det haster.
+- Ferdig: runde 1–66. Siste: ingen endring eller fil kastes på grunn av et svar som ikke er databasens eget.
 - I arbeid: ingenting halvferdig.
 - Neste: finpuss av det gjennomgangen finner. Å følge med på: uten-nett-testen om ny utgave hang én gang uten kjent årsak.

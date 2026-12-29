@@ -1072,3 +1072,4 @@ body.stengt:has(.inn) .top{display:none}
 body:has(.kart-bunn) #toast{bottom:calc(88px + env(safe-area-inset-bottom,0px))}@media (max-width:760px){body:has(.kart-bunn) #toast{bottom:calc(148px + env(safe-area-inset-bottom,0px))}}@media (max-height:500px) and (min-width:600px){body:has(.kart-bunn) #toast{bottom:68px}}
 .nod-ukjent p{margin:0}.nod-ukjent ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}.nod-ukjent li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border:1px solid var(--line);border-radius:8px}.nod-ukjent li>span{display:grid}.nod-ukjent li b{font-size:18px}.pr-forslag{display:grid;gap:6px;justify-items:start}.pr-forslag .btn{min-height:44px}
 .kl-kort>.rad-main:only-child{grid-column:1/-1;flex:1 1 100%;max-width:none}
+.rad-main>.fil-merke{position:static;justify-self:start;align-self:flex-start}
