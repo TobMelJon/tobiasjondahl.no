@@ -80,7 +80,7 @@ Huset ses nå fra bakken, i øyehøyde og litt på skrå. Dra nedover for å se 
 
 ## Følg kursen
 
-[Kurs 3 tent](https://tobiasjondahl.no/hus/?kurs=3#3d), [i snittet](https://tobiasjondahl.no/hus/?kurs=3&ferd=snitt#3d): velg en kurs, så vokser en lysende tråd fra sikringsskapet til hvert punkt. Tråden er stiplet fordi veien er antatt: opp til taket, langs veggene og ned til punktet. Det står i visningen. Tallet i adressen er kursnummeret.
+[Kurs 3 tent](https://tobiasjondahl.no/hus/?kurs=3#3d), [i snittet](https://tobiasjondahl.no/hus/?kurs=3&ferd=snitt#3d): velg en kurs, så vokser en lysende tråd fra sikringsskapet til hvert punkt. Tråden er stiplet fordi veien er antatt: opp til taket, langs veggene og ned til punktet. Det står i visningen. Veggene og taket blir gjennomsiktige med streker, så tråden og punktene synes gjennom hele huset, og hvert punkt har navn. Tallet i adressen er kursnummeret. Vet vi ikke hvilket rom skapet står i, sier visningen det, med en knapp til skapene.
 
 ## Solkart
 

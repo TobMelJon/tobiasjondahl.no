@@ -68,7 +68,10 @@ if (new URLSearchParams(location.search).get('mobler') === '1') st.lag.mobler = 
 function settFerd(v) { st.ferd = v; if (!st.hus || !st.hus.settFerd) return; if (v === 'snitt') { st.etasje = null; } else if (v !== 'snu' && !st.etasje) { const l = etasjene(); st.etasje = l.includes('1. etasje') ? '1. etasje' : l[0] || null; st.hus.settEtasje(st.etasje); } if (v !== 'snu') st.lag.spreng = false; visLag(); st.ferd = st.hus.settFerd(v); visLag(); }
 const valg = (id, navn, l, verdi, klar, velg) => h('label', { class: 'tre-d-kurs ' + id }, h('span', { text: navn }), h('select', { id, 'aria-label': navn, disabled: !klar, value: verdi, onchange: (e) => { const v = e.target.value; e.target.blur(); velg(v); SV.render(); } }, l.map(([v, t]) => h('option', { value: v }, t))));
 /* Skapet står beskrevet med ord. Rommet ordene nevner, brukes. 3D trenger bare rom, navn og sted, så de følger med kursen. */
-const kursene = () => Object.fromEntries(Object.entries(S.kurser || {}).map(([id, k]) => { const s = (S.skap || {})[k.skapId]; return [id, s ? { ...k, skap: { navn: s.navn, pos: s.pos, romId: s.romId || SV.hvor?.romI?.(s.plassering || '') || '' } } : k]; }));
+const kursene = () => Object.fromEntries(Object.entries(S.kurser || {}).map(([id, k]) => { const s = (S.skap || {})[k.skapId]; const romId = s && (s.romId || SV.hvor?.romI?.(s.plassering || '') || ''); return [id, s ? { ...k, skap: { navn: s.navn, pos: s.pos, romId, romNavn: (S.rom[romId] || {}).navn || '' } } : k]; }));
+/* Fra El-siden: åpner 3D med kursen tent. Kan bare brukes når minst ett punkt på kursen har plass i modellen. */
+SV.kanKursI3D = (id) => !!id && Object.values(S.punkter || {}).some((p) => p.kursId === id && S.rom[p.romId] && harPlan(S.rom[p.romId]));
+SV.visKursI3D = (id) => { st.kurs = id; st.lag.el = true; st.etasje = null; st.ferd = 'snu'; st.lag.spreng = false; st.smart = ''; SV.go('3d', () => { if (st.hus) { visSmart(true); settFerd('snu'); visLag(); st.hus.settEtasje(null); st.hus.settKurs(id); } }); };
 const data = () => ({ meta: S.meta, rom: S.rom, punkter: S.punkter, kurser: kursene(), nett: S.nett, nettmal: S.nettmal, saker: S.saker, apninger: S.apninger, uteplasser: S.uteplasser });
 const harPlan = (r) => r.plan && ['x', 'y', 'b', 'd'].every((k) => typeof r.plan[k] === 'number');
 
@@ -90,7 +93,7 @@ async function last() {
   catch (e) { st.tilstand = 'mangler'; st.forsok++; SV.scheduleRender(); return; }
   if (ui.view !== '3d' || !SV.klar()) { st.tilstand = 'av'; return; }
   try {
-    st.hus = modul.lagHus3d(vert, { data: data(), utseende: st.smart === 'lys' ? 'kveld' : st.utseende, onLys: brytLys, onVelg: (v) => { st.valgt = v; SV.scheduleRender(); },
+    st.hus = modul.lagHus3d(vert, { data: data(), utseende: st.smart === 'lys' ? 'kveld' : st.utseende, onLys: brytLys, onSkap: () => SV.go('kurser'), onVelg: (v) => { st.valgt = v; SV.scheduleRender(); },
       /* gikk i trappa til en annen etasje */
       onEtasje: (e) => { st.etasje = e; SV.scheduleRender(); },
       /* skjermkortet kom ikke tilbake: start på nytt med samme etasje, kurs og lag */
