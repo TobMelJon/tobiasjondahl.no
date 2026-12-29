@@ -5,7 +5,8 @@
 const VALG = {
   kart: { navn: 'Tegnemåte i kartet', l: [['arkitekt', 'Arkitekt', 'Mørke vegger, rolige gulv og dørslag.'], ['illustrert', 'Illustrert', 'Tregulv, fliser og skygge langs veggene.'], ['flat', 'Fargekart', 'Fargen viser hva rommet brukes til.'], ['blaakopi', 'Blåkopi', 'Hvite streker på blått, som gamle byggetegninger.'], ['akvarell', 'Akvarell', 'Myke farger og ujevn strek, som malt for hånd.'], ['natt', 'Natt', 'Mørkt kart. Rom med lys på gløder.']] },
   farge: { navn: 'Farger i appen', l: [['leire', 'Leire', 'Varm, med teglrødt.'], ['blaa', 'Blå', 'Kjølig og nøytral.'], ['skog', 'Skog', 'Grønn og dempet.']] },
-  punkt: { navn: 'Å legge inn punkter', l: [['kart', 'Rett i kartet', 'Trykk på stedet uten å forlate kartet.'], ['rom', 'Rom for rom', 'Rommet fyller skjermen. Best når du går rundt i huset.'], ['liste', 'Rask liste', 'Tell opp det som finnes nå, og sett det på plass senere.']] }
+  punkt: { navn: 'Å legge inn punkter', l: [['kart', 'Rett i kartet', 'Trykk på stedet uten å forlate kartet.'], ['rom', 'Rom for rom', 'Rommet fyller skjermen. Best når du går rundt i huset.'], ['liste', 'Rask liste', 'Tell opp det som finnes nå, og sett det på plass senere.']] },
+  tegne: { navn: 'Tegne planen selv', l: [['av', 'Av', 'Planen er til å se på. Punkter og nettutstyr kan fortsatt flyttes.'], ['paa', 'På', 'Rom, dører, vinduer, mål og høyder kan tegnes og endres i planen.']] }
 };
 const rot = document.documentElement, q = new URLSearchParams(location.search), naa = {}; let fraLenke = false;
 /* Det første i hver liste er det appen starter med. Nøkkelen heter hus.valg2 siden 29.12.2026, så alle enheter fikk de nye standardene én gang. */
@@ -32,5 +33,10 @@ function gruppe(k) {
 function vis(...k) {
   const d = SV.$('dlg'); d.replaceChildren(h('div', { class: 'form' }, h('header', { class: 'form-head' }, h('div', { class: 'grow' }, h('h2', { text: 'Utseende' })), SV.btn('Ferdig', () => d.close(), 'primary mini')), h('div', { class: 'form-body valg-ark' }, k.map(gruppe)))); d.showModal();
 }
+/* Tegneverktøyene er skjult til «Tegne planen selv» er på. Ingenting er slettet, og dataene er de samme. */
+SV.tegner = () => naa.tegne === 'paa';
+SV.tilTegnevalget = () => SV.go('innstillinger', () => setTimeout(() => { const el = document.getElementById('valg_tegne_paa'); if (el) { el.scrollIntoView({ block: 'center' }); el.focus({ preventScroll: true }); } }, 60));
+/* Tom side når huset ikke har rom. Med verktøyene av sier den hvor de slås på, ellers er knappen der. */
+SV.tomtForRom = tekst => h('div', { class: 'empty' }, h('h2', { text: 'Ingen rom ennå' }), h('p', { text: tekst }), SV.ui.readOnly ? null : SV.tegner() ? SV.btn('Legg inn rom', () => SV.nyttRom(), 'primary') : [h('p', { class: 'small', text: 'Vil du legge inn rom selv, slår du på «Tegne planen selv» i Innstillinger.' }), SV.btn('Til Innstillinger', SV.tilTegnevalget)]);
 SV.valg = { les: k => naa[k], velg, vis, VALG, del: () => h('section', null, h('h2', { text: 'Utseende og arbeidsmåte' }), h('p', { class: 'lede small', text: 'Gjelder bare på denne enheten.' }), h('div', { class: 'valg-ark' }, Object.keys(VALG).map(gruppe))) };
 })();

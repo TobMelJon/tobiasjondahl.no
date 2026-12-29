@@ -135,7 +135,7 @@ function kurs(kid) {
     av && !likevel ? h('div', { class: 'kart-bunn' }, h('span', { text: 'La den stå av' }), btn('Den står av', () => { endre((r) => { if (r.paa === kid) delete r.paa; }); til(''); }, 'primary')) : [
     forst2.some((r) => !tomme.includes(r)) ? h('section', null, h('h2', { class: 'etasje', text: 'Her skal kursen gå' }), forst2.filter((r) => !tomme.includes(r)).map(vis)) : null, etasjer(fylte),
     tomme.length ? h('details', { class: 'runde-tomme', open: !!st.tomme, ontoggle: (e) => { st.tomme = e.target.open; } }, h('summary', null, helt ? `${helt} rom uten punkter` : 'Andre rom', dodeT ? h('span', { class: 'meta', text: ` ${dodeT} ${dodeT === 1 ? 'død' : 'døde'}` }) : null), etasjer(tomme)) : null,
-    lose.length ? h('section', null, h('h2', { class: 'etasje', text: 'Uten rom' }), rommet(null, lose, kid, sv, apent('', lose))) : null, rom.length ? null : h('div', { class: 'empty' }, h('h2', { text: 'Ingen rom ennå' }), h('p', { text: 'Legg inn rommene, så kan du merke det som dør.' }), btn('Nytt rom', () => SV.nyttRom(), 'primary')),
+    lose.length ? h('section', null, h('h2', { class: 'etasje', text: 'Uten rom' }), rommet(null, lose, kid, sv, apent('', lose))) : null, rom.length ? null : SV.tomtForRom('Når rommene er lagt inn, kan du merke det som dør i hvert av dem.'),
     h('div', { class: 'acts' }, btn('Avbryt og ta en annen kurs', () => { endre((r) => { if (begynt(kid, r)) r.paa = kid; }); til(''); }, 'ghost')),
     h('div', { class: 'kart-bunn' }, h('span', { role: 'status', text: dode ? `${dode} ${dode === 1 ? 'død' : 'døde'}` : 'Ingen døde ennå' }), btn('Ferdig med ' + liten(k), () => til(kid, '/ferdig'), 'primary'))]];
 }

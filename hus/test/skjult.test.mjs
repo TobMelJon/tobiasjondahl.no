@@ -51,8 +51,8 @@ test('gamle adresser går til Hjem, og lappen på veggen åpner fortsatt rommet'
 });
 test('nye standarder én gang: det som var valgt før, er nullstilt, og et nytt valg huskes', async () => {
   const c = await b.newContext(MOBIL), s = await c.newPage(); s.setDefaultTimeout(6000); vokt(s, feil);
-  await s.goto(t.url + 'manifest.webmanifest'); await s.evaluate(() => { localStorage.setItem('hus.valg.farge', 'skog'); localStorage.setItem('hus.valg.punkt', 'liste'); localStorage.setItem('hus.valg.kart', 'natt'); localStorage.setItem('hus-kart', JSON.stringify({ lag: { el: true, sol: false, mobler: false }, snu: null })); });
+  await s.goto(t.url + 'manifest.webmanifest'); await s.evaluate(() => { localStorage.setItem('hus.valg.farge', 'skog'); localStorage.setItem('hus.valg.punkt', 'liste'); localStorage.setItem('hus.valg.kart', 'natt'); localStorage.setItem('hus-kart', JSON.stringify({ lag: { el: true, sol: false, mobler: true }, mobler: true, snu: null })); });
   const les = () => s.evaluate(() => [...['kart', 'farge', 'punkt'].map(window.SV.valg.les), window.SV.ui.plan.lag.mobler]);
-  await s.goto(t.url + '?demo#plan'); await s.waitForSelector('.p-mobel'); assert.deepEqual(await les(), ['arkitekt', 'leire', 'kart', true]);
-  await s.evaluate(() => window.SV.valg.velg('farge', 'blaa')); await s.reload(); await s.waitForSelector('.p-gruppe'); assert.deepEqual(await les(), ['arkitekt', 'blaa', 'kart', true]); await c.close();
+  await s.goto(t.url + '?demo#plan'); await s.waitForSelector('.p-gruppe'); assert.deepEqual(await les(), ['arkitekt', 'leire', 'kart', false]);
+  await s.evaluate(() => window.SV.valg.velg('farge', 'blaa')); await s.reload(); await s.waitForSelector('.p-gruppe'); assert.deepEqual(await les(), ['arkitekt', 'blaa', 'kart', false]); await c.close();
 });

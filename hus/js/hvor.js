@@ -21,7 +21,7 @@ const innhold = (p) => (SV.paa('hvor') && erTing(p) && /[,;\n]/.test(p.notat || 
 function flytt(id, c = 'punkter') { const p = S[c][id]; if (p && kanSettes(p.romId)) SV.go('kartlegg/' + encodeURIComponent(p.romId), () => { ui.kommTil = { c, id }; }); }
 const kanSettes = (romId) => { const r = S.rom[romId]; return !!r && (SV.geo.harPlan(r) || SV.ute.uten(r)); };
 function skjema(navn = '', romId = '') {
-  const rom = SV.romSortert(); if (!rom.length) { SV.toast('Legg inn et rom først.'); SV.nyttRom(); return; }
+  const rom = SV.romSortert(); if (!rom.length) { if (SV.tegner()) SV.toast('Legg inn et rom først.'); SV.nyttRom(); return; }
   SV.openForm({
     title: 'Hvor ligger det?', values: { navn, romId: romId || rom[0].id },
     fields: [

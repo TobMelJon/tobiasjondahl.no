@@ -6,7 +6,7 @@ let t, b; before(async () => { t = await tjener(); b = await chromium.launch(); 
 const vent = (s) => s.evaluate(() => new Promise((f) => { const v = () => requestAnimationFrame(() => requestAnimationFrame(f)); setTimeout(v, 60); }));
 async function apne(m, omriss) {
   const s = await (await b.newContext({ ...m, reducedMotion: 'reduce' })).newPage(); s.feil = []; s.on('pageerror', (e) => s.feil.push(e.message)); s.on('console', (x) => { if (x.type() === 'error') s.feil.push(x.text()); });
-  await s.goto(t.url + '?demo#plan'); await s.waitForSelector('.p-gruppe');
+  await s.goto(t.url + '?demo&tegne=paa#plan'); await s.waitForSelector('.p-gruppe');
   if (omriss) await s.evaluate(() => { const o = [[-0.45, -0.45], [10.45, -0.45], [10.45, 8.45], [-0.45, 8.45]]; SV.write('meta', 'bygg', { ...SV.S.meta.bygg, yttervegg: 0.45, omriss: { '1. etasje': o, '2. etasje': o } }); });
   return s;
 }
