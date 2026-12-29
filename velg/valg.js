@@ -6,7 +6,9 @@ export const VALG = [
     ['naa', 'I dag', 'Du ruller, og trådene blir til ett prosjekt om gangen.', '/', F + 'naa.webp'],
     ['en-skjerm', 'På én skjerm', 'Tre store ord. Det du peker på, blir tungt.', '/forside/forslag/en-skjerm/', F + 'en-skjerm.webp'],
     ['side-om-side', 'Side om side', 'Treet og huset på samme strek.', '/forside/forslag/side-om-side/', F + 'side-om-side.webp'],
-    ['merkelapper', 'Merkelapper', 'Som i dag, med lapper som går rett inn i husappen.', '/forside/forslag/merkelapper/', F + 'merkelapper.webp']] },
+    ['merkelapper', 'Merkelapper', 'Som i dag, med lapper som går rett inn i husappen.', '/forside/forslag/merkelapper/', F + 'merkelapper.webp'],
+    ['trekkspill', 'Trekkspill', 'Ordet du peker på, vokser, og trådene blir til det.', '/forside/forslag/trekkspill/', F + 'trekkspill.webp'],
+    ['bak-navnet', 'Bak navnet', 'Navnet ditt fyller skjermen, med trådene bak.', '/forside/forslag/bak-navnet/', F + 'bak-navnet.webp']] },
   { id: 'klang', del: 'Forsiden', navn: 'Farge på trådene', valg: [
     ['perlemor', 'Perlemor', 'Fargene i dag.', '/', F + 'naa.webp'],
     ['nordlys', 'Nordlys', 'Grønt, blått og lilla på kjølig papir.', '/forside/forslag/klanger/?klang=nordlys', F + 'nordlys.webp'],
@@ -39,6 +41,10 @@ export const VALG = [
     ['blaakopi', 'Blåkopi', 'Hvite streker på blått.', '/hus/?kart=blaakopi#plan', B + 'kart-blaakopi.webp'],
     ['akvarell', 'Akvarell', 'Malte rom med ujevne kanter.', '/hus/?kart=akvarell#plan', B + 'kart-akvarell.webp'],
     ['natt', 'Natt', 'Rom med lys på gløder. Trenger Homey, uten er det bare mørkt.', '/hus/?kart=natt#plan', B + 'kart-natt.webp']] },
+  { id: 'punkt', del: 'Huset', navn: 'Slik legger du inn stikkontakter og lys', valg: [
+    ['rom', 'Rommet stort', 'Trykk på et rom og «Sett ut punkter». Så trykker du der tingen er.', '/hus/?punkt=rom#plan', B + 'punkt-rom.webp'],
+    ['kart', 'Rett i kartet', 'Samme måte, men du ser hele etasjen.', '/hus/?punkt=kart#plan', B + 'punkt-kart.webp'],
+    ['liste', 'Som en liste', 'Tell opp hva som finnes, og sett det på plass senere.', '/hus/?punkt=liste#plan', B + 'punkt-liste.webp']] },
   { id: 'mobler', del: 'Huset', navn: 'Møbler på kartet', valg: [
     ['uten', 'Uten møbler', 'Lettest å lese punktene.', '/hus/#plan', B + 'kart-arkitekt.webp'],
     ['med', 'Med møbler', 'Eksempler, lagt der det er plass.', '/hus/?mobler=1#plan', B + 'kart-mobler.webp']] },
@@ -56,4 +62,10 @@ export const VALG = [
     ['snu', 'Utenfra', 'Dra for å snu huset.', '/hus/?ferd=snu#3d', B + 'ferd-snu.webp'],
     ['kart', 'Ovenfra', 'Flatt, én etasje om gangen.', '/hus/?ferd=kart#3d', B + 'ferd-kart.webp'],
     ['gaa', 'Inne', 'Gå rundt i øyehøyde.', '/hus/?ferd=gaa#3d', B + 'ferd-gaa.webp']] },
+  { id: 'nytt', del: 'Huset', navn: 'Nytt i husappen: hva vil du beholde?', flere: true, valg: [
+    ['aarshjul', 'Årshjul', 'Året rundt med alt vedlikeholdet på plass.', '/hus/#vedlikehold', B + 'nytt-aarshjul.webp'],
+    ['hvor', 'Hvor er det?', 'Søk etter støvsugeren, og kartet viser hvor den står.', '/hus/#plan', B + 'nytt-hvor.webp'],
+    ['kveld', 'Kveld', 'Det du vil sjekke før du legger deg.', '/hus/#smart/kveld', B + 'nytt-kveld.webp'],
+    ['dogn', 'Et døgn i 3D', 'Dra i tiden, og se sola gå og lysene komme på.', '/hus/?smart=dogn#3d', B + 'nytt-dogn.webp'],
+    ['utskrift', 'Skriv ut plan', 'Ryddig tegning på A4 eller A3, med mål.', '/hus/#utskrift', B + 'nytt-utskrift.webp']] },
 ];

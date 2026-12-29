@@ -202,16 +202,6 @@ button.rad:hover{background:var(--surface-2)}
 .count.warn{background:var(--warn-soft);color:var(--warn)}
 .sheet > :first-child{border-top:0}
 .fot{padding:8px 16px;border-top:1px solid var(--line)}
-.aarsark{display:flex;flex-direction:column;gap:10px;padding:14px 16px}
-.aar{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px}
-.aar-m{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;padding:6px 0 4px;border-radius:4px}
-.aar-m.naa{background:var(--surface-2)}
-.aar-stack{display:flex;flex-direction:column-reverse;align-items:center;gap:3px;width:100%;height:62px}
-.aar-stack i{display:block;width:min(70%,34px);height:7px;border-radius:2px;background:var(--accent)}
-.aar-stack i.crit{background:var(--crit)}
-.aar-stack small,.aar-m > small{font-family:var(--font-mono);font-size:12px;line-height:1.2;color:var(--ink-3)}
-.aar-m b{font-size:12px;font-weight:500;color:var(--ink-2)}
-.aar-m.naa b{font-weight:600;color:var(--ink)}
 
 /* måling */
 .mgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
@@ -573,7 +563,7 @@ code{font-family:var(--font-mono);font-size:13px;overflow-wrap:anywhere}
 .kl-bunn .btn{min-height:50px;padding:0 12px}
 .fullskjerm #toast{top:calc(64px + env(safe-area-inset-top,0px));bottom:auto}
 @media (max-height:700px) and (max-width:859px){.kl-panel{height:290px}.kl-innhold{gap:6px;padding:6px 12px}.kl-hode .sted{display:inline}.kl-type{min-height:54px;gap:0}.kl-type svg{width:24px;height:24px}.kl-typer{gap:6px}.kl-chips .btn.mini{min-height:36px}}
-@media (min-width:860px){
+@media (min-width:860px),(min-width:600px) and (max-height:500px){
   .kl-rom{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) 380px}
   .kl-topp{grid-column:1/-1}
   .kl-panel{height:auto;border-top:0;border-left:1px solid var(--line)}
@@ -724,8 +714,7 @@ path.p-mur[d]{fill:none}
 .p-ute.dempet{opacity:.6;pointer-events:none}.p-ute.kanred{cursor:pointer}
 .p-gammel,.p-gammel *{pointer-events:none!important}
 @media (prefers-reduced-motion:reduce){.p-puls{animation:none!important}.p-gruppe,.p-punkt,.p-nett,.kart-ark{transition:none!important}}
-@media (max-width:760px){
-  .helkart main{padding:0;margin-bottom:calc(59px + env(safe-area-inset-bottom,0px))}.helkart .top-in{padding-block:8px}
+@media (max-width:599px),(max-width:760px) and (min-height:501px){
   .kart{display:block}
   .kart-flate{position:absolute;inset:0}
   .kart-topp{top:8px;left:0;right:0;gap:8px;padding-inline:10px}
@@ -767,7 +756,7 @@ path.p-mur[d]{fill:none}
 .verktoy svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .steller{display:flex;align-items:center;justify-content:space-between;gap:12px}.steller > div{display:flex;align-items:center;border:1px solid var(--line-strong);border-radius:10px;overflow:hidden}.steller b{min-width:74px;text-align:center;font-variant-numeric:tabular-nums}.steller .kart-ik{width:48px;height:46px;border-radius:0}
 .kart-ark .segment{align-self:stretch}.kart-ark .segment button{flex:1}
-@media (max-width:760px){
+@media (max-width:599px),(max-width:760px) and (min-height:501px){
   .kart.red{--ark:160px}.kart[data-ark=liten] .kart-ark{height:var(--ark)}
   .kart .kart-et{bottom:calc(var(--ark) + 10px)}
   .kart.red .kart-knapper{top:auto;bottom:calc(var(--ark) + 64px);left:10px;justify-content:flex-end}.kart.red .kart-steg{margin-right:auto}.kart.red .kart-zoom{display:none}
@@ -777,7 +766,7 @@ path.p-mur[d]{fill:none}
 .kart-knapper,.kart-et{pointer-events:none}.kart-knapper > *,.kart-et > *{pointer-events:auto}
 .helkart:has(.kart.red) .steg{display:none}
 .verktoy{grid-template-columns:repeat(auto-fit,minmax(60px,1fr))}
-@media (max-width:760px){.kart.red .kart-nede{display:none}.helkart #toast{bottom:auto;top:calc(150px + env(safe-area-inset-top,0px));width:max-content}}
+@media (max-width:599px),(max-width:760px) and (min-height:501px){.kart.red .kart-nede{display:none}.helkart #toast{bottom:auto;top:calc(150px + env(safe-area-inset-top,0px));width:max-content}}
 .kl-kart{background:var(--k-papir)}.kl-kurs{display:inline-flex;align-items:center;gap:8px}.kl-kurs i{width:12px;height:12px;border-radius:50%}
 .kl-rom-gulv.over{fill:transparent;stroke:none}
 .kl-steg{display:flex;gap:6px;flex:none}.kl-bunn .kl-steg .btn{width:48px;min-width:48px;min-height:48px;padding:0;display:grid;place-items:center}
@@ -864,9 +853,9 @@ path.p-mur[d]{fill:none}
 .helkart:has(.kart.red) .steg + .sync{margin-left:auto}
 .rom-hode b,.rom-hode span,.ark-navn,.kursrad,.rad{overflow-wrap:anywhere;min-width:0}
 /* nettbrett: lagknappene tar to rader, så etasjene begynner under dem */
-@media (min-width:761px){.kart-flate{container:flate/inline-size}@container flate (max-width:930px){.kart .kart-et{top:104px}}}
+@media (min-width:761px),(min-width:600px) and (max-height:500px){.kart-flate{container:flate/inline-size}@container flate (max-width:930px){.kart .kart-et{top:104px}}}
 /* liggende telefon: én rad øverst og én nederst, så tegningen får plassen */
-@media (min-width:761px) and (max-height:500px){
+@media (min-width:600px) and (max-height:500px){
   .kart-topp{flex-wrap:nowrap;top:8px;left:8px;right:8px}.kart-sok{flex:0 0 150px;width:150px}.kart-lag{flex:1 1 auto;min-width:0}
   .kart .kart-flate .kart-et{top:auto;bottom:8px;left:8px;flex-direction:row}.kart .kart-et button{min-width:0;min-height:40px;padding:0 10px;font-size:13px;border-top:0;border-left:1px solid var(--line)}.kart .kart-et button:first-child{border-left:0}
   .kart-nede{display:none}.kart-knapper{right:8px;bottom:8px}.kart-knapper > a.btn,.kart-zoom .kart-ik:not(:last-child):not(.snu){display:none}
@@ -921,9 +910,9 @@ path.p-mur[d]{fill:none}
 .sm-status button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}.sm-status button{min-height:44px}.sm-samlet h3{margin-top:8px}.sm-homey{display:grid;gap:12px}
 @media (prefers-reduced-motion:reduce){.vippe i,.vippe i::after{transition:none}}
 .sm-merke a{color:var(--accent)}.sm-homey input{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line-strong);border-radius:6px;background:var(--surface);font-size:16px}.sm-homey .field{display:flex;flex-direction:column;gap:4px}
-@media (min-width:761px){@container flate (min-width:930.1px){.kart-topp{flex-wrap:nowrap}.kart-sok{flex:0 1 260px;min-width:180px}.kart-lag{flex:1 1 auto;min-width:0}}}
+@media (min-width:761px),(min-width:600px) and (max-height:500px){@container flate (min-width:930.1px){.kart-topp{flex-wrap:nowrap}.kart-sok{flex:0 1 260px;min-width:180px}.kart-lag{flex:1 1 auto;min-width:0}}}
 /* telefon: snu og vis alt ligger i søkeraden, og kompasset i hjørnet dekker bare yttermuren */
-@media (max-width:760px){.kart:not(.red) .kart-knapper{top:8px;right:10px}.kart:not(.red) .kart-zoom{flex-direction:row;height:42px;border-radius:21px;overflow:hidden}.kart:not(.red) .kart-zoom .kart-ik{width:44px;height:40px}.kart:not(.red) .kart-sok{flex:0 1 calc(100% - 98px);margin-right:98px}
+@media (max-width:599px),(max-width:760px) and (min-height:501px){.kart:not(.red) .kart-knapper{top:8px;right:10px}.kart:not(.red) .kart-zoom{flex-direction:row;height:42px;border-radius:21px;overflow:hidden}.kart:not(.red) .kart-zoom .kart-ik{width:44px;height:40px}.kart:not(.red) .kart-sok{flex:0 1 calc(100% - 98px);margin-right:98px}
   .kart-nede{top:98px;left:4px}.kart-kompass svg{width:40px;height:40px}}
 /* blåkopi: merkene uten fast plass har mørk kursfarge på mørk bunn, så streken lysnes */
 :root:is([data-kart=blaakopi],[data-kart=natt]) :is(.p-punkt.ukjent,.p-punkt.los,.p-nett.los){--ms:color-mix(in srgb,var(--mf) 30%,#fff)}
@@ -1017,3 +1006,20 @@ body.stengt:has(.inn) .top{display:none}
 /* kveld: linjene om eksempelet skal ikke være det lyseste på siden */
 :root.kveld .banner,:root.kveld .sm-merke{background:transparent;border-color:var(--line);color:var(--ink-3)}:root.kveld :is(.banner,.sm-merke) :is(a,b){color:var(--ink-2)}.kv-temp .ute b{color:#9db6cf}
 :root[data-kart=natt] .p-tekst text{stroke:#1a1208;stroke-opacity:.85}.va-valg .segment{max-width:100%;overflow-x:auto}@media (max-width:480px){#va_kart_arkitekt,#va_kart_arkitekt ~ button{padding-inline:9px}.va-valg .segment:has(#va_kart_arkitekt){display:grid;grid-template-columns:repeat(3,1fr)}}
+.p-funnet{pointer-events:none}.p-funnet circle{fill:none;stroke:var(--accent);stroke-width:3.5}.p-funnet .bolge{animation:funnet 1.3s ease-out 4 both}.p-funnet.rommet{fill:var(--accent);fill-opacity:.16;stroke:var(--accent);stroke-width:4}@keyframes funnet{from{transform:scale(1);opacity:1}to{transform:scale(2.6);opacity:0}}
+.hvor-tom{display:grid;gap:10px;justify-items:start;padding:10px}.hvor-tom p{margin:0}.hvor-liste{margin:8px 0 12px;padding-left:18px}
+.hjulark{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:28px;align-items:center;padding:18px}.hjul{position:relative;width:100%;max-width:400px;margin:0 auto}.hjul svg{display:block;width:100%;height:auto;overflow:visible}
+.hjul-m path{fill:var(--surface-2);transition:fill .15s}.hjul-m text{font-size:13px;font-weight:600;fill:var(--ink-2)}.hjul-m.tom text{font-weight:500;fill:var(--ink-3)}.hjul-m[role]{cursor:pointer;outline:none}.hjul-m[role]:hover path{fill:var(--line)}.hjul-m.naa path{fill:color-mix(in srgb,var(--accent) 15%,var(--surface-2))}.hjul-m.valgt path{fill:var(--accent)}.hjul-m.valgt text{fill:var(--accent-ink)}.hjul-m:focus-visible path{stroke:var(--accent);stroke-width:3}
+.hjul-p{fill:var(--accent);stroke:var(--surface);stroke-width:1.5}.hjul-p.warn{fill:var(--warn)}.hjul-p.crit{fill:var(--crit)}.hjul-p.igjen{fill:none;stroke:var(--ink-3);stroke-width:1.6}.hjul-p.neste{stroke:var(--ink);stroke-width:2.2}.hjul-m.valgt .hjul-p{stroke:var(--accent-ink)}.hjul-m .fler{font-size:12px}.hjul-viser{stroke:var(--ink);stroke-width:3;stroke-linecap:round}
+.hjul-midt{position:absolute;inset:25%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;overflow-wrap:anywhere}.hjul-midt small,.hjul-midt span{font-size:13px;color:var(--ink-2)}.hjul-midt span.warn{color:var(--warn)}.hjul-midt span.crit{color:var(--crit)}.hjul-midt b{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:clamp(15px,4.6vw,19px);line-height:1.2}.hjul-midt .btn{margin-top:4px}
+.hjul-liste{display:grid;gap:12px;justify-items:start;min-width:0}.hjul-liste h3,.hjul-liste p{margin:0}.hjul-liste p b,.hjul-liste p span{display:block}.hjul-tegn{display:grid;gap:8px;margin:0;padding:0;list-style:none;font-size:14px;color:var(--ink-2)}.hjul-tegn li{display:flex;align-items:center;gap:8px}.hjul-tegn svg{width:16px;height:16px;flex:none}
+@media (max-width:760px){.hjulark{grid-template-columns:1fr;gap:16px;padding:12px}.hjul-tegn{grid-template-columns:1fr 1fr;width:100%}.hjul-tegn .dim{grid-column:1/-1}}
+.hjul-midt b{hyphens:auto;max-width:100%}.hjul-midt{inset:23.5%}@media (min-width:761px){.hjul-liste{max-height:400px;overflow-y:auto;width:100%}}
+/* nettbrett og liggende telefon */
+@media (pointer:coarse){.btn.mini{min-height:40px;padding:0 12px;font-size:14px}}
+@media (max-height:500px) and (min-width:600px){.kl-rom{grid-template-columns:minmax(0,1fr) minmax(336px,42%)}.kl-bunn{padding:6px 10px}.kl-bunn .btn{min-height:44px}.kl-bunn .kl-steg .btn{width:44px;min-width:44px;min-height:44px}}
+@media (min-width:600px) and (max-height:500px){.kart-knapper > button.btn:not(.primary){display:none}}
+@media (min-width:761px) and (min-height:501px){.kart{grid-template-columns:minmax(0,1fr) clamp(290px,34vw,340px)}@container flate (max-width:560px){.kart .kart-et{top:102px;flex-direction:row;right:10px;width:max-content;max-width:calc(100% - 20px)}.kart .kart-et button{min-width:0;padding:0 11px;border-top:0;border-left:1px solid var(--line)}.kart .kart-et button:first-child{border-left:0}.kart-nede{bottom:62px}.kart .kart-knapper > a.btn[href="#3d"]{display:none}}}
+@media (max-height:500px) and (min-width:600px){.kart{grid-template-columns:minmax(0,1fr) clamp(240px,38vw,340px)}.kl-bunn{gap:6px}.kl-bunn .btn{padding:0 9px;font-size:14px;white-space:nowrap}.kl-bunn .kl-steg .btn{width:40px;min-width:40px}}
+@media (max-width:760px){.helkart main{padding:0;margin-bottom:calc(59px + env(safe-area-inset-bottom,0px))}.helkart .top-in{padding-block:8px}}
+@media (min-width:600px) and (max-width:760px) and (max-height:500px){.kart .kart-flate .kart-et button{padding:0 7px}.kart .kart-flate .kart-et{max-width:calc(100% - 128px);overflow-x:auto}.kart-knapper > .btn.primary{padding:0 8px;font-size:14px}}

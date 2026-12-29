@@ -1,3 +1,3 @@
-- Ferdig: runde 1–33. Siste: håndverkerarket er prøvd med seks bilder, og utskriften venter til bildene er kommet.
+- Ferdig: runde 1–37. Siste: nettbrett og liggende telefon, i kartet og i Kartlegg.
 - I arbeid: ingenting halvferdig.
-- Neste: bare rettelser, eller ønsker fra kontrolløren. Å følge med på: uten-nett-testen om ny utgave hang én gang uten kjent årsak.
+- Neste: rettelser og ønsker fra kontrolløren. Å følge med på: uten-nett-testen om ny utgave hang én gang uten kjent årsak.
