@@ -1,3 +1,3 @@
-- Ferdig: runde 1–39. Siste: Husboka (#husboka).
-- I arbeid: QR-lapper (#lapper).
-- Neste: innboks for bilder, strømmen i dag. Å følge med på: uten-nett-testen om ny utgave hang én gang uten kjent årsak.
+- Ferdig: runde 1–40. Siste: lapper med QR-kode (#lapper).
+- I arbeid: innboks for bilder.
+- Neste: strømmen i dag. Å følge med på: uten-nett-testen om ny utgave hang én gang uten kjent årsak.
