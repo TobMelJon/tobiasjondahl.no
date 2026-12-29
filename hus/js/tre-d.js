@@ -6,7 +6,7 @@ const { S, ui, h, btn, rw, liste } = SV;
 
 const vert = h('div', { class: 'tre-d-flate' });
 const st = { hus: null, tilstand: 'av', feil: '', forsok: 0, tapt: 0, nr: -1, etasje: null, kurs: '', valgt: null, lag: { el: true, nett: false, saker: false, tak: true, sol: false, spreng: false, mobler: false } };
-const LAG = [['el', 'El'], ['nett', 'Nett'], ['saker', 'Saker'], ['tak', 'Tak'], ['sol', 'Sol'], ['spreng', 'Del opp'], ['mobler', 'Eksempelmøbler']];
+const LAG = [['el', 'El'], ['nett', 'Nett'], ['saker', 'Saker'], ['tak', 'Tak'], ['sol', 'Sol'], ['spreng', 'Del opp']];
 /* Utseendet kan velges i adressen (?utseende=kveld), ellers det som sist ble valgt på denne enheten */
 const NAVN = [['naturtro', 'Naturtro'], ['papp', 'Hvit modell'], ['strek', 'Strektegning'], ['blakopi', 'Blåkopi'], ['kveld', 'Kveld']];
 const husket = (k, l) => { let v = new URLSearchParams(location.search).get(k); if (!l.some((q) => q[0] === v)) try { v = localStorage.getItem('hus.3d.' + k); } catch { v = null; } return l.some((q) => q[0] === v) ? v : l[0][0]; };
@@ -104,12 +104,12 @@ SV.visI3D = (id) => SV.go('3d', () => { const r = id && S.rom[id]; if (!r || !ha
 /* Rundturen viser huset uten knapper og punkter. Etterpå er valgene som før, og man står der turen stoppet. */
 function visRundt() {
   if (!st.hus || !st.hus.rundtur || st.tur) return; const smart = st.smart; if (innsyn() || (smart && smart !== 'lys')) { st.smart = ''; visSmart(true); }
-  st.etasje = null; st.ferd = 'snu'; st.lag.spreng = false; visLag(); st.valgt = null;
+  st.etasje = null; st.ferd = 'snu'; st.lag.spreng = false; st.panel = false; visLag(); st.valgt = null;
   st.tur = st.hus.rundtur(({ etasje, ferd }) => { st.tur = false; st.etasje = etasje; st.ferd = ferd; if (smart !== st.smart) { st.smart = smart; visSmart(true); } sistLag = ''; visLag(); SV.render(); }); SV.render();
 }
 /* Kontrollene ligger oppå lerretet. På telefon fyller lerretet hele skjermen over menyen nederst. */
 const CSS = `
-.tre-d{height:max(420px,calc(100vh - 240px));container-type:size}
+.tre-d{height:max(420px,calc(100vh - var(--tre-topp,150px)));container-type:size}.tre-d-hode{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .tre-d-topp,.tre-d-bunn{position:absolute;left:0;right:0;z-index:4;display:flex;pointer-events:none}.tre-d-topp > *,.tre-d-bunn > *{pointer-events:auto}
 .tre-d-topp{top:0;flex-wrap:wrap;gap:8px 10px;padding:10px;justify-content:space-between}.tre-d-bunn{bottom:0;padding:0 10px 10px;justify-content:center}
 .tre-d .segment,.tre-d .lagknapp,.tre-d-kurs,.tre-d-kort{box-shadow:0 1px 3px rgba(0,0,0,.2)}
@@ -121,21 +121,29 @@ const CSS = `
 .tre-d-kort{position:relative;width:min(440px,100%);padding:11px 52px 12px 15px;border-radius:10px;background:var(--surface)}.tre-d-kort h2{margin:0;font-size:18px;overflow-wrap:anywhere}.tre-d-kort p{margin:1px 0 9px}.tre-d-kort .acts{gap:8px}
 .tre-d-smart{display:flex;align-items:center;gap:8px;margin:0;min-height:32px;padding:4px 12px;border-radius:6px;background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.2);font-size:13.5px;font-weight:500}.tre-d-smart b{padding:1px 7px;border-radius:4px;background:#ffe2a6;color:#4a3000;font-weight:600}.tre-d-smart i{width:92px;height:10px;border-radius:5px;background:linear-gradient(90deg,#3f6fd1,#4aa3d8 27%,#58b368 55%,#e6b13c 73%,#d9502f)}
 .tre-d-tur{display:inline-flex;align-items:center;gap:9px;height:44px;padding:0 17px 0 15px;border:0;border-radius:22px;background:var(--surface);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.24);font:600 15px/1 inherit;font-family:inherit;cursor:pointer}.tre-d-tur i{width:0;height:0;border-left:11px solid var(--accent);border-block:7px solid transparent}.tre-d-tur:hover{background:var(--accent);color:var(--accent-ink)}.tre-d-tur:hover i{border-left-color:currentColor}.tre-d-tur:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.tre-d.tur :is(.tre-d-topp,.tre-d-bunn){display:none}
+.tre-d-panel{position:absolute;right:10px;top:108px;z-index:5;width:min(372px,calc(100% - 20px));box-sizing:border-box;padding:13px 14px 12px;border-radius:12px;background:var(--surface);box-shadow:0 4px 18px rgba(0,0,0,.24);display:grid;gap:13px}
+.tre-d-valg b{display:block;margin-bottom:6px;font-size:13.5px}.tre-d-valg div{display:flex;flex-wrap:wrap;gap:6px}.tre-d-valg button{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 12px;border:1px solid var(--line-2,rgba(128,128,128,.4));border-radius:8px;background:none;color:var(--ink);font:500 14px/1 inherit;font-family:inherit;cursor:pointer}.tre-d-valg button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}.tre-d-valg button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tre-d-valg i{width:18px;height:18px;border-radius:4px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.18);background:linear-gradient(#8fbbe6 48%,#8aa766 48%)}.tre-d-valg [data-v=papp] i{background:linear-gradient(135deg,#fff 50%,#d9d4ca 50%)}.tre-d-valg [data-v=strek] i{background:repeating-linear-gradient(135deg,#fff 0 3px,#3a4048 3px 4px)}.tre-d-valg [data-v=blakopi] i{background:repeating-linear-gradient(90deg,#1c4d8d 0 4px,#8fb4e2 4px 5px)}.tre-d-valg [data-v=kveld] i{background:radial-gradient(circle at 60% 66%,#ffc765 0 22%,transparent 24%),linear-gradient(#18244a,#7d5f80)}
+.tre-d-bryter{display:grid;grid-template-columns:auto 1fr;gap:0 10px;align-items:center;min-height:44px;cursor:pointer;font-size:14.5px;font-weight:500}.tre-d-bryter input{width:20px;height:20px;margin:0;accent-color:var(--accent);grid-row:1/3}.tre-d-bryter small{color:var(--ink-2);font-size:12.5px;font-weight:400}
+.tre-d.tur :is(.tre-d-panel,.tre-d-topp,.tre-d-bunn){display:none}
 .tre-d-lukk{position:absolute;right:4px;top:4px;width:44px;height:44px;border:0;background:none;color:var(--ink-2);font-size:22px;line-height:1}
 .tre-d .bare-tlf{display:none}
 @media (max-width:760px){
   html:has(.tre-d-full){overflow:hidden}.tre-d-full .top,.tre-d-full .banner{display:none}
   .tre-d-full .tre-d{position:fixed;z-index:8;left:0;right:0;top:0;bottom:calc(58px + env(safe-area-inset-bottom,0px));height:auto;min-height:0;border:0;border-radius:0}
   .tre-d-topp{padding:calc(8px + env(safe-area-inset-top,0px)) 8px 0;justify-content:center}.tre-d .segment{max-width:100%}
-  .tre_ferd{order:-2}.tre_smart{order:-1}.tre_ferd span,.tre_utseende span{display:none}.tre_ferd select,.tre_utseende select{padding-left:4px}
+  .tre_ferd{order:-2}.tre_smart{order:-1}.tre_ferd span{display:none}.tre_ferd select{padding-left:4px}
   .tre-d-lag{position:absolute;left:0;right:0;top:calc(100cqh - 56px);padding:4px 8px 8px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}.tre-d-lag::-webkit-scrollbar{display:none}
-  .tre-d .lagknapp,.tre-d-kurs{height:44px;min-height:44px}.tre-d-kurs select{max-width:118px}.tre-d-bunn{bottom:56px;padding:0 8px 2px}.tre-d .bare-tlf{display:inline-flex}
+  .tre-d .lagknapp,.tre-d-kurs{height:44px;min-height:44px}.tre-d-kurs select{max-width:118px}.tre-d-bunn{bottom:56px;padding:0 8px 2px}.tre-d .bare-tlf{display:inline-flex}.tre-d-panel{left:8px;right:8px;top:62px;bottom:auto;width:auto;max-height:calc(100% - 124px);overflow-y:auto}.tre-d-valg button{min-height:44px;flex:none}.tre-d-valg div{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -14px;padding:2px 14px}
 }
 @media (min-width:761px){.tre-d .segment{order:-2}.tre-d-tur{order:-1;height:40px}}
-@media (max-height:520px) and (min-width:761px){.tre-d{height:calc(100vh - 84px);min-height:240px}}`;
+@media (max-height:520px) and (min-width:761px){.tre-d{height:calc(100vh - 84px);min-height:240px}}
+@media (max-height:520px) and (orientation:landscape){.tre-d .tre-d-panel{left:auto;right:8px;top:8px;width:min(330px,52%);max-height:calc(100% - 70px);box-sizing:border-box;overflow-y:auto;gap:7px;padding:9px 14px 6px}.tre-d-valg b{margin-bottom:2px}.tre-d-valg div{flex-wrap:nowrap;overflow-x:auto;margin:0 -14px;padding:2px 14px}.tre-d-valg button{flex:none}}`;
 document.head.append(h('style', { text: CSS }));
 const full = (paa) => document.body.classList.toggle('tre-d-full', paa);
+/* På PC går flaten fra der den begynner og ned til bunnen av skjermen */
+function maalHoyde() { const boks = vert.closest('.tre-d'); if (boks && innerWidth > 760) boks.style.setProperty('--tre-topp', Math.round(boks.getBoundingClientRect().top + scrollY) + 14 + 'px'); }
+addEventListener('resize', maalHoyde);
 /* Sier fra til modellen hvor mye av lerretet knappene dekker */
 function maalKant() {
   const boks = vert.closest('.tre-d'), hus = st.hus; if (!boks || !hus || !hus.settKant) return; const r = boks.getBoundingClientRect(), del = (k) => boks.querySelector(k), lag = del('.tre-d-lag'), kort = del('.tre-d-kort'), seg = del('.segment'), brikke = del('.tre-d-smart'); if (!r.height || !lag || !seg) return;
@@ -159,6 +167,17 @@ function stopp() {
 }
 SV.forlat['3d'] = stopp;
 
+/* Alt som bare gjelder hvordan huset ser ut, samlet på ett sted */
+const lukkPanel = () => { if (st.panel) { st.panel = false; SV.scheduleRender(); } };
+function utseendePanel() {
+  const rad = (id, navn, l, verdi, velg) => h('div', { id, class: 'tre-d-valg', role: 'group', 'aria-label': navn }, h('b', { text: navn }), h('div', null, l.map(([v, t]) => h('button', { type: 'button', 'data-v': v, 'aria-pressed': String(v === verdi), onclick: () => { velg(v); SV.render(); } }, id === 'tre_aarstid' ? null : h('i', { 'aria-hidden': 'true' }), t))));
+  return h('div', { id: 'tre_panelet', class: 'tre-d-panel', role: 'region', 'aria-label': 'Utseende', onkeydown: (e) => { if (e.key === 'Escape') { e.stopPropagation(); st.panel = false; SV.render(); document.getElementById('tre_panel')?.focus(); } } },
+    rad('tre_utseende', 'Utseende', NAVN, st.smart === 'lys' ? 'kveld' : st.utseende, (v) => { if (st.smart === 'lys') { st.smart = ''; husk('smart', ''); visSmart(true); visLag(); } st.utseende = v; husk('utseende', v); if (st.hus.settUtseende) st.hus.settUtseende(v); }),
+    rad('tre_aarstid', 'Årstid', AAR, st.aarstid, (v) => { st.aarstid = v; husk('aarstid', v); if (st.hus.settAarstid) st.hus.settAarstid(v); }),
+    h('label', { class: 'tre-d-bryter' }, h('input', { type: 'checkbox', id: 'tre_mobler', checked: st.lag.mobler, onchange: (e) => { st.lag.mobler = e.target.checked; visLag(); SV.render(); } }), h('span', { text: 'Eksempelmøbler' }), h('small', { text: 'Bare for målestokk, ikke dine egne' })),
+    h('button', { type: 'button', class: 'tre-d-lukk', 'aria-label': 'Lukk', onclick: () => { st.panel = false; SV.render(); } }, '×'));
+}
+vert.addEventListener('pointerdown', lukkPanel);
 function valgtKort() {
   const v = st.valgt; if (!v) return null;
   const x = (S[{ rom: 'rom', punkt: 'punkter', nett: 'nett' }[v.type]] || {})[v.id]; if (!x) return null;
@@ -176,9 +195,9 @@ SV.views['3d'] = () => {
   const borte = liste('rom').filter((r) => !harPlan(r) && r.etasje !== 'Ute').sort(SV.navnSort), kurser = SV.skapSortert().flatMap((k) => SV.kurserI(k.id));
   const klar = st.tilstand === 'klar';
   const borteFra = st.tilstand === 'mangler' || st.tilstand === 'feil', farge = st.kurs && st.hus && st.hus.kursfarge && st.hus.kursfarge(st.kurs);
-  full(!borteFra); let lagRad; requestAnimationFrame(() => { if (lagRad && st.rull) lagRad.scrollLeft = st.rull; maalKant(); });
+  full(!borteFra); let lagRad; requestAnimationFrame(() => { if (lagRad && st.rull) lagRad.scrollLeft = st.rull; for (const q of document.querySelectorAll('.tre-d-valg [aria-pressed=true]')) q.parentElement.scrollLeft = q.offsetLeft - (q.parentElement.clientWidth - q.offsetWidth) / 2; maalHoyde(); maalKant(); });
   return [
-    h('div', { class: 'vhead' }, h('div', null, h('h1', { text: 'Huset i 3D' }), h('p', { class: 'lede', text: 'Bygget av målene på plantegningen. Dra for å snu, og trykk på noe for å gå dit.' }))),
+    h('h1', { class: 'tre-d-hode', text: 'Huset i 3D' }),
     !etasjer.length ? h('div', { class: 'empty' }, h('h2', { text: 'Ingen rom har mål ennå' }), h('p', { text: 'Legg inn mål på rommene i plantegningen, så dukker de opp her.' })) : null,
     borteFra ? h('div', { class: 'empty' }, h('h2', { text: st.tilstand === 'feil' ? '3D virker ikke i denne nettleseren' : 'Får ikke åpnet 3D-visningen' }),
       h('p', { text: st.tilstand === 'feil' ? 'Resten av appen virker som vanlig. Prøv en annen nettleser eller enhet.' : 'Den er ikke på plass ennå, eller nettet er borte. Resten av appen virker som vanlig.' }), btn('Prøv igjen', () => { st.tilstand = 'av'; SV.render(); })) : null,
@@ -190,10 +209,9 @@ SV.views['3d'] = () => {
             k === 'el' && kurser.length ? h('label', { class: 'tre-d-kurs' }, farge ? h('i', { style: `background:${farge}` }) : null, 'Kurs', h('select', { id: 'tre_kurs', disabled: !klar, value: st.kurs, onchange: (e) => { st.kurs = e.target.value; e.target.blur(); st.hus.settKurs(st.kurs || null); SV.render(); } }, h('option', { value: '' }, 'Alle'), kurser.map((q) => h('option', { value: q.id }, SV.kursTittel(q))))) : null]),
             valg('tre_ferd', 'Bevegelse', FERD, st.ferd, klar, (v) => { settFerd(v); husk('ferd', v); }),
             valg('tre_smart', 'Smart', SMART, st.smart, klar, (v) => { st.smart = v; st.samlet = false; husk('smart', v); visSmart(true); visLag(); }),
-            valg('tre_utseende', 'Utseende', NAVN, st.smart === 'lys' ? 'kveld' : st.utseende, klar, (v) => { if (st.smart === 'lys') { st.smart = ''; husk('smart', ''); visSmart(true); visLag(); } st.utseende = v; husk('utseende', v); if (st.hus.settUtseende) st.hus.settUtseende(v); }),
-            valg('tre_aarstid', 'Årstid', AAR, st.aarstid, klar, (v) => { st.aarstid = v; husk('aarstid', v); if (st.hus.settAarstid) st.hus.settAarstid(v); }),
-            rw(btn('Høyder og tak', () => SV.redigerBygg(), 'mini lagknapp bare-tlf'))), smartBrikke(), klar && !st.etasje && st.ferd === 'snu' && !st.smart && !st.lag.sol && st.hus.rundtur && etasjer.length ? h('button', { type: 'button', class: 'tre-d-tur', onclick: visRundt }, h('i', { 'aria-hidden': 'true' }), 'Vis meg huset') : null),
-        valgtKort()),
+            h('button', { type: 'button', id: 'tre_panel', class: 'btn mini lagknapp', disabled: !klar, 'aria-expanded': String(!!st.panel), 'aria-controls': 'tre_panelet', onclick: () => { st.panel = !st.panel; SV.render(); } }, 'Utseende …'),
+            rw(btn('Høyder og tak', () => SV.redigerBygg(), 'mini lagknapp bare-tlf'))), smartBrikke(), !st.panel && klar && !st.etasje && st.ferd === 'snu' && !st.smart && !st.lag.sol && st.hus.rundtur && etasjer.length ? h('button', { type: 'button', class: 'tre-d-tur', onclick: visRundt }, h('i', { 'aria-hidden': 'true' }), 'Vis meg huset') : null),
+        klar && st.panel && !st.tur ? utseendePanel() : valgtKort()),
       borte.length ? h('p', { class: 'small' }, h('b', { text: 'Ikke plassert: ' }), borte.map((r) => r.navn).join(', ') + '. Rom uten mål vises ikke i modellen.') : null),
     h('div', { class: 'acts' }, h('a', { class: 'btn', href: '#plan' }, 'Til plantegningen'), rw(btn('Høyder og tak', () => SV.redigerBygg())))
   ];

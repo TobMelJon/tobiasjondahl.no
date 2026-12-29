@@ -51,15 +51,17 @@ export function lagGange(H, e) {
   const oversikt = r => { const c = r.form.reduce((a, q) => [a[0] + q[0] / r.form.length, a[1] + q[1] / r.form.length], [0, 0]); let sted = null, bv = 0.5; for (let k = 0; k < fri.length; k++) if (fri[k]) { const q = midt(k), v = Math.hypot(q[0] - c[0], q[1] - c[1]); if (v > bv && inni(r.form, ...q)) { bv = v; sted = q; } } return sted && { sted, mot: c }; };
   /* Et utsnitt på skrå gjennom rommet, med mest mulig gulv, glass og møbler innenfor synsfeltet (vid, i radianer) */
   const skraatt = (r, vid) => {
-    const m = r.midt, x = r.form.map(q => q[0]), y = r.form.map(q => q[1]), ax = Math.min(...x), bx = Math.max(...x), ay = Math.min(...y), by = Math.max(...y), mal = [], st = Math.max(0.5, Math.sqrt((r.areal || 10) / 26));
+    const m = r.midt, x = r.form.map(q => q[0]), y = r.form.map(q => q[1]), ax = Math.min(...x), bx = Math.max(...x), ay = Math.min(...y), by = Math.max(...y), mal = [], st = Math.max(0.5, Math.sqrt((r.areal || 10) / 18));
     for (let i = ax + st / 2; i < bx; i += st) for (let j = ay + st / 2; j < by; j += st) if (inni(r.form, i, j)) mal.push([i, j, 1]); const gulv = mal.length || 1; for (const q of mal) q[2] = 1 / gulv;
     const glass = []; for (const v of e.vegger) if (v.slag === 'ytter') for (const o of v.apn) if (o.type === 'vindu' || o.s1 - o.s0 > 1.35) { const s = (o.s0 + o.s1) / 2, q = [v.a[0] + v.dx * s - v.dy * 0.3, v.a[1] + v.dy * s + v.dx * 0.3]; if (inni(r.form, ...q)) glass.push([...q, (o.s1 - o.s0) * (o.topp - o.bunn)]); }
     const gs = glass.reduce((a, q) => a + q[2], 0); for (const q of glass) mal.push([q[0], q[1], 0.9 * q[2] / gs]);
     const mob = (e.mobler || []).filter(t => t.rom === r).map(t => [t.flate.reduce((a, q) => a + q[0] / 4, 0), t.flate.reduce((a, q) => a + q[1] / 4, 0), t]); const vekt = t => (/benk/.test(t.navn) && t.navn !== 'tv-benk' ? 4 : t.navn === 'sofa' ? 2 : 1), vs = mob.reduce((a, q) => a + vekt(q[2]), 0);
     /* flere punkter langs hvert møbel, så en lang benk teller etter hvor mye av den man ser */
     for (const q of mob) { const [a, c, d, h] = q[2].flate; for (const u of [0.12, 0.37, 0.63, 0.88]) mal.push([((a[0] + h[0]) * (1 - u) + (c[0] + d[0]) * u) / 2, ((a[1] + h[1]) * (1 - u) + (c[1] + d[1]) * u) / 2, 1.5 * vekt(q[2]) / vs / 4, 1]); }
-    let best = null; for (let k = 0; k < fri.length; k++) { if (!fri[k] || (k % 2) || (Math.floor(k / B) % 2)) continue; const q = midt(k); if (!inni(r.form, ...q)) continue;
-      const se = mal.map(p => { const dx = p[0] - q[0], dz = p[1] - q[1], d = Math.hypot(dx, dz); if (d < 0.8) return p[3] ? [0, -0.5, p] : null; for (let t = 0.3; t < d - 0.35; t += 0.3) if (!inni(r.form, q[0] + dx / d * t, q[1] + dz / d * t)) return null; return [Math.atan2(-dx, -dz), p[2] * (p[3] && d < 1.3 ? 0.5 : 1) * Math.min(1, 0.55 + d / 7), p, d]; }).filter(Boolean), minus = se.filter(v => v[1] < 0).length * 0.12;
+    /* omtrent 45 steder å stå er nok, også i et stort rom */
+    let steder = []; for (let k = 0; k < fri.length; k++) if (fri[k]) { const q = midt(k); if (inni(r.form, ...q)) steder.push([q, k % B, Math.floor(k / B)]); } const hopp = Math.max(1, Math.round(Math.sqrt(steder.length / 45))), f = steder.filter(q => q[1] % hopp === 0 && q[2] % hopp === 0); if (f.length > 8) steder = f;
+    let best = null; for (const [q] of steder) {
+      const se = mal.map(p => { const dx = p[0] - q[0], dz = p[1] - q[1], d = Math.hypot(dx, dz); if (d < 0.8) return p[3] ? [0, -0.5, p] : null; for (let t = 0.3; t < d - 0.35; t += 0.45) if (!inni(r.form, q[0] + dx / d * t, q[1] + dz / d * t)) return null; return [Math.atan2(-dx, -dz), p[2] * (p[3] && d < 1.3 ? 0.5 : 1) * Math.min(1, 0.55 + d / 7), p, d]; }).filter(Boolean), minus = se.filter(v => v[1] < 0).length * 0.12;
       for (let i = 0; i < 32; i++) { const a = i * Math.PI / 16; let v = -minus; for (const p of se) if (p[1] > 0) { const d = Math.abs(Math.atan2(Math.sin(p[0] - a), Math.cos(p[0] - a))); if (d < vid * 0.46) v += p[1]; else if (d < vid * 0.6) v += p[1] * 0.3; } if (!best || v > best.v) best = { v, sted: q, az: a }; } }
     return best;
   };
