@@ -8,6 +8,7 @@ const { S, ui, h, btn, rw, liste } = SV;
 
 const vert = h('div', { class: 'tre-d-flate' });
 const st = { hus: null, tilstand: 'av', feil: '', forsok: 0, tapt: 0, nr: -1, etasje: null, kurs: '', valgt: null, lag: { el: true, nett: false, saker: false, tak: true, sol: false, spreng: false, mobler: false } };
+const flyttet = () => !!(SV.mobler && SV.mobler.noen());
 const LAG = [['el', 'El'], ['nett', 'Nett'], ['saker', 'Saker'], ['tak', 'Tak'], ['sol', 'Solkart'], ['spreng', 'Del opp']];
 /* Utseendet kan velges i adressen (?utseende=kveld), ellers det som sist ble valgt på denne enheten */
 const NAVN = [['naturtro', 'Naturtro'], ['papp', 'Hvit modell'], ['strek', 'Strektegning'], ['blakopi', 'Blåkopi'], ['kveld', 'Kveld']];
@@ -252,7 +253,7 @@ async function lagreBilde() {
   if (st.lagrer || !st.hus) return; st.lagrer = true; SV.render();
   try {
     await new Promise((ok) => setTimeout(ok, 30));
-    const fot = [ui.demo ? 'Oppdiktet eksempelhus.' : '', st.smart && Smart.kilde() === 'eksempel' ? 'Smart-tallene er oppdiktede eksempler.' : '', st.kurs ? 'Stiplet vei er antatt.' : '', st.lag.mobler ? 'Møblene er eksempler.' : ''].filter(Boolean).join(' ');
+    const fot = [ui.demo ? 'Oppdiktet eksempelhus.' : '', st.smart && Smart.kilde() === 'eksempel' ? 'Smart-tallene er oppdiktede eksempler.' : '', st.kurs ? 'Stiplet vei er antatt.' : '', st.lag.mobler ? (flyttet() ? 'Møbler som ikke er flyttet, er eksempler.' : 'Møblene er eksempler.') : ''].filter(Boolean).join(' ');
     const d = new Date(), b = await st.hus.bildefil(fot), navn = `hus-3d-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.png`, fil = new File([b], navn, { type: 'image/png' });
     let delt = false; if (matchMedia('(pointer:coarse)').matches && navigator.canShare && navigator.canShare({ files: [fil] })) try { await navigator.share({ files: [fil] }); delt = true; } catch (e) { delt = e.name === 'AbortError'; }
     if (!delt) { const u = URL.createObjectURL(b), a = h('a', { href: u, download: navn }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 30000); SV.toast('Bildet er lagret.'); }
@@ -273,7 +274,7 @@ function utseendePanel() {
     varmelagene().length ? h('div', { class: 'bare-tlf' }, rad('tre_varmevalg', 'Varmekart', varmevalg(), st.varme, velgVarme)) : null,
     rad('tre_utseende', 'Utseende', NAVN, st.smart === 'lys' ? 'kveld' : st.utseende, (v) => { if (st.smart === 'lys') { st.smart = ''; husk('smart', ''); visSmart(true); visLag(); } st.utseende = v; husk('utseende', v); if (st.hus.settUtseende) st.hus.settUtseende(v); }),
     rad('tre_aarstid', 'Årstid', AAR, st.aarstid, (v) => { st.aarstid = v; husk('aarstid', v); if (st.hus.settAarstid) st.hus.settAarstid(v); }),
-    h('label', { class: 'tre-d-bryter' }, h('input', { type: 'checkbox', id: 'tre_mobler', checked: st.lag.mobler, onchange: (e) => { st.lag.mobler = e.target.checked; visLag(); SV.render(); } }), h('span', { text: 'Eksempelmøbler' }), h('small', { text: 'Bare for målestokk, ikke dine egne' })),
+    h('label', { class: 'tre-d-bryter' }, h('input', { type: 'checkbox', id: 'tre_mobler', checked: st.lag.mobler, onchange: (e) => { st.lag.mobler = e.target.checked; visLag(); SV.render(); } }), h('span', { text: flyttet() ? 'Møbler' : 'Eksempelmøbler' }), h('small', { text: flyttet() ? 'De som ikke er flyttet, er eksempler' : 'Bare for målestokk. Flytt dem i «Rediger plan»' })),
     st.hus && st.hus.bildefil ? h('button', { type: 'button', id: 'tre_bilde', class: 'tre-d-bilde', disabled: st.lagrer, onclick: lagreBilde }, st.lagrer ? 'Lager bildet …' : 'Lagre bilde') : null,
     rw(btn('Høyder og tak', () => SV.redigerBygg(), 'bare-tlf')),
     h('button', { type: 'button', class: 'tre-d-lukk', 'aria-label': 'Lukk', onclick: () => { st.panel = false; SV.render(); } }, '×'));

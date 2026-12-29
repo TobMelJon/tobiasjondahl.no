@@ -69,3 +69,10 @@ test('lagring, sikkerhetskopi og import beholder feltet, også etter at rommet e
   const fil = join(await mkdtemp(join(tmpdir(), 'hus-')), 'kopi.json'); await writeFile(fil, kopi); assert.ok((await readFile(fil, 'utf8')).includes('mobler'));
   await s.evaluate(() => { SV.mobler.nullstill('stue'); SV.go('innstillinger'); }); await s.waitForSelector('#imp_fil', { state: 'attached' }); await s.setInputFiles('#imp_fil', fil); await s.waitForSelector('text=Forhåndsvisning'); assert.match(await s.textContent('.imp-liste'), /møbler/); await s.check('#imp_bytt'); await s.click('text=/^Hent inn \\d+ rad/'); assert.deepEqual(await felt(s), mob); assert.deepEqual(s.feil, []);
 });
+
+test('3D og «Rediger plan» sier at møblene kan flyttes, og bare de som ikke er flyttet, kalles eksempler', async () => {
+  const s = await apne(PC); await s.evaluate(() => { SV.ui.plan.valgt = SV.ui.plan.mobel = null; SV.render(); }); assert.match(await s.textContent('.ark-acts'), /Møblene kan dras/);
+  const les = async () => { await s.evaluate(() => { location.hash = '#3d'; }); if (!await s.locator('#tre_mobler').count()) await s.click('#tre_panel:not([disabled])'); await s.waitForSelector('#tre_mobler', { state: 'attached' }); return s.evaluate(() => document.querySelector('#tre_mobler').parentElement.textContent); };
+  assert.match(await les(), /Eksempelmøbler.*Rediger plan/); await s.evaluate(() => { const x = SV.mobler.finn('stue', 'sofa'); SV.mobler.sett('stue', { id: 'sofa', x: x.x, y: x.y, vinkel: (x.vinkel + 90) % 360 }); SV.render(); });
+  const n = await les(); assert.match(n, /ikke er flyttet, er eksempler/); assert.doesNotMatch(n, /Eksempelmøbler/); assert.deepEqual(s.feil, []);
+});
