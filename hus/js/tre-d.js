@@ -2,6 +2,7 @@
 // og appen virker som før uten den.
 import * as Smart from './smart.js';
 import { ark } from './sak.js';
+import { bakBildene } from './prosjekt.js';
 const SV = window.SV;
 const { S, ui, h, btn, rw, liste } = SV;
 
@@ -24,7 +25,7 @@ const inneLys = () => lampene().filter((e) => S.rom[e.rom].etasje !== 'Ute' && m
 function velgNattrom() {
   const rom = SV.romSortert().filter((r) => r.etasje !== 'Ute'), med = new Set(rom.filter((r) => medINatt(r.id)).map((r) => r.id)), nytt = rom.some((r) => typeof r.godNatt !== 'boolean' && utleid(r)), boks = h('div', { class: 'sak-brikker', role: 'group', 'aria-label': 'Rom som er med' });
   const tegn = () => boks.replaceChildren(...rom.map((r) => h('button', { type: 'button', class: 'btn lagknapp', 'aria-pressed': String(med.has(r.id)), onclick: () => { if (!med.delete(r.id)) med.add(r.id); tegn(); } }, r.navn || 'Uten navn'))); tegn();
-  ark('Rom i God natt', [h('p', { text: 'Knappen slukker bare lys i rommene som er valgt her. De andre rommene telles ikke med.' + (nytt ? ' Utleiedelen er foreslått holdt utenfor.' : '') }), boks], () => {
+  ark('Rom i God natt', h('div', { style: 'grid-column:1/-1' }, h('p', { text: 'Knappen slukker bare lys i rommene som er valgt her. De andre rommene telles ikke med.' + (nytt ? ' Utleiedelen er foreslått holdt utenfor.' : '') }), boks), () => {
     /* bare det som er endret eller foreslått, skrives */
     const l = rom.filter((r) => med.has(r.id) !== medINatt(r.id) || (typeof r.godNatt !== 'boolean' && utleid(r))); let g; for (const r of l) if (S.rom[r.id]) { const x = SV.clone(S.rom[r.id]); delete x.id; x.godNatt = med.has(r.id); g = SV.write('rom', r.id, x) || g; }
     if (l.length) { visSmart(); SV.render(); SV.toast('Valget er lagret.', g); } return '';
@@ -93,11 +94,22 @@ const valg = (id, navn, l, verdi, klar, velg) => h('label', { class: 'tre-d-kurs
 /* Skapet står beskrevet med ord. Rommet ordene nevner, brukes. 3D trenger bare rom, navn og sted, så de følger med kursen. */
 const kursene = () => Object.fromEntries(Object.entries(S.kurser || {}).map(([id, k]) => { const s = (S.skap || {})[k.skapId]; const romId = s && (S.rom[s.romId] ? s.romId : SV.hvor?.romI?.(s.plassering || '') || ''); return [id, s ? { ...k, skap: { navn: s.navn, pos: s.pos, romId, romNavn: (S.rom[romId] || {}).navn || '' } } : k]; }));
 /* Brukeren trykket der punktet er. Bare stedet på gulvet endres, og det kan angres. */
-function settPaaPlass(id, pos) { const p = S.punkter[id]; if (!p) return; SV.toast(`${p.navn || 'Punktet'} er satt på plass.`, SV.write('punkter', id, { ...p, pos: { ...(p.pos || {}), ...pos } })); }
+function settPaaPlass(id, pos) {
+  const p = S.punkter[id]; if (!p) return; const ny = { ...(p.pos || {}), ...pos }; if (ny.z === null) delete ny.z; /* null: vanlig høyde for typen */
+  SV.toast(`${p.navn || 'Punktet'} er satt på plass.`, SV.write('punkter', id, { ...p, pos: ny }));
+}
 /* Fra El-siden: åpner 3D med kursen tent. Kan bare brukes når minst ett punkt på kursen har plass i modellen. */
 SV.kanKursI3D = (id) => !!id && Object.values(S.punkter || {}).some((p) => p.kursId === id && S.rom[p.romId] && harPlan(S.rom[p.romId]));
 SV.visKursI3D = (id) => { st.kurs = id; st.lag.el = true; st.etasje = null; st.ferd = 'snu'; st.lag.spreng = false; st.smart = ''; SV.go('3d', () => { if (st.hus) { visSmart(true); settFerd('snu'); visLag(); st.hus.settEtasje(null); st.hus.settKurs(id, true); } }); };
-const data = () => ({ meta: S.meta, rom: S.rom, punkter: S.punkter, kurser: kursene(), nett: S.nett, nettmal: S.nettmal, saker: S.saker, apninger: S.apninger, uteplasser: S.uteplasser });
+/* Sendes bare når det finnes bilder fra før en vegg ble lukket */
+const bakBilder = () => { const l = liste('dokumenter').filter((d) => d.fase === 'åpen' && d.romId && d.fil).map((d) => ({ id: d.id, romId: d.romId, flate: d.flate || '' })); return l.length ? { bak: l } : {}; };
+const data = () => ({ meta: S.meta, rom: S.rom, punkter: S.punkter, kurser: kursene(), nett: S.nett, nettmal: S.nettmal, saker: S.saker, apninger: S.apninger, uteplasser: S.uteplasser, ...bakBilder() });
+/* Bildene bak en flate: ett åpnes rett opp med målene, flere vises samlet */
+function visBak(ider, flate, romId) {
+  const l = ider.map((id) => S.dokumenter[id] && { ...S.dokumenter[id], id }).filter(Boolean); if (l.length < 2) { if (l.length) SV.visBilde(l[0].id); return; }
+  const d = SV.$('dlg'), bilder = h('div', { class: 'form-body' }, h('div', { style: 'grid-column:1/-1' }, bakBildene(l, false))); bilder.addEventListener('click', (e) => { if (e.target.closest('button')) d.close(); }, true);
+  d.replaceChildren(h('div', { class: 'form sak-ark' }, h('header', { class: 'form-head' }, h('div', { class: 'grow' }, h('h2', { text: `Bak veggen i ${(S.rom[romId] || {}).navn || 'rommet'}` })), btn('Lukk', () => d.close(), 'ghost')), bilder)); d.showModal();
+}
 const harPlan = (r) => r.plan && ['x', 'y', 'b', 'd'].every((k) => typeof r.plan[k] === 'number');
 
 /* Modulen lastes etter at siden er åpnet, og da gjelder verken vanlig oppdatering eller Ctrl+Shift+R for den: nettleseren
@@ -126,7 +138,7 @@ async function last() {
   catch (e) { st.tilstand = 'mangler'; st.forsok++; SV.scheduleRender(); return; }
   if (ui.view !== '3d' || !SV.klar()) { st.tilstand = 'av'; return; }
   try {
-    st.hus = modul.lagHus3d(vert, { data: data(), utseende: st.smart === 'lys' ? 'kveld' : st.utseende, onLys: brytLys, onSkap: () => SV.go('kurser'), onPlass: settPaaPlass, onPlasser: (rom) => SV.go('kartlegg/' + encodeURIComponent(rom)), onVelg: (v) => { st.valgt = v; SV.scheduleRender(); },
+    st.hus = modul.lagHus3d(vert, { data: data(), utseende: st.smart === 'lys' ? 'kveld' : st.utseende, onLys: brytLys, onSkap: () => SV.go('kurser'), onPlass: settPaaPlass, onBilder: visBak, onPlasser: (rom) => SV.go('kartlegg/' + encodeURIComponent(rom)), onVelg: (v) => { st.valgt = v; SV.scheduleRender(); },
       /* gikk i trappa til en annen etasje */
       onEtasje: (e) => { st.etasje = e; SV.scheduleRender(); },
       /* skjermkortet kom ikke tilbake: start på nytt med samme etasje, kurs og lag */
