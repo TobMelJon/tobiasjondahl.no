@@ -22,6 +22,13 @@ test('slås på med ett trykk: cellene lyser ved punktet, stopper ved veggen, og
   const bg = (v) => s.evaluate((v) => getComputedStyle(document.querySelector(v)).backgroundColor, v); assert.equal(await bg('body'), for_); assert.equal(await bg('.kart-flate'), 'rgb(11, 13, 14)'); assert.equal(await bg('.kart-ark'), 'rgb(255, 255, 255)');
   assert.equal(await s.locator('.p-mobel, .p-punkt').count(), 0); await s.click('#varmekart'); await s.waitForSelector('.p-mobel'); assert.equal(await s.locator('.kart.varme').count(), 0); await s.context().close();
 });
+test('et hus med tegnet omriss: ingenting av tegningen ligger over cellene', async () => {
+  const s = await side(PC), midt = await s.evaluate(() => { const V = window.SV, l = V.liste('rom').filter((r) => r.etasje === '1. etasje' && V.geo.harPlan(r)).map((r) => r.plan), x0 = Math.min(...l.map((p) => p.x)) - 0.3, y0 = Math.min(...l.map((p) => p.y)) - 0.3, x1 = Math.max(...l.map((p) => p.x + p.b)) + 0.3, y1 = Math.max(...l.map((p) => p.y + p.d)) + 0.3; V.write('meta', 'bygg', { ...V.S.meta.bygg, yttervegg: 0.25, innervegg: 0.1, omriss: { '1. etasje': [[x0, y0], [x1, y0], [x1, y1], [x0, y1]] } }); return V.S.rom.kjokken.plan; });
+  await s.waitForSelector('.p-ukjent', { state: 'attached' }); await s.click('#varmekart'); await s.click('#varme_strom'); await s.waitForSelector('.kart.varme');
+  /* alt som er tegnet midt i rommet over lerretet, må være gjennomsiktig */
+  const over = await s.evaluate((r) => { const M = window.SV.kart.M, x = (r.x + r.b * 0.23) * M, y = (r.y + r.d * 0.27) * M; return [...document.querySelectorAll('.p-scene path, .p-scene rect, .p-scene polygon')].filter((e) => { const c = getComputedStyle(e); if (!e.getClientRects().length || c.visibility === 'hidden' || c.fill === 'none' || c.fill === 'transparent' || c.fill === 'rgba(0, 0, 0, 0)' || +c.fillOpacity === 0 || e.closest('clipPath, defs')) return false; const p = new DOMPoint(x, y).matrixTransform(document.querySelector('.p-scene').getScreenCTM()).matrixTransform(e.getScreenCTM().inverse()); return e.isPointInFill(p); }).map((e) => e.getAttribute('class')); }, midt);
+  assert.deepEqual(over, []); await s.context().close();
+});
 test('sekskanter er standard, mønsteret byttes med ett trykk, og valgene huskes', async () => {
   const s = await side(PC); await s.click('#varmekart'); assert.equal(await s.getAttribute('#varme_form', 'aria-label'), 'Bytt til ruter'); const sum = () => s.evaluate(() => { return document.querySelector('.kart-varme').toDataURL(); });
   await s.click('#varme_punkter'); await s.waitForTimeout(600); const a = await sum(); await s.click('#varme_form'); await s.waitForTimeout(200); assert.notEqual(await sum(), a);

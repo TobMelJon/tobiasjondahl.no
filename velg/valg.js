@@ -37,12 +37,12 @@ export const VALG = [
   { id: 'historier', del: 'Slektstre', navn: 'Siden med historiene', valg: [
     ['naa', 'I dag', 'En liste du kan søke i.', '/slektstre/#/historier', B + 'historier-naa.webp'],
     ['magasin', 'Magasin', 'Dagens historie stort, så resten.', '/slektstre/?historier=magasin#/historier', F + 'slektstre-magasin.webp']] },
-  { id: 'sider', del: 'Slektstre', navn: 'Nye sider i Slektstre', flere: true, hint: 'Steder og Tidslinje er på, og ligger i menyen. Kryss av det du vil beholde.', valg: [
+  { id: 'sider', del: 'Slektstre', navn: 'Nye sider i Slektstre', flere: true, hint: 'Alle tre er på, og ligger i menyen. Kryss av det du vil beholde.', valg: [
     ['steder', 'Steder', 'Hvor slekten bodde, og når.', '/slektstre/#/steder', F + 'slektstre-steder.webp'],
     ['tidslinje', 'Tidslinje', 'Slekten tiår for tiår.', '/slektstre/#/tidslinje', F + 'slektstre-tidslinje.webp'],
-    ['fortellinger', 'Fortellinger', 'Lengre historier på tvers av familiene. Her med oppdiktede folk.', '/slektstre/?demo#/fortellinger', B + 'fortellinger.webp']] },
+    ['fortellinger', 'Fortellinger', 'Lengre historier på tvers av familiene. 47 kapitler.', '/slektstre/#/fortellinger', B + 'fortellinger.webp']] },
   { id: 'husapp', del: 'Huset', navn: 'Hele husappen', hint: 'Forslagene viser et oppdiktet hus. «I dag» og resten under Huset åpner ditt eget, så logg inn der først. Kart og farger du åpner, blir stående på enheten til du bytter under Mer → Innstillinger.', valg: [
-    ['naa', 'I dag', 'Rolig og ryddig, med alt i menyen.', '/hus/', B + 'app-naa.webp'],
+    ['naa', 'I dag', 'Rolig og ryddig, med alt i menyen. Varmekartet du likte, ligger på Plan.', '/hus/?varme=strom#plan', B + 'app-naa.webp'],
     ['1', 'Trådene', 'Kursene som tråder ut i rommene.', '/hus/forslag/1/', B + 'app-1.webp'],
     ['2', 'Arkitektens ark', 'Hele huset på ett tegneark.', '/hus/forslag/2/', B + 'app-2.webp'],
     ['3', 'Rom for rom', 'Huset i kveldslys. Trykk på en etasje.', '/hus/forslag/3/', B + 'app-3.webp'],

@@ -221,6 +221,18 @@ export class SupabaseApi {
     feilVed(await this.sb.from('ikke_samme').delete().eq('id', id));
   }
 
+  // ---------- Fortellinger på tvers av slekta ----------
+
+  /** De fortellingene man får se. Finnes ikke tabellen ennå, er lista tom. */
+  async hentFortellinger() {
+    const svar = await hentAlle((valg) => this.sb.from('fortellinger').select('*', valg).order('nr').order('id'));
+    if (svar.error && ['42P01', 'PGRST205'].includes(svar.error.code)) return [];
+    return feilVed(svar).map((r) => ({
+      id: r.id, nr: r.nr, tittel: r.tittel, ingress: r.ingress, bilde: r.bilde_id, bildefokus: r.bildefokus, tekst: r.tekst,
+      personer: r.personer || [], steder: r.steder || [], fra: r.fra, til: r.til, klar: r.klar
+    }));
+  }
+
   // ---------- Private notater (bare admin) ----------
 
   async hentPrivat(personId) {
