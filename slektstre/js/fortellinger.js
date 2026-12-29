@@ -7,10 +7,11 @@ import { merkOrd } from './ordliste.js';
 import { noteTall, noteListe } from './noter.js';
 import { personBrikke } from './profil.js';
 import { reserverTekstbilder, visTekstbilder, visLysbilde, erBildefil } from './vedlegg.js';
-import { folkI, nesteFortelling, vedleggI, minutter, tidsrom, sokFortellinger, lenkeTilFortelling, bildeplass } from './fortellingsdata.js';
+import { folkI, nesteFortelling, vedleggI, minutter, tidsrom, sokFortellinger, lenkeTilFortelling, bildeplass, lesing, medSted, medFerdig, lesVidere } from './fortellingsdata.js';
 
-const HUSKET = nokkel('slekt.fortelling'); // { id, blokk, del, andel }: avsnittet, hvor langt inn i det, og hvor mye av teksten som er lest
+const HUSKET = nokkel('slekt.fortelling'); // se lesing() i fortellingsdata.js
 const FERDIG = 0.97;
+const BEGYNT = 0.03; // å åpne en og titte på begynnelsen flytter ikke bokmerket
 const STRIPE = 60; // det som ligger over teksten øverst på siden
 const DOGN = 24 * 60 * 60 * 1000;
 const SOK_FRA = 4; // færre enn dette trenger ikke søk
@@ -26,7 +27,7 @@ function hentStil() {
   return stil;
 }
 
-const lesHusket = () => { try { return JSON.parse(localStorage.getItem(HUSKET)); } catch { return null; } };
+const lesHusket = () => { try { return lesing(JSON.parse(localStorage.getItem(HUSKET))); } catch { return lesing(null); } };
 const husk = (x) => { try { if (x) localStorage.setItem(HUSKET, JSON.stringify(x)); else localStorage.removeItem(HUSKET); } catch { /* sperret: da begynner man på toppen neste gang */ } };
 
 const VARER = 60 * 60 * 1000; // adressene til bildene varer i 6 timer
@@ -95,27 +96,29 @@ function visOversikt(app, side, liste, ukjent) {
   if (!liste.length) return;
 
   const husket = lesHusket();
-  const paabegynt = husket && liste.find((f) => f.id === husket.id);
+  const til = (f) => `${lenkeTilFortelling(f)}${husket.steder[f.id] ? '?fortsett' : ''}`;
+  const prosent = (andel) => Math.max(1, Math.round(andel * 100));
+  const { f: paabegynt, andel } = lesVidere(liste, husket) || {};
   if (paabegynt) {
-    const prosent = Math.max(1, Math.round(husket.andel * 100));
-    artikkel.append(h('a', { class: 'fort-fortsett', href: `${lenkeTilFortelling(paabegynt)}?fortsett` },
-      h('span', {}, 'Fortsett der du slapp'), h('strong', {}, paabegynt.tittel), h('span', {}, `${prosent} % lest`),
-      h('i', { 'aria-hidden': 'true', style: { width: `${prosent}%` } })));
+    artikkel.append(h('a', { class: 'fort-fortsett', href: til(paabegynt) },
+      h('span', {}, andel ? 'Fortsett der du slapp' : 'Neste for deg'), h('strong', {}, paabegynt.tittel), h('span', {}, andel ? `${prosent(andel)} % lest` : `${minutter(paabegynt)} min`),
+      andel ? h('i', { 'aria-hidden': 'true', style: { width: `${prosent(andel)}%` } }) : null));
   }
 
   // Åpningen skifter fra dag til dag blant dem som har bilde. De neste i rekka er utvalget.
   const naa = new Date();
   const dag = Math.floor(Date.UTC(naa.getFullYear(), naa.getMonth(), naa.getDate()) / DOGN);
-  const medBilde = liste.filter((f) => f.bilde && f !== paabegynt);
+  const uleste = liste.filter((f) => f !== paabegynt && !husket.lest.includes(f.id)); // det man har lest, foreslås først når alt er lest
+  const medBilde = (uleste.some((f) => f.bilde) ? uleste : liste).filter((f) => f.bilde && f !== paabegynt);
   const apning = medBilde.length ? medBilde[dag % medBilde.length] : liste[0];
   const fra = liste.indexOf(apning);
   const utvalg = liste.length < 5 ? [] : [...liste.slice(fra + 1), ...liste.slice(0, fra)].filter((f) => f !== paabegynt).slice(0, 3)
     .sort((a, b) => !!b.bilde - !!a.bilde); // den med bilde først
   const om = (f) => h('span', { class: 'fort-om' }, linje(tidsrom(f), `${minutter(f)} min`));
-  artikkel.append(h('a', { class: 'fort-apning', href: lenkeTilFortelling(apning) }, forside(app, apning, 'stort'),
+  artikkel.append(h('a', { class: 'fort-apning', href: til(apning) }, forside(app, apning, 'stort'),
     h('span', { class: 'fort-apning-tekst' }, h('strong', {}, apning.tittel), h('span', { class: 'fort-ingress' }, apning.ingress), om(apning))));
   if (utvalg.length) {
-    artikkel.append(h('div', { class: 'fort-utvalg' }, utvalg.map((f, i) => h('a', { class: i ? 'uten-bilde' : null, href: lenkeTilFortelling(f) },
+    artikkel.append(h('div', { class: 'fort-utvalg' }, utvalg.map((f, i) => h('a', { class: i ? 'uten-bilde' : null, href: til(f) },
       i ? null : forside(app, f, 'bredt'), h('strong', {}, f.tittel), h('span', { class: 'fort-ingress' }, f.ingress), om(f)))));
   }
 
@@ -125,8 +128,8 @@ function visOversikt(app, side, liste, ukjent) {
     value: app.fortellingSok || '', oninput: () => { app.fortellingSok = sok.value; tegn(); } }) : null;
   const tegn = () => {
     const treff = sokFortellinger(liste, byId, sok ? sok.value : '');
-    alle.replaceChildren(...treff.map((f) => h('li', {}, h('a', { href: lenkeTilFortelling(f) },
-      h('span', { class: 'fort-nr' }, String(f.nr ?? '')), h('span', { class: 'fort-rad' }, h('strong', {}, f.tittel), h('span', {}, f.ingress)), h('span', { class: 'fort-tid' }, tidsrom(f))))));
+    alle.replaceChildren(...treff.map((f) => h('li', {}, h('a', { href: til(f) },
+      h('span', { class: 'fort-nr' }, String(f.nr ?? '')), h('span', { class: 'fort-rad' }, h('strong', {}, f.tittel), h('span', {}, f.ingress)), h('span', { class: 'fort-tid' }, linje(tidsrom(f), husket.steder[f.id] ? `${prosent(husket.steder[f.id].andel)} % lest` : husket.lest.includes(f.id) ? 'Lest' : null))))));
     status.textContent = !sok || !sok.value.trim() ? '' : treff.length ? `${treff.length} treff` : 'Ingen fortellinger passer til søket.';
   };
   tegn();
@@ -166,6 +169,12 @@ function visEn(app, side, liste, f, fortsett) {
     forside(app, f, 'forside', 'figure'),
     f.bilde && bildetekst ? h('p', { class: 'fort-bildetekst' }, inlineNoder(bildetekst, finnes)) : null,
     tekst);
+  // Rett etter siste setning, før notene og folkene: veien videre
+  const nr = liste.indexOf(f);
+  if (neste) {
+    artikkel.append(h('nav', { class: 'fort-bla', 'aria-label': 'Mellom fortellingene' }, h('span', { class: 'fort-om' }, `${nr + 1} av ${liste.length}`),
+      nr + 1 < liste.length ? h('a', { href: lenkeTilFortelling(neste) }, h('span', {}, 'Neste: '), h('strong', {}, neste.tittel), h('span', { 'aria-hidden': 'true' }, ' →')) : h('a', { href: '#/fortellinger' }, 'Det var den siste. Se alle fortellingene')));
+  }
   if (samling.noter.length) artikkel.append(h('section', { class: 'fort-del fort-noter', 'aria-labelledby': 'fortNoter' }, h('h2', { id: 'fortNoter' }, 'Noter'), noteListe(samling.noter, tekst, finnes)));
   if (folk.length) {
     artikkel.append(h('section', { class: 'fort-del fort-folk familie-gruppe', 'aria-labelledby': 'fortFolk' }, h('h2', { id: 'fortFolk' }, 'Folk i denne fortellingen'),
@@ -181,14 +190,15 @@ function visEn(app, side, liste, f, fortsett) {
 
   // ----- Hvor langt man er kommet -----
   const blokker = [...tekst.children];
-  const husket = fortsett ? lesHusket() : null;
+  const husket = fortsett ? lesHusket().steder[f.id] : null;
   if (tilbakeTil?.id === f.id) side.scrollTop = tilbakeTil.y;
-  else if (husket && husket.id === f.id && blokker[husket.blokk]) {
+  else if (husket && blokker[husket.blokk]) {
     const boks = blokker[husket.blokk].getBoundingClientRect();
     side.scrollTop += boks.top + boks.height * (husket.del || 0) - side.getBoundingClientRect().top - STRIPE;
   }
   tilbakeTil = null;
   let venter = 0;
+  let ferdig = false; // den som ruller litt opp igjen fra slutten, er fortsatt ferdig
   const maal = () => {
     venter = 0;
     if (!artikkel.isConnected) return;
@@ -197,8 +207,9 @@ function visEn(app, side, liste, f, fortsett) {
     const andel = Math.min(1, (topp - boks.top) / Math.max(1, boks.height - side.clientHeight));
     const blokk = blokker.findIndex((el) => el.getBoundingClientRect().bottom > topp);
     const her = blokk >= 0 && blokker[blokk].getBoundingClientRect();
-    const sted = andel > 0 && her ? { id: f.id, blokk, del: Math.max(0, (topp - her.top) / her.height), andel } : null;
-    if (andel >= FERDIG || blokk < 0) { if (lesHusket()?.id === f.id) husk(null); } else if (sted) husk(sted);
+    const sted = andel > BEGYNT && her ? { blokk, del: Math.max(0, (topp - her.top) / her.height), andel } : null;
+    if (ferdig) return;
+    if (andel >= FERDIG || blokk < 0) { ferdig = true; husk(medFerdig(lesHusket(), f.id)); } else if (sted) husk(medSted(lesHusket(), f.id, sted));
   };
   const rull = () => {
     if (!artikkel.isConnected) side.removeEventListener('scroll', rull);

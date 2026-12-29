@@ -384,8 +384,8 @@ function maalTopp() {
 // ---------- Treet ----------
 
 function synligOmrade() {
-  const sti = $('#sti');
-  const topp = ($('#topp').offsetHeight || 0) + (sti && !sti.hidden ? sti.offsetHeight + 12 : 0);
+  const sti = $('#sti'); // vises ikke på telefon
+  const topp = ($('#topp').offsetHeight || 0) + (sti && sti.offsetHeight ? sti.offsetHeight + 12 : 0);
   // Fargeforklaringen ligger nederst og skal ikke dekke kortene
   const forklaring = $('#forklaring');
   const mini = $('#mini');
@@ -405,6 +405,7 @@ function oppdaterSti() {
   const startRot = megId || (app.personer[0] && app.personer[0].id);
   if (!app.treRot || app.treRot === startRot) {
     sti.hidden = true;
+    $('#tilMeg').hidden = true;
     sti.replaceChildren();
     return;
   }
@@ -433,6 +434,9 @@ function oppdaterSti() {
     h('a', { class: 'sti-hjem', href: '#/' }, h('span', { 'aria-hidden': 'true' }, '⌂'), megId ? 'Tilbake til meg' : 'Tilbake til start'),
     h('ol', {}, punkter));
   sti.hidden = false;
+  // På telefon står veien tilbake under tittelen, så stien ikke ligger oppå kortene (style.css viser én av dem)
+  $('#tilMeg').hidden = false;
+  $('#tilMeg').replaceChildren(h('span', { 'aria-hidden': 'true' }, '← '), megId ? h('span', { class: 'til-meg-lang' }, 'Tilbake ') : '', megId ? 'til meg' : 'Til start');
   plasserSti();
   sti.scrollLeft = sti.scrollWidth; // den i midten skal alltid synes
 }

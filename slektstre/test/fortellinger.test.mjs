@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { fortellinger } from '../js/api.js';
 import { DEMO_PERSONER, DEMO_TEGNINGER } from '../js/demo-data.js';
 import { tolkBlokker, renTekst } from '../js/wiki.js';
-import { iRekkefolge, folkI, fortellingerOm, nesteFortelling, vedleggI, tidsrom, sokFortellinger, minutter, lenkeTilFortelling, bildeplass } from '../js/fortellingsdata.js';
+import { iRekkefolge, folkI, fortellingerOm, nesteFortelling, vedleggI, tidsrom, sokFortellinger, minutter, lenkeTilFortelling, bildeplass, lesing, medSted, medFerdig, lesVidere } from '../js/fortellingsdata.js';
 
 const demo = iRekkefolge(await fortellinger({ erDemo: true }));
 const byId = new Map(DEMO_PERSONER.map((p) => [p.id, { ...p, navn: [p.fornavn, p.etternavn].filter(Boolean).join(' ') }]));
@@ -56,6 +56,27 @@ test('bildefokus: topp og bunn, ellers midten', () => {
   assert.equal(bildeplass(lag({ bildefokus: ' Bunn' })), '50% 100%');
   for (const verdi of [undefined, null, '', 'midt', 'constructor', 7]) assert.equal(bildeplass(lag({ bildefokus: verdi })), '50% 50%');
   for (const f of demo) assert.ok([undefined, 'topp', 'midt', 'bunn'].includes(f.bildefokus), f.id);
+});
+
+test('lesingen: hver fortelling har sitt bokmerke, og den neste uleste kommer etter en ferdig', () => {
+  const liste = ['a', 'b', 'c'].map((id, i) => lag({ id, nr: i + 1 })), sted = { blokk: 3, del: 0.5, andel: 0.4 };
+  const videre = (l) => { const v = lesVidere(liste, l); return v && [v.f.id, v.andel]; };
+  for (const rot of [null, undefined, 7, 'x', [], { lest: 'a' }, { steder: null }]) assert.equal(videre(lesing(rot)), null);
+  // Den eldre formen med bare ett sted
+  assert.deepEqual(videre(lesing({ id: 'b', ...sted })), ['b', 0.4]);
+  let l = medSted(medSted(lesing(null), 'c', sted), 'a', { ...sted, andel: 0.2 });
+  assert.deepEqual(videre(l), ['a', 0.2]);
+  assert.equal(l.steder.c.andel, 0.4);
+  l = medFerdig(l, 'a');
+  assert.deepEqual(videre(l), ['b', undefined]);
+  l = medFerdig(l, 'b');
+  assert.deepEqual(videre(l), ['c', 0.4]);
+  l = medFerdig(medFerdig(l, 'c'), 'c');
+  assert.equal(videre(l), null);
+  assert.deepEqual(l.lest, ['a', 'b', 'c']);
+  // En som er slettet siden sist
+  assert.equal(videre(medSted(lesing(null), 'borte', sted)), null);
+  assert.deepEqual(lesing(JSON.parse(JSON.stringify(l))), l);
 });
 
 test('neste går rundt, og lenken tåler rare id-er', () => {
