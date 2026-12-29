@@ -508,3 +508,9 @@ test('Færre trykk: ny stikkontakt på tre trykk fra Hjem, kursen står i søket
   await s.evaluate(() => { location.hash = 'dokumenter'; }); await s.click('.btn:has-text("Legg til lenke")'); await s.fill('#f_tittel', 'Kvittering for kran på badet'); assert.deepEqual([await s.inputValue('#f_kategori'), await s.inputValue('#f_romId')], ['Kvittering', 'bad']);
   await s.selectOption('#f_kategori', 'Garanti'); await s.fill('#f_tittel', 'Kvittering stue'); assert.deepEqual([await s.inputValue('#f_kategori'), await s.inputValue('#f_romId')], ['Garanti', 'stue']); await s.context().close();
 });
+
+test('Bokstaver skrevet rett etter «Hvor er …» går ikke tapt, og å forlate Plan avslutter innleggingen', async () => {
+  const s = await side(MOBIL); await s.evaluate(() => { location.hash = 'oversikt'; }); await s.waitForSelector('.hjem-sok'); assert.equal(await s.evaluate(() => { document.querySelector('.hjem-sok').click(); return document.activeElement.id; }), 'plan_sok');
+  await s.keyboard.type('ny stikkontakt i stua'); assert.equal(await s.inputValue('#plan_sok'), 'ny stikkontakt i stua'); await s.click('[role=option]:has-text("Ny stikkontakt")'); await s.waitForSelector('.btn:has-text("Bytt type")');
+  await s.evaluate(() => { location.hash = 'oversikt'; }); await s.waitForSelector('.hjem-sok'); await s.click('.hjem-sok'); await s.keyboard.type('komf'); assert.equal(await s.inputValue('#plan_sok'), 'komf'); assert.equal(await s.locator('.btn:has-text("Bytt type")').count(), 0); await s.context().close();
+});
