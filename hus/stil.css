@@ -1074,3 +1074,4 @@ body:has(.kart-bunn) #toast{bottom:calc(88px + env(safe-area-inset-bottom,0px))}
 .kl-kort>.rad-main:only-child{grid-column:1/-1;flex:1 1 100%;max-width:none}
 .rad-main>.fil-merke{position:static;justify-self:start;align-self:flex-start}
 .kl-bunn .kl-rest{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.rad-main b,.pr-forslag,.meta{text-wrap:pretty}

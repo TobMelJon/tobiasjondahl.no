@@ -494,7 +494,7 @@ function vSkap(s) {
     h('header', { class: 'sheet-head' },
       h('div', { class: 'grow' },
         h('h2', { text: s.navn || 'Skap uten navn' }),
-        h('p', { class: 'meta', text: [s.nett, s.hovedsikring ? `hovedsikring ${s.hovedsikring} A` : '', s.jfb ? `jordfeilbryter ${s.jfb}` : '', (S.rom[s.romId] || {}).navn && SV.hvor.romI(s.plassering) !== s.romId ? S.rom[s.romId].navn : '', s.plassering].filter(Boolean).join(' · ') || 'Ingen detaljer lagt inn' }),
+        h('p', { class: 'meta', text: [s.nett, s.hovedsikring ? `hovedsikring ${s.hovedsikring}\u00a0A` : '', s.jfb ? `jordfeilbryter ${s.jfb.replace(/ /g, '\u00a0')}` : '', (S.rom[s.romId] || {}).navn && SV.hvor.romI(s.plassering) !== s.romId ? S.rom[s.romId].navn : '', s.plassering].filter(Boolean).join(' · ') || 'Ingen detaljer lagt inn' }),
         s.notat ? h('p', { class: 'note', text: s.notat }) : null),
       rw(h('div', { class: 'acts' }, btn('Rediger', () => redigerSkap(s.id), 'ghost mini'), btn('Ny kurs', () => redigerKurs(null, s.id), 'mini')))),
     ks.length ? [vSkinne(ks), ks.map(vKursRad)] : h('p', { class: 'sheet-empty', text: 'Ingen kurser lagt inn i dette skapet.' }));
