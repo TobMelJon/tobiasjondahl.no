@@ -27,7 +27,7 @@ function kode(adr) {
   const [n, d] = koder.get(adr); return s('svg', { viewBox: `0 0 ${n} ${n}`, class: 'lapp-kode', 'aria-hidden': 'true', 'shape-rendering': 'crispEdges' }, s('rect', { width: n, height: n, fill: '#fff' }), s('path', { d, fill: '#000' }));
 }
 const adr = (id) => rot() + '#lapp/' + id.split('/').map(encodeURIComponent).join('/');
-const FANER = [['', 'Store lapper'], ['smaa', 'Små lapper'], ['skap', 'Kursfortegnelse']];
+const FANER = [['', 'Store lapper'], ['smaa', 'Små lapper'], ['skap', 'Kursfortegnelse']].filter(([k]) => SV.paa(k === 'skap' ? 'fortegnelse' : 'lapper'));
 const faner = (naa) => h('div', { class: 'segment lapp-faner', role: 'group', 'aria-label': 'Slags ark' }, FANER.map(([k, t]) => h('button', { type: 'button', id: 'lappf_' + (k || 'store'), 'aria-pressed': String(k === naa), onclick: () => SV.go('lapper' + (k ? '/' + k : '')) }, t)));
 const hode = (naa, tekst, kan) => [h('div', { class: 'vhead' }, h('div', null, h('h1', { text: 'Lapper og merking' }), h('p', { class: 'lede', text: tekst })), kan ? h('div', { class: 'acts' }, btn('Skriv ut eller lagre PDF', () => SV.skrivUt(), 'primary')) : null), faner(naa)];
 const nr = (k) => (String(k.nr == null ? '' : k.nr).trim() ? SV.kursKort(k) : '');

@@ -6,7 +6,8 @@ import { tjener, chromium, MOBIL, PC, vokt } from './hjelp.mjs';
 let t, b; const feil = [];
 before(async () => { t = await tjener(); b = await chromium.launch(); });
 after(async () => { await b.close(); t.stopp(); assert.deepEqual(feil, []); });
-const side = async (valg) => { const c = await b.newContext(valg), s = await c.newPage(); s.setDefaultTimeout(6000); vokt(s, feil); await s.goto(t.url + '?demo#plan'); await s.waitForSelector('.p-gruppe'); await s.click('.segment >> text=1. etasje'); return s; };
+/* alt: med det som er skjult i SV.AV */
+const side = async (valg, alt = '') => { const c = await b.newContext(valg), s = await c.newPage(); s.setDefaultTimeout(6000); vokt(s, feil); await s.goto(t.url + '?demo' + alt + '#plan'); await s.waitForSelector('.p-gruppe'); await s.click('.segment >> text=1. etasje'); return s; };
 const boks = (s) => s.evaluate(() => document.querySelector('.planark').getAttribute('viewBox').split(' ').map(Number));
 const rom = (s, id) => s.locator(`.p-gruppe[data-rom=${id}] .p-rom`).boundingBox();
 
@@ -266,9 +267,9 @@ test('flere slike: etter det første stikket er det ett trykk per stikk, med sam
   await s.tap('#kl_angre'); assert.equal((await P()).length, 3); await s.tap('.kl-hode >> text=Ferdig'); await sett(0.5, 0.3); await s.waitForSelector('text=Hva er her?'); assert.equal((await P()).length, 3);
 });
 
-test('Eksempelmøbler er av fra start, sier at de er eksempler, står inne i rommene sine og fanger ikke trykk', async () => {
-  const s = await side(MOBIL); assert.equal(await s.locator('.p-mobel').count(), 0);
-  await s.evaluate(() => [...document.querySelectorAll('.lagknapp')].find((k) => k.textContent === 'Møbler').click()); await s.waitForSelector('.p-mobel');
+test('Eksempelmøbler er på fra start, sier at de er eksempler, står inne i rommene sine og fanger ikke trykk', async () => {
+  const s = await side(MOBIL); const bytt = (n) => s.evaluate((n) => [...document.querySelectorAll('.lagknapp')].find((k) => k.textContent === n).click(), n); await s.waitForSelector('.p-mobel');
+  await bytt('Eksempelmøbler'); await s.waitForFunction(() => !document.querySelector('.p-mobel')); await s.reload(); await s.waitForSelector('.p-gruppe'); await s.click('.segment >> text=1. etasje'); await s.waitForTimeout(400); assert.equal(await s.locator('.p-mobel').count(), 0, 'valget huskes'); await bytt('Møbler'); await s.waitForSelector('.p-mobel');
   assert.equal(await s.locator('.lagknapp', { hasText: 'Eksempelmøbler' }).count(), 1);
   const ut = await s.evaluate(() => { const r = [...document.querySelectorAll('.p-gruppe .p-rom')].map((e) => e.getBoundingClientRect()); return [...document.querySelectorAll('.p-mobel')].filter((e) => { const b = e.getBoundingClientRect(); return !r.some((q) => b.left >= q.left - 2 && b.right <= q.right + 2 && b.top >= q.top - 2 && b.bottom <= q.bottom + 2); }).map((e) => e.dataset.mobel); });
   assert.deepEqual(ut, []);
@@ -331,7 +332,7 @@ test('Romnavn viker for eksempelmøbler, eller får en bunn når rommet er for t
 });
 
 test('«Skriv ut plan»: ett ark per etasje i riktig målestokk, også som PDF', async () => {
-  const s = await side(PC); await s.evaluate(() => { window.print = () => {}; window.SV.skrivUtPlan('1. etasje'); }); await s.waitForSelector('.visark .p-mobel');
+  const s = await side(PC, '&vis=alt'); await s.evaluate(() => { window.print = () => {}; window.SV.skrivUtPlan('1. etasje'); }); await s.waitForSelector('.visark .p-mobel');
   const maal = () => s.evaluate(() => { const a = document.querySelector('.visark'), b = a.getBoundingClientRect(), m = a.querySelector('.p-rom').getBoundingClientRect(), q = window.SV.liste('rom').find((r) => r.etasje === '1. etasje').plan, mm = a.viewBox.baseVal.width / b.width; return { n: +a.dataset.n, b: m.width * mm, vent: q.b * 1000 / +a.dataset.n, inne: [...a.querySelectorAll('.p-rom,.p-mur')].every((e) => { const r = e.getBoundingClientRect(); return r.left > b.left && r.right < b.right && r.top > b.top; }), W: a.viewBox.baseVal.width }; });
   await s.evaluate(() => { window.SV.ui.plan.etasje = 'Ute'; window.SV.skrivUtPlan(''); }); await s.waitForSelector('.visark'); assert.equal(await s.getAttribute('#va_etasje_Ute', 'aria-pressed'), 'false', 'åpner ikke på Ute av seg selv');
   await s.evaluate(() => window.SV.skrivUtPlan('1. etasje')); await s.waitForTimeout(100);
@@ -362,7 +363,7 @@ test('«Ark til håndverker» viser punktene i kartet og i tabellen, og lagrer i
 });
 
 test('«Kveld» er mørk, slår av lys inne og låser, men låser aldri en dør som står åpen', async () => {
-  const s = await side({ ...MOBIL, timezoneId: 'Europe/Oslo' }), sm = (f, a) => s.evaluate(async ([k, x]) => { const m = await import('/hus/js/smart.js'); if (k === 'sett') return m.sett(...x); const g = (i) => m.enheter().find((e) => e.id === 'eks-' + i).evner; return { lys: g('stue-lys').onoff, ute: g('ute-lys').onoff, las: g('gang-las').locked }; }, [f, a]);
+  const s = await side({ ...MOBIL, timezoneId: 'Europe/Oslo' }, '&vis=alt'), sm = (f, a) => s.evaluate(async ([k, x]) => { const m = await import('/hus/js/smart.js'); if (k === 'sett') return m.sett(...x); const g = (i) => m.enheter().find((e) => e.id === 'eks-' + i).evner; return { lys: g('stue-lys').onoff, ute: g('ute-lys').onoff, las: g('gang-las').locked }; }, [f, a]);
   await s.clock.setFixedTime(new Date('2026-12-28T19:00:00Z')); await sm('sett', ['eks-gang-las', 'locked', false]); await sm('sett', ['eks-stue-lys', 'onoff', true]); await sm('sett', ['eks-ute-lys', 'onoff', true]);
   const dor = (v) => s.evaluate(async (x) => { const { _test } = await import('/hus/js/smart.js'); for (let i = 0; i < 200; i++) { const d = new Date(Date.UTC(2026, 11, 28, 19, i / 2)); _test.klokke(() => d); const m = await import('/hus/js/smart.js'); if (m.enheter().find((e) => e.id === 'eks-gang-dor').evner.alarm_contact === x) return true; } return false; }, v);
   assert.ok(await dor(true)); await s.evaluate(() => { location.hash = 'smart/kveld'; }); await s.waitForSelector('text=lukk døra først'); assert.ok(await s.evaluate(() => { const [r, g, b] = getComputedStyle(document.body).backgroundColor.match(/\d+/g).map(Number); return r + g + b < 60; }));
@@ -393,7 +394,7 @@ test('små rom: tallet for punktene dekker ikke romnavnet, og rom kan filtreres'
 });
 
 test('utskrift venter på bildene på håndverkerarket', async () => {
-  const s = await side(MOBIL); let slipp; const port = new Promise((ok) => { slipp = ok; });
+  const s = await side(MOBIL, '&vis=alt'); let slipp; const port = new Promise((ok) => { slipp = ok; });
   await s.route('**/sakte.svg', async (r) => { await port; await r.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="30"><rect width="40" height="30"/></svg>' }); });
   await s.evaluate(() => { const SV = window.SV, id = Object.keys(SV.S.saker)[0]; window.skrevet = 0; window.print = () => { window.skrevet++; }; SV.S.dokumenter.b1 = { tittel: 'Bilde', sakId: id, fil: 'f1', filtype: 'image/svg+xml' }; SV.filUrl = () => 'sakte.svg'; SV.dataNr++; location.hash = 'handverker/sak/' + id; });
   await s.waitForSelector('.hark img', { state: 'attached' }); await s.click('text=Skriv ut eller lagre PDF'); await s.waitForTimeout(200); assert.equal(await s.evaluate(() => window.skrevet), 0); slipp();
@@ -414,7 +415,7 @@ test('Akvarell og Natt: malingen blir i rommet, og bare rom med lys på gløder'
 });
 
 test('Hvor er det: en ting finnes med vanlige ord, vises i kartet, og kan legges inn fra søket', async () => {
-  const s = await side(MOBIL), sok = async (q) => { await s.fill('#plan_sok', q); return s.locator('#plan_treff').innerText(); };
+  const s = await side(MOBIL, '&vis=alt'), sok = async (q) => { await s.fill('#plan_sok', q); return s.locator('#plan_treff').innerText(); };
   await s.click('#plan_sok'); assert.match(await s.locator('#plan_treff').innerText(), /Støvsuger/);
   assert.match(await sok('Hvor er støvsugeren?'), /Støvsuger\s+Bod/); await s.press('#plan_sok', 'Enter');
   await s.waitForSelector('.p-funnet'); assert.equal(await s.evaluate(() => window.SV.ui.plan.etasje), 'Kjeller / sokkel');
@@ -449,7 +450,7 @@ test('Liggende telefon og nettbrett: tegningen får plass, og knappene ligger ik
 });
 
 test('Husboka: alt som er lagt inn er med, kapitler kan velges bort, og hver del får sin side på papiret', async () => {
-  const s = await side(PC); await s.evaluate(() => { location.hash = 'husboka'; }); await s.waitForSelector('.bok-forside'); const tekst = await s.locator('.bok').innerText();
+  const s = await side(PC, '&vis=alt'); await s.evaluate(() => { location.hash = 'husboka'; }); await s.waitForSelector('.bok-forside'); const tekst = await s.locator('.bok').innerText();
   for (const x of await s.evaluate(() => { const { S } = window.SV; return [...Object.values(S.punkter), ...Object.values(S.nett)].map((q) => q.navn).concat([...Object.values(S.saker), ...Object.values(S.vedlikehold), ...Object.values(S.dokumenter)].map((q) => q.tittel), Object.values(S.kurser).map((k) => k.navn)); })) assert.ok(tekst.includes(x), x + ' mangler');
   const antall = await s.locator('.bok-kap').count(); await s.click('#bok_v_saker'); assert.equal(await s.locator('.bok-kap').count(), antall - 1); assert.equal(await s.locator('#bok_saker').count(), 0);
   await s.evaluate(() => { window.print = () => {}; window.SV.skrivUt(); }); await s.waitForSelector('#papir .hark', { state: 'attached' }); const pdf = (await s.pdf({ preferCSSPageSize: true, printBackground: true })).toString('latin1'); assert.ok(pdf.match(/\/Type\s*\/Page\b/g).length >= antall);
@@ -461,7 +462,7 @@ test('Husboka: alt som er lagt inn er med, kapitler kan velges bort, og hver del
 test('Lapper: hver kode har en adresse som åpner riktig sted, lapper kan tas bort, og tilbake går til Hjem', async () => {
   /* fasiten er lest tilbake med en uavhengig leser (jsQR) da den ble laget */
   const { qr } = await import('../js/qr.js'), { createHash } = await import('node:crypto'); assert.equal(createHash('sha256').update(qr('https://tobiasjondahl.no/hus/#plan/rom/stue').flat().join('')).digest('hex').slice(0, 16), '195b6d185cc2b4b9'); assert.throws(() => qr('x'.repeat(214)));
-  const s = await side(PC), til = async (x) => { await s.evaluate((v) => { location.hash = v; }, x); await s.waitForFunction(() => !location.hash.startsWith('#lapp/')); await s.waitForTimeout(150); };
+  const s = await side(PC, '&vis=alt'), til = async (x) => { await s.evaluate((v) => { location.hash = v; }, x); await s.waitForFunction(() => !location.hash.startsWith('#lapp/')); await s.waitForTimeout(150); };
   await s.evaluate(() => { location.hash = 'lapper'; }); await s.waitForSelector('.lapp'); const n = await s.locator('.lapp').count(), rom = await s.evaluate(() => Object.keys(window.SV.S.rom).length); assert.ok(n > rom);
   await s.locator('[id="lapp_rom/stue"]').click(); assert.equal(await s.locator('.lapp.av').count(), 1); await s.click('#lapp_viktig'); assert.equal(await s.locator('.lapp:not(.av)').count(), n - rom);
   await til('lapp/rom/stue'); assert.equal(await s.evaluate(() => location.hash + window.SV.ui.plan.valgt), '#planstue'); await s.goBack(); await s.waitForFunction(() => location.hash === '#oversikt');
@@ -482,7 +483,7 @@ test('Bilder fra runden: mange på en gang, sorteres på rom og punkt, og det ka
 });
 
 test('Husboka tåler lange notater, tomme rom og manglende kurser uten at noe deles eller ligger oppå hverandre', async () => {
-  const s = await side(PC), lang = 'Merkingen i skapet stemmer ikke, og det må måles hva som henger på kursen før noen gjør noe her. ';
+  const s = await side(PC, '&vis=alt'), lang = 'Merkingen i skapet stemmer ikke, og det må måles hva som henger på kursen før noen gjør noe her. ';
   await s.evaluate((lang) => {
     const SV = window.SV, S = SV.S; Object.values(S.kurser).forEach((k, i) => { k.notat = lang.repeat(1 + i % 5); if (i % 3 === 0) { k.kar = 'Ukjent'; k.ampere = 16; } }); S.skap.tom = { navn: 'Tomt skap' }; for (let n = 0; n < 12; n++) S.rom['t' + n] = { navn: 'Tomt rom ' + n, etasje: 'Loft' };
     for (const x of Object.values(S.saker)) x.logg = [1, 2, 3].map((n) => ({ id: 'l' + n, dato: `2026-0${n}-14`, tekst: lang.repeat(n) })); SV.dataNr++; location.hash = 'husboka';
@@ -495,7 +496,7 @@ test('Husboka tåler lange notater, tomme rom og manglende kurser uten at noe de
 });
 
 test('Små lapper og kursfortegnelse: grupper kan slås av, valgene blandes ikke, og utestede kurser er merket', async () => {
-  const s = await side(PC); await s.evaluate(() => { location.hash = 'lapper/smaa'; }); await s.waitForSelector('.smaa'); const n = await s.locator('.smaa').count();
+  const s = await side(PC, '&vis=alt'); await s.evaluate(() => { location.hash = 'lapper/smaa'; }); await s.waitForSelector('.smaa'); const n = await s.locator('.smaa').count();
   await s.locator('.bok-valg .btn:has-text("Kurser")').click(); const av = await s.locator('.smaa.av').count(); assert.ok(av > 5 && av < n); await s.click('#lappf_store'); await s.waitForSelector('.lapp'); assert.equal(await s.locator('.lapp.av').count(), 0); await s.click('#lapp_viktig'); await s.click('#lapp_alle'); await s.click('#lappf_smaa'); await s.waitForSelector('.smaa'); assert.equal(await s.locator('.smaa.av').count(), av);
   await s.click('#lappf_skap'); await s.waitForSelector('.t-fort'); const k = await s.evaluate(() => Object.values(window.SV.S.kurser)); assert.equal(await s.locator('.t-fort tbody tr').count(), k.length); assert.equal(await s.locator('.t-fort em:has-text("ikke testet")').count(), k.filter((x) => !['bekreftet', 'planlagt'].includes(x.status)).length); assert.equal(await s.locator('.fort-lapp').count(), k.length);
   await s.evaluate(() => { location.hash = 'lapp/kurs/k4'; }); await s.waitForSelector('#dlg[open] >> text=Vaskerom'); await s.context().close();
