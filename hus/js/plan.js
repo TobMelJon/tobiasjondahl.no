@@ -23,7 +23,7 @@ const kortEtasje = e => (e === 'Kjeller / sokkel' ? 'Sokkel' : e);
 const rund = v => Math.round(v * 10) / 10;
 const kort = (t, n) => (t.length > n ? t.slice(0, n - 1) + '…' : t);
 /* Svaret huskes: å spørre om bredden midt i en bevegelse tvinger nettleseren til å regne ut hele siden på nytt */
-const smalMq = matchMedia('(max-width:760px)'); let smal_ = smalMq.matches; smalMq.addEventListener('change', () => { smal_ = smalMq.matches; });
+const smalMq = matchMedia('(max-width:599px),(max-width:760px) and (min-height:501px)'); let smal_ = smalMq.matches; smalMq.addEventListener('change', () => { smal_ = smalMq.matches; });
 const smal = () => smal_;
 const rolig = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -103,6 +103,9 @@ function settKam() {
 }
 /* Plassen som er dekket av kontroller, i piksler */
 function kanter() {
+  /* lav skjerm og smalt nettbrett har etasjene på rad, så kartet får bredden */
+  if (!smal() && innerHeight <= 500) return { t: st.rediger ? 100 : 56, r: 58, b: 56, l: 14 };
+  if (!smal() && kam.w <= 560) return { t: 158, r: 14, b: 74, l: 14 };
   if (!smal()) return { t: st.rediger ? 100 : 66, r: 24, b: 40, l: 110 };
   /* arket kan være på vei opp, så høyden det skal få, brukes */
   const topp = K.topp.offsetHeight + 14, ark = st.ark === 'liten' ? (st.rediger ? 160 : 78) : st.ark === 'halv' ? Math.min(kam.h * 0.46, 380) : kam.h * 0.9;
