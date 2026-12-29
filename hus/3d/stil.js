@@ -75,5 +75,6 @@ position:relative;width:100%;height:100%;min-height:300px;overflow:hidden;border
 .h3d-tomt{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(380px,calc(100% - 32px));padding:18px 22px;border-radius:10px;background:var(--f);box-shadow:0 2px 6px rgba(0,0,0,.12),0 14px 40px rgba(0,0,0,.2);text-align:center;pointer-events:none}
 .h3d-tomt h2{margin:0 0 6px;font:700 21px/1.2 var(--font-display,"Barlow Semi Condensed","Arial Narrow",system-ui,sans-serif)}.h3d-tomt p{margin:0;text-wrap:pretty}.h3d-tomt .svak{margin-top:9px;font-size:13px;color:var(--i2)}
 @media (max-width:374px){.h3d.medkort .h3d-om{display:none}}
+@media (max-width:480px){.h3d .h3d-om:not([open]) summary{width:44px;height:44px;min-height:0;box-sizing:border-box;padding:0;font-size:0;list-style:none;text-align:center}.h3d .h3d-om:not([open]) summary::-webkit-details-marker{display:none}.h3d .h3d-om:not([open]) summary::before{content:'i';font:italic 700 19px/44px Georgia,serif;color:var(--i)}}
 @media (max-width:480px){.h3d-rom b{font-size:14.5px}.h3d-rom.trang b{font-size:12px;line-height:16px}.h3d-rom span{font-size:11.5px}.h3d-om{max-width:calc(100% - 24px)}}
 @media (prefers-reduced-motion:reduce){.h3d-navn{transition:none}}`;
