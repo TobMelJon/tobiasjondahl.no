@@ -166,7 +166,7 @@ SV.views.smart = () => {
   /* #smart/kveld og #smart/drom kan lagres som egne snarveier */
   st.fane = ['kveld', 'drom'].includes(ui.sub) ? ui.sub : 'naa'; document.documentElement.classList.toggle('kveld', st.fane === 'kveld');
   foelg(st.fane !== 'drom');
-  return [h('div', { class: 'vhead' }, h('div', null, h('h1', { text: 'Smart' })), h('div', { class: 'segment', role: 'group', 'aria-label': 'Del av siden' }, [['naa', 'Nå'], ['kveld', 'Kveld'], ['drom', 'Drømmen']].map(([k, t]) => h('button', { type: 'button', id: 'smf_' + k, 'aria-pressed': String(st.fane === k), onclick: () => SV.go(k === 'naa' ? 'smart' : 'smart/' + k) }, t)))), ...(st.fane === 'naa' ? vNaa() : st.fane === 'kveld' ? [h('div', { class: 'kv' }, vKveld())] : vDrom())];
+  return [h('div', { class: 'vhead' }, h('div', null, h('h1', { text: 'Smart' })), h('div', { class: 'segment', role: 'group', 'aria-label': 'Del av siden' }, [['naa', 'Nå'], ['kveld', 'Kveld'], ['drom', 'Drømmen']].filter(([k]) => k !== 'kveld' || SV.paa('kveld')).map(([k, t]) => h('button', { type: 'button', id: 'smf_' + k, 'aria-pressed': String(st.fane === k), onclick: () => SV.go(k === 'naa' ? 'smart' : 'smart/' + k) }, t)))), ...(st.fane === 'naa' ? vNaa() : st.fane === 'kveld' ? [h('div', { class: 'kv' }, vKveld())] : vDrom())];
 };
 SV.forlat.smart = () => { foelg(false); document.documentElement.classList.remove('kveld'); };
 

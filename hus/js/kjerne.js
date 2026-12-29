@@ -1,6 +1,15 @@
 (() => {
 'use strict';
 
+/* ---------- det som er skjult ---------- */
+/* Disse ble valgt bort 29.12.2026. Stryk et ord, så er den tilbake overalt. Koden, testene og dataene ligger urørt.
+   prosjekt: Prosjekter · natt: God natt i 3D · hvor: søket etter ting («Hvor er støvsugeren?») · kveld: Kveld under Smart · husboka: Husboka · lapper: lapper med QR-kode
+   fortegnelse: kursfortegnelse til skapet · dogn: Et døgn i 3D · utskrift: Skriv ut plan. ?vis=alt viser alt, og brukes av testene. */
+const AV = new URLSearchParams(location.search).get('vis') === 'alt' ? [] : ['prosjekt', 'natt', 'hvor', 'kveld', 'husboka', 'lapper', 'fortegnelse', 'dogn', 'utskrift'];
+const paa = navn => !AV.includes(navn);
+/* Hører adressen til noe som er skjult? #lapp/… er ikke med, for den kan stå på lapper som henger på veggen. */
+const skjult = adr => { const [v, u] = String(adr).replace(/^.*#/, '').split('/'); return !paa(v === 'lapper' && u === 'skap' ? 'fortegnelse' : v === 'smart' && u === 'kveld' ? 'kveld' : ['prosjekt', 'husboka', 'lapper', 'utskrift'].includes(v) ? v : ''); };
+
 /* ---------- konstanter ---------- */
 const COLLS = ['meta', 'skap', 'kurser', 'rom', 'punkter', 'apninger', 'uteplasser', 'saker', 'vedlikehold', 'plan', 'nett', 'nettmal', 'dokumenter'];
 const VIEWS = ['oversikt', 'plan', 'sol', 'kurser', 'nett', 'rom', 'saker', 'vedlikehold', 'maling', 'dokumenter', 'ai', 'innstillinger', '3d', 'kartlegg', 'smart', 'utskrift', 'handverker', 'husboka', 'lapper', 'lapp', 'bilder', 'prosjekt', 'vann'];
@@ -370,6 +379,7 @@ addEventListener('pointerdown', e => { if ($('view').contains(e.target)) { clear
 for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => { if (trykk) { clearTimeout(trykk); trykk = setTimeout(slipp, 50); } }, { capture: true, passive: true });
 /* «#kartlegg/stue» er visningen kartlegg med ui.sub = 'stue' */
 function ruteFraHash() {
+  if (skjult(location.hash)) history.replaceState(history.state, '', location.pathname + location.search + '#oversikt');
   const [v, ...sub] = location.hash.replace(/^#/, '').split('/'); ui.view = VIEWS.includes(v) ? v : 'oversikt';
   try { ui.sub = decodeURIComponent(sub.join('/')); } catch { ui.sub = ''; }
   /* en sak har sin egen adresse, #saker/<id> */
@@ -450,8 +460,8 @@ function vOversikt() {
     h('div', { class: 'hjem-spalte' },
       h('section', null, h('h2', { text: rader.length ? 'Bør gjøres nå' : 'Ingenting haster' }),
         rader.length ? h('div', { class: 'sheet' }, rader.slice(0, maks), rader.length > 4 ? h('div', { class: 'fot' }, btn(ui.altNaa ? 'Vis færre' : `Vis alle ${rader.length}`, () => { ui.altNaa = !ui.altNaa; render(); }, 'ghost')) : null) : null,
-        neste ? h('p', { class: 'small dim' }, 'Neste vedlikehold: ', h('a', { class: 'neste-lenke', href: '#vedlikehold' }, `${neste.tittel}, ${fristTekst(neste.f)}`)) : null, SV.prosjektForslag()),
-      SV.prosjektKort(),
+        neste ? h('p', { class: 'small dim' }, 'Neste vedlikehold: ', h('a', { class: 'neste-lenke', href: '#vedlikehold' }, `${neste.tittel}, ${fristTekst(neste.f)}`)) : null, paa('prosjekt') ? SV.prosjektForslag() : null),
+      paa('prosjekt') ? SV.prosjektKort() : null,
       kKort || rKort || begynt.length ? h('section', null, h('h2', { text: 'Hvor godt huset er kjent' }), kKort, ett ? h('p', { class: 'small dim' }, 'Eller begynn med ', h('a', { class: 'neste-lenke', href: '#kurser/runde' }, 'sikringsrunden'), '.') : rKort, begynt.length ? h('div', { class: 'sheet' }, begynt.map(([n, av, t2, mot]) => h('a', { class: 'stat', href: mot }, h('p', null, h('b', { text: `${n} av ${av}` }), ' ' + t2), fremdrift(n, av)))) : null) : null),
     h('div', { class: 'hjem-spalte' }, SV.nodinfo(), SV.systemer(), husfakta))];
 }
@@ -1134,11 +1144,12 @@ function gjettSak(tekst) {
 $('view').addEventListener('focusout', () => { if (ui.dirty) setTimeout(() => { if (ui.dirty) scheduleRender(); }, 0); });
 $('dlg').addEventListener('click', e => { if (e.target === $('dlg')) $('dlg').close(); });
 $('dlg').addEventListener('close', () => { if ($('dlg').open) return; const f = skjemaLukkes; skjemaLukkes = null; if (f) f(); $('dlg').replaceChildren(); });
+for (const a of document.querySelectorAll('#tabs a, #bunn a')) if (skjult(a.getAttribute('href'))) a.remove();
 const visMer = () => {
   /* de samme lenkene som øverst, i grupper, så alt i huset er ett trykk unna */
   const grupper = new Map(); for (const a of document.querySelectorAll('#tabs a[data-gruppe]')) { const g = a.dataset.gruppe; if (!g) continue; const b = a.cloneNode(true); b.querySelectorAll('[id]').forEach(x => x.removeAttribute('id')); b.addEventListener('click', () => $('dlg').close()); if (!grupper.has(g)) grupper.set(g, []); grupper.get(g).push(b); }
   $('dlg').replaceChildren(h('div', { class: 'form' }, h('header', { class: 'form-head' }, h('h2', { text: 'Alt om huset' }), btn('Lukk', () => $('dlg').close(), 'ghost')), h('nav', { class: 'mer-liste', 'aria-label': 'Alle visninger' }, [...grupper].map(([g, l]) => h('section', null, h('h3', { text: g }), h('div', null, l))),
-    h('section', null, h('h3', { text: 'Rett til' }), h('div', { class: 'mer-rett' }, [['Bilder fra runden', '#bilder'], ['Husboka', '#husboka'], ['Skriv ut plan', '#utskrift'], ['Lapper og merking', '#lapper'], ['Kveld', '#smart/kveld']].map(([t, href]) => h('a', { href, onclick: () => $('dlg').close() }, t)))))));
+    h('section', null, h('h3', { text: 'Rett til' }), h('div', { class: 'mer-rett' }, [['Bilder fra runden', '#bilder'], ['Husboka', '#husboka'], ['Skriv ut plan', '#utskrift'], ['Lapper og merking', '#lapper'], ['Kveld', '#smart/kveld']].filter(x => !skjult(x[1])).map(([t, href]) => h('a', { href, onclick: () => $('dlg').close() }, t)))))));
   $('dlg').showModal();
 };
 $('mer').addEventListener('click', visMer); $('mer2').addEventListener('click', visMer);
@@ -1155,6 +1166,7 @@ window.addEventListener('hashchange', e => {
   if (Date.now() - toast.tid > 600) delete $('toast').dataset.on;
 });
 const SV = window.SV = {
+  AV, paa, skjult,
   S, ui, $, h, s, btn, rw, toast, openForm, write, remove, render, scheduleRender, go, liste, clone, nyId, today, fmtDato, nb, stor,
   slettKnapp, navnSort, kursKort, kursTittel, kursNr: nrTekst, sikringTekst, grupperEtasje, kursArk, rute: ruteFraHash, erEl, ETASJER, romSortert, stedValg, skapSortert, kurserI, sakSort, oppgaver, fristTekst, statusTekst, parseIso, leggTil, MND, MND_KORT, registrerUtfort, intervallTekst, utfortListe, sistUtfort,
   redigerRom, redigerPunkt, redigerSak, redigerOppgave, fremdrift, views: {}, forlat: {}, eksport: [], nb2, dataNr: 0, aktiv: '', hoydefelt, medHoyde,
