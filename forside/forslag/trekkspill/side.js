@@ -65,14 +65,19 @@
             const mal = paa < 0 ? hvil(puster) : stand[paa];
             naa ||= (paa < 0 && dt ? stand[0] : mal).map(x => ({ ...x }));
             naa.forEach((n, j) => { for (const k in n) n[k] += (mal[j][k] - n[k]) * f; });
-            navn = rolig.matches ? +(paa < 0) : klem(navn + (paa < 0 ? dt / .9 : -dt / .7));
-            const a = jamn(navn), inn = o => i => klem(m.inn * 2.4 - .5 - .5 * i / o.n);
-            hjem.style.opacity = klem(1 - a * 14);
-            if (a > .002) navnet.forEach((o, l) => {
+            navn = rolig.matches ? +(paa < 0) : klem(navn + (paa < 0 ? dt / (m.smal ? 1.2 : .9) : -dt / (m.smal ? .9 : .7)));
+            const inn = o => i => klem(m.inn * 2.4 - .5 - .5 * i / o.n);
+            hjem.style.opacity = klem(1 - jamn(navn) * 14);
+            if (navn > .06) navnet.forEach((o, l) => {
+                const a = m.smal ? jamn(klem(navn * 1.8 - .4 * (2 - l))) : jamn(navn); // på telefon går den nederste linjen ut av veien først
                 const S = navnStort[l], L = navnLite[l], e = Math.pow(a, .8), str = L.s * Math.pow(S.s / L.s, a), t = m.tynnest(str), k = (str - L.s) / (S.s - L.s || 1), v = inn(o);
                 if (m.inn * 2.4 > .5) m.tegnOrd(o, L.x + (S.x - L.x) * k, L.y + (S.y - L.y) * k, str, L.L + (S.L - L.L) * e, i => t + (VEKT - t) * jamn(v(i)), 100, klem(m.inn * 2 - 1) * a, l, dt);
             });
-            ordene.forEach((o, j) => { const n = naa[j], t = m.tynnest(n.s), v = klem(m.inn * 2 - .55 - j * .12); if (v > 0) m.tegnOrd(o, n.x, n.y, n.s, n.L, i => t + (Math.max(n.w, t) - t) * jamn(klem(v * 1.7 - .7 * i / o.n)), 100, v * klem(n.w / VEKT), j, dt); });
+            const hele = m.W - 2 * m.marg;
+            ordene.forEach((o, j) => {
+                const n = { ...naa[j] }; if (m.smal) { n.s = Math.min(n.s, hele / o.naturlig(Math.max(n.w, 100), 28)); n.L = Math.min(n.L, hele / n.s); } // går aldri ut over kanten, heller ikke mens det vokser
+                const t = m.tynnest(n.s), v = klem(m.inn * 2 - .55 - j * .12); if (v > 0) m.tegnOrd(o, n.x, n.y, n.s, n.L, i => t + (Math.max(n.w, t) - t) * jamn(klem(v * 1.7 - .7 * i / o.n)), 100, v * klem(n.w / VEKT), j, dt);
+            });
         },
     });
     if (!motor) return;
@@ -109,7 +114,9 @@
     // Ordet legges oppå tegningen som et eget bilde, så nettleseren kan la det stå mens siden under byttes (reglene er i /forside/overgang.css)
     const staar = document.getElementById('staar');
     addEventListener('pageswap', e => {
-        if (!e.viewTransition || paa < 0 || !naa) return;
+        const bytte = e.viewTransition; if (!bytte) return;
+        for (const l of ['ready', 'finished', 'updateCallbackDone']) bytte[l]?.catch(() => { }); // den nye siden kan si nei
+        if (paa < 0 || !naa) return;
         const o = ordene[paa], n = naa[paa], t = motor.tett, c = staar.getContext('2d'), P = []; staar.width = motor.W * t; staar.height = motor.H * t;
         c.fillStyle = getComputedStyle(rot).getPropertyValue('--blekk');
         for (let i = 0; i < o.n; i++) {

@@ -23,6 +23,8 @@
     <link rel="icon" href="ikon/ikon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="ikon/ikon-180.png">
     <link rel="stylesheet" href="stil.css">
+    <!-- Siden glir inn når nettleseren kan det. Samme regler som i /forside/overgang.css, lagt rett inn så appen ikke venter på en fil til. -->
+    <style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } } ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .45s; } ::view-transition-group(ordet) { animation: none; } ::view-transition-old(ordet) { animation: ordet-ut .4s .3s cubic-bezier(.4, 0, .6, 1) both; } @keyframes ordet-ut { to { opacity: 0; } }</style>
     <!-- hentes med én gang, så de ikke må vente på hverandre -->
     <link rel="modulepreload" href="js/oppstart.js">
     <link rel="modulepreload" href="js/api.js">
@@ -130,5 +132,7 @@ if ('serviceWorker' in navigator) window.addEventListener('load', function () {
 <script src="js/valg.js"></script>
 <script src="js/punkter.js"></script>
 <script type="module" src="js/oppstart.js"></script>
+<!-- Forslag: samme topp som på forsiden. Hentes bare med ?topp=felles i adressen. -->
+<script>if (new URLSearchParams(location.search).get('topp') === 'felles') document.body.append(Object.assign(document.createElement('script'), { src: '/forside/topp.js' }));</script>
 </body>
 </html>

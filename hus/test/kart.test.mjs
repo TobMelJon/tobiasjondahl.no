@@ -454,8 +454,8 @@ test('Husboka: alt som er lagt inn er med, kapitler kan velges bort, og hver del
   const antall = await s.locator('.bok-kap').count(); await s.click('#bok_v_saker'); assert.equal(await s.locator('.bok-kap').count(), antall - 1); assert.equal(await s.locator('#bok_saker').count(), 0);
   await s.evaluate(() => { window.print = () => {}; window.SV.skrivUt(); }); await s.waitForSelector('#papir .hark', { state: 'attached' }); const pdf = (await s.pdf({ preferCSSPageSize: true, printBackground: true })).toString('latin1'); assert.ok(pdf.match(/\/Type\s*\/Page\b/g).length >= antall);
   await s.evaluate(() => dispatchEvent(new Event('afterprint'))); assert.equal(await s.locator('#view .bok-kap').count(), antall - 1);
-  /* et tomt hus gir ei bok uten tomme kapitler */
-  await s.evaluate(() => { const { S } = window.SV; for (const c of Object.keys(S)) if (c !== 'meta') S[c] = {}; S.meta.nod = {}; window.SV.dataNr++; window.SV.render(); }); assert.equal(await s.locator('.bok-kap').count(), 0); assert.equal(await s.locator('.bok-forside').count(), 1); await s.context().close();
+  /* et tomt hus sier fra i stedet for å vise ei tom bok */
+  await s.evaluate(() => { const { S } = window.SV; for (const c of Object.keys(S)) if (c !== 'meta') S[c] = {}; S.meta.nod = {}; window.SV.dataNr++; window.SV.render(); }); assert.equal(await s.locator('.bok-kap,.bok-forside,.bok-valg').count(), 0); assert.equal(await s.locator('.empty').count(), 1); await s.context().close();
 });
 
 test('Lapper: hver kode har en adresse som åpner riktig sted, lapper kan tas bort, og tilbake går til Hjem', async () => {
