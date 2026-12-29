@@ -37,7 +37,7 @@ test('service workeren har med alle filene appen laster', () => {
 const medSw = async () => { const c = await b.newContext({ ...MOBIL, serviceWorkers: 'allow' }), s = await c.newPage(); vokt(s, feil); await s.goto(t.url + '?demo'); await apen(s); await s.evaluate(() => navigator.serviceWorker.ready); await s.waitForFunction(() => !!navigator.serviceWorker.controller); return { c, s }; };
 test('appen og 3D åpnes uten nett etter første besøk, og bare appens egne filer er lagret', async () => {
   const { c, s } = await medSw(); await s.goto(t.url + '?demo&hemmelig=1'); await apen(s);
-  const l = await s.evaluate(async () => Object.fromEntries(await Promise.all((await caches.keys()).map(async (n) => [n, (await (await caches.open(n)).keys()).map((r) => r.url)])))); assert.deepEqual(Object.keys(l), ['hus-skall-2']); assert.ok(l['hus-skall-2'].every((u) => u.startsWith(t.url) || /\/slektstre\/(config|vendor\/supabase)\.js$/.test(u))); assert.ok(!l['hus-skall-2'].some((u) => u.includes('?')));
+  const l = await s.evaluate(async () => Object.fromEntries(await Promise.all((await caches.keys()).map(async (n) => [n, (await (await caches.open(n)).keys()).map((r) => r.url)])))); assert.deepEqual(Object.keys(l), ['hus-skall-3']); assert.ok(l['hus-skall-3'].every((u) => u.startsWith(t.url) || /\/slektstre\/(config|vendor\/supabase)\.js$/.test(u))); assert.ok(!l['hus-skall-3'].some((u) => u.includes('?')));
   await s.close(); t.styr.nede = true;
   try {
     const p = await c.newPage(); vokt(p, feil); await p.goto(t.url + '?demo#kartlegg/sov2'); await p.waitForSelector('.kl-rom-gulv'); await p.goto(t.url + '?demo#3d'); await p.waitForSelector('.tre-d canvas', { timeout: 20000 });
@@ -49,12 +49,12 @@ test('en ny utgave brukes med en gang, og er den som åpnes uten nett etterpå',
   const { c, s } = await medSw(); t.styr.bytt['/hus/js/hjem.js'] = (x) => x + '\nwindow.NY_UTGAVE = 2;'; t.styr.bytt['/hus/sw.js'] = (x) => x.replace('10 * 60 * 1000', '0');
   try {
     await s.reload(); await apen(s); assert.equal(await s.evaluate(() => window.NY_UTGAVE), 2);
-    let ny = false; for (let i = 0; i < 60 && !ny; i++) { ny = await s.evaluate(async () => (await (await (await caches.open('hus-skall-2')).match('js/hjem.js')).text()).includes('NY_UTGAVE')); if (!ny) await s.waitForTimeout(100); } assert.ok(ny, 'mellomlageret fikk ny utgave'); t.styr.nede = true; await s.reload(); await apen(s); assert.equal(await s.evaluate(() => window.NY_UTGAVE), 2);
+    let ny = false; for (let i = 0; i < 60 && !ny; i++) { ny = await s.evaluate(async () => (await (await (await caches.open('hus-skall-3')).match('js/hjem.js')).text()).includes('NY_UTGAVE')); if (!ny) await s.waitForTimeout(100); } assert.ok(ny, 'mellomlageret fikk ny utgave'); t.styr.nede = true; await s.reload(); await apen(s); assert.equal(await s.evaluate(() => window.NY_UTGAVE), 2);
   } finally { t.styr.nede = false; t.styr.bytt = {}; await c.close(); }
 });
 test('den nye toppen virker uten nett for den som bruker den, og hentes ikke av andre', async () => {
-  const { c, s } = await medSw(), topp = () => s.evaluate(async () => (await (await caches.open('hus-skall-2')).keys()).filter((r) => r.url.includes('/forside/')).length); await s.reload(); await apen(s); assert.equal(await topp(), 0);
-  try { await s.goto(t.url + '?demo&topp=ny'); await s.waitForSelector('.tn'); await s.evaluate(() => document.fonts.ready); await s.waitForFunction(async () => (await (await caches.open('hus-skall-2')).keys()).filter((r) => r.url.includes('/forside/')).length >= 3); t.styr.nede = true; await s.reload(); await apen(s); await s.waitForSelector('.tn'); assert.equal(await s.evaluate(() => getComputedStyle(document.querySelector('.tn')).height), '52px'); }
+  const { c, s } = await medSw(), topp = () => s.evaluate(async () => (await (await caches.open('hus-skall-3')).keys()).filter((r) => r.url.includes('/forside/')).length); await s.reload(); await apen(s); assert.equal(await topp(), 0);
+  try { await s.goto(t.url + '?demo&topp=ny'); await s.waitForSelector('.tn'); await s.evaluate(() => document.fonts.ready); await s.waitForFunction(async () => (await (await caches.open('hus-skall-3')).keys()).filter((r) => r.url.includes('/forside/')).length >= 3); t.styr.nede = true; await s.reload(); await apen(s); await s.waitForSelector('.tn'); assert.equal(await s.evaluate(() => getComputedStyle(document.querySelector('.tn')).height), '52px'); }
   finally { t.styr.nede = false; await c.close(); }
 });
 test('dør nettet etter at siden er hentet, ventes det bare én gang', async () => {

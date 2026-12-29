@@ -143,5 +143,10 @@ function sollys(os, apn, sol, forside) {
   }
   return g;
 }
+/* Merker som ligger så tett at de dekker hverandre, blir én bunt. Bare for visningen: ingenting flyttes. l: [{ x, y }], alt i samme mål som avstanden. */
+SV.samle = (l, avstand) => {
+  const ut = []; for (const t of l) { const b = ut.filter(o => o.ting.some(u => Math.hypot(u.x - t.x, u.y - t.y) < avstand)); if (!b.length) { ut.push({ ting: [t] }); continue; } b[0].ting.push(t); for (const o of b.slice(1)) { b[0].ting.push(...o.ting); ut.splice(ut.indexOf(o), 1); } }
+  for (const o of ut) { o.x = o.ting.reduce((a, t) => a + t.x, 0) / o.ting.length; o.y = o.ting.reduce((a, t) => a + t.y, 0) / o.ting.length; } return ut;
+};
 SV.kart = { M, akvarell, vei, gulv, bruk, monstre, murer, delevegger, bandet, slag, apning, maal, sollys, omrissFor, ytter, inner };
 })();
