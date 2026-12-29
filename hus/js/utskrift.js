@@ -55,7 +55,7 @@ export function tegning(etasje, mm, { mobler = true, mal = true, skrift = 1, hin
 
 /* Papiret legges den veien huset blir størst. Alle etasjene inne får samme målestokk og plass, så de kan legges oppå hverandre. */
 export function oppsett(etasje, ark = st.ark) {
-  const r = etasje === 'Ute' ? ramme('Ute') : slaa(etasjer().filter((e) => e !== 'Ute').map(ramme)), sk = ark === 'A3' ? 1.3 : 1, kant = 9 * sk, felt = 29 * sk, luft = 4 * sk, linje = st.mal && etasje !== 'Ute' ? 9 * sk : 0;
+  const r = etasje === 'Ute' ? ramme('Ute') : slaa(etasjer().filter((e) => e !== 'Ute').map((e) => ramme(e))), sk = ark === 'A3' ? 1.3 : 1, kant = 9 * sk, felt = 29 * sk, luft = 4 * sk, linje = st.mal && etasje !== 'Ute' ? 9 * sk : 0;
   const valg = [ARK[ark], [...ARK[ark]].reverse()].map(([W, H]) => { const w = W - 2 * kant - 2 * luft - linje, hh = H - 2 * kant - felt - 2 * luft - linje; return { W, H, w, hh, n: MAAL.find((n) => (r.x1 - r.x0) * 1000 / n <= w && (r.y1 - r.y0) * 1000 / n <= hh) || MAAL.at(-1), fyll: Math.min(w / (r.x1 - r.x0), hh / (r.y1 - r.y0)) }; });
   const v = valg[0].n < valg[1].n || (valg[0].n === valg[1].n && valg[0].fyll >= valg[1].fyll) ? valg[0] : valg[1], mm = 1000 / v.n;
   /* huset midt på arket, så langt carport og terrasse får plass */
