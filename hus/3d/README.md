@@ -73,6 +73,7 @@ Avtalen står i `../DATAMODELL.md`. Dette kommer i tillegg:
 - `rundtur.js` spiller rundturen. Scenene står i `turScener()` i `hus3d.js`. `hus.rundtur(({ helt, etasje, ferd }) => {})` starter, `hus.stoppRundtur()` stopper.
 - `SV.visI3D(romId)` i `hus/js/tre-d.js` går til samme rom i 3D.
 - `husbilde.js` lager et stillbilde av huset med gjennomsiktig himmel, for andre sider enn 3D. Bruken står øverst i filen.
+- `settMaal(true)` slår på målebåndet. To trykk gir avstanden, langs gulvet ovenfra og i alle retninger inne. `onMaalt()` kalles når brukeren trykker «Ferdig».
 - `settLag({ mobler: true })` viser eksempelmøbler, og `settAarstid('vinter')` skifter årstid på tomta.
 - Når man går inne, åpnes og lukkes en dør med et trykk på dørbladet. En lukket innedør åpner seg når man går mot den.
 - `settLys({ romId: 0–1 })` tenner, demper og slår av rom om kvelden. `settVarme({ romId: grader })` farger rommene etter temperatur. Et trykk på et lyspunkt om kvelden kaller `onLys({ rom, punkt, paa })`. Svarer `onLys` true, gjør appen resten. Ellers endrer modellen bare bildet. `settStrom({ romId: watt })` farger etter forbruk, `settTilstand({ romId: { tekst, niva } })` viser for eksempel et åpent vindu, og `settLamper([{ id, rom, punkt, navn, paa }])` legger en bryter på hver lampe.
