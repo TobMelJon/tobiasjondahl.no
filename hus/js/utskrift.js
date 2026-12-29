@@ -94,7 +94,7 @@ SV.skrivUt = () => { klarTilPapir(); window.print(); };
 SV.skrivUtPlan = (etasje) => SV.go('utskrift', () => { st.etasje = etasje || ''; });
 SV.views.utskrift = () => {
   const et = etasjer(), topp = h('div', { class: 'vhead' }, h('div', null, h('a', { href: '#plan', class: 'va-bak' }, '← Plan'), h('h1', { text: 'Skriv ut plan' })), et.length ? h('div', { class: 'acts' }, btn('Skriv ut eller lagre PDF', () => SV.skrivUt(), 'primary')) : null);
-  if (!et.length) return [topp, h('p', { class: 'lede', text: 'Ingen rom har mål ennå. Sett mål på rommene i planen, så kan den skrives ut.' })];
+  if (!et.length) return [topp, h('div', { class: 'empty' }, h('h2', { text: 'Ingen rom har mål ennå' }), h('p', { text: 'Sett mål på rommene i planen, så kan den skrives ut.' }), h('a', { class: 'btn primary', href: '#plan' }, 'Til planen'))];
   if (st.etasje !== 'alle' && !et.includes(st.etasje)) { const inne = et.filter((e) => e !== 'Ute'), sto = (SV.ui.plan || {}).etasje; st.etasje = inne.includes(sto) ? sto : inne[0] || et[0]; } /* etasjen du sto på i kartet, ellers den øverste inne */
   const sett = (k, v) => { st[k] = v; husk(); SV.render(); }, valg = (k, navn, l, naa = st[k], gjor = (v) => sett(k, v)) => h('div', { class: 'va-valg' }, h('span', { class: 'va-navn', text: navn }), h('div', { class: 'segment', role: 'group', 'aria-label': navn }, l.map(([v, t]) => h('button', { type: 'button', id: `va_${k}_${v}`, 'aria-pressed': String(naa === v), onclick: () => gjor(v) }, t))));
   /* ute kan få papiret den andre veien, og alle arkene i en utskrift må ha samme retning */

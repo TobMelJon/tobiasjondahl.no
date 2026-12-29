@@ -1,3 +1,3 @@
-- Ferdig: runde 1–31. Siste: møblene i Illustrert har egne farger, og søkefeltet i Blåkopi er lettere å lese.
-- I arbeid: gjennomgang av de tomme tilstandene.
-- Neste: bare rettelser etter 08:15. Å følge med på: uten-nett-testen om ny utgave hang én gang uten kjent årsak.
+- Ferdig: runde 1–32. Siste: tomme sider har én tydelig knapp og sier hva siden er til.
+- I arbeid: ingenting halvferdig.
+- Neste: bare rettelser, eller ønsker fra kontrolløren. Å følge med på: uten-nett-testen om ny utgave hang én gang uten kjent årsak.
