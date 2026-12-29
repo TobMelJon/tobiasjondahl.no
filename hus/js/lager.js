@@ -159,7 +159,7 @@ export class Lager {
         this.husk();
       } catch (e) {
         if (e.kode === 'nett') {
-          this.uteAvKontakt = true;
+          this.uteAvKontakt = true; this.svarte = !!e.svarte;
           this.klokke = setTimeout(() => this.send(), VENT[Math.min(this.forsok, VENT.length - 1)]);
           this.forsok++;
           return;

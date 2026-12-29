@@ -294,7 +294,7 @@ function endreSak(id, fn) { const x = clone(S.saker[id]); fn(x); x.oppdatert = t
 function syncStatus() {
   if (!klar() || !lager) return ['wait', ''];
   const st = lager.status();
-  if (st === 'venter') return ['error', 'Venter på nett'];
+  if (st === 'venter') return ['error', lager.svarte && lager.forsok > 1 ? 'Ikke sendt ennå' : 'Venter på nett'];   // noe svarte, så det er ikke nettet det er feil på
   if (st === 'frakoblet') return ['error', 'Ingen kontakt'];
   if (st === 'lagrer') return ['saving', 'Lagrer'];
   const usendt = SV.usendt ? SV.usendt() : []; if (usendt.length) return usendt.every(x => x === 'sender') ? ['saving', 'Sender bilder'] : ['error', usendt.length === 1 ? '1 bilde ikke sendt' : usendt.length + ' bilder ikke sendt'];
