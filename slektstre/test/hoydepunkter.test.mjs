@@ -38,6 +38,14 @@ test('åpningen av en lang historie teller mest, og får navnet når det mangler
   assert.equal(i2026(p(`Ola ble født i 1880 på Bakken.${FYLL}`, ola)).length, 0);
   assert.equal(i2026(p('I Prøveby i 1903 satte Ola fra seg sykkelen.', ola)).length, 0, 'kort historie');
 });
+test('setningen må kunne stå alene', () => {
+  const ola = { fornavn: 'Ola', etternavn: 'Eksempel' };
+  for (const t of ['Det ble til i 1917, da låven sto ferdig.', 'Det skjedde i 1931.', 'Den første kom i august 1908 med båt.', 'Slik var kjøkkenet på vertshuset i 1910.', 'I mars 1924 bodde de på Prøvelien.', 'I 1901 hadde de fire hester på stallen.'])
+    assert.equal(i2026(p(`${t}${FYLL}`, ola)).length, 0, t);
+  const [e] = i2026(p(`Det skjedde i 1931. En oktoberkveld i 1932 gikk Ola på ski over taket. Naboene klappet. ${FYLL}`, ola));
+  assert.deepEqual([e.aar, e.tittel, e.tekst], [1932, 'En oktoberkveld i 1932 gikk Ola på ski over taket.', 'Naboene klappet.']);
+  assert.equal(i2026(p(`I 1924 bygde Ola og broren et naust, og de brukte bare hammer.${FYLL}`, ola)).length, 1);
+});
 test('ord som ser ut som hendelser, men ikke er det', () => {
   for (const t of ['Han ble døpt 9. april 1899.', 'Han reiste 9. april 1899.', 'I 1901 giftet han seg med lensmannsdatteren.', 'I 1905 sto han i avisa under en spalte om Amerika.', 'I 1894, noen år før krigen, flyttet han til byen.',
     'I 1907 omkom broren hans på havet, og han arvet båten.', 'Fire husmenn omkom i 1908.', 'I 1902 kjøpte han en hest.']) assert.equal(i2026(p(t)).length, 0, t);
