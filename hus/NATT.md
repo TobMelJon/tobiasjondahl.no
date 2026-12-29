@@ -1,3 +1,3 @@
-- Ferdig: runde 1–54. Siste: kurser som skal stå av etter en sak, er merket på El og i sikringsrunden.
+- Ferdig: runde 1–55. Siste: «skal stå av» følger med i kartet og på arket til håndverkeren.
 - I arbeid: gjennomgang av de nye sidene i mørk drakt og på brede skjermer.
 - Neste: finpuss av det gjennomgangen finner. Å følge med på: uten-nett-testen om ny utgave hang én gang uten kjent årsak.
