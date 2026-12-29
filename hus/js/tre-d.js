@@ -25,7 +25,7 @@ const inneLys = () => lampene().filter((e) => S.rom[e.rom].etasje !== 'Ute' && m
 function velgNattrom() {
   const rom = SV.romSortert().filter((r) => r.etasje !== 'Ute'), med = new Set(rom.filter((r) => medINatt(r.id)).map((r) => r.id)), nytt = rom.some((r) => typeof r.godNatt !== 'boolean' && utleid(r)), boks = h('div', { class: 'sak-brikker', role: 'group', 'aria-label': 'Rom som er med' });
   const tegn = () => boks.replaceChildren(...rom.map((r) => h('button', { type: 'button', class: 'btn lagknapp', 'aria-pressed': String(med.has(r.id)), onclick: () => { if (!med.delete(r.id)) med.add(r.id); tegn(); } }, r.navn || 'Uten navn'))); tegn();
-  ark('Rom i God natt', h('div', { style: 'grid-column:1/-1' }, h('p', { text: 'Knappen slukker bare lys i rommene som er valgt her. De andre rommene telles ikke med.' + (nytt ? ' Utleiedelen er foreslått holdt utenfor.' : '') }), boks), () => {
+  ark('Rom i God natt', h('div', { style: 'grid-column:1/-1' }, h('p', { style: 'margin:0 0 14px', text: 'Knappen slukker bare lys i rommene som er valgt her. De andre rommene telles ikke med.' + (nytt ? ' Utleiedelen er foreslått holdt utenfor.' : '') }), boks), () => {
     /* bare det som er endret eller foreslått, skrives */
     const l = rom.filter((r) => med.has(r.id) !== medINatt(r.id) || (typeof r.godNatt !== 'boolean' && utleid(r))); let g; for (const r of l) if (S.rom[r.id]) { const x = SV.clone(S.rom[r.id]); delete x.id; x.godNatt = med.has(r.id); g = SV.write('rom', r.id, x) || g; }
     if (l.length) { visSmart(); SV.render(); SV.toast('Valget er lagret.', g); } return '';
