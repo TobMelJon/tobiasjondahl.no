@@ -2047,3 +2047,17 @@ a.sti-steg:hover { color: var(--blekk); text-decoration: underline; }
     .knapp, .knapp.liten { min-height: 44px; font-size: 1rem; }
     a.knapp { display: inline-flex; align-items: center; justify-content: center; }
 }
+/* Faktaboksen, innholdslista og slekta: større skrift og luft mellom lenkene */
+@media (max-width: 760px) {
+    .infoboks:not(.faktaboks-rediger), .wiki-innhold { font-size: 1.05rem; }
+    .infoboks:not(.faktaboks-rediger) :is(th, td) { padding-top: 10px; padding-bottom: 10px; }
+    .infoboks-detalj, .infoboks-bilde figcaption, .brikke-rel, .brikke-detalj { font-size: 0.95rem; }
+    .infoboks-person .wiki-lenke { display: inline-block; padding: 5px 0; }
+    .infoboks-person + .infoboks-person { margin-top: 8px; }
+    .wiki-innhold { box-sizing: border-box; width: 100%; margin-bottom: 12px; }
+    .wiki-innhold-tittel { text-align: left; }
+    .wiki-innhold .lenke-knapp { display: block; width: 100%; min-height: 44px; }
+    .wiki-innhold li::marker { font-variant-numeric: tabular-nums; }
+    .familie-gruppe .brikke { min-height: 54px; }
+    .brikke-navn { font-size: 1.05rem; }
+}
