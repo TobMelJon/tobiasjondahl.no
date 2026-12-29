@@ -89,6 +89,8 @@ export function lagHus3d(element, { data, onVelg, onMaalt, onEtasje, onLys, onSk
   let aarstid = '';
   const farger = () => ({ ...(erMork() && !U.flate ? MORKT : LYST), ...U.F, ...(!U.flate && AARSTIDER[aarstid]) });
   let D = {}, H = null, F = farger(), B = null, T = null, geoNokkel = '', etasje = null, kursId = null, valgt = null, stoppet = false, tapt = false;
+  /* Den som har gått her før, trenger ikke forklaringen */
+  let gaatt = false; try { gaatt = localStorage.getItem('hus.3d.gaatt') === '1'; } catch { /* privat vindu */ }
   let baand = null; const maalnavn = lagEl('span', 'h3d-maal'); maalnavn.hidden = true;
   let storrelse = 20, liten = false, bredde = 0, hoyde = 0, raf = 0, bev = null, rort = false, merkeliste = [], etiketter = new Map(), punktInfo = new Map(), solInfo = null, solTid = 0, tregt = 0, grovt = 0, vant = 0, raske = 0, finTid = 0, forrigeTid = 0, sfaere = 10;
 
@@ -852,6 +854,7 @@ export function lagHus3d(element, { data, onVelg, onMaalt, onEtasje, onLys, onSk
       if (!gaar) { const hule = her.filter(m => m.uplassert && !m.rom.uteplass); if (hule.length) l.push({ t: hule.length === 1 ? 'Hul prikk: vi vet rommet, ikke stedet.' : 'Hule prikker: vi vet rommet, ikke stedet.', knapper: [onPlass && [hule.length === 1 ? 'Sett den på plass' : 'Sett dem på plass', () => startUtsett(hule.map(m => m.id))], onPlasser && ['Åpne kartet', () => onPlasser(hule[0].rom.id)]].filter(Boolean) }); }
       if (vist.length && !gaar && !skapsted(kursId)) { const s = (k || {}).skap; l.push({ t: !s ? 'Kursen er ikke lagt til et skap.' : s.romNavn ? `${s.navn || 'Skapet'} står i ${s.romNavn}, som ikke har mål.` : `${s.navn || 'Skapet'} mangler rom.`, knapper: onSkap ? [[s && !s.romNavn ? 'Velg rom for skapet' : 'Åpne skapene', () => onSkap(kursId)]] : [] }); }
     }
+    if (gaar && !utsett && !baand && !gaatt) l.push('Trykk på gulvet for å gå dit. Dra for å se deg rundt.');
     if (gaar && !utsett && lag.el && onPlass) { const hule = merkeliste.filter(m => m.slag === 'punkt' && m.uplassert && m.rom === gaar.rom && (!kursId || m.kursId === kursId)); if (hule.length) l.push({ t: `${antall(hule.length, 'punkt', 'punkter')} her uten sted.`, knapper: [[hule.length === 1 ? 'Sett det på veggen' : 'Sett dem på veggen', () => startUtsett(hule.map(m => m.id))]] }); }
     if (utsett) { /* bare det som gjelder nå */ } else if (solkart) l.push('Regnet med skyggen fra huset. Trær og naboer er ikke med.');
     else if (lag.sol && solInfo && H.ramme && !dogn) {
@@ -960,7 +963,7 @@ export function lagHus3d(element, { data, onVelg, onMaalt, onEtasje, onLys, onSk
     if (best && best.slag === 'klynge') { aapneKlynge(best); return; }
     if (best) { const m = best; if (tent && m.type === 'Lys' && m.slag === 'punkt') { const id = m.romId || m.rom.id; valgt = { type: 'punkt', id: m.id }; bryter(id, m.id); if (onVelg) onVelg({ ...valgt }); return; } brukervalg(m.slag === 'sak' ? { type: 'rom', id: m.id } : { type: m.slag, id: m.id }); return; }
     if (vifte) { vifte = null; be(); }
-    if (gaar) { if (valgt) brukervalg(null); const d = dorUnder(x, y, traff && traff.dist); if (d) { sving(d, d.til ? 0 : 1); return; } if (traff) { const p = husrot.position; gaaTilSted(traff.x - p.x, traff.z - p.z); } return; }
+    if (gaar) { if (valgt) brukervalg(null); const d = dorUnder(x, y, traff && traff.dist); if (d) { sving(d, d.til ? 0 : 1); return; } if (traff) { if (!gaatt) { gaatt = true; try { localStorage.setItem('hus.3d.gaatt', '1'); } catch { /* privat vindu */ } visMelding(); } const p = husrot.position; gaaTilSted(traff.x - p.x, traff.z - p.z); } return; }
     stråle.setFromCamera(new Vector2(x / bredde * 2 - 1, 1 - y / hoyde * 2), kamera);
     const o = stråle.ray.origin, d = stråle.ray.direction, p = husrot.position, aapen = aapenEtasje(), paaPlan = (rom, h, v = NULL) => { const t = (h + p.y - o.y) / d.y; if (t < 0) return null; const a = o.x + d.x * t - p.x - (v.x || 0), b = o.z + d.z * t - p.z - (v.z || 0); return rom.find(q => inni(q.form, a, b)); };
     let rom = null;
