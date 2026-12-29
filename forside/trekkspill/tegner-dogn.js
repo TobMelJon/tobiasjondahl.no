@@ -166,7 +166,7 @@ function Tegner(lerret, N, M) {
     };
 
     /* W og H er størrelsen på lerretet i piksler på siden, nf hvor mange tall som er skrevet til flater, og front hvor langt fra venstre det er tegnet (1 er alt).
-       lag er [fra tråd, til tråd, sky, glod]: sky 1 er pastellene i skyen og 0 mørke tråder, glod er hvor mye farge.
+       lag er [fra tråd, til tråd, sky, glod]: sky 1 er pastellene i skyen og 0 mørke tråder, glod er hvor mye farge. Et femte ledd er et eget lys { x, y, paa } i stedet for pekeren.
        slor er inndelingen av skyen (se FORMER.baand), og hinne er styrken på hinnen mellom trådene i den. romlig er trekantene som skjuler det som ligger bak. */
     const tegn = o => {
         const D = window.DOGN, sett = P => gl.uniform3f(P.u('dogn'), D.skille, D.retning, D.mykt); // DØGN
@@ -191,12 +191,12 @@ function Tegner(lerret, N, M) {
         gl.disable(gl.STENCIL_TEST); gl.enable(gl.BLEND); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
         if (inndeling !== slor) delInn(inndeling = slor);
         gl.useProgram(traadP); gl.bindVertexArray(traadV); gl.bindBuffer(gl.ARRAY_BUFFER, traadB); gl.bufferSubData(gl.ARRAY_BUFFER, 0, hjorner);
-        const perlemor = (P, sky, glod) => {
+        const perlemor = (P, sky, glod, l = lys) => {
             gl.uniform2f(P.u('str'), b, h); gl.uniform1f(P.u('tid'), tid); gl.uniform1f(P.u('sky'), sky); gl.uniform1f(P.u('glod'), glod); sett(P);
-            gl.uniform4f(P.u('lys'), lys.x / W, lys.y / H, lys.paa, H / W);
+            gl.uniform4f(P.u('lys'), l.x / W, l.y / H, l.paa, H / W);
         };
         gl.uniform1f(traadP.u('front'), front * b + 60);
-        for (const [fra, til, sky, glod] of lag) { perlemor(traadP, sky, glod); gl.drawElements(gl.TRIANGLES, (til - fra) * (M - 1) * 6, gl.UNSIGNED_SHORT, fra * (M - 1) * 12); }
+        for (const [fra, til, sky, glod, l] of lag) { perlemor(traadP, sky, glod, l); gl.drawElements(gl.TRIANGLES, (til - fra) * (M - 1) * 6, gl.UNSIGNED_SHORT, fra * (M - 1) * 12); }
 
         // Hinnen er myk og trenger bare halv oppløsning. Den finnes bare i skyen.
         if (hinne > 0) {

@@ -54,6 +54,8 @@
             const f = [FORMER.tre(128, M, W, h, smal), FORMER.hus(128, M, smal ? W : W * .96, h, smal), FORMER.enkel(128, M, W, h, smal, 'Kontakt')];
             return { former: [{ form: sky, sky: true, slor: sky.slor }, ...f.map((form, i) => {
                 const o = stand[i][i], x = Math.max(W * .3, Math.min(W * .7, o.x + o.L * o.s / 2));
+                const hei = i === 2 && FORMER.hei?.(128, M, W, H, smal, 'Kontakt', { tak: topp + 8, bakke: bakke[i], x: smal ? W / 2 : x }); // forslag, bare når hei.js er hentet
+                if (hei) return { form: hei };
                 return { form: smal ? form : flyttet(form, x, W, 128, M), dy: bakke[i] - form.rot.y - under(form) - (smal ? 8 : 0), fast: i === 1 ? () => 1 : null };
             })] };
         },
