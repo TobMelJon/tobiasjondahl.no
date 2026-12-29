@@ -79,7 +79,8 @@ function Motor({ lerret, N, maal, ord }) {
         const flater = traader(dt), f = former[valgt];
         slor0 = f.slor || slor0 || former.find(x => x.slor).slor;
         const mot = f.sky ? 1 : 0; skyhet = dt ? skyhet + (mot - skyhet) * (1 - Math.exp(-dt * (mot ? 1.6 : 5))) : mot;
-        T.bilde({ W: m.W, H: m.lerretH, tid: m.tid, kvalitet, nf: m.nf, front: m.inn < 1 ? klem(m.inn * 2.4) * 1.1 : 1e4, romlig: flater, lys: m.pek, slor: slor0, lag: [[0, N, skyhet, bland(.85, .92, skyhet)]], hinne: f.sky ? jamn(klem((t - .82) / .18)) * jamn(klem(m.inn * 2.2 - 1.1)) : 0 });
+        const lag = [0, N, skyhet, bland(.85, .92, skyhet)];
+        T.bilde({ W: m.W, H: m.lerretH, tid: m.tid, kvalitet, nf: m.nf, front: m.inn < 1 ? klem(m.inn * 2.4) * 1.1 : 1e4, romlig: flater, lys: m.pek, slor: slor0, lag: f.form.lag ? f.form.lag(lag, jamn(t)) : [lag], hinne: f.sky ? jamn(klem((t - .82) / .18)) * jamn(klem(m.inn * 2.2 - 1.1)) : 0 });
     };
 
     let gaar = false, forrige = 0, liv = 0;

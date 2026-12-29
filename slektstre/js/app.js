@@ -390,7 +390,8 @@ function synligOmrade() {
   const forklaring = $('#forklaring');
   const mini = $('#mini');
   const ark = mini && !mini.hidden && mini.classList.contains('ark');
-  const bunn = ark ? mini.offsetHeight + 8 : forklaring && !forklaring.hidden ? forklaring.offsetHeight + 16 : 0;
+  const tips = $('#tips');
+  const bunn = ark ? mini.offsetHeight + 8 : tips ? window.innerHeight - tips.offsetTop : forklaring && !forklaring.hidden ? forklaring.offsetHeight + 16 : 0;
   return { venstre: 0, topp, bredde: window.innerWidth, hoyde: window.innerHeight - topp - bunn };
 }
 
@@ -473,7 +474,7 @@ function tegnTre({ anker = null } = {}) {
     anker
   });
   oppdaterSti();
-  if (forste) app.tre.startvisning();
+  if (forste) { oppdaterForklaring(); visTips(); app.tre.startvisning(); } // det som ligger nederst, må stå der før plassen måles
   else if (oversikt && (nyModus || nyRot)) app.tre.tilpass();
   else if (nyRot || nyModus) app.tre.fokuser(app.treRot);
   else if (anker) app.tre.visNye();
@@ -486,12 +487,25 @@ function tegnTre({ anker = null } = {}) {
   oppdaterForklaring();
 }
 
+// Første besøk på telefon: PC-en har det samme i linjen under tittelen
+const TIPS = nokkel('slekt.tips');
+function visTips() {
+  if (window.innerWidth > 760 || localStorage.getItem(TIPS)) return;
+  document.body.append(h('p', { class: 'tips', id: 'tips', role: 'note' }, 'Trykk på noen for å se hvem de er'));
+}
+function fjernTips() {
+  if (!$('#tips')) return;
+  $('#tips').remove();
+  localStorage.setItem(TIPS, '1');
+}
+
 /**
  * Trykk på en person: sett dem i midten. Trykk på den i midten, eller på hvem som helst når
  * midtpunktet er festet, eller aner eller hele slekta vises: kort info, med knapp til personsiden.
  * Trykk på tom flate: lukk kort info.
  */
 function velgKort(id) {
+  if (id) fjernTips();
   if (!id) lukkMini(app);
   else if (id === app.treRot || app.festet || app.visning !== 'naer') visMini(app, id);
   else {

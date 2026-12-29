@@ -2050,6 +2050,22 @@ a.sti-steg:hover { color: var(--blekk); text-decoration: underline; }
     .zoom { margin-left: auto; }
     .zoom button { min-width: 42px; min-height: 42px; padding: 0; font-size: 1.25rem; }
 }
+/* Søket og visningen deler én rad, og zoom og «Fest» ligger nede ved tommelen. Da begynner treet høyere oppe. */
+@media (max-width: 760px) {
+    .topp { background: var(--papir); backdrop-filter: none; -webkit-backdrop-filter: none; } /* uskarphet ville låst knappene nede til toppfeltet */
+    #topp .verktoy { flex-wrap: nowrap; }
+    #topp .sok { flex: 1 1 0; min-width: 0; }
+    #topp .zoom, #topp .fest { position: fixed; bottom: calc(8px + env(safe-area-inset-bottom)); background: var(--papir) !important; color: var(--blekk) !important; }
+    #topp .zoom { right: 12px; flex-direction: column; margin: 0; }
+    #topp .zoom button { width: 44px; min-width: 44px; min-height: 44px; border-left: 0; color: inherit; }
+    #topp .fest { right: 64px; padding-inline: 9px 12px; }
+    #topp .fest[aria-pressed="true"] { background: var(--blekk) !important; color: var(--papir) !important; }
+    body:has(.forklaring.apen) :is(.zoom, .fest) { visibility: hidden; }
+}
+@media (max-width: 359px) { #topp .fest { right: 12px; bottom: calc(148px + env(safe-area-inset-bottom)); } }
+/* Første gang: hva man kan gjøre. Borte når man har trykket på noen */
+.tips { position: fixed; z-index: 6; left: 8px; right: 68px; bottom: calc(66px + env(safe-area-inset-bottom)); margin: 0; padding: 11px 16px; border-radius: 14px; background: var(--blekk); color: var(--papir); font-size: 1rem; line-height: 1.4; text-align: center; text-wrap: balance; pointer-events: none; }
+.personside .tips, body:has(.mini:not([hidden])) .tips, body:has(.forklaring.apen) .tips { display: none; }
 /* Kortene i treet: litt mindre bilde og større bokstaver */
 @media (max-width: 599px) {
     .kort { padding: 15px 7px 10px; }
