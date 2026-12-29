@@ -80,15 +80,23 @@ const harPlan = (r) => r.plan && ['x', 'y', 'b', 'd'].every((k) => typeof r.plan
 async function fersk(url, sett = new Set()) {
   if (sett.has(url) || url.includes('/vendor/')) return; sett.add(url);
   try {
-    const r = await fetch(url, { cache: 'no-cache', signal: AbortSignal.timeout(5000) }); if (!r.ok) return;
+    const r = await fetch(url, { cache: 'no-cache', signal: AbortSignal.timeout(5000) }); if (!r.ok) { sett.delete(url); return; }
     await Promise.all([...(await r.text()).matchAll(/from\s*['"](\.[^'"]+)['"]/g)].map((m) => fersk(new URL(m[1], url).href, sett)));
   } catch { /* uten nett */ }
 }
 let sjekket = null;
+/* Alt hentes samtidig: tegnebiblioteket med en gang, og filene vi kjenner fra forrige gang uten å vente på den som ber om dem. */
+async function hentFiler() {
+  const inn = new URL('../3d/hus3d.js', import.meta.url).href, LISTE = 'hus-3d-filer', sett = new Set(); let kjent = [];
+  document.head.append(Object.assign(document.createElement('link'), { rel: 'modulepreload', href: new URL('../3d/vendor/three.js', import.meta.url).href }));
+  try { kjent = JSON.parse(localStorage.getItem(LISTE)) || []; } catch { /* første gang */ }
+  await Promise.all([inn, ...(Array.isArray(kjent) ? kjent : []).filter((u) => typeof u === 'string' && u.startsWith(new URL('..', inn).href))].map((u) => fersk(u, sett)));
+  try { localStorage.setItem(LISTE, JSON.stringify([...sett])); } catch { /* privat modus */ }
+}
 async function last() {
   st.tilstand = 'laster';
   let modul;
-  await (sjekket ||= fersk(new URL('../3d/hus3d.js', import.meta.url).href));
+  await (sjekket ||= hentFiler());
   try { modul = await import('../3d/hus3d.js' + (st.forsok ? '?forsok=' + st.forsok : '')); }
   catch (e) { st.tilstand = 'mangler'; st.forsok++; SV.scheduleRender(); return; }
   if (ui.view !== '3d' || !SV.klar()) { st.tilstand = 'av'; return; }
@@ -160,7 +168,7 @@ addEventListener('resize', maalHoyde);
 function maalKant() {
   const boks = vert.closest('.tre-d'), hus = st.hus; if (!boks || !hus || !hus.settKant) return; const r = boks.getBoundingClientRect(), del = (k) => boks.querySelector(k), lag = del('.tre-d-lag'), kort = del('.tre-d-kort'), seg = del('.segment'), brikke = del('.tre-d-smart'); if (!r.height || !lag || !seg) return;
   const l = lag.getBoundingClientRect(), nede = l.top - r.top > r.height / 2;
-  hus.settKant({ topp: Math.round((brikke || (nede ? seg : lag)).getBoundingClientRect().bottom - r.top), bunn: nede ? Math.round(r.bottom - l.top) : 0, kort: kort ? Math.round(kort.offsetHeight + 4) : 0 });
+  hus.settKant({ topp: Math.round(Math.max(...[seg, brikke, nede ? null : lag].filter(Boolean).map((e) => e.getBoundingClientRect().bottom)) - r.top), fri: Math.round(r.right - Math.max(...[seg, brikke].filter(Boolean).map((e) => e.getBoundingClientRect().right))), bunn: nede ? Math.round(r.bottom - l.top) : 0, kort: kort ? Math.round(kort.offsetHeight + 4) : 0 });
 }
 new ResizeObserver(maalKant).observe(vert);
 /* Page Up og Page Down går opp og ned en etasje */
