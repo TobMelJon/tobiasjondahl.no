@@ -18,14 +18,14 @@ Hver samling er et oppslag `{ id: rad }`. Tall lagres som tall. Ukjent er `null`
 | `meta/bygg` | **ny**, se under |
 | `skap` | navn, nett, hovedsikring, jfb, plassering, romId (rommet skapet står i, valgfritt), notat, sort |
 | `kurser` | skapId, nr, navn, ampere, kar, tverrsnitt, jord (ja, nei, ukjent), status (antatt, bekreftet, planlagt), notat, testet (dato, valgfritt), iRunden (valgfritt) |
-| `rom` | navn, etasje, del (Hoveddel, Utleiedel), notat, plan, kartlagt (dato når kartleggingsrunden er ferdig i rommet, ellers null), homey (liste med id-er, valgfritt), godNatt (om «God natt» i 3D skal slukke lysene der, valgfritt) |
-| `punkter` | navn, romId, type, kursId, bekreftet, watt, notat, pos, uteplassId, testet (dato, valgfritt), homey (id til enheten i Homey, valgfritt), montert (årstall, valgfritt) |
+| `rom` | navn, etasje, del (Hoveddel, Utleiedel), notat, plan, kartlagt (dato når kartleggingsrunden er ferdig i rommet, ellers null), homey (liste med id-er, valgfritt), godNatt (om «God natt» i 3D skal slukke lysene der, valgfritt), mobler (møbler som er flyttet eller tatt bort, valgfritt, se `3d/README.md`) |
+| `punkter` | navn, romId, type, kursId, bekreftet, watt, notat, pos, uteplassId, testet (dato, valgfritt), homey (id til enheten i Homey, valgfritt), montert (årstall, valgfritt), bak (valgfritt, se `pos` lenger nede) |
 | `apninger` | **ny**, dører og vinduer, se under |
 | `uteplasser` | **ny**, terrasser, carport og trapper ute, se under |
 | `saker` | tittel, system, alvor, status, romId, symptom, nesteSteg, hypoteser, logg, opprettet, oppdatert, kursId (valgfritt), ikkeKurs (liste med kurser saken ikke gjelder, valgfritt) |
 | `vedlikehold` | tittel, kategori, romId, antall, enhet, maaned, notat, historikk, engang, forslag, punktId (det jobben gjelder, valgfritt) |
 | `plan` | bilde å tegne etter, per etasje |
-| `nett` | navn, type, forelderId, kobling, romId, merke, status, notat, sort, pos, uteplassId |
+| `nett` | navn, type, forelderId, kobling, romId, merke, status, notat, sort, pos, uteplassId, bak (valgfritt) |
 | `nettmal` | dato, tid, sted, romId, dbm, node, kanal, ping, tap, ned, opp, notat |
 | `dokumenter` | tittel, kategori, dato, romId, sakId, punktId, nettId, fil, filtype, storrelse, lenke, notat, prosjektId, fase (før, åpen, etter), flate (de tre siste er valgfrie) |
 
@@ -103,6 +103,7 @@ Et rom uten `plan` er ikke plassert. Det skal vises som «ikke plassert», aldri
 `{ x, y, z? }`. `x` og `y` går fra 0 til 1 innenfor rommet. `z` er høyde over gulvet i meter.
 Mangler `z`, brukes: Stikkontakt 0,3 · Bryter 1,1 · Lys i taket · alt annet 0,8.
 Med `uteplassId` på punktet eller nettutstyret gjelder `x` og `y` rammen rundt den uteplassen, og `z` er høyde over flaten på den. Lys uten `z` vises 2,35 m over flaten. Det brukes for punkter i et rom på `Ute` som ikke har egen `plan`. Finnes ikke uteplassen lenger, er punktet ikke plassert.
+`bak` er id-en til det punktet eller nettutstyret som tingen står bak, for eksempel stikket bak ovnen. Det brukes bare til teksten og rekkefølgen i lista over ting på samme sted. Finnes ikke id-en lenger, eller står de ikke på samme sted, ses det bort fra.
 Mangler hele `pos`, er punktet ikke plassert. Vis det i rommet, men tydelig som «plassering ikke satt».
 
 ## 3D-modulen

@@ -71,7 +71,7 @@ test('en vegg dras: rommene på begge sider, døra i den og punktene følger, og
 });
 
 test('dør: trykk på veggen, dra den, snu den og slett den', async () => {
-  const s = await side(PC); await s.click('text=Rediger plan'); await s.click('.p-gruppe[data-rom=bad] .p-rom', { position: { x: 60, y: 30 } }); await s.click('.verktoy >> text=Dør'); const r = await rom(s, 'bad'), m = await perMeter(s);
+  const s = await side(PC); await s.click('text=Rediger plan'); await s.click('.p-gruppe[data-rom=bad] .p-rom', { position: { x: 110, y: 110 } }); await s.click('.verktoy >> text=Dør'); const r = await rom(s, 'bad'), m = await perMeter(s);
   await s.mouse.click(r.x + 2 * m, r.y + r.height + 3); const a = () => s.evaluate(() => { const i = window.SV.ui.plan.apning; return i ? window.SV.S.apninger[i] : null; }); let d = await a(); assert.deepEqual([d.type, d.y1, d.y2, Math.round((d.x2 - d.x1) * 100)], ['dør', 5, 5, 90]);
   const x = d.x1; await drag(s, '.p-grep[data-apngrep=m]', -m, 0); d = await a(); assert.ok(Math.abs(d.x1 - x + 1) < 0.08, 'flyttet ' + (d.x1 - x)); await drag(s, '.p-grep[data-apngrep="2"]', 0.3 * m, 0); assert.ok(Math.abs((d = await a()).x2 - d.x1 - 1.2) < 0.08);
   await s.click('text=Slå andre veien'); const f = (await a()).slar; assert.ok(['minus', 'pluss'].includes(f)); await s.click('text=Slå andre veien'); assert.notEqual((await a()).slar, f); assert.equal(await s.locator('.p-apning.dor .p-slag:not(.antatt)').count(), 1);

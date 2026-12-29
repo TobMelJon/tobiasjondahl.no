@@ -63,3 +63,14 @@ test('telefon: er typen valgt først, åpnes arket når det alt står noe der, o
   await s.waitForTimeout(400); const q = await s.locator('#ved_over_mikro').boundingBox(); assert.ok(q.y + q.height < 760, JSON.stringify(q)); await s.click('#ved_over_mikro');
   await s.evaluate(() => { SV.ui.plan.settPkt.sted = { x: 0.2, y: 0.9 }; SV.settFast(); SV.render(); }); assert.equal(await s.evaluate(() => SV.ui.plan.ark), 'liten'); assert.equal(await s.locator('.samlet-ved').count(), 0); assert.deepEqual(s.feil, []);
 });
+
+test('bak: stikket bak ovnen, i tekst og rekkefølge, og feltet ses bort fra når ovnen er borte', async () => {
+  const s = await apne(PC), pos = (await punkt(s, 'stikk')).pos; await trykk(s, PC, '.p-bunt circle:not(.p-puls)'); await s.click('#samlet_stikk'); await s.click('#ved_bak_mikro'); assert.equal((await punkt(s, 'stikk')).bak, 'mikro'); assert.deepEqual((await punkt(s, 'stikk')).pos, pos, 'høyden er urørt');
+  assert.equal(await s.getAttribute('#ved_under_mikro', 'aria-pressed'), 'false'); await s.evaluate(() => { SV.ui.plan.ting = null; SV.render(); }); await trykk(s, PC, '.p-bunt circle:not(.p-puls)'); assert.deepEqual(await rekke(s), ['Mikro', 'Stikk bak ovnen', 'Stekeovn']); assert.match(await s.textContent('[data-samlet=stikk]'), /bak Mikro/);
+  await s.click('#samlet_mikro'); assert.ok(await s.isDisabled('#ved_bak_stikk'), 'to ting kan ikke stå bak hverandre');
+  /* tilbake til under: høyden stemmer alt, så bare feltet fjernes */
+  await s.evaluate(() => { SV.ui.plan.ting = { c: 'punkter', id: 'stikk' }; SV.render(); }); await s.click('#ved_under_mikro'); assert.equal('bak' in (await punkt(s, 'stikk')), false); assert.deepEqual((await punkt(s, 'stikk')).pos, pos);
+  /* over: feltet og høyden i ett angre */
+  await s.click('#ved_bak_mikro'); await s.click('#ved_over_mikro'); const p = await punkt(s, 'stikk'); assert.equal(p.pos.z, 1.8); assert.equal('bak' in p, false); await s.evaluate(() => SV.steg.bak()); assert.deepEqual([(await punkt(s, 'stikk')).bak, (await punkt(s, 'stikk')).pos], ['mikro', pos]);
+  await s.evaluate(() => { SV.remove('punkter', 'mikro'); SV.ui.plan.ting = null; SV.render(); }); await trykk(s, PC, '.p-bunt circle:not(.p-puls)'); assert.deepEqual(await rekke(s), ['Stekeovn', 'Stikk bak ovnen']); assert.doesNotMatch(await s.textContent('[data-samlet=stikk]'), /bak Mikro|slettet/); assert.deepEqual(s.feil, []);
+});

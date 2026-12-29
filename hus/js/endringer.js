@@ -12,7 +12,7 @@ const FELT = {
   status: 'Status', type: 'Type', system: 'System', alvor: 'Alvor', symptom: 'Symptom', nesteSteg: 'Neste steg', hypoteser: 'Hypoteser', logg: 'Logg', historikk: 'Utført', kategori: 'Kategori', antall: 'Gjentas etter', enhet: 'Enhet', maaned: 'Fast måned', forslag: 'Forslag', engang: 'Engangsjobb',
   dato: 'Dato', tid: 'Klokkeslett', sted: 'Sted', dbm: 'Signal', ping: 'Ping', ned: 'Ned', opp: 'Opp', node: 'Node', kanal: 'Kanal', tap: 'Tap', merke: 'Modell', kobling: 'Kobling', lenke: 'Lenke', fil: 'Fil', bilde: 'Bilde', farge: 'Farge', fakta: 'Fakta',
   forside: 'Retning', lat: 'Breddegrad', lon: 'Lengdegrad', hinder: 'Hindringer', horisont: 'Fjellene rundt', etasjer: 'Høyder', yttervegg: 'Yttervegg', innervegg: 'Innervegg', tak: 'Tak', malt: 'Målt', bunn: 'Bunn', topp: 'Topp',
-  omriss: 'Omriss', kartlagt: 'Ferdig kartlagt', punktId: 'Punkt', nettId: 'Nettutstyr', uteplassId: 'Uteplass', fasade: 'Fasade', pipe: 'Pipe', terreng: 'Terreng', hoyde: 'Høyde', hjorner: 'Hjørner', rekkverk: 'Rekkverk', stolper: 'Stolper', fra: 'Fra', til: 'Til', bredde: 'Bredde',
+  bak: 'Står bak', mobler: 'Møbler', omriss: 'Omriss', kartlagt: 'Ferdig kartlagt', punktId: 'Punkt', nettId: 'Nettutstyr', uteplassId: 'Uteplass', fasade: 'Fasade', pipe: 'Pipe', terreng: 'Terreng', hoyde: 'Høyde', hjorner: 'Hjørner', rekkverk: 'Rekkverk', stolper: 'Stolper', fra: 'Fra', til: 'Til', bredde: 'Bredde',
   hovedkran: 'Hovedkran', hovedbryter: 'Hovedbryter', slukkere: 'Slukkere', nettselskap: 'Nettselskap', rorlegger: 'Rørlegger', elektriker: 'Elektriker', forsikring: 'Forsikring'
 };
 const PEKER = { romId: 'rom', kursId: 'kurser', skapId: 'skap', forelderId: 'nett', sakId: 'saker', prosjektId: 'meta', punktId: 'punkter', nettId: 'nett', uteplassId: 'uteplasser' };
@@ -32,6 +32,7 @@ export function verdi(k, v) {
   if (typeof v === 'boolean') return v ? 'ja' : 'nei';
   if (typeof v === 'number') return SV.nb2 ? SV.nb2(v) : String(v).replace('.', ',');
   if (PEKER[k]) { const r = S[PEKER[k]][v]; return r ? (k === 'kursId' ? SV.kursTittel(r) : r.navn || r.tittel) : 'slettet'; }
+  if (k === 'bak') return (S.punkter[v] || S.nett[v] || { navn: 'slettet' }).navn;
   if (k === 'plan' && v.b) return `${SV.nb(v.b)} × ${SV.nb(v.d)} m, ved x ${SV.nb(v.x)}, y ${SV.nb(v.y)}`;
   if (k === 'pos') return [v.x != null ? `${Math.round(v.x * 100)} % / ${Math.round(v.y * 100)} %` : '', v.z != null ? SV.nb(v.z) + ' m over gulvet' : ''].filter(Boolean).join(', ') || 'ikke satt';
   if (Array.isArray(v)) return v.length + (v.length === 1 ? ' punkt' : ' punkter');
