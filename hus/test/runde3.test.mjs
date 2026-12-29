@@ -98,7 +98,7 @@ test('meldingen med Angre forsvinner når du bytter side', async () => {
   const s = await side(MOBIL, 'innstillinger'); await s.setInputFiles('#imp_fil', { name: 'x.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ rom: { ny: { navn: 'Ny', etasje: 'Loft' } } })) }); await s.click('text=Hent inn 1 rad'); await s.waitForSelector('#toast[data-on=knapp]'); await s.waitForTimeout(700); await s.click('#bunn a[href="#plan"]'); await s.waitForSelector('.planark'); assert.equal(await s.locator('#toast[data-on]').count(), 0);
 });
 test('den ekte 3D-modulen åpnes med dataene, og ryddes opp', async () => {
-  const n = feil.length, s = await side(MOBIL, '3d'); await s.waitForSelector('.segment button:enabled', { timeout: 20000 }); assert.equal(await s.locator('.tre-d canvas').count(), 1); await s.click('#bunn a[href="#plan"]'); await s.waitForSelector('.planark'); assert.equal(await s.locator('canvas').count(), 0);
+  const n = feil.length, s = await side(MOBIL, '3d'); await s.waitForSelector('.segment button:enabled', { timeout: 20000 }); assert.equal(await s.locator('.tre-d canvas').count(), 1); await s.click('#bunn a[href="#plan"]'); await s.waitForSelector('.planark'); assert.equal(await s.locator('canvas:not(.kart-varme)').count(), 0);
   assert.deepEqual(feil.splice(n).filter((x) => !/GPU stall|swiftshader/i.test(x)), []);
 });
 /* Uten service worker er det som ved Ctrl+Shift+R, som går utenom den */

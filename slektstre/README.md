@@ -73,6 +73,16 @@ over sin egen karakter.
     avgrenses til en side av slekta og sorteres, og søkefeltet finner både navn og ord i teksten.
     Navnetreff kommer først, så titler, så tekst. Overskriftene (`##`) blir kapitler med egen lenke,
     `#/person/<id>?til=tekst-<overskrift>`.
+- **Fortellinger:** *Fortellinger* i menyen (`#/fortellinger`) er lengre kapitler på tvers av personene.
+  De ligger i tabellen `fortellinger` og er skrevet som historiene på personsidene, med noter og bilder.
+  - En fortelling er løpende tekst, så navn kan ikke skjules inne i den. Derfor ser et medlem bare
+    fortellinger der *alle* som er med, er i deres del av slekta. Admin og de som ser alt, ser alle.
+  - Hvem som er med, står i `personer`. De teksten lenker til, føres opp av databasen selv. Nevner
+    teksten noen uten lenke, må de legges til for hånd.
+  - Bare admin kan skrive. Står `klar` av, er det bare admin som ser fortellingen.
+  - Slår du sammen to personer, bytt den gamle id-en i `personer` og i lenkene. Til det er gjort, er
+    fortellingen skjult for medlemmene.
+  - Uten fortellinger å vise er menyvalget borte.
 - **Personside:** hver person har sin egen side, bygd opp som en artikkel i et oppslagsverk: en
   innledning som skrives ut fra opplysningene, en faktaboks med bilde, født, død, foreldre, partnere,
   barn og søsken, innholdsliste og seksjoner for historie, familie, bilder og dokumenter, interesser og kilder.
@@ -403,6 +413,8 @@ Den gamle forsiden ligger på `https://tobiasjondahl.no/`, og slektstreet på
   og private notater og vedlegg kan ikke lagres.
 - *Ser også slekta til* trenger den nyeste `supabase/oppsett.sql` (tabellen `ekstra_slekt`). Til da
   er lista tom, og å legge til en slekt sier fra om at databasen mangler en oppdatering.
+- *Fortellinger* trenger den nyeste `supabase/oppsett.sql` (tabellen `fortellinger`). Til da vises ikke
+  menyvalget.
 - Innloggingssiden spør databasen om e-posten som skrives inn er koblet til noen i treet (bare ja eller
   nei), så de får lage bruker. Den som gjetter en e-post, kan altså finne ut om den er invitert, men
   ikke til hvem, og ser ingenting i treet.
@@ -422,6 +434,7 @@ Den gamle forsiden ligger på `https://tobiasjondahl.no/`, og slektstreet på
 | `js/person.js` | Navn, levetid og sortering av personer |
 | `js/profil.js`, `js/mini.js`, `js/rediger.js`, `js/admin.js`, `js/innlogging.js` | De ulike sidene |
 | `js/historier.js` | Historiesiden: merkedager, dagens historie, søk og lista |
+| `js/fortellinger.js`, `js/fortellingsdata.js` | Fortellingene: oversikten, lesesiden, søk og hvor langt man har lest |
 | `js/ordliste.js` | Forklaringer på gamle ord i historiene |
 | `js/redigerside.js`, `js/historikk.js` | Redigering av personsiden og historikken |
 | `js/vedlegg.js` | Bilder, avisutklipp og dokumenter: visning, stor visning og redigering |
@@ -431,5 +444,5 @@ Den gamle forsiden ligger på `https://tobiasjondahl.no/`, og slektstreet på
 | `js/import.js`, `js/importside.js` | Importblokker: tolking, plan og siden *Importer funn* (format i [IMPORT.md](IMPORT.md)) |
 | `js/api-supabase.js`, `js/api-demo.js`, `js/felt.js` | Lagring i Supabase eller i nettleseren |
 | `js/demo-data.js` | Familien i demo-modus |
-| `supabase/oppsett.sql` | Tabeller, koblingsregler, tilgang (hvem ser hvem), private notater, logg, papirkurv, sammenslåing og vedlegg i databasen |
+| `supabase/oppsett.sql` | Tabeller, koblingsregler, tilgang (hvem ser hvem), private notater, fortellinger, logg, papirkurv, sammenslåing og vedlegg i databasen |
 | `vendor/supabase.js` | Supabase sitt JavaScript-bibliotek (versjon 2.120.0) |

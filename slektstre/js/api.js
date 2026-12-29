@@ -17,11 +17,11 @@ export async function lagApi() {
 }
 
 /**
- * Fortellingene på tvers av slekta, som en liste av { id, nr, tittel, ingress, bilde, tekst, personer, steder, fra, til }.
- * Det ekte treet har ikke noe sted å lagre dem ennå (se ONSKER.md), så der er lista tom og siden viser verken meny eller lenker.
+ * Fortellingene på tvers av slekta, som en liste av { id, nr, tittel, ingress, bilde, bildefokus, tekst, personer, steder, fra, til }.
+ * Er lista tom, viser siden verken meny eller lenker.
  */
 export async function fortellinger(api) {
-  if (!api.erDemo) return [];
+  if (!api.erDemo) return api.hentFortellinger();
   return (await import('./demo-fortellinger.js')).DEMO_FORTELLINGER;
 }
 
