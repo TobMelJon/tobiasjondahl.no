@@ -1,6 +1,8 @@
 /* Sol: hvor sola står, når den er oppe, og hvilke vegger den treffer.
    Alt regnes ut her på siden. Innstillingene ligger i meta/sol:
-   { lat, lon, forside (kompassgrader forsiden vender mot), hinder: [8 høyder i grader, N NØ Ø SØ S SV V NV] } */
+   { lat, lon, forside (kompassgrader forsiden vender mot), hinder: [8 høyder i grader, N NØ Ø SØ S SV V NV],
+     horisont: { lat, lon, v: [høyder i grader, jevnt fordelt fra nord og med klokka], topper: [{ navn, az, v }], kilde } }
+   horisont er fjellene rundt huset, regnet av et høydekart for det punktet. Flyttes huset på kartet, gjelder den ikke lenger. */
 (() => {
 'use strict';
 const SV = window.SV;
@@ -26,8 +28,14 @@ function innst() {
   return {
     lat: tall(m.lat, STANDARD.lat), lon: tall(m.lon, STANDARD.lon), egen: typeof m.lat === 'number' && typeof m.lon === 'number',
     forside: typeof m.forside === 'number' ? norm(m.forside) : null,
-    hinder: HIMMEL.map((_, i) => tall((m.hinder || [])[i], 0))
+    hinder: HIMMEL.map((_, i) => tall((m.hinder || [])[i], 0)), horisont: horisont(m)
   };
+}
+function horisont(m) {
+  const h = m.horisont, ok = x => typeof x === 'number' && Number.isFinite(x);
+  if (!h || !Array.isArray(h.v) || h.v.length < 8 || !h.v.every(ok)) return null;
+  if (![h.lat, h.lon, m.lat, m.lon].every(ok) || Math.abs(h.lat - m.lat) > 0.003 || Math.abs(h.lon - m.lon) > 0.006) return null;
+  return { v: h.v.map(x => Math.max(-3, Math.min(80, x))), topper: (Array.isArray(h.topper) ? h.topper : []).filter(t => t && t.navn && ok(t.az)), kilde: h.kilde || '' };
 }
 /* Deklinasjon (grader) og tidsjevning (minutter), etter NOAA. */
 function bane(ms) {
@@ -86,8 +94,32 @@ function tider(iso, lat, lon) {
 function flyttDato(iso, n) { const [y, m, d] = iso.split('-').map(Number); const t = new Date(Date.UTC(y, m - 1, d + n)); return t.toISOString().slice(0, 10); }
 function dagNr(iso) { const [y, m, d] = iso.split('-').map(Number); return Math.round((Date.UTC(y, m - 1, d) - Date.UTC(y, 0, 1)) / 86400000); }
 function dagerIAar(y) { return (Date.UTC(y + 1, 0, 1) - Date.UTC(y, 0, 1)) / 86400000; }
-function hinderVed(az, hinder) { const i = norm(az) / 45, a = Math.floor(i) % 8, b = (a + 1) % 8, t = i - Math.floor(i); return hinder[a] * (1 - t) + hinder[b] * t; }
-function synlig(p, inn) { return p.alt > Math.max(-0.5, hinderVed(p.az, inn.hinder)); }
+/* Høyden i en retning, fra en liste som går jevnt rundt fra nord. */
+function rundt(az, v) { const i = norm(az) / 360 * v.length, a = Math.floor(i) % v.length, t = i - Math.floor(i); return v[a] * (1 - t) + v[(a + 1) % v.length] * t; }
+function skjul(az, inn) { return Math.max(rundt(az, inn.hinder), inn.horisont ? rundt(az, inn.horisont.v) : 0); }
+function skjermet(inn) { return !!inn.horisont || inn.hinder.some(x => x > 0); }
+function synlig(p, inn) { return p.alt > Math.max(-0.5, skjul(p.az, inn)); }
+/* Hva sola står bak i en retning: navnet på toppen når den er kjent */
+function bak(az, inn) {
+  if (!inn.horisont || rundt(az, inn.hinder) > rundt(az, inn.horisont.v)) return inn.hinder.some(x => x > 0) ? 'en hindring' : 'fjellet';
+  const t = inn.horisont.topper.map(x => [vinkel(az, x.az), x.navn]).sort((a, b) => a[0] - b[0])[0];
+  return t && t[0] <= 12 ? t[1] : 'fjellet';
+}
+/* Når sola er over fjell og hindringer på en dato. opp og ned er første og siste gang, perioder er alle. */
+function solPaa(iso, inn, steg = 1) {
+  const t = tider(iso, inn.lat, inn.lon), ut = { himmel: t, perioder: [], lengde: 0 };
+  if (t.natt) return ut;
+  if (!skjermet(inn)) return { ...ut, perioder: t.opp ? [[t.opp, t.ned]] : [], opp: t.opp, ned: t.ned, lengde: t.lengde };
+  const fra = t.opp || fraVegg(iso, 0), til = t.ned || fra + 86400000;
+  let start = null;
+  for (let ms = fra; ms <= til + steg * 60000; ms += steg * 60000) {
+    const paa = ms <= til && synlig(pos(ms, inn.lat, inn.lon), inn);
+    if (paa && start == null) start = ms;
+    if (!paa && start != null) { ut.perioder.push([start, ms]); ut.lengde += (ms - start) / 60000; start = null; }
+  }
+  if (ut.perioder.length) { ut.opp = ut.perioder[0][0]; ut.ned = ut.perioder[ut.perioder.length - 1][1]; }
+  return ut;
+}
 function vinkel(a, b) { const d = Math.abs(norm(a - b)); return d > 180 ? 360 - d : d; }
 
 /* Når på døgnet hver av de fire veggene har sol. Hvert femte minutt. */
@@ -106,7 +138,7 @@ function veggsol(iso, inn) {
   }
   return sider;
 }
-SV.sol = { innst, pos, tider, fraVegg, minNaa, veggMin, kl, varighet, synlig, vinkel, norm, himmel, himmelnavn, forside: () => innst().forside };
+SV.sol = { innst, pos, tider, solPaa, skjermet, skjul, bak, fraVegg, minNaa, veggMin, kl, varighet, synlig, vinkel, norm, himmel, himmelnavn, forside: () => innst().forside };
 
 /* ---------- visning ---------- */
 const sideNavn = (x, inn) => inn.forside == null ? 'Vegg mot ' + himmelnavn(x.az) : x.navn + ' (' + himmel(x.az) + ')';
@@ -147,9 +179,9 @@ function vSol() {
     h('section', null, h('h2', { text: 'Når veggene har sol' }), h('div', { class: 'sheet', id: 'sol_vegger' })),
     h('section', null, h('h2', { text: 'Gjennom året' }),
       h('div', { class: 'sheet sol-aar' }, h('div', { id: 'sol_aar' }),
-        h('p', { class: 'small dim', text: 'Det lyse feltet er tiden sola er oppe, i norsk klokketid. Trykk i figuren for å velge en dag. Hoppene er sommertid.' }))),
+        h('p', { class: 'small dim', text: (skjermet(inn) ? 'Det sterke feltet er når sola når fram til huset. Det svake er når den er oppe, men bak fjell eller andre hindringer.' : 'Det lyse feltet er tiden sola er oppe.') + ' Alt er i norsk klokketid, og hoppene er sommertid. Trykk i figuren for å velge en dag.' }))),
     h('p', { class: 'small dim', text: (inn.egen ? `Regnet for ${nb2(inn.lat)}° N, ${nb2(inn.lon)}° Ø.` : `Regnet for Bergen (${nb2(inn.lat)}° N, ${nb2(inn.lon)}° Ø). Legger du inn nøyaktig posisjon, endrer tidene seg med under et par minutter.`)
-      + (inn.hinder.some(x => x > 0) ? ' Veggtidene tar hensyn til hindringene du har lagt inn.' : ' Fjell, trær og nabohus er ikke tatt med. Legg dem inn under Innstillinger.') }));
+      + (inn.horisont ? ` Fjellene rundt huset er med${inn.horisont.kilde ? ', etter ' + inn.horisont.kilde : ''}. Trær og nabohus er ikke med. De kan legges inn under Innstillinger.` : inn.hinder.some(x => x > 0) ? ' Tidene tar hensyn til hindringene du har lagt inn.' : ' Fjell, trær og nabohus er ikke tatt med. Legg dem inn under Innstillinger.') }));
   queueMicrotask(() => { oppdater(true); });
   return ut;
 }
@@ -196,11 +228,12 @@ function kompass(inn, p) {
   const g = [];
   g.push(s('circle', { cx: C, cy: C, r: R, class: 'k-himmel' }));
   for (const a of [30, 60]) g.push(s('circle', { cx: C, cy: C, r: R * (1 - a / 90), class: 'k-ring' }), s('text', { x: C + 4, y: C - R * (1 - a / 90) - 3, class: 'k-liten' }, a + '°'));
-  if (inn.hinder.some(x => x > 0)) {
-    const d = []; for (let a = 0; a < 360; a += 5) d.push(xy(a, hinderVed(a, inn.hinder)));
+  if (skjermet(inn)) {
+    const d = []; for (let a = 0; a < 360; a += 1) d.push(xy(a, skjul(a, inn)));
     const ring = d.map((q, i) => (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join('') + 'Z';
     g.push(s('path', { d: `M${C - R} ${C}A${R} ${R} 0 1 0 ${C + R} ${C}A${R} ${R} 0 1 0 ${C - R} ${C}Z` + ring, 'fill-rule': 'evenodd', class: 'k-hinder' }));
   }
+  for (const t of inn.horisont ? inn.horisont.topper : []) { const [x, y] = xy(t.az, skjul(t.az, inn)), v = x < C; g.push(s('text', { x: x + (v ? 7 : -7), y: y + 4, 'text-anchor': v ? 'start' : 'end', class: 'k-liten k-topp' }, t.navn)); }
   HIMMEL.forEach((n, i) => { const a = i * 45 * RAD, r = R + 20; g.push(s('text', { x: C + r * Math.sin(a), y: C - r * Math.cos(a) + 5, 'text-anchor': 'middle', class: i % 2 ? 'k-liten' : 'k-himmelretning' }, n)); });
   g.push(s('path', { d: linje(bue(aar + '-06-21')), class: 'k-ref' }), s('path', { d: linje(bue(aar + '-12-21')), class: 'k-ref' }));
   const dag = bue(st.dato);
@@ -229,16 +262,21 @@ function kompass(inn, p) {
   return s('svg', { viewBox: '0 0 440 440', role: 'img', 'aria-label': p.alt > 0 ? `Sola står i ${himmelnavn(p.az)}, ${Math.round(p.alt)} grader over horisonten` : 'Sola er under horisonten' }, g);
 }
 function tallene(inn, p) {
-  const t = tider(st.dato, inn.lat, inn.lon), i2 = tider(flyttDato(st.dato, -1), inn.lat, inn.lon);
+  const t = tider(st.dato, inn.lat, inn.lon), skj = skjermet(inn), H = skj ? solPaa(st.dato, inn) : null, i2 = tider(flyttDato(st.dato, -1), inn.lat, inn.lon);
   const endr = t.lengde - i2.lengde, sek = Math.round(Math.abs(endr) * 60);
-  const oppe = synlig(p, inn);
-  const status = p.alt < -0.833 ? (p.alt > -6 ? 'Skumring' : 'Mørkt ute') : !oppe ? 'Bak en hindring' : `I ${himmelnavn(p.az)}, ${nb(p.alt)}° opp`;
+  const oppe = synlig(p, inn), retning = ms => pos(ms, inn.lat, inn.lon).az;
+  const status = p.alt < -0.833 ? (p.alt > -6 ? 'Skumring' : 'Mørkt ute') : !oppe ? SV.stor('bak ' + bak(p.az, inn)) : `I ${himmelnavn(p.az)}, ${nb(p.alt)}° opp`;
   const par = (navn, verdi, ekstra) => h('div', { class: 'tall' }, h('span', { text: navn }), h('b', { text: verdi }), ekstra ? h('small', { text: ekstra }) : null);
   return [
     h('div', { class: 'sheet tallark' },
       par('Sola kl. ' + kl(st.min), status, oppe && p.alt > 1 ? `5 m høy vegg kaster ${nb(Math.round(5 / Math.tan(p.alt * RAD) * 10) / 10)} m skygge` : null),
-      par('Opp', t.opp ? kl(veggMin(t.opp)) : '–'),
-      par('Ned', t.ned ? kl(veggMin(t.ned)) : '–'),
+      ...(H && t.opp ? H.opp ? [
+        par('Når huset', kl(veggMin(H.opp)), H.opp - t.opp > 90000 ? `over ${bak(retning(H.opp), inn)}. Sola står opp ${kl(veggMin(t.opp))}` : null),
+        par('Forsvinner', kl(veggMin(H.ned)), t.ned - H.ned > 90000 ? `bak ${bak(retning(H.ned), inn)}. Sola går ned ${kl(veggMin(t.ned))}` : null),
+        par('Sol på huset', varighet(H.lengde), H.perioder.length > 1 ? H.perioder.map(q => kl(veggMin(q[0])) + '–' + kl(veggMin(q[1]))).join(', ') : null)
+      ] : [par('Sol på huset', 'Ingen', `Sola er oppe ${kl(veggMin(t.opp))}–${kl(veggMin(t.ned))}, men kommer ikke over fjellet`)] : [
+        par('Opp', t.opp ? kl(veggMin(t.opp)) : '–'),
+        par('Ned', t.ned ? kl(veggMin(t.ned)) : '–')]),
       par('Lengde på dagen', varighet(t.lengde), (endr >= 0 ? '+' : '−') + (sek >= 60 ? Math.floor(sek / 60) + ' min ' : '') + (sek % 60) + ' s fra dagen før'),
       par('Høyest', `${nb(t.toppAlt)}° kl. ${kl(veggMin(t.topp))}`))
   ];
@@ -255,6 +293,13 @@ function veggrader(inn, p) {
   rader.push(h('div', { class: 'veggrad akse', 'aria-hidden': 'true' }, h('span'), h('div', { class: 'dogn-akse' }, [0, 6, 12, 18, 24].map(x => h('span', { style: `left:${x / 24 * 100}%`, text: String(x).padStart(2, '0') })))));
   return rader;
 }
+/* Året regnes én gang per plassering, ikke hver gang datoen dras. */
+const aarMinne = { nokkel: '', dager: null };
+function aarSol(aar, inn) {
+  const n = JSON.stringify([aar, inn]);
+  if (aarMinne.nokkel !== n) { aarMinne.nokkel = n; aarMinne.dager = Array.from({ length: dagerIAar(aar) }, (_, d) => solPaa(flyttDato(aar + '-01-01', d), inn, 4).perioder.map(q => q.map(veggMin))); }
+  return aarMinne.dager;
+}
 function tegnAar() {
   const el = SV.$('sol_aar'); if (!el) return;
   const W = Math.max(280, el.clientWidth || 640), H = 230, v = 30, b = 22, o = 8, inn = innst();
@@ -270,7 +315,8 @@ function tegnAar() {
     oppL.push(X(d).toFixed(1) + ' ' + Y(veggMin(t.opp)).toFixed(1)); nedL.push(X(d).toFixed(1) + ' ' + Y(veggMin(t.ned)).toFixed(1));
   }
   const g = [s('rect', { x: v, y: o, width: W - v - 8, height: H - o - b, class: 'a-natt' }),
-    s('path', { d: 'M' + oppL.concat(nedL.reverse()).join('L') + 'Z', class: 'a-dag' })];
+    s('path', { d: 'M' + oppL.concat(nedL.reverse()).join('L') + 'Z', class: 'a-dag' + (skjermet(inn) ? ' a-bak' : '') })];
+  if (skjermet(inn)) { const b2 = ((W - v - 8) / (n - 1) + 0.4).toFixed(2); g.push(s('path', { class: 'a-dag', d: aarSol(aar, inn).map((l, d) => l.map(q => `M${(X(d) - b2 / 2).toFixed(1)} ${Y(q[0]).toFixed(1)}h${b2}V${Y(q[1]).toFixed(1)}h-${b2}z`).join('')).join('') })); }
   for (const t of [6, 12, 18]) g.push(s('line', { x1: v, x2: W - 8, y1: Y(t * 60), y2: Y(t * 60), class: 'a-linje' }));
   for (const t of [0, 6, 12, 18, 24]) g.push(s('text', { x: v - 6, y: Y(t * 60) + 4, 'text-anchor': 'end', class: 'a-tekst' }, String(t).padStart(2, '0')));
   MND.forEach((m, i) => { if (W < 480 && i % 2) return; g.push(s('text', { x: X(dagNr(`${aar}-${String(i + 1).padStart(2, '0')}-15`)), y: H - 5, 'text-anchor': 'middle', class: 'a-tekst' }, m)); });
@@ -300,6 +346,7 @@ function redigerSol() {
       { key: 'lon', label: 'Lengdegrad', type: 'number', half: true, hint: 'Valgfritt. For eksempel 10,8.' },
       ...HIMMEL.map((n, i) => ({ key: 'h' + i, label: 'Hindring mot ' + HIMMELNAVN[i] + ' (grader)', type: 'number', half: true, hint: i === 0 ? 'Høyden på fjell, trær eller hus sett fra tomta. En knyttneve på strak arm er omtrent 10 grader.' : undefined }))],
     onSave: x => write('meta', 'sol', {
+      ...SV.clone(m),
       forside: x.forside == null ? null : norm(x.forside), lat: x.lat, lon: x.lon,
       hinder: HIMMEL.map((_, i) => Math.max(0, Math.min(80, x['h' + i] || 0))), oppdatert: today()
     })
@@ -313,6 +360,7 @@ SV.eksport.push(D => {
     inn.forside == null ? 'Husets retning er ikke lagt inn.' : `Forsiden vender mot ${himmelnavn(inn.forside)} (${Math.round(inn.forside)}°).`];
   if (t.opp) L.push(`I dag: sol opp ${kl(veggMin(t.opp))}, ned ${kl(veggMin(t.ned))}, dagslengde ${varighet(t.lengde)}.`);
   const hi = inn.hinder.map((x, i) => x ? HIMMELNAVN[i] + ' ' + x + '°' : '').filter(Boolean);
+  if (inn.horisont) { const H = solPaa(today(), inn); L.push(`Fjellene rundt er med${inn.horisont.topper.length ? ' (' + inn.horisont.topper.map(x => `${x.navn} ${Math.round(skjul(x.az, inn))}° mot ${himmelnavn(x.az)}`).join(', ') + ')' : ''}. ` + (H.opp ? `I dag når sola huset ${kl(veggMin(H.opp))}–${kl(veggMin(H.ned))}, ${varighet(H.lengde)}.` : 'I dag når ikke sola fram.')); }
   if (hi.length) L.push('Hindringer: ' + hi.join(', ') + '.');
   return L;
 });
