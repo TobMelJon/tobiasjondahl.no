@@ -3,7 +3,7 @@
 
 /* ---------- konstanter ---------- */
 const COLLS = ['meta', 'skap', 'kurser', 'rom', 'punkter', 'apninger', 'uteplasser', 'saker', 'vedlikehold', 'plan', 'nett', 'nettmal', 'dokumenter'];
-const VIEWS = ['oversikt', 'plan', 'sol', 'kurser', 'nett', 'rom', 'saker', 'vedlikehold', 'maling', 'dokumenter', 'ai', 'innstillinger', '3d', 'kartlegg', 'smart', 'utskrift', 'handverker', 'husboka', 'lapper', 'lapp', 'bilder'];
+const VIEWS = ['oversikt', 'plan', 'sol', 'kurser', 'nett', 'rom', 'saker', 'vedlikehold', 'maling', 'dokumenter', 'ai', 'innstillinger', '3d', 'kartlegg', 'smart', 'utskrift', 'handverker', 'husboka', 'lapper', 'lapp', 'bilder', 'prosjekt', 'vann'];
 const KATEGORIER = ['Utvendig', 'Tak', 'El og brann', 'Vann og avløp', 'Varme og ventilasjon', 'Innvendig', 'Hage og uteområde', 'Annet'];
 const MND = ['januar', 'februar', 'mars', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'desember'];
 const MND_KORT = ['jan', 'feb', 'mar', 'apr', 'mai', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'des'];
@@ -297,6 +297,7 @@ function syncStatus() {
   if (st === 'venter') return ['error', 'Venter på nett'];
   if (st === 'frakoblet') return ['error', 'Ingen kontakt'];
   if (st === 'lagrer') return ['saving', 'Lagrer'];
+  const usendt = SV.usendt ? SV.usendt() : []; if (usendt.length) return usendt.every(x => x === 'sender') ? ['saving', 'Sender bilder'] : ['error', usendt.length === 1 ? '1 bilde ikke sendt' : usendt.length + ' bilder ikke sendt'];
   return ['live', ui.readOnly ? 'Kun lesing' : ui.demo ? 'Lagret her' : 'Lagret'];
 }
 /* «kl. 14.05», eller med dato når det ikke er i dag */
@@ -360,17 +361,33 @@ function scheduleRender() {
   if (ui.laas) { ui.dirty = true; renderChrome(); return; }
   const a = document.activeElement;
   if (a && $('view').contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type !== 'checkbox') { ui.dirty = true; renderChrome(); return; }
-  if (!ui.raf) ui.raf = requestAnimationFrame(render);
+  if (!ui.raf) ui.raf = requestAnimationFrame(() => { ui.raf = 0; if (trykk) etterTrykk = true; else render(); });
 }
+/* Kommer det nytt mens fingeren er nede, ville knappen blitt byttet ut under trykket, og trykket gått tapt. Da tegnes siden rett etterpå. */
+let trykk = 0, etterTrykk = false;
+const slipp = () => { clearTimeout(trykk); trykk = 0; if (etterTrykk) { etterTrykk = false; scheduleRender(); } };
+addEventListener('pointerdown', e => { if ($('view').contains(e.target)) { clearTimeout(trykk); trykk = setTimeout(slipp, 1500); } }, { capture: true, passive: true });
+for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => { if (trykk) { clearTimeout(trykk); trykk = setTimeout(slipp, 50); } }, { capture: true, passive: true });
 /* «#kartlegg/stue» er visningen kartlegg med ui.sub = 'stue' */
 function ruteFraHash() {
   const [v, ...sub] = location.hash.replace(/^#/, '').split('/'); ui.view = VIEWS.includes(v) ? v : 'oversikt';
   try { ui.sub = decodeURIComponent(sub.join('/')); } catch { ui.sub = ''; }
+  /* en sak har sin egen adresse, #saker/<id> */
+  const sak = ui.view === 'saker' && ui.sub || null; if (sak !== ui.sakId) { ui.sakId = sak; nullDraft(); }
 }
+/* Hvor langt ned man var på hver side i historikken, så «tilbake» havner der man slapp */
+const rull = new Map(); let her = (history.state && history.state.nr) || Date.now(), maal, bytter = false;
+if (!history.state || !history.state.nr) history.replaceState({ ...history.state, nr: her }, '');
+addEventListener('scroll', () => { if (!bytter) rull.set(her, scrollY); }, { passive: true });
+/* nettleseren kan ha flyttet siden før innholdet er tegnet, så plassen hentes med en gang */
+addEventListener('popstate', e => { if (e.state && e.state.nr) { her = e.state.nr; maal = rull.has(her) ? rull.get(her) : null; } });
+const apneSak = id => go('saker/' + encodeURIComponent(id));
+/* «Alle saker» er det samme som tilbake når man kom fra lista */
+const alleSaker = () => { if (history.state && history.state.fra === '#saker') history.back(); else go('saker'); };
 function go(view, pre) {
   if (pre) pre();
   if (location.hash === '#' + view) { ruteFraHash(); render(); }
-  else { ui.keep = true; location.hash = view; }
+  else { ui.keep = true; if (!bytter) rull.set(her, scrollY); bytter = true; location.hash = view; }
   window.scrollTo(0, 0);
 }
 function vLaster() {
@@ -432,17 +449,18 @@ function vOversikt() {
       h('section', null, h('h2', { text: rader.length ? 'Bør gjøres nå' : 'Ingenting haster' }),
         rader.length ? h('div', { class: 'sheet' }, rader.slice(0, maks), rader.length > 4 ? h('div', { class: 'fot' }, btn(ui.altNaa ? 'Vis færre' : `Vis alle ${rader.length}`, () => { ui.altNaa = !ui.altNaa; render(); }, 'ghost')) : null) : null,
         neste ? h('p', { class: 'small dim' }, 'Neste vedlikehold: ', h('a', { class: 'neste-lenke', href: '#vedlikehold' }, `${neste.tittel}, ${fristTekst(neste.f)}`)) : null),
+      SV.prosjektKort(),
       SV.kartleggKort() || SV.runde.kort() || kartl.length ? h('section', null, h('h2', { text: 'Hvor godt huset er kjent' }), SV.kartleggKort(), SV.runde.kort(), kartl.length ? h('div', { class: 'sheet' }, kartl.map(([n, av, t2, mot]) => h('a', { class: 'stat', href: mot }, h('p', null, h('b', { text: `${n} av ${av}` }), ' ' + t2), fremdrift(n, av)))) : null) : null),
     h('div', { class: 'hjem-spalte' }, SV.nodinfo(), SV.systemer(), husfakta))];
 }
 function sakRad(s, forste) {
   const r = S.rom[s.romId];
-  return h('button', { class: 'rad sak-rad', type: 'button', style: forste ? 'border-top:0' : null, onclick: () => go('saker', () => { ui.sakId = s.id; nullDraft(); }) },
+  return h('button', { class: 'rad sak-rad', type: 'button', style: forste ? 'border-top:0' : null, 'data-sak': s.id, onclick: () => apneSak(s.id) },
     sev(s.alvor),
     h('span', { class: 'rad-main' },
       h('b', { text: s.tittel || 'Uten tittel' }),
       h('span', { class: 'meta', text: [s.system, r && r.navn, `${(s.hypoteser || []).length} ${(s.hypoteser || []).length === 1 ? 'hypotese' : 'hypoteser'}`, `${(s.logg || []).length} i loggen`].filter(Boolean).join(' · ') }),
-      s.nesteSteg ? h('span', { class: 'small', text: 'Neste: ' + s.nesteSteg }) : null),
+      s.nesteSteg ? h('span', { class: 'small', text: SV.nesteKort(s) }) : null),
     h('span', { class: 'rad-side' }, h('span', { class: 'chip' + (s.status === 'løst' ? ' ok' : s.status === 'pågår' ? ' accent' : ''), text: stor(s.status || 'åpen') })));
 }
 
@@ -579,7 +597,7 @@ function vPunktRad(p) {
 function nullDraft() { ui.draft = { hyp: '', loggTekst: '', loggType: 'Observasjon', loggDato: '' }; }
 function vSaker() {
   if (ui.sakId && S.saker[ui.sakId]) return SV.sakside(ui.sakId);
-  ui.sakId = null;
+  const borte = ui.sakId;
   const alle = liste('saker').sort(sakSort);
   const vis = alle.filter(s => ui.visLoste || s.status !== 'løst');
   const loste = alle.length - alle.filter(s => s.status !== 'løst').length;
@@ -590,6 +608,7 @@ function vSaker() {
       h('div', { class: 'acts' },
         loste ? h('label', { class: 'inline' }, h('input', { type: 'checkbox', id: 'visLoste', checked: ui.visLoste, onchange: e => { ui.visLoste = e.target.checked; render(); } }), `Vis løste (${loste})`) : null,
         vis.length ? rw(btn('Ny sak', () => redigerSak(), 'primary')) : null)),
+    borte ? h('p', { class: 'small', role: 'status', text: 'Saken finnes ikke lenger. Er den slettet ved en feil, står den under Siste endringer.' }) : null,
     vis.length ? h('div', { class: 'sheet' }, vis.map((s, i) => sakRad(s, i === 0))) :
       h('div', { class: 'empty' }, h('h2', { text: alle.length ? 'Ingen åpne saker' : 'Ingen saker ennå' }),
         h('p', { text: 'Opprett en sak når noe ikke virker som det skal: en sikring som går, fukt, lukt, lyder eller noe som lekker.' }),
@@ -725,12 +744,12 @@ function registrerUtfort(id) {
   });
 }
 function stedValg() { return [['', 'Hele huset'], ...romSortert().map(r => [r.id, r.navn])]; }
-function redigerOppgave(id) {
+function redigerOppgave(id, preset) {
   const old = id ? S.vedlikehold[id] : {};
   const harHist = (old.historikk || []).length > 0;
   openForm({
     title: id ? 'Rediger oppgave' : 'Ny vedlikeholdsoppgave',
-    values: id ? { ...old, maaned: old.maaned ? String(old.maaned) : '' } : { kategori: 'Utvendig', antall: 1, enhet: 'år', maaned: '', romId: '' },
+    values: id ? { ...old, maaned: old.maaned ? String(old.maaned) : '' } : { kategori: 'Utvendig', antall: 1, enhet: 'år', maaned: '', romId: '', ...(preset || {}) },
     fields: [
       { key: 'tittel', label: 'Hva skal gjøres?', required: true, placeholder: 'Male østveggen' },
       { key: 'kategori', label: 'Kategori', type: 'select', options: KATEGORIER, half: true },
@@ -742,6 +761,7 @@ function redigerOppgave(id) {
       { key: 'notat', label: 'Notat', type: 'textarea', rows: 2, hint: 'Produkt, farge, filtertype eller hvor du kjøper det.' }].filter(Boolean),
     onSave: v => {
       const d = { ...clone(old), tittel: v.tittel, kategori: v.kategori, romId: v.romId, antall: Math.max(1, Math.round(v.antall)), enhet: v.enhet, maaned: v.maaned ? Number(v.maaned) : null, notat: v.notat, historikk: clone(old.historikk || []) };
+      if (!id && preset && preset.punktId) d.punktId = preset.punktId;
       delete d.forslag;
       if (!id && v.sist) d.historikk.push({ id: nyId(), dato: v.sist, notat: '', kostnad: null });
       write('vedlikehold', id || nyId(), d);
@@ -1070,9 +1090,9 @@ function redigerPunkt(id, preset) {
       { key: 'kursId', label: 'Kurs', type: 'select', options: kursvalg },
       { key: 'bekreftet', label: 'Testet: sikringen var av og punktet var dødt', type: 'checkbox' },
       { key: 'watt', label: 'Effekt (W)', type: 'number', hint: 'Påstemplet effekt. Brukes til å regne last på kursen.' },
-      hoydefelt(old),
+      hoydefelt(old), SV.montertFelt(id ? old : preset || {}),
       { key: 'notat', label: 'Notat', type: 'textarea', rows: 2 }].filter(Boolean),
-    onSave: v => write('punkter', id || nyId(), { ...clone(old), ...medHoyde(v.romId === old.romId ? old : {}, v), ...(v.romId === old.romId ? {} : { pos: undefined, uteplassId: undefined }), bekreftet: v.kursId ? v.bekreftet : false, testet: !v.kursId || !v.bekreftet ? undefined : old.bekreftet && old.kursId === v.kursId ? old.testet : today() }),
+    onSave: v => write('punkter', id || nyId(), { ...clone(old), ...medHoyde(v.romId === old.romId ? old : {}, v), ...(v.romId === old.romId ? {} : { pos: undefined, uteplassId: undefined }), bekreftet: v.kursId ? v.bekreftet : false, testet: !v.kursId || !v.bekreftet ? undefined : old.bekreftet && old.kursId === v.kursId ? old.testet : today(), ...('montert' in v ? { montert: SV.montertAar(v.montert) } : {}) }),
     onDelete: id ? () => toast('Punktet er slettet.', remove('punkter', id)) : null
   });
 }
@@ -1092,7 +1112,7 @@ function redigerSak(id) {
     onSave: v => {
       const nid = id || nyId();
       write('saker', nid, { hypoteser: [], logg: [], opprettet: today(), status: 'åpen', ...clone(old), ...v, oppdatert: today() });
-      if (!id) { ui.sakId = nid; nullDraft(); if (ui.view !== 'saker') go('saker'); }
+      if (!id) apneSak(nid);
     }
   });
   if (id) return;
@@ -1121,21 +1141,21 @@ const visMer = () => {
 };
 $('mer').addEventListener('click', visMer); $('mer2').addEventListener('click', visMer);
 $('hopp').addEventListener('click', e => { e.preventDefault(); $('view').tabIndex = -1; $('view').focus(); });
-window.addEventListener('hashchange', () => {
+window.addEventListener('hashchange', e => {
+  bytter = false; const til = maal, for_ = ui.view; maal = undefined;
+  if (til === undefined && !(history.state && history.state.nr)) { her = Date.now() + Math.random(); history.replaceState({ nr: her, fra: new URL(e.oldURL).hash }, ''); }
   if ($('dlg').open && !ui.keep) $('dlg').close();
-  if (!ui.keep) ui.sakId = null;
-  ui.keep = false; ruteFraHash(); render();
+  ui.keep = false; ruteFraHash();
+  if (til === undefined && (ui.view !== for_ || ui.view === 'saker')) scrollTo(0, 0);
+  render();
+  if (til != null) scrollTo(0, til);
   /* meldinger hører til siden de kom på. Er den helt fersk, gjelder den byttet selv. Angring finnes også under Siste endringer. */
   if (Date.now() - toast.tid > 600) delete $('toast').dataset.on;
-});
-$('tabs').addEventListener('click', e => {
-  const a = e.target.closest('a');
-  if (a && a.getAttribute('href') === location.hash && ui.sakId) { ui.sakId = null; render(); window.scrollTo(0, 0); }
 });
 const SV = window.SV = {
   S, ui, $, h, s, btn, rw, toast, openForm, write, remove, render, scheduleRender, go, liste, clone, nyId, today, fmtDato, nb, stor,
   slettKnapp, navnSort, kursKort, kursTittel, kursNr: nrTekst, sikringTekst, grupperEtasje, kursArk, rute: ruteFraHash, erEl, ETASJER, romSortert, stedValg, skapSortert, kurserI, sakSort, oppgaver, fristTekst, statusTekst, parseIso, leggTil, MND, MND_KORT, registrerUtfort, intervallTekst, utfortListe, sistUtfort,
-  redigerRom, redigerPunkt, redigerSak, fremdrift, views: {}, forlat: {}, eksport: [], nb2, dataNr: 0, aktiv: '', hoydefelt, medHoyde,
-  COLLS, klar, utenNettTekst, renderChrome, ruteFraHash, settRad, kobleTil, tomAlt, bilde, lastNed, jsonKopi, taUt, endreSak, sev, nullDraft, SAKSTATUS, HYPSTATUS, lager: null, angre: () => {}
+  redigerRom, redigerPunkt, redigerSak, redigerOppgave, fremdrift, views: {}, forlat: {}, eksport: [], nb2, dataNr: 0, aktiv: '', hoydefelt, medHoyde,
+  COLLS, klar, utenNettTekst, renderChrome, ruteFraHash, settRad, kobleTil, tomAlt, bilde, lastNed, jsonKopi, taUt, endreSak, sev, nullDraft, apneSak, alleSaker, SAKSTATUS, HYPSTATUS, lager: null, angre: () => {}
 };
 })();

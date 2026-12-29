@@ -19,15 +19,15 @@ Hver samling er et oppslag `{ id: rad }`. Tall lagres som tall. Ukjent er `null`
 | `skap` | navn, nett, hovedsikring, jfb, plassering, romId (rommet skapet står i, valgfritt), notat, sort |
 | `kurser` | skapId, nr, navn, ampere, kar, tverrsnitt, jord (ja, nei, ukjent), status (antatt, bekreftet, planlagt), notat, testet (dato, valgfritt), iRunden (valgfritt) |
 | `rom` | navn, etasje, del (Hoveddel, Utleiedel), notat, plan, kartlagt (dato når kartleggingsrunden er ferdig i rommet, ellers null), homey (liste med id-er, valgfritt) |
-| `punkter` | navn, romId, type, kursId, bekreftet, watt, notat, pos, uteplassId, testet (dato, valgfritt), homey (id til enheten i Homey, valgfritt) |
+| `punkter` | navn, romId, type, kursId, bekreftet, watt, notat, pos, uteplassId, testet (dato, valgfritt), homey (id til enheten i Homey, valgfritt), montert (årstall, valgfritt) |
 | `apninger` | **ny**, dører og vinduer, se under |
 | `uteplasser` | **ny**, terrasser, carport og trapper ute, se under |
 | `saker` | tittel, system, alvor, status, romId, symptom, nesteSteg, hypoteser, logg, opprettet, oppdatert, kursId (valgfritt), ikkeKurs (liste med kurser saken ikke gjelder, valgfritt) |
-| `vedlikehold` | tittel, kategori, romId, antall, enhet, maaned, notat, historikk, engang, forslag |
+| `vedlikehold` | tittel, kategori, romId, antall, enhet, maaned, notat, historikk, engang, forslag, punktId (det jobben gjelder, valgfritt) |
 | `plan` | bilde å tegne etter, per etasje |
 | `nett` | navn, type, forelderId, kobling, romId, merke, status, notat, sort, pos, uteplassId |
 | `nettmal` | dato, tid, sted, romId, dbm, node, kanal, ping, tap, ned, opp, notat |
-| `dokumenter` | tittel, kategori, dato, romId, sakId, punktId, nettId, fil, filtype, storrelse, lenke, notat |
+| `dokumenter` | tittel, kategori, dato, romId, sakId, punktId, nettId, fil, filtype, storrelse, lenke, notat, prosjektId, fase (før, åpen, etter), flate (de tre siste er valgfrie) |
 
 Etasjene heter `Kjeller / sokkel`, `1. etasje`, `2. etasje`, `Loft`, `Ute` og `Ikke plassert`.
 

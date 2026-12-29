@@ -8,19 +8,20 @@ const SAMLING = { meta: 'Innstilling', skap: 'Sikringsskap', kurser: 'Kurs', rom
 const META = { hus: 'Husfakta', nod: 'Hvis noe skjer', sol: 'Sol', bygg: 'Bygget', veiledning: 'Veiledning', smart: 'Smarthuset' };
 const FELT = {
   navn: 'Navn', tittel: 'Tittel', notat: 'Notat', etasje: 'Etasje', del: 'Del av huset', plan: 'Plassering og mål', pos: 'Plassering', kursId: 'Kurs', romId: 'Rom', skapId: 'Sikringsskap', forelderId: 'Koblet til', sakId: 'Sak',
-  bekreftet: 'Testet', testet: 'Testet dato', homey: 'Enhet i Homey', iRunden: 'Med i sikringsrunden', ikkeKurs: 'Gjelder ikke kursen', watt: 'Effekt', ampere: 'Sikring', kar: 'Type sikring', tverrsnitt: 'Kabel', jord: 'Jord', nr: 'Kursnummer', nett: 'Nettsystem', hovedsikring: 'Hovedsikring', jfb: 'Jordfeilbryter', plassering: 'Plassering', sort: 'Rekkefølge',
+  montert: 'Montert år', prosjektId: 'Prosjekt', fase: 'Når bildet er tatt', flate: 'Flate', romIder: 'Rom', liste: 'Huskeliste', bekreftet: 'Testet', testet: 'Testet dato', homey: 'Enhet i Homey', iRunden: 'Med i sikringsrunden', ikkeKurs: 'Gjelder ikke kursen', watt: 'Effekt', ampere: 'Sikring', kar: 'Type sikring', tverrsnitt: 'Kabel', jord: 'Jord', nr: 'Kursnummer', nett: 'Nettsystem', hovedsikring: 'Hovedsikring', jfb: 'Jordfeilbryter', plassering: 'Plassering', sort: 'Rekkefølge',
   status: 'Status', type: 'Type', system: 'System', alvor: 'Alvor', symptom: 'Symptom', nesteSteg: 'Neste steg', hypoteser: 'Hypoteser', logg: 'Logg', historikk: 'Utført', kategori: 'Kategori', antall: 'Gjentas etter', enhet: 'Enhet', maaned: 'Fast måned', forslag: 'Forslag', engang: 'Engangsjobb',
   dato: 'Dato', tid: 'Klokkeslett', sted: 'Sted', dbm: 'Signal', ping: 'Ping', ned: 'Ned', opp: 'Opp', node: 'Node', kanal: 'Kanal', tap: 'Tap', merke: 'Modell', kobling: 'Kobling', lenke: 'Lenke', fil: 'Fil', bilde: 'Bilde', farge: 'Farge', fakta: 'Fakta',
   forside: 'Retning', lat: 'Breddegrad', lon: 'Lengdegrad', hinder: 'Hindringer', etasjer: 'Høyder', yttervegg: 'Yttervegg', innervegg: 'Innervegg', tak: 'Tak', malt: 'Målt', bunn: 'Bunn', topp: 'Topp',
   omriss: 'Omriss', kartlagt: 'Ferdig kartlagt', punktId: 'Punkt', nettId: 'Nettutstyr', uteplassId: 'Uteplass', fasade: 'Fasade', pipe: 'Pipe', terreng: 'Terreng', hoyde: 'Høyde', hjorner: 'Hjørner', rekkverk: 'Rekkverk', stolper: 'Stolper', fra: 'Fra', til: 'Til', bredde: 'Bredde',
   hovedkran: 'Hovedkran', hovedbryter: 'Hovedbryter', slukkere: 'Slukkere', nettselskap: 'Nettselskap', rorlegger: 'Rørlegger', elektriker: 'Elektriker', forsikring: 'Forsikring'
 };
-const PEKER = { romId: 'rom', kursId: 'kurser', skapId: 'skap', forelderId: 'nett', sakId: 'saker', punktId: 'punkter', nettId: 'nett', uteplassId: 'uteplasser' };
+const PEKER = { romId: 'rom', kursId: 'kurser', skapId: 'skap', forelderId: 'nett', sakId: 'saker', prosjektId: 'meta', punktId: 'punkter', nettId: 'nett', uteplassId: 'uteplasser' };
 const SKJULT = new Set(['oppdatert', 'opprettet', 'filtype', 'storrelse', 'id']);
 
 export const feltnavn = (k) => FELT[k] || SV.stor(k);
 export function radnavn(samling, id, data) {
   const d = data || {};
+  if (samling === 'meta' && id.startsWith('prosjekt-')) return d.navn || 'Prosjekt';
   if (samling === 'meta') return META[id] || SV.stor(id);
   if (samling === 'plan') return SAMLING.plan;
   if (samling === 'apninger') return SV.stor(d.type || 'åpning') + (d.etasje ? ' i ' + d.etasje : '');

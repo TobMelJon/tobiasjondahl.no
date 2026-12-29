@@ -1,3 +1,3 @@
-- Ferdig: runde 1–60. Siste: liggende telefon og nettbrett gjennomgått, og main flettet inn.
-- I arbeid: ingenting halvferdig.
+- Ferdig: runde 1–64. Siste: bilder legges på telefonen før de sendes, og er merket til de er oppe.
+- I arbeid: Hjem første gang, for andre i huset.
 - Neste: finpuss av det gjennomgangen finner. Å følge med på: uten-nett-testen om ny utgave hang én gang uten kjent årsak.
