@@ -1,3 +1,3 @@
-- Ferdig: runde 1–46. Siste: færre trykk til stikkontakt, sikring og dokument.
-- I arbeid: gjennomgang som førstegangsbruker på telefon.
+- Ferdig: runde 1–47. Siste: fire funn fra det ekte huset, og ny topp uten nett.
+- I arbeid: nesten tomt hus på telefon.
 - Neste: finpuss av det gjennomgangen finner. Å følge med på: uten-nett-testen om ny utgave hang én gang uten kjent årsak.
