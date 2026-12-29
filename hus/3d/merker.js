@@ -103,7 +103,7 @@ export class Merker {
   /* Kalles før hver tegning. px: størrelse i skjermpunkter. Merker med iKlynge er byttet ut med klyngen de er i. */
   oppdater(b, h, px, klynger = []) {
     this.flate.set(b, h); this.klynger = klynger; if (!this.geo) return;
-    let j = 0; const legg = (m, y, rute, skala, alfa) => { this.stedA.setXYZ(j, m.x, y, m.z); this.flyttA.setXY(j, (m.rad || 0) * px, -(m.dy || 0)); this.visA.setXY(j, px * skala, alfa); this.ruteA.setXY(j, rute % N, Math.floor(rute / N)); j++; };
+    let j = 0; const legg = (m, y, rute, skala, alfa) => { this.stedA.setXYZ(j, m.x + (m.lx || 0), y, m.z + (m.lz || 0)); this.flyttA.setXY(j, (m.rad || 0) * px, -(m.dy || 0)); this.visA.setXY(j, px * skala, alfa); this.ruteA.setXY(j, rute % N, Math.floor(rute / N)); j++; };
     const alt = () => {
       j = 0; this.fullt = false; const synlig = this.liste.filter(m => !m.iKlynge && m.alfa !== 0);
       for (const m of [...synlig, ...klynger]) if (m.glod) legg(m, m.y + (m.loft || 0), this.rute({ slag: 'glod' }), 3, 0.95);
