@@ -4,7 +4,9 @@ import { readFile } from 'node:fs/promises';
 import { join, extname, normalize } from 'node:path';
 import { createRequire } from 'node:module';
 import { ROT } from './pg.mjs';
-export const { chromium } = createRequire(import.meta.url)('playwright');
+const { chromium: ekte } = createRequire(import.meta.url)('playwright');
+/* Nettleseren i prøvene når bare denne maskinen, aldri nettet eller den ekte databasen */
+export const chromium = { launch: ({ args = [], ...o } = {}) => ekte.launch({ ...o, args: ['--no-proxy-server', '--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1', ...args.filter((a) => !a.startsWith('--host-resolver-rules'))] }) };
 
 const TYPER = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 /** husk: svar som GitHub Pages, der nettleseren får beholde filene i ti minutter. endre(sti, innhold) kan bytte ut en fil.

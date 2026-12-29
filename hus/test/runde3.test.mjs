@@ -54,12 +54,12 @@ test('kartlegging: rom fra Hjem, to trykk per punkt, vegg og gulv, og angre', as
 });
 test('kartlegging: det som er lagt inn før, plasseres med ett trykk hver', async () => {
   const s = await side(MOBIL, 'kartlegg'); await s.evaluate(() => { for (const i of [1, 2]) window.SV.write('punkter', 'los' + i, { navn: 'Gammelt stikk ' + i, romId: 'bod', type: 'Stikkontakt', kursId: 'k4', bekreftet: true, watt: 5, notat: 'n' }); });
-  await s.click('text=Fortsett med Bod >> visible=true').catch(() => s.click('text=Start med Bod')); await s.click('.kl-chips >> text=Gammelt stikk 1'); await trykk(s, 0.4, 0.01); await s.waitForSelector('text=Trykk der Gammelt stikk 2 er'); await trykk(s, 0.99, 0.5);
+  await s.click('text=Fortsett med Bod >> visible=true').catch(() => s.click('text=Start med Bod')); await s.waitForSelector('text=Trykk der Gammelt stikk 1 er'); await trykk(s, 0.4, 0.01); await s.waitForSelector('text=Trykk der Gammelt stikk 2 er'); await trykk(s, 0.99, 0.5);
   await s.waitForSelector('text=2 plassert'); assert.deepEqual(await S(s, 'punkter.los2'), { navn: 'Gammelt stikk 2', romId: 'bod', type: 'Stikkontakt', kursId: 'k4', bekreftet: true, watt: 5, notat: 'n', pos: await S(s, 'punkter.los2.pos') }); naer(await S(s, 'punkter.los2.pos.x'), 0.987, 0.002);
   await trykk(s, 0.4, 0.03); await s.waitForSelector('#kl_navn'); assert.equal(await s.inputValue('#kl_navn'), 'Gammelt stikk 1', 'et trykk på merket åpner det'); await s.click('text=Slett'); assert.equal(await S(s, 'punkter.los1'), null); await s.click('#kl_angre'); assert.equal(await S(s, 'punkter.los1.kursId'), 'k4');
 });
 test('kartlegging: en endring fra nettet mens fingeren er nede, tar ikke trykket', async () => {
-  const s = await side(MOBIL, 'kartlegg/sov2'); await s.waitForSelector('.kl-rom-gulv'); const c = await s.context().newCDPSession(s), r = await s.locator('.kl-rom-gulv').boundingBox(), p = [{ x: r.x + r.width / 2, y: r.y + r.height / 3 }], lapp = () => s.evaluate(() => document.querySelector('.kl-rom')?.dataset.lapp);
+  const s = await side(MOBIL, 'kartlegg/sov2'); await s.click('text=Noe annet'); await s.waitForSelector('.kl-hint'); const c = await s.context().newCDPSession(s), r = await s.locator('.kl-rom-gulv').boundingBox(), p = [{ x: r.x + r.width / 2, y: r.y + r.height / 3 }], lapp = () => s.evaluate(() => document.querySelector('.kl-rom')?.dataset.lapp);
   await s.evaluate(() => { document.querySelector('.kl-rom').dataset.lapp = '1'; }); await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: p }); await s.evaluate(() => { window.SV.S.rom.sov2.notat = 'x'; window.SV.scheduleRender(); }); await s.waitForTimeout(80); assert.equal(await lapp(), '1', 'tegnes ikke om under fingeren');
   await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await s.waitForSelector('text=På gulvet eller i taket'); assert.equal(await lapp(), undefined); assert.equal(await s.evaluate(() => window.SV.ui.laas), false);
 });
@@ -73,7 +73,7 @@ test('kartlegging i et rom med hjørner: trykk utenfor formen festes til nærmes
   if (sted) assert.ok(await s.evaluate((q) => { const p = window.SV.S.rom.stue.plan; return window.SV.geo.inni(p, p.x + q.x * p.b, p.y + q.y * p.d); }, sted)); await trykk(s, 0.8, 0.7); await s.waitForSelector('text=På gulvet eller i taket');
 });
 for (const [navn, o] of [['liten telefon', { ...MOBIL, viewport: { width: 360, height: 600 } }], ['telefon', MOBIL]]) test('alt i runden får plass på ' + navn + ', og knappene er store nok', async () => {
-  const s = await side(o, 'kartlegg/sov2'); await s.waitForSelector('.kl-rom-gulv'); await trykk(s, 0.5, 0.4);
+  const s = await side(o, 'kartlegg/sov2'); await s.click('text=Noe annet'); await s.waitForSelector('.kl-hint'); await trykk(s, 0.5, 0.4);
   const r = await s.evaluate(() => { const i = document.querySelector('.kl-innhold'); return { rull: i.scrollHeight - i.clientHeight, bredt: document.documentElement.scrollWidth - innerWidth, sma: [...document.querySelectorAll('.kl-type,.kl-bunn .btn')].filter((x) => { const q = x.getBoundingClientRect(); return q.height < 48 || q.width < 48 || q.bottom > innerHeight; }).length }; }); assert.deepEqual(r, { rull: 0, bredt: 0, sma: 0 });
 });
 
@@ -108,3 +108,10 @@ for (const serviceWorkers of ['block', 'allow']) test('en ny utgave av 3D-huset 
   await s.goto(q.url + '?demo#3d'); await klar(); assert.equal(await lest(), 'gammel'); utgave = 'ny'; await s.reload(); await klar(); assert.equal(await lest(), 'ny');
 });
 test('ingen feil i konsollen', () => assert.deepEqual(feil, []));
+
+test('15 punkter uten plass i åtte rom: ett trykk per punkt og ett per rom, uten å innom rommene som ikke har noe', async () => {
+  const s = await side(MOBIL, 'rom'); await s.waitForSelector('h1'); const inn = await s.evaluate(() => { const V = window.SV, S = V.S; for (const c of ['punkter', 'nett']) for (const k of Object.keys(S[c])) V.remove(c, k); const rom = V.romSortert().filter((r) => r.plan && r.etasje !== 'Ute').slice(0, 8); for (let i = 0; i < 15; i++) V.write('punkter', 'p' + i, { navn: 'Stikk ' + (i + 1), type: 'Stikkontakt', romId: rom[i % 8].id, kursId: '', bekreftet: false }); V.render(); return rom.length; }); assert.equal(inn, 8);
+  let trykkN = 1; await s.click('.sett-ut .btn'); await s.waitForSelector('.kl-rom'); const igjen = () => s.evaluate(() => Object.values(window.SV.S.punkter).filter((x) => !window.SV.sted(x)).length);
+  for (let n = 15; n > 0;) { await s.waitForSelector('.kl-hode >> text=Trykk der'); await trykk(s, 0.5, 0.5); trykkN++; n--; assert.equal(await igjen(), n); if (n && await s.locator('.kl-rest').count()) { await s.click('.kl-rest'); trykkN++; } }
+  assert.equal(trykkN, 1 + 15 + 7); assert.equal(await s.locator('.kl-rest').count(), 0); await s.context().close();
+});

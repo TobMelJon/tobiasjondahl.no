@@ -4,7 +4,7 @@
 //   nett (prøv igjen), innlogging (logg inn på nytt), tilgang, ugyldig
 
 const BOTTE = 'hus', URL_SEK = 60 * 60;
-const feil = (tekst, kode) => Object.assign(new Error(tekst), { kode });
+const feil = (tekst, kode, svarte) => Object.assign(new Error(tekst), { kode, svarte: !!svarte });
 
 function oversett(e, status) {
   const t = String((e && e.message) || e || ''), k = e && e.code;
@@ -73,8 +73,8 @@ export class SupabaseApi {
   async skriv(ops, gruppe) {
     await this.okt(); let svar;
     try { svar = await this.sb.rpc('hus_skriv', { p_ops: ops, p_gruppe: gruppe }); } catch (e) { throw oversett(e, 0); }
-    if (!svar.error) { if (svar.data && typeof svar.data === 'object') return svar.data; throw feil('Får ikke kontakt med serveren.', 'nett'); }
-    if (svar.status !== 401 && !/^(22|23|42501|P0)/.test(String(svar.error.code || ''))) throw feil('Får ikke kontakt med serveren.', 'nett');
+    if (!svar.error) { if (svar.data && typeof svar.data === 'object') return svar.data; throw feil('Får ikke kontakt med serveren.', 'nett', true); }
+    if (svar.status !== 401 && !/^(22|23|42501|P0)/.test(String(svar.error.code || ''))) throw feil('Får ikke kontakt med serveren.', 'nett', svar.status > 0);
     throw oversett(svar.error, svar.status);
   }
   async hentLogg(antall = 30, eldreEnn = null) { return this.rpc('hus_logg', { p_antall: antall, p_for: eldreEnn }); }

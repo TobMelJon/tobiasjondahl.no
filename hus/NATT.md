@@ -1,3 +1,3 @@
-- Ferdig: runde 1–66. Siste: ingen endring eller fil kastes på grunn av et svar som ikke er databasens eget.
+- Ferdig: runde 1–67. Siste: ett trykk per punkt i kartleggingsrunden, og «Skriv hvor» på sikringsskapet når det haster.
 - I arbeid: ingenting halvferdig.
 - Neste: finpuss av det gjennomgangen finner. Å følge med på: uten-nett-testen om ny utgave hang én gang uten kjent årsak.

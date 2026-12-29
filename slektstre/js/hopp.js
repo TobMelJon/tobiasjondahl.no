@@ -3,15 +3,25 @@
 const HOLD = 6000;
 const BRUKER = ['pointerdown', 'touchstart', 'wheel', 'keydown'];
 let slipp = () => {};
+let holdes = false;
+
+/** Sant mens siden bare flytter seg fordi stedet holdes, og ikke fordi leseren ruller (brukt i toppfelt.js) */
+export const stedetHoldes = () => holdes;
 
 /** `rett` ruller siden til rett sted. Den kalles nå, og hver gang noe på siden får ny høyde. */
 export function holdStedet(side, rett) {
   slipp();
   const innhold = side.firstElementChild;
-  const rettOpp = () => (innhold.isConnected ? rett() : slipp());
+  // Første kall kommer etter at selve hoppet er meldt som rulling. Alt etter det er oppretting.
+  const rettOpp = () => {
+    if (!innhold.isConnected) return slipp();
+    holdes = true;
+    rett();
+  };
   const vakt = new ResizeObserver(rettOpp);
   const tid = setTimeout(() => slipp(), HOLD);
   slipp = () => {
+    holdes = false;
     vakt.disconnect();
     clearTimeout(tid);
     for (const t of BRUKER) window.removeEventListener(t, slipp, true);
