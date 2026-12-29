@@ -42,6 +42,7 @@ position:relative;width:100%;height:100%;min-height:300px;overflow:hidden;border
 .h3d-tur button{flex:none;min-width:44px;height:44px;padding:0 12px;border:1px solid rgba(128,128,128,.35);border-radius:8px;background:none;color:inherit;font:600 14px/1 inherit;font-family:inherit;cursor:pointer}.h3d-tur button:not(.h3d-tur-stopp){font-size:22px;padding:0 0 3px}.h3d-tur button:disabled{opacity:.35;cursor:default}.h3d-tur button:focus-visible{outline:2px solid var(--a);outline-offset:2px}
 .h3d-tur-strek{position:absolute;left:0;right:0;top:0;height:3px;background:rgba(128,128,128,.2)}.h3d-tur-strek i{display:block;height:100%;background:var(--a);transform:scaleX(0);transform-origin:0 0;transition:transform linear}
 .h3d-slor{position:absolute;inset:0;background:#eef0f1;opacity:0;pointer-events:none;transition:opacity .3s;z-index:3}.h3d-slor.paa{opacity:1}.h3d[data-tema="mork"] .h3d-slor,.h3d[data-natt="1"] .h3d-slor{background:#10182a}
+.h3d[data-tur][data-ferd=gaa] .h3d-rom{display:none}
 .h3d[data-tur] :is(.h3d-om,.h3d-tilbake,.h3d-hvor,.h3d-vipp){display:none}
 .h3d-vipp[hidden],.h3d-hvor[hidden]{display:none}
 .h3d-vipp input{width:min(190px,38vw);height:44px;margin:0;padding:0;border:0;background:none;accent-color:var(--a);touch-action:none}
