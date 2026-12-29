@@ -202,16 +202,6 @@ button.rad:hover{background:var(--surface-2)}
 .count.warn{background:var(--warn-soft);color:var(--warn)}
 .sheet > :first-child{border-top:0}
 .fot{padding:8px 16px;border-top:1px solid var(--line)}
-.aarsark{display:flex;flex-direction:column;gap:10px;padding:14px 16px}
-.aar{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px}
-.aar-m{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;padding:6px 0 4px;border-radius:4px}
-.aar-m.naa{background:var(--surface-2)}
-.aar-stack{display:flex;flex-direction:column-reverse;align-items:center;gap:3px;width:100%;height:62px}
-.aar-stack i{display:block;width:min(70%,34px);height:7px;border-radius:2px;background:var(--accent)}
-.aar-stack i.crit{background:var(--crit)}
-.aar-stack small,.aar-m > small{font-family:var(--font-mono);font-size:12px;line-height:1.2;color:var(--ink-3)}
-.aar-m b{font-size:12px;font-weight:500;color:var(--ink-2)}
-.aar-m.naa b{font-weight:600;color:var(--ink)}
 
 /* måling */
 .mgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
@@ -1017,3 +1007,12 @@ body.stengt:has(.inn) .top{display:none}
 /* kveld: linjene om eksempelet skal ikke være det lyseste på siden */
 :root.kveld .banner,:root.kveld .sm-merke{background:transparent;border-color:var(--line);color:var(--ink-3)}:root.kveld :is(.banner,.sm-merke) :is(a,b){color:var(--ink-2)}.kv-temp .ute b{color:#9db6cf}
 :root[data-kart=natt] .p-tekst text{stroke:#1a1208;stroke-opacity:.85}.va-valg .segment{max-width:100%;overflow-x:auto}@media (max-width:480px){#va_kart_arkitekt,#va_kart_arkitekt ~ button{padding-inline:9px}.va-valg .segment:has(#va_kart_arkitekt){display:grid;grid-template-columns:repeat(3,1fr)}}
+.p-funnet{pointer-events:none}.p-funnet circle{fill:none;stroke:var(--accent);stroke-width:3.5}.p-funnet .bolge{animation:funnet 1.3s ease-out 4 both}.p-funnet.rommet{fill:var(--accent);fill-opacity:.16;stroke:var(--accent);stroke-width:4}@keyframes funnet{from{transform:scale(1);opacity:1}to{transform:scale(2.6);opacity:0}}
+.hvor-tom{display:grid;gap:10px;justify-items:start;padding:10px}.hvor-tom p{margin:0}.hvor-liste{margin:8px 0 12px;padding-left:18px}
+.hjulark{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:28px;align-items:center;padding:18px}.hjul{position:relative;width:100%;max-width:400px;margin:0 auto}.hjul svg{display:block;width:100%;height:auto;overflow:visible}
+.hjul-m path{fill:var(--surface-2);transition:fill .15s}.hjul-m text{font-size:13px;font-weight:600;fill:var(--ink-2)}.hjul-m.tom text{font-weight:500;fill:var(--ink-3)}.hjul-m[role]{cursor:pointer;outline:none}.hjul-m[role]:hover path{fill:var(--line)}.hjul-m.naa path{fill:color-mix(in srgb,var(--accent) 15%,var(--surface-2))}.hjul-m.valgt path{fill:var(--accent)}.hjul-m.valgt text{fill:var(--accent-ink)}.hjul-m:focus-visible path{stroke:var(--accent);stroke-width:3}
+.hjul-p{fill:var(--accent);stroke:var(--surface);stroke-width:1.5}.hjul-p.warn{fill:var(--warn)}.hjul-p.crit{fill:var(--crit)}.hjul-p.igjen{fill:none;stroke:var(--ink-3);stroke-width:1.6}.hjul-p.neste{stroke:var(--ink);stroke-width:2.2}.hjul-m.valgt .hjul-p{stroke:var(--accent-ink)}.hjul-m .fler{font-size:12px}.hjul-viser{stroke:var(--ink);stroke-width:3;stroke-linecap:round}
+.hjul-midt{position:absolute;inset:25%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;overflow-wrap:anywhere}.hjul-midt small,.hjul-midt span{font-size:13px;color:var(--ink-2)}.hjul-midt span.warn{color:var(--warn)}.hjul-midt span.crit{color:var(--crit)}.hjul-midt b{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:clamp(15px,4.6vw,19px);line-height:1.2}.hjul-midt .btn{margin-top:4px}
+.hjul-liste{display:grid;gap:12px;justify-items:start;min-width:0}.hjul-liste h3,.hjul-liste p{margin:0}.hjul-liste p b,.hjul-liste p span{display:block}.hjul-tegn{display:grid;gap:8px;margin:0;padding:0;list-style:none;font-size:14px;color:var(--ink-2)}.hjul-tegn li{display:flex;align-items:center;gap:8px}.hjul-tegn svg{width:16px;height:16px;flex:none}
+@media (max-width:760px){.hjulark{grid-template-columns:1fr;gap:16px;padding:12px}.hjul-tegn{grid-template-columns:1fr 1fr;width:100%}.hjul-tegn .dim{grid-column:1/-1}}
+.hjul-midt b{hyphens:auto;max-width:100%}.hjul-midt{inset:23.5%}@media (min-width:761px){.hjul-liste{max-height:400px;overflow-y:auto;width:100%}}

@@ -299,7 +299,7 @@ test('Søket hjelper når det haster, finner alt som er lagt inn, og lar deg leg
   assert.match(await sok('stoppekran'), /Hovedkran\nPå vaskeromsveggen/); assert.match(await sok('lekkasje'), /Rørlegger/); assert.match(await sok('hovedskap'), /Hovedskap\nKjellergangen/);
   assert.match(await sok('samsvar'), /Samsvarserklæring/); assert.match(await sok('takrenne'), /Vedlikehold/);
   await s.evaluate(() => { window.SV.S.meta.nod = {}; }); assert.match(await sok('stoppekran'), /Ikke skrevet inn ennå/); await s.keyboard.press('Enter'); await s.waitForSelector('dialog[open] >> text=Hvis noe skjer'); await s.keyboard.press('Escape');
-  await sok('utekran nord'); await s.click('text=Legg til «utekran nord» som punkt'); assert.equal(await s.inputValue('#f_navn'), 'Utekran nord'); assert.equal(await s.inputValue('#f_type'), 'Vann'); await s.context().close();
+  await sok('utekran nord'); await s.click('text=Legg til som punkt'); assert.equal(await s.inputValue('#f_navn'), 'Utekran nord'); assert.equal(await s.inputValue('#f_type'), 'Vann'); await s.context().close();
 });
 
 test('En ny sak er åpen uten at du må velge det', async () => {
@@ -409,4 +409,30 @@ test('Akvarell og Natt: malingen blir i rommet, og bare rom med lys på gløder'
   await lys(false); assert.equal(await s.locator('.p-glod').count(), 0);
   /* i et ekte hus uten Homey skal ingenting gløde */
   await lys(true); await s.evaluate(() => { window.SV.ui.demo = false; window.SV.render(); }); assert.equal(await s.locator('.p-glod').count(), 0); assert.match(await s.locator('.plan-fot').innerText(), /Homey/); assert.equal(await s.locator('.p-smart').count(), 0); await s.context().close();
+});
+
+test('Hvor er det: en ting finnes med vanlige ord, vises i kartet, og kan legges inn fra søket', async () => {
+  const s = await side(MOBIL), sok = async (q) => { await s.fill('#plan_sok', q); return s.locator('#plan_treff').innerText(); };
+  await s.click('#plan_sok'); assert.match(await s.locator('#plan_treff').innerText(), /Støvsuger/);
+  assert.match(await sok('Hvor er støvsugeren?'), /Støvsuger\s+Bod/); await s.press('#plan_sok', 'Enter');
+  await s.waitForSelector('.p-funnet'); assert.equal(await s.evaluate(() => window.SV.ui.plan.etasje), 'Kjeller / sokkel');
+  /* en ting i en liste finnes alene, uten at stedet gjentas */
+  assert.match(await sok('julepynt'), /^Julepynt\s+Esker på loftet · Kaldtloft/); assert.equal(await s.locator('#plan_treff [role=option]').count(), 1);
+  /* sikringsskapet vises i rommet teksten nevner */
+  await sok('hovedskap'); await s.press('#plan_sok', 'Enter'); await s.waitForSelector('.p-funnet.rommet'); assert.equal(await s.evaluate(() => window.SV.ui.plan.valgt), 'kjellergang');
+  await s.click('.ark-hode [aria-label^="Lukk"]'); await s.waitForFunction(() => !document.querySelector('.p-funnet'));
+  /* ny ting, så rett i kartet */
+  await sok('hvor er hageslangen'); await s.click('text=Legg inn hvor «hageslangen» ligger'); assert.equal(await s.inputValue('#f_navn'), 'Hageslangen'); await s.selectOption('#f_romId', 'gang'); await s.click('#dlg button[type=submit]');
+  await s.waitForSelector('.ting-kort >> text=Hageslangen'); await s.waitForSelector('.p-funnet.rommet'); await s.click('.ting-kort >> text=Sett i kartet'); await s.waitForSelector('.kl-flate');
+  const b = await s.locator('.kl-flate').boundingBox(); await s.mouse.click(b.x + b.width / 2, b.y + b.height / 2); await s.waitForFunction(() => Object.values(window.SV.S.punkter).some((p) => p.navn === 'Hageslangen' && p.type === 'Annet' && p.pos)); await s.context().close();
+});
+
+test('Årshjulet viser neste jobb, bytter når den er utført, og åpner en måned', async () => {
+  const s = await side(MOBIL); await s.evaluate(() => { location.hash = 'vedlikehold'; }); await s.waitForSelector('.hjul');
+  const forst = await s.locator('.hjul-midt b').innerText(), rett = await s.evaluate(() => window.SV.oppgaver().filter((o) => o.f).map((o) => o.tittel)); assert.equal(forst, rett[0]);
+  /* hver jobb med frist innen et år har sin plass */
+  assert.equal(await s.locator('.hjul-p.neste').count(), 1);
+  await s.click('.hjul-midt >> text=Utført'); await s.click('#dlg button[type=submit]'); await s.waitForFunction((f) => document.querySelector('.hjul-midt b').textContent !== f, forst); assert.equal(await s.locator('.hjul-midt b').innerText(), rett[1]);
+  const m = s.locator('.hjul-m[role]').first(); await m.focus(); await s.keyboard.press('Enter'); assert.equal(await s.locator('.hjul-m.valgt').count(), 1); assert.ok(await s.locator('.hjul-liste p').count() > 0);
+  assert.match(await m.getAttribute('aria-label'), /\d{4}: \S/); await s.keyboard.press('Enter'); assert.equal(await s.locator('.hjul-m.valgt').count(), 0); await s.context().close();
 });
