@@ -28,6 +28,18 @@ Alle tallene er omtrentlige. Det er lagt på litt for stendere, isolasjon og pla
 
 Utregningen bruker materialverdiene i ITU-R P.2040, lest 29.12.2026 fra kildekoden til Sionna RT 2.2.1 (NVIDIA), som gjengir tabellen. Selve anbefalingen fikk vi ikke åpnet. Målinger av ekte murvegger spriker mye: [arxiv.org/abs/2412.08752](https://arxiv.org/pdf/2412.08752) melder 13 til 27 dB for betong.
 
+## Testen i målerunden
+
+`js/nettest.js` måler mot `nettest/ping.txt` og `nettest/last.bin` (4 MB tilfeldige tall) på samme nettsted.
+
+- Ping: midterste av ni svar. Et tiende, det første, teller ikke. Det er tiden for en hel henting, så tallet er litt høyere enn vanlig ping. `pingTil: 'nettsiden'` skiller det fra ping til ruteren, som har egne grenser for bra og dårlig.
+- Ned: fire strømmer, i fem sekunder eller til 80 MB. Den første biten regnes ikke med. 20 steder blir høyst rundt 1,6 GB.
+- Opp kan ikke måles, for GitHub Pages tar ikke imot noe.
+
+## Prosent fra Windows
+
+dBm = prosent / 2 − 100. Microsoft oppgir at 100 er −50 dBm, og at tallene imellom regnes jevnt ([WLAN_ASSOCIATION_ATTRIBUTES](https://learn.microsoft.com/en-us/windows/win32/api/wlanapi/ns-wlanapi-wlan_association_attributes)). At 0 er −100 dBm, fikk vi ikke bekreftet i søket. Vi fant heller ingen kilde på at nyere Windows viser Rssi i `netsh`, så appen sier «står det også Rssi der».
+
 ## Hvor man leser dBm
 
 Sjekket 29.12.2026 med nettsøk. Sidene selv lot seg ikke åpne herfra, så ordlyden i appene er ikke bekreftet.
