@@ -54,3 +54,20 @@
 @media (max-width: 760px) { .top.har-tn .top-in { padding-block: 0; } .top.har-tn .brand { justify-content: flex-end; } }
 @media (prefers-color-scheme: dark) { .top .tn { background: #17140e; color: #f7efd8; } }
 @media print { .tn { display: none; } }
+
+/* Slektstre på telefon med ?topp=felles: søket er et ikon som brer seg over raden når det trykkes på, så toppen blir to rader */
+@media (max-width: 760px) {
+    #topp.har-ft { min-height: 44px; }
+    #topp.har-ft .tittel { min-height: 44px; flex-basis: 100%; }
+    #topp.har-ft .sok { position: absolute; z-index: 3; top: 10px; right: 116px; width: 44px; }
+    #topp.har-ft .sok::before { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2315120c' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-4-4'/%3E%3C/svg%3E") 50% / 22px no-repeat; }
+    #topp.har-ft .sok:not(:focus-within) input { min-height: 44px; height: 44px; padding: 0; border-color: transparent; background: none; color: transparent; cursor: pointer; } #topp.har-ft .sok:not(:focus-within) input::placeholder { color: transparent; }
+    #topp.har-ft .sok:focus-within { left: 12px; right: 12px; width: auto; } #topp.har-ft .sok:focus-within::before { display: none; } #topp.har-ft .sok:focus-within input { min-height: 44px; }
+    #topp.har-ft .historier-lenke { width: 44px; justify-content: center; padding: 0; border-color: transparent; background: none; color: #15120c; } #topp.har-ft .historier-lenke svg { display: block; width: 22px; height: 22px; } #topp.har-ft .historier-tekst { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+/* Kontaktsiden: samme rad i stedet for menyen til høyre */
+.levende #meny.har-ft, #meny.har-ft { justify-content: flex-start; color: #15120c; mix-blend-mode: normal; } #meny.har-ft > :not(.ft) { display: none !important; }
+#meny.har-ft .ft { min-height: 56px; } #meny.har-ft .ft a, #meny.har-ft .ft summary { padding-block: 8px; } #meny.har-ft .ft-steder a { padding-inline: 16px; }
+@media (max-width: 760px) { #topp:is(.har-ft, .har-tn) ~ .demo-merke { top: calc(var(--topp-hoyde, 112px) + 6px); } }
+/* På de smaleste zoomer man med to fingre, så der holder knappen som viser hele treet */
+@media (max-width: 359px) { #topp:is(.har-ft, .har-tn) :is(#zoomInn, #zoomUt, .fest-tekst) { display: none; } }

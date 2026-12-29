@@ -7,6 +7,8 @@ const SV = window.SV, { S, s, h, liste, btn, nb, stor, fmtDato } = SV, M = SV.ka
 const DELER = [['nod', 'Hvis noe skjer'], ['plan', 'Planer'], ['rom', 'Rom for rom'], ['bilder', 'Bilder'], ['el', 'Sikringsskap og kurser'], ['nett', 'Nettverk'], ['vedlikehold', 'Vedlikehold'], ['saker', 'Saker'], ['dokumenter', 'Dokumenter']];
 const NOKKEL = 'hus.husbok'; let av = new Set();
 try { const g = JSON.parse(localStorage.getItem(NOKKEL)); if (Array.isArray(g)) av = new Set(g.filter((k) => DELER.some(([d]) => d === k))); } catch { /* da er alt med */ }
+/* Bare deler det finnes noe til, kan velges */
+const finnes = { nod: () => SV.NOD.some(([k]) => (S.meta.nod || {})[k]), plan: () => etasjer().length, rom: () => liste('rom').length, bilder: () => liste('dokumenter').some((d) => d.romId && d.fil && /^image\//.test(d.filtype || '')), el: () => liste('skap').length || liste('kurser').length, nett: () => liste('nett').length, vedlikehold: () => liste('vedlikehold').length, saker: () => liste('saker').length, dokumenter: () => liste('dokumenter').some((d) => !/^image\//.test(d.filtype || '')) };
 const med = (k) => !av.has(k), hus = () => (S.meta.hus || {}).navn || 'Huset', tekst = (l) => l.filter(Boolean).join(' · ');
 const romNavn = (id) => (S.rom[id] || {}).navn || '', svak = (t) => (t ? h('p', { class: 'svak', text: t }) : null);
 
@@ -63,8 +65,10 @@ function boka() {
   const l = [forside(kap.map((x) => x[1])), ...kap.map(([k, t, inn]) => h('article', { class: 'hark bok-kap', id: 'bok_' + k }, h('h2', { class: 'bok-tittel', text: t }), inn))]; sist = { n, l }; return l;
 }
 SV.views.husboka = () => {
+  const kan = DELER.filter(([k]) => finnes[k]());
+  if (!kan.length) return [h('div', { class: 'vhead' }, h('h1', { text: 'Husboka' })), h('div', { class: 'empty' }, h('h2', { text: 'Ingenting å skrive i boka ennå' }), h('p', { text: 'Husboka lages av det du legger inn. Begynn med rommene.' }), h('a', { class: 'btn primary', href: '#rom' }, 'Til rommene'))];
   const l = boka();
   return [h('div', { class: 'vhead' }, h('div', null, h('h1', { text: 'Husboka' }), h('p', { class: 'lede', text: 'Alt om huset i ett dokument. Velg hva som skal med.' })), h('div', { class: 'acts' }, btn('Skriv ut eller lagre PDF', () => SV.skrivUt(), 'primary'))),
-    h('div', { class: 'chips bok-valg', role: 'group', 'aria-label': 'Med i boka' }, DELER.map(([k, t]) => h('button', { type: 'button', class: 'btn mini' + (med(k) ? ' paa' : ''), id: 'bok_v_' + k, 'aria-pressed': String(med(k)), onclick: () => { if (!av.delete(k)) av.add(k); try { localStorage.setItem(NOKKEL, JSON.stringify([...av])); } catch { /* huskes ikke */ } SV.render(); } }, t))),
+    h('div', { class: 'chips bok-valg', role: 'group', 'aria-label': 'Med i boka' }, kan.map(([k, t]) => h('button', { type: 'button', class: 'btn mini' + (med(k) ? ' paa' : ''), id: 'bok_v_' + k, 'aria-pressed': String(med(k)), onclick: () => { if (!av.delete(k)) av.add(k); try { localStorage.setItem(NOKKEL, JSON.stringify([...av])); } catch { /* huskes ikke */ } SV.render(); } }, t))),
     h('div', { class: 'bok' }, l)];
 };

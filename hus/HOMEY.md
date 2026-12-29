@@ -29,6 +29,10 @@ Nøkkelen ligger bare i nettleseren på den enheten. Alle som kan bruke den nett
 - Uten kontakt vises sist kjente stand.
 - En enhet havner i rommet med samme navn som sonen i Homey. Et valgfritt felt `homey: '<enhets-id>'` på et punkt eller rom går foran.
 
+## Strømmen i dag
+
+Siden «Smart» viser forbruket time for time i eksempelet. Med Homey vises bare de som bruker mest nå, fordi enhetene bare gir verdien i øyeblikket. Timene krever historikken i Homey (Insights). Det er ikke bygget, og må prøves mot en ekte Homey.
+
 ## Ikke prøvd
 
 - Om Homey lar en side på tobiasjondahl.no lese svarene (CORS). Gjør den ikke det, virker ikke den lokale veien fra nettleseren.
