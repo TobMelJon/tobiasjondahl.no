@@ -98,9 +98,9 @@ export async function visAdmin(app, side, { slaa = null } = {}) {
         ventendeEpost.has(p.id)
           ? h('span', { class: 'merke', title: ventendeEpost.get(p.id) }, 'Venter på e-post')
           : ventende.has(p.id) ? h('span', { class: 'merke' }, 'Invitert') : null,
-        h('button', { type: 'button', class: 'knapp liten', onclick: () => visKobleEpost(p) }, 'Koble e-post'),
+        h('button', { type: 'button', class: 'knapp liten', 'aria-label': `Koble e-post til ${p.navn}`, onclick: () => visKobleEpost(p) }, 'Koble e-post'),
         h('button', {
-          type: 'button', class: 'knapp liten',
+          type: 'button', class: 'knapp liten', 'aria-label': `Lag lenke til ${p.navn}`,
           onclick: async () => {
             try {
               const inv = await app.api.lagInvitasjon(p.id);
@@ -134,7 +134,7 @@ export async function visAdmin(app, side, { slaa = null } = {}) {
     type: 'button', class: 'knapp liten',
     onclick: () => { visAlleInviter = true; filtrerInviter(); }
   }, `Vis alle ${utenBruker.length}`);
-  const inviterListe = h('ul', { class: 'admin-liste' });
+  const inviterListe = h('ul', { class: 'admin-liste inviter' });
   const inviter = h('section', {},
     h('h2', {}, 'Inviter familien'),
     h('p', {}, 'Lag en invitasjonslenke og send den til personen, eller koble e-posten deres direkte med «Koble e-post». Når de logger inn, tar de over karakteren sin og kan fylle ut sin egen profil.'),
