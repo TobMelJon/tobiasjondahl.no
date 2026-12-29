@@ -92,3 +92,15 @@ export function feilmelding(e) {
   melding(feiltekst(e), 'feil');
 }
 
+const stilarkene = new Map();
+/** Henter et stilark første gang siden som bruker det, åpnes. Er det alt på siden, brukes det. */
+export function stilark(fil) {
+  if (!stilarkene.has(fil)) {
+    stilarkene.set(fil, document.querySelector(`link[rel="stylesheet"][href$="${fil}"]`) ? Promise.resolve() : new Promise((ok) => {
+      const ark = h('link', { rel: 'stylesheet', href: new URL(`../${fil}`, import.meta.url).href });
+      ark.onload = ark.onerror = ok;
+      document.head.append(ark);
+    }));
+  }
+  return stilarkene.get(fil);
+}

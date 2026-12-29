@@ -1,7 +1,7 @@
 // Viser forslagene fra valg.js. Valgene ligger bare i denne nettleseren.
 import { VALG } from './valg.js';
 
-const NOKKEL = 'velg', $ = (id) => document.getElementById(id);
+const NOKKEL = 'velg2', $ = (id) => document.getElementById(id);
 let st = { valgt: {}, notat: '' };
 try { st = { ...st, ...JSON.parse(localStorage.getItem(NOKKEL) || '{}') }; } catch { /* begynner tomt */ }
 const el = (navn, felt = {}, ...barn) => { const e = document.createElement(navn); for (const [k, v] of Object.entries(felt)) if (k in e) e[k] = v; else e.setAttribute(k, v); e.append(...barn); return e; };

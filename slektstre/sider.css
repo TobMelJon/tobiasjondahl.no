@@ -1,8 +1,8 @@
-/* Forslag: stedene og tidslinjen. Bygger på magasin.css og bruker fargene og skriften i stilen som er på. */
+/* Stedene og tidslinjen. Bygger på magasin.css og bruker fargene og skriften i stilen som er på. */
 .magasin .wiki-topp:has(.mag-meny) { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 28px; }
 .magasin .wiki-topp:has(.mag-meny) h1 { margin: 0; } .magasin h1:focus, .tid-hode h2:focus { outline: none; }
-.mag-meny { display: flex; gap: 22px; font-size: 1.15rem; }
-.magasin .mag-meny a { padding: 8px 0; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; } .mag-meny a:hover { text-decoration-thickness: 2px !important; }
+.magasin .mag-meny { margin-top: 0; }
+.magasin .mag-meny a { text-decoration: underline; text-decoration-thickness: 1px; } .magasin .mag-meny a:hover { text-decoration-thickness: 2px; }
 .sted-om { max-width: 40em; margin: 0 0 22px; font-family: var(--serif); font-size: 1.2rem; line-height: 1.45; text-wrap: pretty; }
 
 /* Ett sted på hver linje, og alle på samme tidsakse */

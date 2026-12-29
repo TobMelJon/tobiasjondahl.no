@@ -32,7 +32,8 @@ over sin egen karakter.
   - **Nålen** på kortet i midten (eller *Fest* i verktøylinja) fester personen. Da åpner et trykk på
     en annen person et lite infokort med lenke til personsiden, og midtpunktet blir stående.
   - Trykk på personen i midten for et lite infokort (miniprofil) med bosted, yrke, partner, barn og
-    starten på teksten. *Åpne personsiden →* går videre til hele siden. Hold musen over et kort for å
+    starten på teksten. *Les hele historien →* (eller *Åpne personsiden →*) går videre til hele siden.
+    *Les mer →* under kortet går rett dit. Hold musen over et kort for å
     se veien fra den i midten (festet eller ikke) til kortet. Dra for å flytte, scroll eller knip for
     å zoome.
   - **Visning** (i verktøylinja) velger hva treet viser:
@@ -196,6 +197,7 @@ over sin egen karakter.
   for deg og hvor de bodde. Det holder å skrive starten av ordene («ola nor»), i hvilken som helst
   rekkefølge, og årstall virker også («kari 1850»). Søket bryr seg ikke om store bokstaver, aksenter
   eller å/aa og ø/o. Piltastene flytter, Enter velger, og Esc lukker.
+  *Les* ved treffet (eller Shift + Enter) går rett til personsiden.
 - **Ting som ikke går opp.** Profilen og admin viser «Verdt å sjekke»: død før født, mor under 12 eller
   over 55 ved fødselen, barn født etter at mor døde, personer uten koblinger, og lignende.
 - **Duplikater.** Når du legger til noen, sjekkes det om personen kanskje finnes fra før (navn som
@@ -424,6 +426,8 @@ Den gamle forsiden ligger på `https://tobiasjondahl.no/`, og slektstreet på
 | `js/redigerside.js`, `js/historikk.js` | Redigering av personsiden og historikken |
 | `js/vedlegg.js` | Bilder, avisutklipp og dokumenter: visning, stor visning og redigering |
 | `js/wiki.js` | Tekstformatet: tolking, visning og omgjøring fra redigeringsfeltet |
+| `oppskrift/` | Oppskriften på importblokker, åpen uten innlogging: teksten til Claude eller ChatGPT (`oppskrift.txt`) og et felt som sjekker blokken |
+| `js/sider.js`, `js/sidemeny.js`, `js/steder.js`, `js/tidslinje.js` | *Steder* (`#/steder`) og *Tidslinje* (`#/tidslinje`), regnet ut fra treet |
 | `js/import.js`, `js/importside.js` | Importblokker: tolking, plan og siden *Importer funn* (format i [IMPORT.md](IMPORT.md)) |
 | `js/api-supabase.js`, `js/api-demo.js`, `js/felt.js` | Lagring i Supabase eller i nettleseren |
 | `js/demo-data.js` | Familien i demo-modus |

@@ -3,6 +3,10 @@
 Funn fra slektsgransking kan legges inn i treet i én operasjon. Den som graver, lager en
 **importblokk** i formatet under. En admin limer den inn under **Admin → Importer funn**.
 
+En enklere vei: på [tobiasjondahl.no/slektstre/oppskrift](https://tobiasjondahl.no/slektstre/oppskrift/) ligger en
+ferdig tekst (`oppskrift/oppskrift.txt`) å gi til Claude eller ChatGPT, og et felt som sjekker blokken.
+Endres formatet her, må teksten der endres også.
+
 Ingenting lagres før admin har sett gjennom forhåndsvisningen og trykket «Legg inn». Alt går
 gjennom de samme kontrollene som når man redigerer for hånd, og havner i endringsloggen.
 
@@ -120,7 +124,7 @@ personsiden.
 | --- | --- | --- |
 | `person` | Hvem vedlegget hører til (ref fra `personer`). | `"kari"` |
 | `ogsa` | Andre det også handler om (ref). Vedlegget vises hos dem også. Liste eller én ref. | `["per"]` |
-| `type` | `bilde`, `avis` (avisutklipp, annonse) eller `dokument` (brev, attest, protokoll). Standard er `bilde`. | `"avis"` |
+| `type` | `bilde`, `avis` (avisutklipp, annonse) eller `dokument` (brev, attest, protokoll). Standard er `dokument`. | `"avis"` |
 | `tekst` | Kort tekst: hva det er, hvem som er med. | `"Bryllupsannonse"` |
 | `dato` | Når bildet er tatt eller avisen kom ut. | `"20. september 1960"` |
 | `kilde` | Hvor det er funnet. | `"Lokalavisa 20.09.1960, s. 4"` |

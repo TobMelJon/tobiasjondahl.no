@@ -1,5 +1,7 @@
 # Når Trekkspill eller Døgnet skal bli forsiden
 
+**29. desember 2026: Døgnet er byttet inn på `/`, `/kontakt/` og 404.** Den forrige forsiden ligger på `/forside/forslag/forrige/`. Resten av denne filen er oppskriften slik den var før byttet. Skal det byttes igjen, må steg 1 lagre dagens forside under et nytt navn, og linjetallene stemmer ikke lenger.
+
 Gjøres først når Tobias har valgt. Alle kommandoene kjøres fra toppen av repoet, i rekkefølge.
 
 | Valg | Steg | Filer endret | Nye filer |

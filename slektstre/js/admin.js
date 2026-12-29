@@ -534,7 +534,8 @@ export async function visAdmin(app, side, { slaa = null } = {}) {
   const importer = h('section', {},
     h('h2', {}, 'Importer funn'),
     h('p', {}, 'Har du funn fra slektsgransking i en importblokk, kan du lime den inn og se nøyaktig hva som endres før noe lagres.'),
-    h('a', { class: 'knapp', href: '#/importer' }, 'Importer funn'));
+    h('div', { class: 'handlinger' }, h('a', { class: 'knapp', href: '#/importer' }, 'Importer funn'),
+      h('a', { class: 'knapp', href: new URL('../oppskrift/', import.meta.url).href }, 'Slik lager du en blokk')));
 
   innhold.replaceChildren(...[lukkKnapp(app), h('h1', {}, 'Admin'), inviter, sjekk, importer, slaaSammen, papirkurv, logg, invListe, medListe, demo].filter(Boolean));
   if (slaa) {

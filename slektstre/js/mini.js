@@ -52,7 +52,7 @@ export function visMini(app, id) {
   const felles = midt && s.byId.has(midt) && id !== midt ? aneavfallTekst(s, midt, id) : '';
   const utdrag = historie.length > 180 ? historie.slice(0, 170).replace(/\s+\S*$/, '') + ' …' : historie;
 
-  boks.replaceChildren(...[
+  const innhold = h('div', { class: 'mini-innhold' }, ...[
     h('button', { type: 'button', class: 'mini-lukk', 'aria-label': 'Lukk', onclick: () => lukkMini(app, true) }, '×'),
     h('div', { class: 'mini-topp' },
       h('span', { class: 'mini-bilde' }, p.bilde ? h('img', { src: p.bilde, alt: '' }) : (p.ukjent ? '?' : initialer(p.navn))),
@@ -62,13 +62,15 @@ export function visMini(app, id) {
         fodt ? h('p', { class: 'mini-fodt' }, fodt) : null)),
     felles ? h('p', { class: 'mini-felles' }, h('strong', {}, 'Felles ane. '), felles) : null,
     fakta.length ? h('dl', { class: 'mini-fakta' }, fakta.map(([k, v]) => [h('dt', {}, k), h('dd', {}, v)])) : null,
-    utdrag ? h('p', { class: 'mini-historie' }, utdrag) : null,
+    utdrag ? h('p', { class: 'mini-historie' }, utdrag) : null
+  ].filter(Boolean));
+  // Knappene står utenfor det som ruller, så de alltid er synlige, også på en lav skjerm
+  boks.replaceChildren(innhold,
     h('div', { class: 'mini-knapper' },
-      h('a', { class: 'knapp primar liten', href: `#/person/${id}` }, 'Åpne personsiden →'),
+      h('a', { class: 'knapp primar', href: `#/person/${id}` }, utdrag ? 'Les hele historien →' : 'Åpne personsiden →'),
       id !== app.treRot
         ? h('button', { type: 'button', class: 'knapp liten', onclick: () => app.settIMidten(id) }, 'Sett i midten')
-        : null)
-  ].filter(Boolean));
+        : null));
   boks.style.setProperty('--farge', FARGER[farge] || FARGER.ukjent);
   boks.dataset.id = id;
   boks.hidden = false;
