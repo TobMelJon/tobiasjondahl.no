@@ -169,27 +169,54 @@ export function visTekstbilder(app, p, plasser, liste, finnes) {
 }
 
 export function visLysbilde(app, p, v) {
+  const forFokus = document.activeElement;
   const lukk = () => {
     boks.remove();
     document.removeEventListener('keydown', tast);
+    if (forFokus && forFokus.isConnected) forFokus.focus({ preventScroll: true });
   };
   const tast = (e) => { if (e.key === 'Escape') lukk(); };
   const meta = metaTekst(v);
   const andre = andrePersoner(app, p, v);
+  // Trykk på bildet forstørrer det der man trykket, så teksten i et avisutklipp kan leses. Så drar man rundt.
+  const img = h('img', { src: v.url, alt: v.tekst || '', onclick: (e) => {
+    if (storre.hidden) return;
+    e.stopPropagation();
+    const r = img.getBoundingClientRect();
+    forstorr((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
+  } });
+  const storre = h('button', { type: 'button', class: 'lenkeknapp', hidden: true, onclick: (e) => {
+    e.stopPropagation();
+    forstorr(0.5, 0);
+  } }, 'Forstørr');
+  function forstorr(x, y) {
+    const paa = !boks.classList.contains('forstorret');
+    img.style.width = paa ? `${bredde()}px` : '';
+    boks.classList.toggle('forstorret', paa);
+    storre.textContent = paa ? 'Vis hele bildet' : 'Forstørr';
+    boks.scrollLeft = paa ? img.offsetLeft + x * img.offsetWidth - boks.clientWidth / 2 : 0;
+    boks.scrollTop = paa ? img.offsetTop + y * img.offsetHeight - boks.clientHeight / 2 : 0;
+  }
+  const bredde = () => Math.min(img.naturalWidth, Math.max(window.innerWidth * 2.5, img.naturalWidth / 2));
   const tekst = [
     v.tekst ? h('strong', {}, v.tekst) : null,
     v.privat ? h('span', { class: 'lysbilde-meta' }, 'Privat: bare synlig for admin') : null,
     meta ? h('span', { class: 'lysbilde-meta' }, meta) : null,
     andre.length ? h('span', { class: 'lysbilde-meta' }, ...ogsaOm(andre)) : null,
     h('span', { class: 'lysbilde-lenker' },
+      storre,
       v.type !== 'bilde' ? utLenke(v.url, 'Åpne i full størrelse ↗') : null,
       v.lenke ? utLenke(v.lenke, 'Åpne kilden ↗') : null)
   ].filter(Boolean);
   const boks = h('div', { class: 'lysbilde', role: 'dialog', 'aria-label': navnPaVedlegg(v), onclick: lukk },
-    h('figure', {}, h('img', { src: v.url, alt: v.tekst || '' }), h('figcaption', {}, ...tekst)),
+    h('figure', {}, img, h('figcaption', {}, ...tekst)),
     h('button', { type: 'button', class: 'lukk', 'aria-label': 'Lukk' }, '×'));
+  const klar = () => { storre.hidden = bredde() < img.offsetWidth * 1.3; img.classList.toggle('kan-forstorres', !storre.hidden); };
   document.addEventListener('keydown', tast);
   document.body.appendChild(boks);
+  boks.querySelector('.lukk').focus({ preventScroll: true });
+  if (img.complete) klar();
+  else img.addEventListener('load', klar, { once: true });
 }
 
 // ---------------- Redigering ----------------

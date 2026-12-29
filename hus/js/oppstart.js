@@ -19,6 +19,7 @@ import './husbok.js';
 import './lapper.js';
 import './bilder.js';
 import './hvor.js';
+import './runde.js';
 import './aarshjul.js';
 import { innlogging, ingenTilgang, ikkeKontakt } from './innlogging.js';
 

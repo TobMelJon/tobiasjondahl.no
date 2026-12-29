@@ -150,39 +150,50 @@ export const stegOpp = (steg) => steg === 'f' || steg === 'm' || steg === 'x';
 export function finnVei(slekt, fra, til) {
   if (fra === til) return [];
   if (!slekt.byId.has(fra) || !slekt.byId.has(til)) return null;
-  const forrige = new Map([[fra, null]]);
-  let ko = [fra];
-  for (let dybde = 0; dybde < 14 && ko.length; dybde++) {
-    const neste = [];
-    for (const id of ko) {
-      const hoved = slekt.foreldre(id);
-      const opp = [...slekt.foreldreKanter(id)].sort((a, b) => rang(a, hoved) - rang(b, hoved));
-      const kanter = [];
-      for (const k of opp) {
-        const f = slekt.byId.get(k.fra);
-        kanter.push([f.kjonn === 'm' ? 'f' : f.kjonn === 'k' ? 'm' : 'x', k.fra, k]);
-      }
-      for (const k of slekt.barneKanter(id)) kanter.push(['d', k.til, k]);
-      for (const k of slekt.partnerKanter(id)) kanter.push(['p', k.fra === id ? k.til : k.fra, k]);
-      for (const [steg, ny, kant] of kanter) {
-        if (forrige.has(ny)) continue;
-        forrige.set(ny, { id, steg, kant });
-        if (ny === til) {
-          const vei = [];
-          let cur = til;
-          while (forrige.get(cur)) {
-            const s = forrige.get(cur);
-            vei.unshift({ steg: s.steg, id: cur, kant: s.kant });
-            cur = s.id;
-          }
-          return vei;
-        }
-        neste.push(ny);
-      }
+  const sok = veierFra(slekt, fra);
+  while (!sok.forrige.has(til) && sok.dybde < 14 && sok.ko.length) utvid(slekt, sok);
+  if (!sok.forrige.has(til)) return null;
+  const vei = [];
+  for (let id = til, s; (s = sok.forrige.get(id)); id = s.id) vei.push({ steg: s.steg, id, kant: s.kant });
+  return vei.reverse();
+}
+
+// Søket utover fra én person huskes, så veien til neste person ikke begynner forfra. Treet spør om
+// alle på en gang fra den samme personen. `slekt` endres aldri etter at den er bygd.
+const HUSK = 8;
+const sokene = new WeakMap();
+
+function veierFra(slekt, fra) {
+  if (!sokene.has(slekt)) sokene.set(slekt, new Map());
+  const kart = sokene.get(slekt);
+  const sok = kart.get(fra) || { forrige: new Map([[fra, null]]), ko: [fra], dybde: 0 };
+  // Den sist brukte ligger bakerst, og den eldste glemmes
+  kart.delete(fra);
+  kart.set(fra, sok);
+  if (kart.size > HUSK) kart.delete(kart.keys().next().value);
+  return sok;
+}
+
+/** Ett ledd til utover i søket */
+function utvid(slekt, sok) {
+  const { forrige } = sok;
+  const neste = [];
+  const besok = (ny, id, steg, kant) => {
+    if (forrige.has(ny)) return;
+    forrige.set(ny, { id, steg, kant });
+    neste.push(ny);
+  };
+  for (const id of sok.ko) {
+    const hoved = slekt.foreldre(id);
+    for (const k of [...slekt.foreldreKanter(id)].sort((a, b) => rang(a, hoved) - rang(b, hoved))) {
+      const f = slekt.byId.get(k.fra);
+      besok(k.fra, id, f.kjonn === 'm' ? 'f' : f.kjonn === 'k' ? 'm' : 'x', k);
     }
-    ko = neste;
+    for (const k of slekt.barneKanter(id)) besok(k.til, id, 'd', k);
+    for (const k of slekt.partnerKanter(id)) besok(k.fra === id ? k.til : k.fra, id, 'p', k);
   }
-  return null;
+  sok.ko = neste;
+  sok.dybde++;
 }
 
 // Foretrekk hovedforeldre, så biologiske, når det finnes flere like lange veier

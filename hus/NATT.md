@@ -1,3 +1,3 @@
-- Ferdig: runde 1–48. Siste: nesten tomt hus, rom uten navn.
-- I arbeid: ingenting, venter på funn.
+- Ferdig: runde 1–55. Siste: «skal stå av» følger med i kartet og på arket til håndverkeren.
+- I arbeid: gjennomgang av de nye sidene i mørk drakt og på brede skjermer.
 - Neste: finpuss av det gjennomgangen finner. Å følge med på: uten-nett-testen om ny utgave hang én gang uten kjent årsak.

@@ -165,7 +165,7 @@ function detaljer({ c, id }) {
   const tak = (r.plan && r.plan.hoyde) || (((S.meta.bygg || {}).etasjer || []).find((e) => e.navn === r.etasje) || {}).hoyde || 2.4, naa = z != null ? z : vanlig != null ? vanlig : cm(tak - 0.05);
   const bilder = liste('dokumenter').filter((d) => d[c === 'punkter' ? 'punktId' : 'nettId'] === id).length;
   const kurser = c === 'punkter' && SV.erEl(x.type) ? SV.skapSortert().flatMap((k) => SV.kurserI(k.id).map((q) => [q.id, SV.kursTittel(q)])) : [];
-  const settKurs = (v) => { endre({ kursId: v, bekreftet: false }); if (v) st.sisteKurs = [v, ...st.sisteKurs.filter((k) => k !== v)].slice(0, 4); st.melding = ''; SV.render(); };
+  const settKurs = (v) => { endre({ kursId: v, bekreftet: false, testet: undefined }); if (v) st.sisteKurs = [v, ...st.sisteKurs.filter((k) => k !== v)].slice(0, 4); st.melding = ''; SV.render(); };
   /* ett trykk for det som er mest sannsynlig: kursene du brukte sist, og de som finnes i rommet */
   const forslag = kurser.length && !x.kursId ? [...new Set([...st.sisteKurs, ...liste('punkter').filter((q) => q.romId === st.rom && q.kursId).map((q) => q.kursId)])].filter((k) => S.kurser[k]).slice(0, 4) : [];
   return [
@@ -204,7 +204,8 @@ function vRom(id) {
   if (st.rom !== id) { st.serie = null; nullstill(); st.rom = id; }
   if (ui.kommTil) { nullstill(); st.plasser = ui.kommTil; ui.kommTil = null; }
   for (const k of ['valgt', 'plasser']) if (st[k] && !(S[st[k].c][st[k].id] && S[st[k].c][st[k].id].romId === id)) st[k] = null;
-  requestAnimationFrame(tegn);
+  /* tegnes før neste trykk kan komme. Ventet den på neste bilde, gikk et raskt trykk tapt fordi målestokken manglet. */
+  queueMicrotask(tegn);
   const nx = neste(id);
   return h('div', { class: 'kl-rom' },
     h('header', { class: 'kl-topp' }, h('button', { type: 'button', class: 'btn ghost', 'aria-label': 'Til romlista', onclick: () => { nullstill(); st.rom = ''; byttRom(''); } }, 'Rom'),

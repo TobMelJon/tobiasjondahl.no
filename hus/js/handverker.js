@@ -2,6 +2,7 @@
 // Skrives ut eller deles fra egen enhet. Ingenting lagres.
 import { tegning } from './utskrift.js';
 
+import { gjelder } from './kurssak.js';
 const SV = window.SV, { S, ui, s, h, liste, btn, nb, nb2, stor, fmtDato } = SV, { hjorner, areal } = SV.geo, M = SV.kart.M;
 const st = { beskjed: '', for: '' };
 const harPlan = (r) => r && r.plan && ['x', 'y', 'b', 'd'].every((k) => Number.isFinite(r.plan[k])) && r.plan.b > 0 && r.plan.d > 0;
@@ -9,16 +10,19 @@ export const sikring = (k) => (!k.ampere ? 'ukjent' : /^[BCD]$/.test(k.kar) ? k.
 
 /* Alt som skal på arket, samlet ett sted, så siden og teksten som deles sier det samme */
 export function samle(slag, id) {
-  const sak = slag === 'sak' ? S.saker[id] : null, rid = sak ? sak.romId : id, r = S.rom[rid] ? { ...S.rom[rid], id: rid } : null; if (!sak && !r) return null;
+  const sak = slag === 'sak' ? S.saker[id] : null;
+  /* kursene saken nevner. Mangler saken rom, og alt på kursen er i ett rom, er det rommet. */
+  const nevnt = sak ? liste('kurser').filter((k) => gjelder({ ...sak, id }, k) === 'sikker') : [], paa = [...new Set(liste('punkter').filter((p) => nevnt.some((k) => k.id === p.kursId)).map((p) => p.romId))], rid = sak ? (S.rom[sak.romId] ? sak.romId : paa.length === 1 ? paa[0] : '') : id, r = S.rom[rid] ? { ...S.rom[rid], id: rid } : null; if (!sak && !r) return null;
   const alle = r ? liste('punkter').filter((p) => p.romId === r.id).sort(SV.navnSort) : [], lag = sak ? { El: 'el', Smarthus: 'el', VVS: 'vann', Fukt: 'vann' }[sak.system] : '', valgte = lag ? alle.filter((p) => SV.lagFor(p) === lag) : alle, ps = valgte.length ? valgte : alle;
   /* de med plass i kartet først, så numrene følger tegningen */
   const punkter = [...ps.filter((p) => harPlan(r) && SV.sted(p)), ...ps.filter((p) => !(harPlan(r) && SV.sted(p)))].map((p, i) => ({ p, nr: i + 1, sted: harPlan(r) ? SV.sted(p) : null, el: SV.erEl(p.type), k: S.kurser[p.kursId] ? { ...S.kurser[p.kursId], id: p.kursId } : null }));
-  const kurser = [...new Map(punkter.filter((x) => x.k).map((x) => [x.k.id, x.k])).values()].sort((a, b) => String(a.nr).localeCompare(String(b.nr), 'nb', { numeric: true })), nod = S.meta.nod || {}, vann = punkter.some((x) => SV.lagFor(x.p) === 'vann') || lag === 'vann', el = punkter.some((x) => x.el) || lag === 'el';
+  const kurser = [...new Map([...nevnt, ...punkter.filter((x) => x.k).map((x) => x.k)].map((k) => [k.id, k])).values()].sort((a, b) => String(a.nr).localeCompare(String(b.nr), 'nb', { numeric: true })), nod = S.meta.nod || {}, vann = punkter.some((x) => SV.lagFor(x.p) === 'vann') || lag === 'vann', el = punkter.some((x) => x.el) || lag === 'el';
   return { sak, r, punkter, kurser, tittel: sak ? sak.tittel || 'Uten tittel' : r.navn || 'Rom', av: [el && nod.hovedbryter ? ['Slå av strømmen', nod.hovedbryter] : null, vann && nod.hovedkran ? ['Stenge vannet', nod.hovedkran] : null].filter(Boolean),
     arsaker: (sak && sak.hypoteser) || [], logg: [...((sak && sak.logg) || [])].sort((a, b) => String(a.dato || '').localeCompare(String(b.dato || ''))), dok: liste('dokumenter').filter((d) => (sak ? d.sakId === id : d.romId === id) && d.fil && /^image\//.test(d.filtype || '')).slice(0, 6) };
 }
 export const romtekst = (r, navn = true) => [navn ? r.navn || 'Rom' : '', r.etasje === 'Kjeller / sokkel' ? 'Sokkel' : r.etasje || '', harPlan(r) ? `${nb2(r.plan.b)} × ${nb2(r.plan.d)} m, ${nb(Math.round(areal(r.plan) * 10) / 10)} m²` + (r.plan.hoyde ? `, ${nb2(r.plan.hoyde)} m under taket` : '') + (r.plan.malt ? '' : ' (omtrentlige mål)') : ''].filter(Boolean).join(' · ');
 export const punktTekst = (x, ingen) => [x.p.type !== x.p.navn ? x.p.type : '', x.p.watt ? nb(x.p.watt) + ' W' : '', Number.isFinite(x.p.hoyde) ? `${nb2(x.p.hoyde)} m over gulvet` : '', x.sted || ingen ? '' : 'ikke i kartet', x.p.notat || ''].filter(Boolean).join(' · ');
+const avTekst = (k) => SV.kursTittel(k) + (SV.runde.skalAv(k) ? ' (skal stå av, se saken)' : '');
 export const kursTekst = (x) => (!x.el ? '' : x.k ? SV.kursTittel(x.k) + (x.p.bekreftet ? '' : ' (ikke testet)') : 'Ukjent kurs');
 
 /* Rommet med litt av naborommene rundt. Merker som ville dekket hverandre, skyves fra hverandre med en strek til stedet. */
@@ -46,7 +50,7 @@ function arket(o) {
     !sak && r.notat ? del('Om rommet', h('p', { class: 'pre', text: r.notat })) : null,
     harPlan(r) ? del('Kart', kart(o)) : null,
     o.punkter.length ? del('Punkter', tabell(['Nr.', 'Punkt', 'Kurs'], o.punkter.map((x) => [String(x.nr), h('span', null, h('b', { text: x.p.navn || 'Uten navn' }), punktTekst(x, ingen) ? h('small', { text: punktTekst(x, ingen) }) : null), kursTekst(x)])), ingen ? h('p', { class: 'svak', text: 'Punktene er ikke plassert i kartet ennå.' }) : null) : null,
-    o.kurser.length ? del('Kurser', tabell(['Kurs', 'Sikring', 'Kabel', 'Jord', ...(flere ? ['Skap'] : [])], o.kurser.map((k) => [SV.kursTittel(k), sikring(k), k.tverrsnitt ? nb(k.tverrsnitt) + ' mm²' : 'ukjent', jord(k), ...(flere ? [skap(k).navn || ''] : [])])),
+    o.kurser.length ? del('Kurser', tabell(['Kurs', 'Sikring', 'Kabel', 'Jord', ...(flere ? ['Skap'] : [])], o.kurser.map((k) => [avTekst(k), sikring(k), k.tverrsnitt ? nb(k.tverrsnitt) + ' mm²' : 'ukjent', jord(k), ...(flere ? [skap(k).navn || ''] : [])])),
       [...new Set(o.kurser.map((k) => k.skapId))].map((id) => S.skap[id]).filter(Boolean).map((k) => h('p', { class: 'svak', text: [k.navn, k.plassering, k.nett, k.hovedsikring ? `hovedsikring ${k.hovedsikring} A` : '', k.jfb ? `jordfeilbryter ${k.jfb}` : ''].filter(Boolean).join(' · ') }))) : null,
     o.av.length ? del('Før arbeidet', fakta(o.av)) : null,
     bilder.length ? del('Bilder', h('div', { class: 'ha-bilder' }, bilder.map(([d, u]) => h('figure', null, h('img', { src: u, alt: d.tittel || 'Bilde' }), h('figcaption', { text: [d.tittel, d.dato ? fmtDato(d.dato) : ''].filter(Boolean).join(' · ') }))))) : null);
@@ -55,7 +59,7 @@ function somTekst(o) {
   const l = [o.tittel, o.r ? romtekst(o.r, !!o.sak) : ''], bolk = (t, x) => { if (x.length) l.push('', t.toUpperCase(), ...x); };
   bolk('Beskjed', st.beskjed ? [st.beskjed] : []); if (o.sak) bolk('Hva som skjer', [o.sak.symptom, o.sak.nesteSteg ? 'Neste steg: ' + o.sak.nesteSteg : ''].filter(Boolean));
   bolk('Sett, målt og prøvd', o.logg.map((x) => `${fmtDato(x.dato)}: ${x.tekst || ''}`)); bolk('Mulige årsaker', o.arsaker.map((x) => `${x.tekst || ''} (${x.status || 'åpen'})`));
-  bolk('Punkter', o.punkter.map((x) => `${x.nr}. ${[x.p.navn || 'Uten navn', punktTekst(x), kursTekst(x)].filter(Boolean).join(' · ')}`)); bolk('Kurser', o.kurser.map((k) => `${SV.kursTittel(k)}: ${sikring(k)}, ${k.tverrsnitt ? nb(k.tverrsnitt) + ' mm²' : 'ukjent kabel'}, ${jord(k) === 'ukjent' ? 'ukjent jord' : jord(k)}`)); bolk('Før arbeidet', o.av.map(([a, b]) => `${a}: ${b}`));
+  bolk('Punkter', o.punkter.map((x) => `${x.nr}. ${[x.p.navn || 'Uten navn', punktTekst(x), kursTekst(x)].filter(Boolean).join(' · ')}`)); bolk('Kurser', o.kurser.map((k) => `${avTekst(k)}: ${sikring(k)}, ${k.tverrsnitt ? nb(k.tverrsnitt) + ' mm²' : 'ukjent kabel'}, ${jord(k) === 'ukjent' ? 'ukjent jord' : jord(k)}`)); bolk('Før arbeidet', o.av.map(([a, b]) => `${a}: ${b}`));
   return l.filter((x, i) => x || i > 1).join('\n');
 }
 async function delTekst(o) {

@@ -38,6 +38,7 @@
         }
         if (stil === 'arkiv') ark('ny'); // arkivet legges oppå den nye
         if (nyStil) ark(stil);
+        if (nyStil) import('./js/lesing.js');
         if (stil === 'bok') import('./js/bok.js');
     }</script>
     <link rel="stylesheet" href="utskrift.css" media="print">
