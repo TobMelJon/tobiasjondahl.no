@@ -6,7 +6,7 @@ const TEGN = {
   Stikkontakt: 'M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16M9 12h.01M15 12h.01', Bryter: 'M7 3h10v18H7zM7 12h10M12 15v3',
   Lys: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3z', Varme: 'M7 4c-3 4 3 5 0 9s3 4 0 7M12 4c-3 4 3 5 0 9s3 4 0 7M17 4c-3 4 3 5 0 9s3 4 0 7',
   Apparat: 'M5 3h14v18H5zM5 8h14M9 5.5h.01M12 11a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7', Vann: 'M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z',
-  Avløp: 'M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16M8 10h8M8 14h8', Ventilasjon: 'M4 4h16v16H4zM4 9h16M4 14h16', Smarthus: 'M4 11l8-7 8 7v9H4zM12 12v4', Annet: 'M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16M12 8v5M12 16h.01',
+  Avløp: 'M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16M8 10h8M8 14h8', Ventilasjon: 'M4 4h16v16H4zM4 9h16M4 14h16', Smarthus: 'M4 11l8-7 8 7v9H4zM12 12v4', Annet: 'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8',
   'Wifi-node': 'M3 9a13 13 0 0 1 18 0M6 13a8.5 8.5 0 0 1 12 0M9 16.5a4 4 0 0 1 6 0M12 20h.01', Ruter: 'M3 13h18v7H3zM7 16.5h.01M11 16.5h.01M17 13V5M7 13V5', 'TV og media': 'M3 5h18v11H3zM8 20h8', PC: 'M4 5h16v10H4zM2 19h20',
   Switch: 'M3 9h18v7H3zM7 12v1M11 12v1M15 12v1', Fiberboks: 'M5 5h14v10H5zM12 15v6M9 9h6', Kamera: 'M3 8h12v9H3zM15 11l6-3v9l-6-3',
   /* mer nøyaktig når navnet sier hva det er */

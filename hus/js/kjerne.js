@@ -777,44 +777,16 @@ function vVedlikehold() {
       h('h2', { text: 'Ingen faste jobber ennå' }),
       h('p', { text: 'Legg inn det som må gjøres med jevne mellomrom: maling, takrenner, filtre og batterier. Sett hvor ofte, så regner journalen ut neste frist.' }),
       rw(btn('Ny oppgave', () => redigerOppgave(), 'primary'))),
+    SV.aarshjul && alle.some(o => o.f) ? SV.aarshjul(alle) : null,
     gruppe('Bør gjøres nå', alle.filter(o => o.f && o.f.niva !== 'senere')),
     gruppe('Senere', alle.filter(o => o.f && o.f.niva === 'senere')),
     gruppe('Uten dato', alle.filter(o => !o.f), 'Disse har ingen frist, fordi det ikke er registrert når de sist ble gjort. Trykk Utført og velg datoen, også om det er lenge siden.'),
-    alle.some(o => o.f) ? vAarshjul(alle) : null,
     h('section', null,
       h('h2', { text: 'Utført' }),
       utfort.length ? h('div', { class: 'sheet' }, vis.map(vUtfortRad),
         utfort.length > 8 ? h('div', { class: 'fot' }, btn(ui.alleUtfort ? 'Vis færre' : `Vis alle ${utfort.length}`, () => { ui.alleUtfort = !ui.alleUtfort; render(); }, 'ghost')) : null) :
         h('p', { class: 'lede small', text: 'Ingenting registrert ennå. Bruk Logg utført arbeid for engangsjobber som ikke skal gjentas.' }))
   ];
-}
-function vAarshjul(alle) {
-  const idag = today(), nu = parseIso(idag), base = nu.y * 12 + (nu.m - 1);
-  const mnd = Array.from({ length: 12 }, () => []);
-  for (const o of alle) {
-    if (!o.f) continue;
-    const n = Math.max(1, Math.round(Number(o.antall)) || 1), enhet = o.enhet || 'år';
-    let forfalt = o.f.niva === 'forfalt', d = forfalt ? idag : o.f.dato;
-    for (let k = 0; k < 60; k++) {
-      const p = parseIso(d), ix = p.y * 12 + (p.m - 1) - base;
-      if (ix > 11) break;
-      if (ix >= 0) mnd[ix].push(forfalt ? 'crit' : '');
-      forfalt = false; d = leggTil(d, n, enhet);
-    }
-  }
-  const sum = mnd.reduce((a, m) => a + m.length, 0);
-  return h('section', null,
-    h('h2', { text: 'De neste 12 månedene' }),
-    h('div', { class: 'sheet aarsark' },
-      h('div', { class: 'aar', role: 'img', 'aria-label': `${sum} jobber fordelt på de neste 12 månedene` },
-        mnd.map((m, i) => {
-          const mi = (nu.m - 1 + i) % 12, y = nu.y + Math.floor((nu.m - 1 + i) / 12);
-          return h('div', { class: 'aar-m' + (i === 0 ? ' naa' : '') },
-            h('div', { class: 'aar-stack' }, m.slice(0, 5).map(c => h('i', { class: c })), m.length > 5 ? h('small', { text: '+' + (m.length - 5) }) : null),
-            h('b', { text: MND_KORT[mi] }),
-            h('small', { text: mi === 0 || (i === 0 && mi !== 11) ? String(y) : ' ' }));
-        })),
-      h('p', { class: 'small dim', text: 'Én strek per jobb. Røde streker er jobber som har gått over fristen.' })));
 }
 function vOppgave(o) {
   const f = o.f, sist = sistUtfort(o), r = S.rom[o.romId];
@@ -1264,7 +1236,7 @@ $('tabs').addEventListener('click', e => {
 });
 const SV = window.SV = {
   S, ui, $, h, s, btn, rw, toast, openForm, write, remove, render, scheduleRender, go, liste, clone, nyId, today, fmtDato, nb, stor,
-  slettKnapp, navnSort, kursKort, kursTittel, erEl, ETASJER, romSortert, stedValg, skapSortert, kurserI, sakSort, oppgaver, fristTekst, statusTekst,
+  slettKnapp, navnSort, kursKort, kursTittel, erEl, ETASJER, romSortert, stedValg, skapSortert, kurserI, sakSort, oppgaver, fristTekst, statusTekst, parseIso, leggTil, MND, MND_KORT, registrerUtfort,
   redigerRom, redigerPunkt, redigerSak, fremdrift, views: {}, forlat: {}, eksport: [], nb2, dataNr: 0, aktiv: '', hoydefelt, medHoyde,
   COLLS, klar, utenNettTekst, renderChrome, ruteFraHash, settRad, kobleTil, tomAlt, bilde, lastNed, jsonKopi, taUt, lager: null, angre: () => {}
 };
