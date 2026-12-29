@@ -1,27 +1,50 @@
-// Høydepunktene i tidslinjen: hendelser det er verdt å stoppe ved, funnet i overskriftene og de første setningene i historiene.
+// Høydepunktene i tidslinjen: hendelser det er verdt å stoppe ved. Best først:
+// 1. åpningen av en lang historie, når den har et årstall. Den er skrevet for å vekke nysgjerrighet.
+// 2. overskrifter med årstall.
+// 3. setninger med et ord som forlis eller brann. Bare når det handler om personen selv. Heller et tomt tiår enn et svakt høydepunkt.
 import { omtrentligAar, sorteringsverdi, visDato } from './dato.js';
 import { delArtikkel, renTekst } from './wiki.js';
 import { utdrag } from './historier.js';
 
 // Hva slags hendelse det er, og hvor mye den teller. Den første som passer, gjelder.
 const SLAG = [
-  ['krig', 5, /\b(krig(en|ens|s\p{L}*)?|felttog\p{L}*|okkupasjon\p{L}*|motstands\p{L}*|krigsfang\p{L}*|konsentrasjonsleir\p{L}*|slaget ved|torpeder\p{L}*|bomb(et|ing|ene)\p{L}*|9\. april|frigjøring\p{L}*|verdenskrig\p{L}*)/iu],
+  ['krig', 5, /\b((?<!(?:før|etter|siden|til) )krig(en|ens|s\p{L}*)?|felttog\p{L}*|okkupasjon\p{L}*|motstands\p{L}*|krigsfang\p{L}*|konsentrasjonsleir\p{L}*|slaget ved|torpeder\p{L}*|bomb(et|ing|ene)\p{L}*|9\. april(?= 1940)|frigjøring\p{L}*|verdenskrig\p{L}*)/iu],
   ['forlis', 5, /\b(forlis\p{L}*|skipbrudd\p{L}*|havari\p{L}*|druknet?|drukna|omkom|kantret)\b/iu],
   ['brann', 4.5, /\b(brann(en)?|storbrann\p{L}*|bybrann\p{L}*|brant (ned|opp)|brann ned|nedbrent)\b/iu],
   ['ras', 4.5, /\b(ras(et)?|skred(et)?|snøskred\p{L}*|steinras\p{L}*|flom(men)?|ulykke[nr]?|uvær(et)?|orkan(en)?)\b/iu],
-  ['utvandring', 4.5, /\b(ut-?vandr\p{L}*|emigrer\p{L}*|amerika\p{L}*|reiste til (usa|canada|australia))/iu],
+  ['utvandring', 4.5, /\b(ut-?vandr\p{L}*|emigrer\p{L}*)|\b(reis(te|t|e)|dro|drog|for|flyttet|flytta|seilte|kom til)\b[^.]*\b(amerika|usa|canada|australia|new york|minnesota|dakota)\b/iu],
   ['sykdom', 3.5, /\b(spanskesyken?|spanska|kolera\p{L}*|svartedauden?|tuberkulose\p{L}*|spedalsk\p{L}*|epidemi\p{L}*|uår(et|ene)?|hungersnød\p{L}*)\b/iu],
-  ['gard', 3.5, /\b(kjøpte|kjøpet av|skjøte[tr]?|odel\p{L}*|bygslet|bygsla|festebrev\p{L}*|bygselbrev\p{L}*|ryddet|overtok (gården|garden|bruket)|gårdskjøp\p{L}*|bygde (huset|gården|garden))\b/iu],
-  ['verv', 3.5, /\b(ordfører\p{L}*|stortings\p{L}*|lensmann\p{L}*|kongens fortjenst\p{L}*|medalje\p{L}*|eidsvoll\p{L}*|grunnla\p{L}*)\b/iu],
+  ['gard', 3.5, /\b(kjøpte (gården|garden|gardsbruket|bruket|huset|tomt\p{L}*)|kjøpet av (gården|garden|bruket|huset)|skjøte[tr]?|odel\p{L}*|bygslet|bygsla|festebrev\p{L}*|bygselbrev\p{L}*|ryddet|overtok (gården|garden|bruket)|gårdskjøp\p{L}*|bygde (huset|gården|garden))\b/iu],
+  ['verv', 3.5, /\b(ordfører\p{L}*|stortings\p{L}*|(ble|blei|vart|var|som) lensmann(en)?|kongens fortjenst\p{L}*|medalje\p{L}*|eidsvoll\p{L}*|grunnla\p{L}*)\b/iu],
   ['bryllup', 2, /\b(bryllup\p{L}*|giftet seg|gifta seg|vigsel\p{L}*|brudepar\p{L}*)\b/iu]
 ];
 const AAR = /(?<![\d.,–-])(1[3-9]\d\d|20\d\d)(?![\d]|\s?(kr|kroner|daler|mål|meter)\b)/;
 const PER_TIAAR = 3;
+const LANG = 1500; // tegn. Kortere enn dette er åpningen som regel bare en opplysning
+const STERK = 4.5; // så tungt må et ord være for å telle uten åpning eller overskrift
+
+// Livsdata står i tallene under tiåret og er ikke et høydepunkt i seg selv
+const LIVSDATA = /(?<!\p{L})(født|fødd|fødde|døpt|døypt|dåp(en)?|konfirmert\p{L}*|konfirmasjon\p{L}*|gravlagt|gravlagd|begravet|folketelling\p{L}*|manntall\p{L}*|kirkebok\p{L}*|kyrkjebok\p{L}*)(?!\p{L})/iu;
+const ANDRE = /(?<!\p{L})(bror\p{L}*|brødre\p{L}*|brør|søster\p{L}*|søstre\p{L}*|søsken\p{L}*|far(en|a)?|fars|mor(en|a)?|foreldre\p{L}*|sønn\p{L}*|son(en)?|datter\p{L}*|dotter\p{L}*|barn(et|a)?|onkel\p{L}*|tante\p{L}*|nabo\p{L}*|mann(en)?|kon[ae]|svoger\p{L}*|husmenn\p{L}*|bestefar\p{L}*|bestemor\p{L}*)(?!\p{L})/iu;
+const HANHUN = /(?<!\p{L})(han|hun|ho)(?!\p{L})/iu;
 
 export const slagAv = (tekst) => SLAG.find(([, , r]) => r.test(tekst)) || null;
 
 const setninger = (tekst) => tekst.split(/(?<=[.!?]»?)\s+(?=[«A-ZÆØÅ])/);
 const tekstAv = (blokker) => blokker.filter((b) => b.type !== 'bilde').flatMap((b) => (b.type === 'ul' || b.type === 'ol' ? b.punkter : [b.tekst])).flatMap((t) => renTekst(t)).map((t) => t.trim()).filter(Boolean).join(' ');
+const navnene = (p) => [p.fornavn, p.etternavn].flatMap((n) => String(n || '').split(/\s+/)).filter((n) => n.length > 1);
+const finnNavn = (p, t) => Math.min(...navnene(p).map((n) => { const i = t.indexOf(n); return i < 0 ? Infinity : i; }), Infinity);
+
+/** Handler setningen om personen selv, og ikke om en bror, en far eller fire husmenn? */
+function omSegSelv(p, t) {
+  const i = Math.min(finnNavn(p, t), t.match(HANHUN)?.index ?? Infinity);
+  return i < Infinity && !ANDRE.test(t.slice(0, i));
+}
+/** «I 1903 utvandret han» → «I 1903 utvandret Ola», når setningen skal stå alene */
+function medNavn(p, t) {
+  const navn = String(p.fornavn || '').split(/\s+/)[0];
+  return !navn || finnNavn(p, t) < Infinity ? t : t.replace(HANHUN, navn);
+}
 
 /** Hendelsene i én historie: { aar, slag, tittel, tekst, anker, bilder, vekt } */
 export function hendelserI(p, iAar = new Date().getFullYear()) {
@@ -32,31 +55,38 @@ export function hendelserI(p, iAar = new Date().getFullYear()) {
   const mulig = (a) => a <= iAar && (fodt === null || a >= fodt) && a <= (dod !== null ? dod + 1 : fodt !== null ? fodt + 100 : iAar);
   const finn = (t) => { const m = String(t).match(AAR); return m && mulig(+m[1]) ? +m[1] : null; };
   const ut = [];
-  const del = (tittel, anker, blokker, iTittel) => {
-    const tekst = tekstAv(blokker);
-    const alle = setninger(tekst);
+  const leggTil = (e, blokker, vekt) => {
     const bilder = blokker.filter((b) => b.type === 'bilde').map((b) => b.id);
-    const bildetekst = blokker.filter((b) => b.type === 'bilde').map((b) => renTekst(b.tekst || '').join(' ')).join(' ');
-    let slag = tittel ? slagAv(tittel) : null;
-    let aar = tittel ? finn(tittel) : null;
-    let setning = '';
-    for (const t of alle.slice(0, tittel ? 4 : 5)) {
-      if (aar !== null && slag) break;
-      const s = slagAv(t);
-      const a = finn(t);
-      // Uten noe i overskriften må hendelsen og året stå i samme setning
-      if (!slag && aar === null) { if (s && a !== null) { slag = s; aar = a; setning = t; } } else if (!slag && s) { slag = s; setning = t; } else if (aar === null && a !== null) aar = a;
-    }
-    if (aar === null || (!slag && !iTittel)) return;
-    // Bryllup er med når det er et bilde fra dagen
-    if (slag && slag[0] === 'bryllup' && !(bilder.length && slagAv(bildetekst)?.[0] === 'bryllup')) return;
-    ut.push({
-      aar, slag: slag ? slag[0] : 'annet', tittel: tittel || utdrag(setning, 130), tekst: tittel ? utdrag(setning || alle[0] || '', 150) : '', anker, bilder,
-      vekt: (slag ? slag[1] : 2) + (tittel ? 1.5 : 0) + (bilder.length ? 1 : p.bilde ? 0.4 : 0)
-    });
+    ut.push({ tekst: '', anker: '', ...e, bilder, vekt: vekt + (bilder.length ? 1 : p.bilde ? 0.4 : 0) });
   };
-  del('', '', innledning, false);
-  for (const s of seksjoner) del(s.ren, s.anker, s.blokker, true);
+
+  const forst = innledning.length ? { anker: '', blokker: innledning } : seksjoner[0];
+  const apning = forst && (p.historie || '').length > LANG ? setninger(tekstAv(forst.blokker)).slice(0, 3).find((t) => finn(t) !== null) : null;
+  if (apning && !LIVSDATA.test(apning) && slagAv(apning)?.[0] !== 'bryllup') {
+    const s = slagAv(apning);
+    leggTil({ aar: finn(apning), slag: s ? s[0] : 'annet', tittel: utdrag(medNavn(p, apning), 190), anker: forst.anker }, forst.blokker, 12 + (s ? s[1] / 5 : 0));
+  }
+
+  for (const [tittel, anker, blokker] of [['', '', innledning], ...seksjoner.map((s) => [s.ren, s.anker, s.blokker])]) {
+    const alle = setninger(tekstAv(blokker)).slice(0, 5);
+    const iTittel = tittel && !LIVSDATA.test(tittel) ? finn(tittel) : null;
+    if (iTittel !== null) {
+      const s = slagAv(tittel) || alle.slice(0, 2).map(slagAv).find(Boolean);
+      if (s && s[0] === 'bryllup' && !blokker.some((b) => b.type === 'bilde')) continue;
+      leggTil({ aar: iTittel, slag: s ? s[0] : 'annet', tittel, tekst: utdrag(alle[0] || '', 150), anker }, blokker, 5 + (s ? s[1] / 3 : 0));
+      continue;
+    }
+    const setning = alle.find((t) => {
+      const s = slagAv(t);
+      if (!s || finn(t) === null || LIVSDATA.test(t)) return false;
+      if (s[0] === 'bryllup') return blokker.some((b) => b.type === 'bilde' && slagAv(renTekst(b.tekst || '').join(' '))?.[0] === 'bryllup'); // med når det er et bilde fra dagen
+      return s[1] >= STERK && omSegSelv(p, t);
+    });
+    if (!setning || setning === apning) continue;
+    const s = slagAv(setning);
+    const egen = tittel && slagAv(tittel)?.[0] === s[0]; // «Reiste til Amerika» sier det bedre enn setningen
+    leggTil({ aar: finn(setning), slag: s[0], tittel: egen ? tittel : utdrag(medNavn(p, setning), 150), tekst: egen ? utdrag(setning, 150) : '', anker }, blokker, s[1] / 2);
+  }
   return ut;
 }
 

@@ -1,0 +1,109 @@
+/* Forslag: Slektstre som et museum på nett. Slås på med ?stil=arkiv, og legges oppå ny.css. Rører bare utseendet.
+   Hvitt og kjølig, tolv spalter, store bilder på grå plater, og én blå farge for det man har valgt. */
+:root {
+    --papir: #fff; --papir-mork: #eef1f3; --kort: #fff; --plate: #e6eaed;
+    --blekk: #0d1114; --dempet: #56616a; --strek: #d5dbdf; --linje: #0d1114;
+    --gull: #1c3fd6; --blaa: #1c3fd6; --rod: #b3261e; --gronn: #1f7a55;
+    --tittel: "Google Sans Flex", system-ui, sans-serif; --marg: clamp(20px, 4vw, 72px); --luft: clamp(16px, 2vw, 32px);
+}
+::selection { background: var(--blaa); color: #fff; }
+:is(a, button, summary, input, select, textarea, [tabindex="0"]):focus-visible { outline-color: var(--blaa) !important; }
+
+.topp { border-bottom: 1px solid var(--strek); }
+.tittel h1 { font-size: 1.35rem; font-weight: 600; letter-spacing: -.02em; }
+.sok input, .historie-sok, .side-innhold input[type="search"] { border-bottom-width: 1px; }
+.meny-innhold, .sok-liste, .visning-panel, .verktoy-sprett, .ord-forklaring { border: 1px solid var(--strek); box-shadow: 0 18px 50px rgba(13, 17, 20, .12); }
+.meny-bilde, .sok-bilde { background: var(--plate); color: var(--blekk); font-weight: 600; }
+.sok-navn mark { text-decoration-color: var(--blaa); }
+.knapp { border-width: 1px; } .knapp.primar { border-color: var(--blaa); background: var(--blaa); color: #fff; } .knapp.primar:hover { background: #1531ab; }
+
+/* ---------- Treet: hver person er en plate i samlingen ---------- */
+.linje, .partner-linje { stroke: var(--gf, #9aa6ae); stroke-width: 1.5; transform: none; filter: none; }
+.linje.lys { stroke: var(--blaa); stroke-width: 3; }
+.gen-navn { color: var(--dempet); }
+.kort { align-items: stretch; padding: 0; border: 0; text-align: left; }
+.kort-bilde { width: 100%; height: 122px; margin-bottom: 9px; background: var(--plate); color: #7d8a93; font: 500 40px/1 var(--tittel); letter-spacing: -.04em; box-shadow: inset 0 -4px 0 var(--farge); }
+.kort-bilde img { object-position: 50% 25%; } .kort-bilde:has(img) { position: relative; } .kort-bilde:has(img)::after { content: ""; position: absolute; inset: auto 0 0; height: 4px; background: var(--farge); }
+.kort-navn { order: 1; margin: 0; padding: 0 2px; font-weight: 600; letter-spacing: -.01em; }
+.kort-relasjon { order: 2; margin: 2px 0 0; padding: 0 2px; } .kort-aar { order: 3; margin: 0; padding: 0 2px; }
+.kort:hover, .kort.valgt { box-shadow: 0 0 0 8px var(--papir), 0 0 0 9px var(--blekk); }
+.kort.er-rot, .kort.er-rot:hover, .kort.er-rot.valgt { background: var(--papir); color: var(--blekk); box-shadow: 0 0 0 8px var(--papir), 0 0 0 11px var(--blaa); }
+.kort.er-rot .kort-bilde { background: var(--blaa); color: #fff; } .kort.er-rot :is(.kort-relasjon, .kort-aar) { color: var(--dempet); }
+.kort-mer, .kort.er-rot:hover .kort-mer { bottom: -11px; border: 0; background: var(--blaa); color: #fff; }
+.kort-bruker, .kort.er-rot .kort-bruker { background: var(--gronn); box-shadow: 0 0 0 2px #fff; }
+.kort.ukjent-person { border: 0; } .kort.ukjent-person .kort-bilde { background: repeating-linear-gradient(135deg, #f1f4f5 0 8px, #e6eaed 8px 16px); }
+.kort-linjer { padding: 2px 5px; background: #fff; }
+.pluss, .pluss.minus { border: 1px solid #7d8a93; background: #fff; } .pluss:hover, .pluss:focus-visible { border-color: var(--blaa); background: var(--blaa); }
+.mini { border: 1px solid var(--strek); border-top: 4px solid var(--blaa); box-shadow: 0 18px 50px rgba(13, 17, 20, .14); }
+.mini-bilde { width: 84px; height: 84px; background: var(--plate); color: #7d8a93; font-weight: 500; }
+.sti { box-shadow: 0 0 0 1px var(--strek); }
+
+/* ---------- Sidene ---------- */
+.side-innhold h1, .wiki-topp h1, .profil-topp h1 { font-weight: 500; letter-spacing: -.045em; }
+.side-innhold h2, .side-innhold .wiki-seksjon > h2, .side-innhold .wiki-tekst h2, .side-innhold.historier h2 { font-weight: 500; letter-spacing: -.03em; }
+.side-wiki .side-innhold.wiki { max-width: none; } .side-wiki .side-innhold.wiki.modus-rediger, .side-wiki .side-innhold.wiki.modus-historikk { max-width: 1180px; }
+.wiki-fanerad { border-bottom: 1px solid var(--strek); } .wiki-fane.valgt { box-shadow: inset 0 -3px 0 var(--blaa); font-weight: 600; }
+.wiki-lenke:hover, .lenke-knapp:hover, .rediger-lenke a:hover { color: var(--blaa); }
+.note-tall { color: var(--blaa); }
+.brikke-bilde { width: 60px !important; height: 60px !important; background: var(--plate) !important; color: #6b7780; font-weight: 500 !important; }
+.side-innhold .brikke { padding: 0; border: 0; gap: 14px; } .brikke-navn { font-size: 1.05rem; } .brikke:hover { background: none; } .brikke:hover .brikke-navn { text-decoration: underline; text-underline-offset: 3px; }
+.infoboks { border-top: 0; }
+
+/* Personsiden: navnet, så bildet stort med faktaene ved siden av, så teksten med innholdet i venstre spalte */
+.modus-les .wiki-topp h1 { margin: 12px 0 30px; font-size: clamp(2.8rem, 8.4vw, 9rem); line-height: .92; }
+.modus-les .wiki-kropp { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--luft); padding-top: 34px; }
+.modus-les .wiki-kropp > * { grid-column: 4 / -1; }
+.modus-les .infoboks { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; float: none; width: auto; margin: 0 0 clamp(36px, 5vw, 80px); font-size: 1rem; }
+.modus-les .infoboks-tittel, .modus-les .infoboks-bilde:not(:has(img)), .modus-les .infoboks-bilde figcaption { display: none; }
+.modus-les .infoboks-bilde { grid-column: 1 / 8; margin: 0; } .modus-les .infoboks .profil-bilde { width: 100%; height: min(74vh, 780px); margin: 0; grid-template: minmax(0, 1fr) / minmax(0, 1fr); background: var(--plate); } .modus-les .infoboks .profil-bilde img { object-fit: contain; }
+.modus-les .infoboks table { grid-column: 8 / -1; align-self: end; } .modus-les .infoboks tr:last-child :is(th, td) { border-bottom: 1px solid var(--strek); }
+.modus-les .infoboks th { color: var(--dempet); font-weight: 400; }
+.modus-les .infoboks:not(:has(.infoboks-bilde img)) table { grid-column: 1 / -1; } .modus-les .infoboks:not(:has(.infoboks-bilde img)) tbody { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 24px var(--luft); }
+.modus-les .infoboks:not(:has(.infoboks-bilde img)) tr { display: block; border-top: 1px solid var(--blekk); } .modus-les .infoboks:not(:has(.infoboks-bilde img)) :is(th, td) { display: block; width: auto; padding: 8px 0 0; border: 0; }
+.modus-les .infoboks:not(:has(.infoboks-bilde img)) td { padding-top: 2px; }
+.ingress, .modus-les .wiki-tekst.innledning.egen > p:first-child { max-width: 30em; font-size: clamp(1.3rem, 2vw, 1.75rem); line-height: 1.38; letter-spacing: -.012em; }
+.modus-les .wiki-tekst p, .modus-les .wiki-seksjon > p, .modus-les .wiki-seksjon > :is(ul, ol) { font-size: 1.12rem; line-height: 1.62; }
+.wiki-tekst > :is(p, ul, ol, blockquote), .wiki-seksjon > :is(p, ul, ol, blockquote) { max-width: 38em; }
+.modus-les .wiki-seksjon > blockquote, .modus-les .wiki-tekst blockquote { margin: 1.6em 0; padding: 0; border: 0; font-size: clamp(1.5rem, 2.6vw, 2.3rem); line-height: 1.2; letter-spacing: -.025em; } .modus-les .wiki-seksjon > blockquote p { font: inherit; }
+.modus-les .wiki-innhold { grid-column: 1 / 4; grid-row: auto / span 60; align-self: start; position: sticky; top: 74px; display: block; box-sizing: border-box; min-width: 0; margin: 58px 0 0; padding: 16px 0 0; border-top: 1px solid var(--blekk); }
+.modus-les .wiki-innhold-tittel { display: none; } .modus-les .wiki-innhold ol { padding: 0; list-style: none; } .modus-les .wiki-innhold .lenke-knapp { padding: 5px 0; text-decoration: none; } .modus-les .wiki-innhold .lenke-knapp:hover { text-decoration: underline; }
+.modus-les .wiki-seksjon > h2 { display: flex; justify-content: space-between; align-items: baseline; margin: 58px 0 22px; padding-top: 14px; border-top: 1px solid var(--blekk); font-size: clamp(1.7rem, 2.8vw, 2.6rem); }
+
+/* Bildene får bredden sin, og teksten til bildet står ved foten av det */
+.modus-les .tekst-bilde, .modus-les .tekst-bilde.venstre { float: none; display: grid; grid-template-columns: fit-content(72%) minmax(0, 1fr); gap: 0 var(--luft); align-items: end; width: auto; margin: 40px 0 46px; }
+.modus-les .tekst-bilde[hidden] { display: none; }
+.modus-les .tekst-bilde.bred { display: block; }
+.modus-les .tekst-bilde-knapp { width: auto; } .modus-les .tekst-bilde:not(.bred) img { width: auto; max-width: 100%; max-height: min(76vh, 760px); } .modus-les .tekst-bilde.bred img { max-height: 88vh; object-position: 0 0; }
+.tekst-bilde figcaption { font-size: 1rem; } .modus-les .tekst-bilde:not(.bred) figcaption { max-width: 17em; margin: 0; padding-top: 10px; border-top: 1px solid var(--strek); }
+.galleri-rutenett { grid-template-columns: repeat(auto-fill, minmax(min(46%, 250px), 1fr)); gap: var(--luft); } .galleri-bilde { aspect-ratio: 4 / 3; background: var(--plate); }
+.vedlegg-kort { padding: 16px 0; border: 0; border-top: 1px solid var(--strek); } .vedlegg-forhand { width: 120px; height: 120px; background: var(--plate); }
+
+/* ---------- Historier, steder og tidslinje ---------- */
+.side-wiki .side-innhold.wiki.magasin { max-width: none; padding-left: var(--marg); padding-right: var(--marg); }
+.magasin .wiki-stripe { margin-left: calc(-1 * var(--marg)); margin-right: calc(-1 * var(--marg)); padding-left: var(--marg); padding-right: var(--marg); }
+.magasin .wiki-topp h1 { font-size: clamp(2.8rem, 7vw, 7rem); }
+.mag-dagens { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+.mag-stort { height: min(72vh, 820px); aspect-ratio: auto; background: var(--plate); } .mag-stort.portrett { aspect-ratio: auto; max-height: none; } .mag-stort.portrett img { object-fit: contain; }
+.mag-dagens-tekst { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 8px var(--luft); } .mag-merke { grid-column: 1 / -1; color: var(--blaa); } .mag-dagens .mag-hvem { grid-column: 1; } .mag-dagens .mag-utdrag { grid-column: 2; grid-row: 2 / span 3; } .uten-bilde .mag-utdrag { columns: auto; }
+.magasin .mag-tittel { font-weight: 500; letter-spacing: -.045em; } .magasin :is(.mag-kort strong, .tid-punkt strong, .sted-liste strong) { font-weight: 500; letter-spacing: -.025em; }
+.mag-bilde { aspect-ratio: 4 / 3; background: var(--plate); } .mag-utvalg { gap: 56px var(--luft); }
+.mag-valg[aria-pressed="true"] { box-shadow: inset 0 -9px 0 -6px var(--blaa); }
+.mag-tid[aria-pressed="true"] .mag-stolpe, .tid-stolper > span:hover > span { background: var(--blaa); }
+.sted-spor path { stroke: var(--blaa); } .tid-bilde { background: var(--plate); }
+
+@media (max-width: 760px) {
+    .kort-bilde { width: 100%; height: 112px; font-size: 36px; } .kort-navn { font-size: 19px; } .kort-relasjon { font-size: 15px; } .kort-aar { font-size: 15px; } .kort-mer { bottom: -14px !important; }
+    .modus-les .wiki-topp h1 { margin-bottom: 18px; font-size: clamp(2.6rem, 13vw, 4.6rem); }
+    .modus-les .wiki-kropp { display: block; padding-top: 24px; }
+    .modus-les .infoboks { display: block; } .modus-les .infoboks-bilde { margin: 0 calc(-1 * var(--marg)) 12px; } .modus-les .infoboks .profil-bilde { height: auto; aspect-ratio: 4 / 5; max-height: 72vh; }
+    .modus-les .infoboks:not(:has(.infoboks-bilde img)) tbody { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .modus-les .wiki-innhold { position: static; margin: 34px 0 0; } .modus-les .wiki-innhold .lenke-knapp { padding: 0; }
+    .modus-les .wiki-seksjon > h2 { margin-top: 48px; }
+    /* Bildene går helt ut til kanten av skjermen */
+    .modus-les .tekst-bilde, .modus-les .tekst-bilde.venstre { display: block; margin: 28px calc(-1 * var(--marg)) 32px; }
+    .modus-les .tekst-bilde-knapp { display: block; width: 100%; background: var(--plate); } .modus-les .tekst-bilde:not(.bred) img { width: 100%; max-height: 78vh; object-fit: contain; object-position: 50% 0; }
+    .modus-les .tekst-bilde figcaption, .modus-les .tekst-bilde:not(.bred) figcaption { max-width: none; margin: 0 var(--marg); padding-top: 10px; border: 0; }
+    .vedlegg-forhand { width: 84px; height: 84px; }
+    .mag-stort { height: auto; aspect-ratio: 1; margin: 0 calc(-1 * var(--marg)); } .mag-dagens-tekst { display: grid; grid-template-columns: minmax(0, 1fr); } .mag-dagens .mag-utdrag { grid-column: 1; grid-row: auto; }
+}
+@media print { .modus-les .wiki-kropp, .modus-les .infoboks { display: block; } .modus-les .wiki-innhold { display: none; } }

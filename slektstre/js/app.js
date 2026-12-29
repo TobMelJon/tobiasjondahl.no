@@ -1,4 +1,5 @@
 // Hovedfilen: innlogging, ruting mellom sider og tegning av treet.
+import { folgToppfelt } from './toppfelt.js';
 import { lagApi } from './api.js';
 import { byggSlekt, relasjon, FARGER, TYPENAVN, MENNINGER } from './relasjoner.js';
 import { fyllUt } from './person.js';
@@ -770,6 +771,7 @@ function koblGrensesnitt() {
   maalTopp();
   // Toppfeltet blir høyere når undertittelen brytes over flere linjer
   if (window.ResizeObserver) new ResizeObserver(maalTopp).observe($('#topp'));
+  folgToppfelt($('#side'), $('#topp'));
   window.addEventListener('resize', () => {
     maalTopp();
     plasserSti();

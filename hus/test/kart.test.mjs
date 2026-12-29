@@ -399,3 +399,14 @@ test('utskrift venter på bildene på håndverkerarket', async () => {
   await s.waitForSelector('.hark img', { state: 'attached' }); await s.click('text=Skriv ut eller lagre PDF'); await s.waitForTimeout(200); assert.equal(await s.evaluate(() => window.skrevet), 0); slipp();
   await s.waitForFunction(() => window.skrevet === 1); assert.ok(await s.evaluate(() => document.querySelector('.hark img').naturalWidth) > 0); await s.context().close();
 });
+
+test('Akvarell og Natt: malingen blir i rommet, og bare rom med lys på gløder', async () => {
+  const s = await side(PC); await s.evaluate(() => window.SV.valg.velg('kart', 'akvarell')); await s.waitForSelector('.p-akv');
+  const ut = await s.evaluate(() => [...document.querySelectorAll('.p-gruppe')].flatMap((g) => { const r = g.querySelector('.p-rom').getBBox(); return [...g.querySelectorAll('.p-akv,.p-blyant')].filter((e) => { const b = e.getBBox(); return b.x < r.x - 1 || b.y < r.y - 1 || b.x + b.width > r.x + r.width + 1 || b.y + b.height > r.y + r.height + 1 || b.width < r.width * 0.8; }); }).length); assert.equal(ut, 0);
+  assert.equal(await s.evaluate(() => { const d = () => document.querySelector('.p-akv').getAttribute('d'), a = d(); window.SV.dataNr++; window.SV.render(); return a === d(); }), true);
+  const lys = (paa) => s.evaluate(async (v) => { const m = await import('/hus/js/smart.js'); for (const e of m.enheter()) if (['lys', 'dimmer'].includes(e.type)) await m.sett(e.id, 'onoff', v); window.SV.smartNr = (window.SV.smartNr || 0) + 1; window.SV.render(); }, paa);
+  await s.evaluate(() => window.SV.valg.velg('kart', 'natt')); await lys(true); const n = await s.locator('.p-glod').count(); assert.ok(n > 0 && n < await s.locator('.p-gruppe').count()); assert.match(await s.locator('.plan-fot').innerText(), /oppdiktet/);
+  await lys(false); assert.equal(await s.locator('.p-glod').count(), 0);
+  /* i et ekte hus uten Homey skal ingenting gløde */
+  await lys(true); await s.evaluate(() => { window.SV.ui.demo = false; window.SV.render(); }); assert.equal(await s.locator('.p-glod').count(), 0); assert.match(await s.locator('.plan-fot').innerText(), /Homey/); assert.equal(await s.locator('.p-smart').count(), 0); await s.context().close();
+});
