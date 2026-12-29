@@ -522,7 +522,7 @@ function romTegn(q) {
   if (!q.ghost && !mal && SV.valg.les('kart') === 'akvarell') k.push(...SV.kart.akvarell(q));
   if (!q.ghost && lyser(r.id)) k.push(s('path', { d, class: 'p-glod', fill: 'url(#m-glod)' }));
   const sm = !q.ghost && SV.smartStand && SV.smartStand.get(r.id); if (sm && sm.temp != null) k.push(s('path', { d, class: 'p-temp', fill: SV.smartFarge(sm.temp) }));
-  if (!valgt && (st.valgt && !st.rediger)) k.push(s('path', { d, class: 'p-slor' }));
+  if (!valgt && (st.valgt && !st.rediger) && !lyser(r.id)) k.push(s('path', { d, class: 'p-slor' }));
   if (treff) k.push(s('path', { d, class: 'p-kursrom', fill: SV.kursFarge(st.kurs) }));
   if (valgt) k.push(s('path', { d, class: 'p-valgt' }));
   if (st.rediger && valgt && !q.ghost && !st.sett && !st.apning) { const u = kam.u, [hx, hy] = Array.isArray(q.hjorner) ? hjorner(q).reduce((a, c) => (c[0] + c[1] > a[0] + a[1] ? c : a)).map(z => z * M) : [X + B, Y + D]; /* et rom med egen form har håndtaket i sitt eget hjørne */ k.push(s('path', { d: `M${hx - 16 * u} ${hy}L${hx} ${hy - 16 * u}V${hy}Z`, class: 'p-hjorne', 'data-hjorne': '1' }), s('rect', { x: hx - 22 * u, y: hy - 22 * u, width: 30 * u, height: 30 * u, fill: 'transparent', class: 'p-hjornefelt', 'data-hjorne': '1' })); }

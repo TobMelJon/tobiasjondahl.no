@@ -447,3 +447,13 @@ test('Liggende telefon og nettbrett: tegningen får plass, og knappene ligger ik
     await s.evaluate(() => { location.hash = 'kartlegg/stue'; }); const b = await s.locator('.kl-flate').boundingBox(); assert.ok(b.height > height * 0.5 && b.width > 280, `${width}×${height}: ${b.width}×${b.height}`); assert.ok(await s.evaluate(() => [...document.querySelectorAll('.kl-bunn .btn')].every((e) => e.getBoundingClientRect().right <= innerWidth)), 'knappene nederst er kuttet'); await s.context().close();
   }
 });
+
+test('Husboka: alt som er lagt inn er med, kapitler kan velges bort, og hver del får sin side på papiret', async () => {
+  const s = await side(PC); await s.evaluate(() => { location.hash = 'husboka'; }); await s.waitForSelector('.bok-forside'); const tekst = await s.locator('.bok').innerText();
+  for (const x of await s.evaluate(() => { const { S } = window.SV; return [...Object.values(S.punkter), ...Object.values(S.nett)].map((q) => q.navn).concat([...Object.values(S.saker), ...Object.values(S.vedlikehold), ...Object.values(S.dokumenter)].map((q) => q.tittel), Object.values(S.kurser).map((k) => k.navn)); })) assert.ok(tekst.includes(x), x + ' mangler');
+  const antall = await s.locator('.bok-kap').count(); await s.click('#bok_v_saker'); assert.equal(await s.locator('.bok-kap').count(), antall - 1); assert.equal(await s.locator('#bok_saker').count(), 0);
+  await s.evaluate(() => { window.print = () => {}; window.SV.skrivUt(); }); await s.waitForSelector('#papir .hark', { state: 'attached' }); const pdf = (await s.pdf({ preferCSSPageSize: true, printBackground: true })).toString('latin1'); assert.ok(pdf.match(/\/Type\s*\/Page\b/g).length >= antall);
+  await s.evaluate(() => dispatchEvent(new Event('afterprint'))); assert.equal(await s.locator('#view .bok-kap').count(), antall - 1);
+  /* et tomt hus gir ei bok uten tomme kapitler */
+  await s.evaluate(() => { const { S } = window.SV; for (const c of Object.keys(S)) if (c !== 'meta') S[c] = {}; S.meta.nod = {}; window.SV.dataNr++; window.SV.render(); }); assert.equal(await s.locator('.bok-kap').count(), 0); assert.equal(await s.locator('.bok-forside').count(), 1); await s.context().close();
+});
