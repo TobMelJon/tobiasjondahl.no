@@ -20,7 +20,24 @@ const monstre = () => s('defs', null,
   s('pattern', { id: 'm-flis', width: 12, height: 12, patternUnits: 'userSpaceOnUse' }, s('path', { d: 'M0 0H12M0 0V12', class: 'm-strek' })),
   s('pattern', { id: 'm-bord', width: 72, height: 14, patternUnits: 'userSpaceOnUse' }, s('path', { d: 'M18 0H72V7H18ZM0 7H54V14H0Z', class: 'm-fyll' }), s('path', { d: 'M0 0H72M0 7H72M18 0V7M54 7V14', class: 'm-strek' })),
   s('pattern', { id: 'm-dekke', width: 6, height: 6, patternUnits: 'userSpaceOnUse' }, s('path', { d: 'M0 0V6', class: 'm-strek' })),
-  s('pattern', { id: 'm-ukjent', width: 9, height: 9, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' }, s('path', { d: 'M0 0V9', class: 'm-skravur' })));
+  s('pattern', { id: 'm-ukjent', width: 9, height: 9, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' }, s('path', { d: 'M0 0V9', class: 'm-skravur' })),
+  /* akvarell: flekker der vannet har samlet seg. natt: lyset fra taklampa. */
+  s('radialGradient', { id: 'm-dam' }, s('stop', { offset: '0', 'stop-color': 'var(--k-dam)', 'stop-opacity': 0.34 }), s('stop', { offset: '.8', 'stop-color': 'var(--k-dam)', 'stop-opacity': 0.1 }), s('stop', { offset: '1', 'stop-color': 'var(--k-dam)', 'stop-opacity': 0 })),
+  s('pattern', { id: 'm-akv', width: 230, height: 190, patternUnits: 'userSpaceOnUse' }, [[62, 48, 60, 44], [170, 40, 52, 36], [118, 118, 70, 46], [48, 146, 44, 34], [186, 142, 40, 42]].map(([cx, cy, rx, ry]) => s('ellipse', { cx, cy, rx, ry, fill: 'url(#m-dam)' }))),
+  s('radialGradient', { id: 'm-glod', r: '.72' }, s('stop', { offset: '0', 'stop-color': '#e0a14c', 'stop-opacity': 0.8 }), s('stop', { offset: '.45', 'stop-color': '#c47a2c', 'stop-opacity': 0.62 }), s('stop', { offset: '1', 'stop-color': '#a85a1c', 'stop-opacity': 0.34 })));
+
+/* Akvarell: to strøk maling med hver sin ujevne kant, og en blyantstrek rundt. Ujevnheten følger stedet, så den ikke danser når kartet tegnes på nytt. */
+const tilfeldig = (x, y, n) => { const v = Math.sin(x * 127.1 + y * 311.7 + n * 74.7) * 43758.5453; return v - Math.floor(v); };
+function haand(q, n, inn, sving) {
+  const p = [], hj = hjorner(q), snu = Math.sign(hj.reduce((s0, [x, y], i) => { const [x2, y2] = hj[(i + 1) % hj.length]; return s0 + x * y2 - x2 * y; }, 0)) || 1;
+  hj.forEach(([x1, y1], j) => {
+    const [x2, y2] = hj[(j + 1) % hj.length], l = Math.hypot(x2 - x1, y2 - y1) || 0.01, nx = -(y2 - y1) / l * snu, ny = (x2 - x1) / l * snu, m = Math.max(3, Math.round(l / 0.45));
+    for (let i = 0; i < m; i++) { const u = (i + 0.2 + tilfeldig(x1, y1, n + i) * 0.6) / m, k = inn + tilfeldig(x1 + i, y1, n + 9) * sving; p.push([x1 + (x2 - x1) * u + nx * k, y1 + (y2 - y1) * u + ny * k]); }
+  });
+  const f = ([x, y]) => `${(x * M).toFixed(1)} ${(y * M).toFixed(1)}`, midt = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  return 'M' + f(midt(p.at(-1), p[0])) + p.map((a, i) => `Q${f(a)} ${f(midt(a, p[(i + 1) % p.length]))}`).join('') + 'Z';
+}
+const akvarell = q => [s('path', { d: haand(q, 1, 0, 0.07), class: 'p-akv b-' + bruk(q.r) }), s('path', { d: haand(q, 5, 0.1, 0.22), class: 'p-akv to b-' + bruk(q.r) }), s('path', { d: vei(hjorner(q)), class: 'p-akvflekk', fill: 'url(#m-akv)' }), s('path', { d: haand(q, 3, 0, 0.035), class: 'p-blyant' })];
 
 /* Veggene som ligger under gulvene. os: rommene som er plassert */
 function murer(etasje, os) {
@@ -124,5 +141,5 @@ function sollys(os, apn, sol, forside) {
   }
   return g;
 }
-SV.kart = { M, vei, gulv, bruk, monstre, murer, delevegger, bandet, slag, apning, maal, sollys, omrissFor, ytter, inner };
+SV.kart = { M, akvarell, vei, gulv, bruk, monstre, murer, delevegger, bandet, slag, apning, maal, sollys, omrissFor, ytter, inner };
 })();

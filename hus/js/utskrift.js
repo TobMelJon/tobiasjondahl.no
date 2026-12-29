@@ -37,7 +37,7 @@ function navneplass(q, b, hh, mob) {
 export function tegning(etasje, mm, { mobler = true, mal = true, skrift = 1, hindre = [], uteplass = true } = {}) {
   const os = rommene(etasje), F = 2.5 * skrift / 11 * M / mm, g = [SV.kart.monstre(), ...SV.kart.murer(etasje, os)], ute = etasje === 'Ute';
   if (ute) g.push(...SV.ute.tegn(etasje, M, false, F));
-  for (const q of os) { const d = SV.kart.vei(hjorner(q)), gulv = SV.kart.gulv(q.r); g.push(s('path', { d, class: `p-rom g-${gulv} b-${SV.kart.bruk(q.r)}` })); if (gulv !== 'rolig') g.push(s('path', { d, class: 'p-monster', fill: `url(#m-${gulv})` })); }
+  for (const q of os) { const d = SV.kart.vei(hjorner(q)), gulv = SV.kart.gulv(q.r); g.push(s('path', { d, class: `p-rom g-${gulv} b-${SV.kart.bruk(q.r)}` })); if (gulv !== 'rolig') g.push(s('path', { d, class: 'p-monster', fill: `url(#m-${gulv})` })); if (SV.valg.les('kart') === 'akvarell') g.push(...SV.kart.akvarell(q)); }
   g.push(...SV.kart.delevegger(etasje, os)); if (mobler) g.push(...SV.moblerTegn(etasje, ''));
   for (const a of liste('apninger')) if (a.etasje === etasje && ['x1', 'y1', 'x2', 'y2'].every((k) => typeof a[k] === 'number')) g.push(SV.kart.apning(a, os, false));
   /* uten uteplass er bare trappene inne med */
