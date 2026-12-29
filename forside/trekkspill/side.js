@@ -11,7 +11,7 @@
     const motor = Motor({
         lerret: document.getElementById('felt'), N: 128,
         maal(W, H, smal, M) {
-            const { marg, klem } = motor, hele = W - 2 * marg, lav = H < 480, bunn = H - (smal ? 132 : lav ? 74 : 92) - (window.DOGN && W < 900 ? 54 : 0), luft = smal ? 16 : Math.max(20, W * .026);
+            const { marg, klem } = motor, hele = W - 2 * marg, lav = H < 480, bunn = H - (smal ? 132 : lav ? 74 : 92) - (document.getElementById('velger') && W < 900 ? 54 : 0), luft = smal ? 16 : Math.max(20, W * .026);
             const bakke = []; let ordTopp;
             if (smal) {
                 // Høyden på hver linje: det valgte ordet er høyt og smalt, de andre lave og brede
@@ -95,7 +95,7 @@
     }
 
     /* ---------- Mus, tastatur og finger ---------- */
-    let venter = 0, finger = false;
+    let venter = 0, finger = false; const si = document.getElementById('si');
     const velg = i => { venter = 0; if (i === paa) return; paa = i; lenker.forEach((a, j) => a.classList.toggle('paa', i === j)); document.body.classList.toggle('valgt', i >= 0); treff(); motor.velg(i + 1); motor.vekk(); };
     addEventListener('pointerdown', e => { finger = e.pointerType !== 'mouse'; if (finger && paa >= 0 && !e.target.closest('a')) velg(-1); }, true);
     addEventListener('keydown', e => { finger = false; if (e.key === 'Escape') velg(-1); }, true);
@@ -104,8 +104,8 @@
         a.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') venter = .9; });
         a.addEventListener('focus', () => { if (!finger) velg(i); });
         a.addEventListener('blur', () => { if (!finger) venter = .9; });
-        // Med finger åpner det første trykket ordet, og det neste går inn. Skjermlesere trykker uten koordinater og går rett inn.
-        a.addEventListener('click', e => { if (finger && paa !== i && e.detail) { e.preventDefault(); velg(i); } });
+        // Med finger åpner det første trykket ordet, og det neste går inn. Tastaturet går rett inn. Skjermleser på telefon får vite at det trengs et trykk til.
+        a.addEventListener('click', e => { if (finger && paa !== i && e.detail) { e.preventDefault(); velg(i); si.textContent = `${ordene[i].tegn.join('')} er åpnet. Trykk én gang til for å gå inn.`; } });
     });
     hjem.addEventListener('click', e => { e.preventDefault(); velg(-1); });
     motor.hver = dt => { puls += dt * .95; if (venter > 0 && (venter -= dt) <= 0) velg(-1); };
