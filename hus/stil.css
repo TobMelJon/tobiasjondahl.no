@@ -906,9 +906,9 @@ path.p-mur[d]{fill:none}
 @media (prefers-reduced-motion:reduce){.vippe i,.vippe i::after{transition:none}}
 .sm-merke a{color:var(--accent)}.sm-homey input{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line-strong);border-radius:6px;background:var(--surface);font-size:16px}.sm-homey .field{display:flex;flex-direction:column;gap:4px}
 @media (min-width:761px),(min-width:600px) and (max-height:500px){@container flate (min-width:930.1px){.kart-topp{flex-wrap:nowrap}.kart-sok{flex:0 1 260px;min-width:180px}.kart-lag{flex:1 1 auto;min-width:0}}}
-/* telefon: snu og vis alt ligger i søkeraden, og kompasset i hjørnet dekker bare yttermuren */
+/* telefon: snu og vis alt ligger i søkeraden, og kompasset står fast først i lagraden, så det ikke dekker huset */
 @media (max-width:599px),(max-width:760px) and (min-height:501px){.kart:not(.red) .kart-knapper{top:8px;right:10px}.kart:not(.red) .kart-zoom{flex-direction:row;height:42px;border-radius:21px;overflow:hidden}.kart:not(.red) .kart-zoom .kart-ik{width:44px;height:40px}.kart:not(.red) .kart-sok{flex:0 1 calc(100% - 98px);margin-right:98px}
-  .kart-nede{top:98px;left:4px}.kart-kompass svg{width:40px;height:40px}}
+  .kart-nede{top:58px;left:10px}.kart-kompass svg{width:38px;height:38px}.kart:has(.kart-kompass:not([hidden])) .kart-lag{margin-left:46px}}
 /* blåkopi: merkene uten fast plass har mørk kursfarge på mørk bunn, så streken lysnes */
 :root:is([data-kart=blaakopi],[data-kart=natt]) :is(.p-punkt.ukjent,.p-punkt.los,.p-nett.los){--ms:color-mix(in srgb,var(--mf) 30%,#fff)}
 :root:is([data-kart=blaakopi],[data-kart=natt]) :is(.p-punkt.ukjent circle,.los.p-punkt circle,.los.p-nett rect){stroke:var(--ms)}:root:is([data-kart=blaakopi],[data-kart=natt]) :is(.p-punkt.ukjent .p-ik,.los .p-ik){stroke:var(--ms)}
@@ -1075,3 +1075,4 @@ body:has(.kart-bunn) #toast{bottom:calc(88px + env(safe-area-inset-bottom,0px))}
 .rad-main>.fil-merke{position:static;justify-self:start;align-self:flex-start}
 .kl-bunn .kl-rest{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
 .rad-main b,.pr-forslag,.meta{text-wrap:pretty}
+.nod-skrevet{font-size:18px;font-weight:600}

@@ -94,6 +94,8 @@ SV.systemer = () => h('section', null, h('h2', { text: 'Status' }), h('nav', { c
 
 /* ---------- hvis noe skjer ---------- */
 /* Når det haster: rett ned til svaret i «Hvis noe skjer» lenger nede på siden */
+/* et telefonnummer i teksten kan ringes */
+const medTlf = x => String(x).split(/((?:\+47\s?)?\b\d(?:\s?\d){7}\b)/).map((d, i) => (i % 2 ? h('a', { href: 'tel:' + d.replace(/\s/g, '') }, d) : d));
 const tilNod = k => { const el = document.getElementById('nod-' + k) || document.getElementById('nod-tlf'); if (!el) return; const ul = el.closest('details'); if (ul) ul.open = true; el.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); el.tabIndex = -1; el.focus({ preventScroll: true }); el.classList.remove('blink'); void el.offsetWidth; el.classList.add('blink'); };
 /* Er det ikke skrevet ned, sier vi det vi vet fra punktene og skapene. Den som har det travelt, skal ikke møte et skjema. */
 function nodUkjent(k, tittel) {
@@ -101,20 +103,20 @@ function nodUkjent(k, tittel) {
   const kjent = vann ? liste('punkter').filter(x => /hovedkran|stoppekran|hovedstoppe|stengeventil/i.test(x.navn || '')).sort((a, b) => /hoved/i.test(b.navn) - /hoved/i.test(a.navn) || SV.navnSort(a, b)).map(x => [x.navn, rom(x.romId), rom(x.romId) ? vis('punkter', x.id) : null])
     : SV.skapSortert().map(x => [x.navn || 'Sikringsskap', x.plassering || rom(x.romId), (r => (S.rom[r] ? vis('rom', r) : null))(x.romId || SV.hvor.romI(x.plassering)), x.id]);
   const om = vann && !kjent.length ? liste('saker').filter(x => /hovedkran|stoppekran/i.test(JSON.stringify(x))).sort((a, b) => /hovedkran/i.test(b.tittel || '') - /hovedkran/i.test(a.tittel || '') || String(b.oppdatert || '').localeCompare(String(a.oppdatert || '')))[0] : null, fakta = vann && !kjent.length ? String((S.meta.hus || {}).fakta || '').split('\n').filter(l => /hovedkran|stoppekran/i.test(l)).slice(0, 2) : [];
+  const skrevet = (S.meta.nod || {})[k];
   d.replaceChildren(h('div', { class: 'form' }, h('header', { class: 'form-head' }, h('div', { class: 'grow' }, h('h2', { text: tittel })), btn('Lukk', () => d.close(), 'ghost')), h('div', { class: 'form-body nod-ukjent' },
-    kjent.length ? [h('p', { text: vann ? 'Steng her:' : 'Slå av hovedbryteren i sikringsskapet:' }), h('ul', null, kjent.map(([navn, hvor, fn, skap]) => h('li', null, h('span', null, h('b', { text: hvor || navn }), hvor ? h('span', { class: 'meta', text: navn }) : skap ? h('span', { class: 'meta', text: 'Stedet er ikke skrevet ned.' }) : null), hvor || !skap ? (fn ? btn('Vis i kartet', fn, 'mini') : null) : rw(btn('Skriv hvor', () => { d.close(); skapHvor(skap); }, 'mini')))))] : h('p', { text: vann ? 'Det er ikke skrevet ned hvor vannet stenges i dette huset. Hovedkranen sitter ofte der vannrøret kommer inn, gjerne ved vannmåleren.' : 'Det er ikke skrevet ned hvor sikringsskapet er i dette huset. Hovedbryteren sitter i skapet, og er ofte større enn de andre.' }),
+    skrevet ? h('p', { class: 'pre nod-skrevet' }, medTlf(skrevet)) : null,
+    kjent.length ? [h('p', { text: skrevet ? 'Sikringsskapene:' : vann ? 'Steng her:' : 'Slå av hovedbryteren i sikringsskapet:' }), h('ul', null, kjent.map(([navn, hvor, fn, skap]) => h('li', null, h('span', null, h('b', { text: hvor || navn }), hvor ? h('span', { class: 'meta', text: navn }) : skap ? h('span', { class: 'meta', text: 'Stedet er ikke skrevet ned.' }) : null), hvor || !skap ? (fn ? btn('Vis i kartet', fn, 'mini') : null) : rw(btn('Skriv hvor', () => { d.close(); skapHvor(skap); }, 'mini')))))] : h('p', { text: vann ? 'Det er ikke skrevet ned hvor vannet stenges i dette huset. Hovedkranen sitter ofte der vannrøret kommer inn, gjerne ved vannmåleren.' : 'Det er ikke skrevet ned hvor sikringsskapet er i dette huset. Hovedbryteren sitter i skapet, og er ofte større enn de andre.' }),
     fakta.length ? h('p', { class: 'note' }, h('b', { text: 'Fra husfakta: ' }), fakta.join(' ')) : null, om ? btn('Se saken om ' + (/hovedkran/i.test(JSON.stringify(om)) ? 'hovedkranen' : 'stoppekranen'), () => { d.close(); SV.apneSak(om.id); }) : null,
-    rw(h('p', { class: 'small dim', text: 'Skriv det ned nå, så finner alle det neste gang.' })), rw(btn('Skriv det ned', () => { d.close(); redigerNod(); }, kjent.length ? '' : 'primary'))))); d.showModal();
+    skrevet ? null : rw(h('p', { class: 'small dim', text: 'Skriv det ned nå, så finner alle det neste gang.' })), rw(btn(skrevet ? 'Rediger teksten' : 'Skriv det ned', () => { d.close(); redigerNod(); }, kjent.length ? '' : 'primary'))))); d.showModal();
 }
 const skapHvor = id => openForm({ title: `Hvor er ${S.skap[id].navn || 'skapet'}?`, values: { romId: S.skap[id].romId || '', plassering: S.skap[id].plassering || '' },
   fields: [{ key: 'romId', label: 'Rom', type: 'select', options: [['', 'Ikke valgt'], ...SV.romSortert().map(r => [r.id, r.navn || 'Rom uten navn'])] }, { key: 'plassering', label: 'Hvor i rommet?', placeholder: 'Bak døra' }], onSave: v => write('skap', id, { ...S.skap[id], ...v }) });
-const hasteRad = () => h('div', { class: 'haster', role: 'group', 'aria-label': 'Hvis det haster' }, [['hovedkran', 'Stopp vannet'], ['hovedbryter', 'Slå av strømmen'], ['tlf', 'Nødnumre']].map(([k, t]) => h('button', { type: 'button', onclick: () => ((S.meta.nod || {})[k] || k === 'tlf' ? tilNod(k) : nodUkjent(k, t)) }, t)));
+const hasteRad = () => h('div', { class: 'haster', role: 'group', 'aria-label': 'Hvis det haster' }, [['hovedkran', 'Stopp vannet'], ['hovedbryter', 'Slå av strømmen'], ['tlf', 'Nødnumre']].map(([k, t]) => h('button', { type: 'button', onclick: () => (k === 'tlf' || ((S.meta.nod || {})[k] && !(k === 'hovedbryter' && liste('skap').length)) ? tilNod(k) : nodUkjent(k, t)) }, t)));
 const NOD = [['hovedkran', 'Stoppe vannet'], ['hovedbryter', 'Slå av strømmen'], ['slukkere', 'Brannslukkere'], ['nettselskap', 'Strømbrudd, nettselskap'], ['rorlegger', 'Rørlegger'], ['elektriker', 'Elektriker'], ['forsikring', 'Forsikring']];
 let nodApen = null;
 SV.nodinfo = () => {
   const n = S.meta.nod || {}, fylt = NOD.filter(([k]) => n[k]), mangler = NOD.filter(([k]) => !n[k]);
-  /* et telefonnummer i teksten kan ringes */
-  const medTlf = x => String(x).split(/((?:\+47\s?)?\b\d(?:\s?\d){7}\b)/).map((d, i) => (i % 2 ? h('a', { href: 'tel:' + d.replace(/\s/g, '') }, d) : d));
   return h('section', null,
     h('div', { class: 'vhead' }, h('h2', { text: 'Hvis noe skjer' }), rw(btn(fylt.length ? 'Rediger' : 'Fyll ut', redigerNod, 'mini'))),
     h('div', { class: 'sheet nod' },
