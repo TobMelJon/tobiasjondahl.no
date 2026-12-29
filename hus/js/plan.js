@@ -807,8 +807,7 @@ function bildeboks() {
   const inp = h('input', { type: 'file', id: 'plan_fil', accept: 'image/png,image/jpeg,image/webp', hidden: true, onchange: async e => {
     const f = e.target.files[0]; if (!f) return;
     toast('Laster opp bildet …');
-    const r = await SV.lastOpp(f); if (!r) return;
-    await write('plan', k, { bilde: r.id, x: 0, y: 0, b: b && b.b ? b.b : 10, styrke: 0.5 }); SV.render();
+    const r = await SV.lastOpp(f, { ko: true, tatt: x => write('plan', k, { bilde: x.id, x: 0, y: 0, b: b && b.b ? b.b : 10, styrke: 0.5 }) }); if (r) SV.render();
   } });
   const juster = f => { const d = clone(S.plan[k]); f(d); write('plan', k, d); };
   return h('div', { class: 'sheet blk forst' }, h('h3', { text: 'Bilde å tegne etter' }), inp,

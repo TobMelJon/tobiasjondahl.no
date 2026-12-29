@@ -243,7 +243,8 @@ SV.setUt = (etasje) => {
   return h('div', { class: 'sett-ut' }, h('p', null, h('b', { text: `${hva} mangler plass i kartet.` }), ' ', n === 1 ? 'Sett det ut, så finner du det igjen uten å lete.' : 'Sett dem ut, så ser du hvor alt er uten å stå i rommet.'), btn(`Start med ${r.navn || 'rom uten navn'} (${l[0].n})`, () => { SV.go(adresse(r.id), () => { const x = uplassert(r.id)[0]; if (x) ui.kommTil = { c: x.c, id: x.id, videre: true }; }); }, 'primary'));
 };
 /* Kortet på Hjem */
+SV.kartlagtAntall = () => framdrift().ferdige;
 SV.kartleggKort = () => {
   const f = framdrift(); if (ui.readOnly || !f.alle) return null;
-  return h('a', { class: 'sheet kl-kort', href: '#kartlegg' }, h('span', { class: 'rad-main' }, h('b', { text: 'Kartlegg huset' }), h('span', { class: 'meta', text: f.ferdige === f.alle ? 'Alle rommene er ferdige' : `${f.ferdige} av ${f.alle} rom er ferdige. Gå rundt med telefonen og sett ut stikk, brytere og lys.` })), SV.fremdrift(f.ferdige, f.alle));
+  return h('a', { class: 'sheet kl-kort', href: '#kartlegg' }, h('span', { class: 'rad-main' }, h('b', { text: 'Kartlegg huset' }), h('span', { class: 'meta', text: f.ferdige === f.alle ? 'Alle rommene er ferdige' : `${f.ferdige} av ${f.alle} rom er ferdige. Gå rundt med telefonen og sett ut stikk, brytere og lys.` })), f.ferdige ? SV.fremdrift(f.ferdige, f.alle) : null);
 };

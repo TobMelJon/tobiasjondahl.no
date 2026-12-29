@@ -68,7 +68,15 @@ export class SupabaseApi {
   // ---------- Data ----------
 
   async hent(siden) { return this.rpc('hus_hent', { p_siden: siden }); }
-  async skriv(ops, gruppe) { return this.rpc('hus_skriv', { p_ops: ops, p_gruppe: gruppe }); }
+  /* En endring kastes bare når databasen selv har sagt nei: ulovlig verdi (22, 23), ingen tilgang (42501) eller en regel i huset (P0).
+     Alt annet, som en påloggingsside på et fremmed nett eller en funksjon som ikke finnes akkurat nå, prøves igjen. */
+  async skriv(ops, gruppe) {
+    await this.okt(); let svar;
+    try { svar = await this.sb.rpc('hus_skriv', { p_ops: ops, p_gruppe: gruppe }); } catch (e) { throw oversett(e, 0); }
+    if (!svar.error) { if (svar.data && typeof svar.data === 'object') return svar.data; throw feil('Får ikke kontakt med serveren.', 'nett'); }
+    if (svar.status !== 401 && !/^(22|23|42501|P0)/.test(String(svar.error.code || ''))) throw feil('Får ikke kontakt med serveren.', 'nett');
+    throw oversett(svar.error, svar.status);
+  }
   async hentLogg(antall = 30, eldreEnn = null) { return this.rpc('hus_logg', { p_antall: antall, p_for: eldreEnn }); }
   async angre(gruppe) { return this.rpc('hus_angre', { p_gruppe: gruppe }); }
 

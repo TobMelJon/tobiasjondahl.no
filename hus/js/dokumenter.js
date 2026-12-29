@@ -28,16 +28,16 @@ function rad(d) {
       url ? h('a', { href: url, target: '_blank', rel: 'noopener', class: 'dok-navn' }, d.tittel || 'Uten tittel') : h('b', { text: d.tittel || 'Uten tittel' }),
       h('span', { class: 'meta', text: [d.kategori, d.dato ? SV.fmtDato(d.dato) : '', r && r.navn, sak && 'sak: ' + sak.tittel, d.storrelse ? mb(d.storrelse) : ''].filter(Boolean).join(' · ') }),
       d.fil && filUrl === null ? h('p', { class: 'flag warn', text: 'Filen ligger ikke her. Last den opp på nytt.' }) : null,
-      d.notat ? h('p', { class: 'note', text: d.notat }) : null),
+      d.notat ? h('p', { class: 'note', text: d.notat }) : null, d.fil ? SV.filMerke(d.fil) : null),
     rw(h('div', { class: 'kurs-act' }, d.fil && filUrl === null ? btn('Last opp', () => lastPaaNytt(d.id), 'mini') : null, btn('Rediger', () => rediger(d.id), 'ghost mini'))));
 }
 /* Raden finnes, men ikke filen. Slik er det for dokumenter som er hentet fra en sikkerhetskopi. */
+const filTekst = l => { const n = l.length, v = l.some(x => x.venter); return n === 1 ? (v ? 'Filen ligger på telefonen eller PC-en, og sendes så snart det går.' : 'Filen er lastet opp.') : v ? `${n} filer ligger her, og sendes så snart det går.` : n + ' filer er lastet opp.'; };
 function lastPaaNytt(id) {
   const inp = h('input', { type: 'file', onchange: async () => {
     const f = inp.files[0]; if (!f) return;
     toast(`Laster opp ${f.name} …`);
-    const r = await SV.lastOpp(f); if (!r || !S.dokumenter[id]) return;
-    write('dokumenter', id, { ...clone(S.dokumenter[id]), fil: r.id, filtype: r.contentType, storrelse: r.sizeBytes }); SV.render(); toast('Filen er lastet opp.');
+    const r = await SV.lastOpp(f, { ko: true, tatt: x => { if (S.dokumenter[id]) write('dokumenter', id, { ...clone(S.dokumenter[id]), fil: x.id, filtype: x.contentType, storrelse: x.sizeBytes }); } }); if (!r) return; SV.render(); toast(filTekst([r]));
   } });
   inp.click();
 }
@@ -50,15 +50,13 @@ function vDokumenter() {
   const alle = liste('dokumenter'), har = KAT.filter(k => alle.some(d => d.kategori === k));
   const inp = h('input', { type: 'file', id: 'dok_fil', multiple: true, hidden: true, accept: Object.keys(SV.FILTYPER).map(x => '.' + x).join(','), onchange: async e => {
     const filer = [...e.target.files]; e.target.value = '';
-    let sist = null, n = 0;
+    let sist = null; const svar = [];
     for (const f of filer) {
       toast(`Laster opp ${f.name} …`);
-      const r = await SV.lastOpp(f); if (!r) continue;
-      sist = nyId(); n++;
-      await write('dokumenter', sist, { tittel: f.name.replace(/\.[^.]+$/, ''), kategori: /^image\//.test(r.contentType) ? 'Bilde' : 'Annet', dato: today(), romId: '', sakId: '', fil: r.id, filtype: r.contentType, storrelse: r.sizeBytes, lenke: '', notat: '' });
+      const r = await SV.lastOpp(f, { ko: true, tatt: r => { sist = nyId(); write('dokumenter', sist, { tittel: f.name.replace(/\.[^.]+$/, ''), kategori: /^image\//.test(r.contentType) ? 'Bilde' : 'Annet', dato: today(), romId: '', sakId: '', fil: r.id, filtype: r.contentType, storrelse: r.sizeBytes, lenke: '', notat: '' }); } }); if (r) svar.push(r);
     }
-    if (n) toast(n === 1 ? 'Filen er lastet opp.' : n + ' filer er lastet opp.');
-    if (n === 1) rediger(sist);
+    if (svar.length) toast(filTekst(svar));
+    if (svar.length === 1) rediger(sist);
   } });
   queueMicrotask(tegnListe);
   return [

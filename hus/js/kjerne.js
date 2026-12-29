@@ -444,13 +444,15 @@ function vOversikt() {
     ...flagg.map(([kid, t]) => h('button', { class: 'rad', type: 'button', onclick: () => kursArk(kid) }, h('span', { class: 'rad-main' }, h('b', { text: t })), h('span', { class: 'rad-side' }, h('span', { class: 'chip warn', text: 'El' })))), ...andre.map(x => SV.sakKort(x))];
   const maks = ui.altNaa ? rader.length : 4, neste = oppgaver().find(o => o.f && o.f.niva === 'senere');
   const kartl = kurser.length || rader.length ? [montert.length && ui.readOnly ? [bekr.length, montert.length, 'kurser er bekreftet ved å slå av sikringen', '#kurser'] : null, elP.length && (ui.readOnly || medKurs.length < elP.length) ? [medKurs.length, elP.length, 'elektriske punkter har kjent kurs', '#rom'] : null].filter(Boolean) : [];
+  /* ett måltall om gangen til noe er begynt, så ikke alt står på null */
+  const kKort = SV.kartleggKort(), rBegynt = SV.runde.begynt(), rKort = SV.runde.kort(), ett = kKort && rKort && !rBegynt && !SV.kartlagtAntall(), begynt = kartl.filter(x => x[0]);
   return [SV.hjemBilde(), rw(hurtig), h('div', { class: 'hjem' },
     h('div', { class: 'hjem-spalte' },
       h('section', null, h('h2', { text: rader.length ? 'Bør gjøres nå' : 'Ingenting haster' }),
         rader.length ? h('div', { class: 'sheet' }, rader.slice(0, maks), rader.length > 4 ? h('div', { class: 'fot' }, btn(ui.altNaa ? 'Vis færre' : `Vis alle ${rader.length}`, () => { ui.altNaa = !ui.altNaa; render(); }, 'ghost')) : null) : null,
-        neste ? h('p', { class: 'small dim' }, 'Neste vedlikehold: ', h('a', { class: 'neste-lenke', href: '#vedlikehold' }, `${neste.tittel}, ${fristTekst(neste.f)}`)) : null),
+        neste ? h('p', { class: 'small dim' }, 'Neste vedlikehold: ', h('a', { class: 'neste-lenke', href: '#vedlikehold' }, `${neste.tittel}, ${fristTekst(neste.f)}`)) : null, SV.prosjektForslag()),
       SV.prosjektKort(),
-      SV.kartleggKort() || SV.runde.kort() || kartl.length ? h('section', null, h('h2', { text: 'Hvor godt huset er kjent' }), SV.kartleggKort(), SV.runde.kort(), kartl.length ? h('div', { class: 'sheet' }, kartl.map(([n, av, t2, mot]) => h('a', { class: 'stat', href: mot }, h('p', null, h('b', { text: `${n} av ${av}` }), ' ' + t2), fremdrift(n, av)))) : null) : null),
+      kKort || rKort || begynt.length ? h('section', null, h('h2', { text: 'Hvor godt huset er kjent' }), kKort, ett ? h('p', { class: 'small dim' }, 'Eller begynn med ', h('a', { class: 'neste-lenke', href: '#kurser/runde' }, 'sikringsrunden'), '.') : rKort, begynt.length ? h('div', { class: 'sheet' }, begynt.map(([n, av, t2, mot]) => h('a', { class: 'stat', href: mot }, h('p', null, h('b', { text: `${n} av ${av}` }), ' ' + t2), fremdrift(n, av)))) : null) : null),
     h('div', { class: 'hjem-spalte' }, SV.nodinfo(), SV.systemer(), husfakta))];
 }
 function sakRad(s, forste) {
