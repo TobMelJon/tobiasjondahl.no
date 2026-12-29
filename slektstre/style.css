@@ -2015,3 +2015,8 @@ a.sti-steg:hover { color: var(--blekk); text-decoration: underline; }
     .kort-mer { bottom: -22px; padding: 10px 20px; font-size: 17px; }
     .gen-navn { font-size: 19px; color: rgba(74, 50, 33, 0.75); }
 }
+/* Pluss og minus er til å treffe. Nålen på kortet er borte, for «Fest» står med navn i toppfeltet */
+@media (max-width: 599px) {
+    .pluss, .pluss.minus { width: 40px; height: 40px; margin: -20px 0 0 -20px; font-size: 27px; }
+    .fest-kort { display: none; }
+}
