@@ -16,6 +16,17 @@ const SIDER = [['alle', 'Hele slekta', () => true], ['far', 'Farsiden', (t) => t
   ['gift', 'Giftet inn', (t) => t === 'inngiftet' || t === 'partner']];
 const REKKER = [['naer', 'Nærmest deg'], ['eldst', 'Eldst først'], ['yngst', 'Yngst først'], ['navn', 'Etter navn'], ['lengst', 'Lengst tekst']];
 
+/** Slektskapet i korte trekk. Lange rekker («ektemanns brors sønns …») sier lite, så de blir borte. */
+export function kortSlektskap(tekst, maks = 5) {
+  const ledd = (t) => t.split(/\s+/).filter((o) => o && !/^tidligere$/i.test(o)).length;
+  const [, hode, parentes = ''] = String(tekst || '').match(/^([^(]*)(\(.*)?$/s) || [];
+  if (!hode || ledd(hode) > maks) return '';
+  // «Tipp-tipp-tipp-tipp-tippoldefar» blir «5 × tippoldefar»
+  const tipp = (hode.match(/tipp/gi) || []).length;
+  const kort = tipp > 3 ? hode.replace(/(?:tipp-?)+/i, `${tipp} × tipp`) : hode;
+  return (kort + (ledd(parentes) > maks ? '' : parentes)).trim();
+}
+
 const lenkeTil = (id, anker = '') => `#/person/${id}${anker ? `?til=${encodeURIComponent(anker)}` : ''}`;
 
 /** De første setningene, til det er nok å lese */
@@ -67,7 +78,7 @@ function samle(app) {
     const r = app.relasjonTilMeg(x.id);
     const meg = x.id === app.meg.personId;
     Object.assign(x, {
-      person: p, type: r.type, farge: FARGER[meg ? 'rot' : r.type] || FARGER.ukjent, hvem: meg ? 'Deg' : r.type === 'ukjent' ? '' : stor(r.tekst),
+      person: p, type: r.type, farge: FARGER[meg ? 'rot' : r.type] || FARGER.ukjent, hvem: meg ? 'Deg' : r.type === 'ukjent' ? '' : stor(kortSlektskap(r.tekst)),
       avstand: meg ? 9998 : r.vei ? r.vei.length : 9999, naer: !!r.vei && r.vei.length <= NAER && r.vei.slice(1).every((s) => s.steg !== 'p'),
       aar: aarstall(p), aarTekst: aarKort(p), steder: steder(p)
     });
@@ -84,22 +95,34 @@ function samle(app) {
 
 const harBilde = (x) => !!x.person.bilde || /\{\{\s*bilde:/.test(x.person.historie);
 
-/** Et bilde fra historien, eller portrettet. Plassen er satt av med en gang, så teksten ikke hopper. */
-function bilde(app, x, klasse, straks) {
+/** Kjennetegn på et bilde, så det kjennes igjen også når det er lastet opp hos flere */
+const kjennetegn = (v) => [v.id, v.sti, v.lenke, v.tekst && `${v.tekst}|${v.dato || ''}|${v.kilde || ''}`].filter(Boolean);
+
+/**
+ * Et bilde fra historien, eller portrettet. Plassen er satt av med en gang, så teksten ikke hopper.
+ * `side.brukt` er bildene som alt er valgt på siden, og `side.tur` gjør at de velges i rekkefølge ovenfra.
+ */
+function bilde(app, x, klasse, side, uten) {
   const p = x.person;
   const ider = [...String(p.historie).matchAll(/\{\{\s*bilde:\s*([^|}\s]+)/g)].map((m) => m[1]);
   if (!ider.length && !p.bilde) return null;
   const el = h('span', { class: `${klasse}${ider.length ? '' : ' portrett'}`, 'aria-hidden': 'true' });
-  const vis = (url) => (url ? el.replaceChildren(h('img', { src: url, alt: '', loading: straks ? 'eager' : 'lazy', decoding: 'async' })) : el.remove());
-  if (!ider.length) vis(p.bilde);
-  else {
-    app.api.hentVedlegg(p.id).then((liste) => {
-      // Private bilder skal ikke løftes fram, heller ikke for den som kan se dem
-      const v = ider.map((id) => liste.find((y) => y.id === id)).find((y) => y && y.url && y.type === 'bilde' && !y.privat);
-      if (!v) el.classList.add('portrett');
-      vis(v ? v.url : p.bilde);
-    }, () => vis(p.bilde));
-  }
+  const vis = (url) => (url ? el.replaceChildren(h('img', { src: url, alt: '', loading: klasse === 'mag-stort' ? 'eager' : 'lazy', decoding: 'async' })) : (el.remove(), uten()));
+  const portrett = () => {
+    const ny = p.bilde && !side.brukt.has(p.bildeSti || p.bilde);
+    if (ny) side.brukt.add(p.bildeSti || p.bilde);
+    el.classList.add('portrett');
+    vis(ny ? p.bilde : null);
+  };
+  const henter = ider.length ? app.api.hentVedlegg(p.id).catch(() => []) : [];
+  side.tur = side.tur.then(() => henter).then((liste) => {
+    // Private bilder skal ikke løftes fram, heller ikke for den som kan se dem
+    const v = ider.map((id) => liste.find((y) => y.id === id))
+      .find((y) => y && y.url && y.type === 'bilde' && !y.privat && !kjennetegn(y).some((k) => side.brukt.has(k)));
+    if (!v) return portrett();
+    for (const k of kjennetegn(v)) side.brukt.add(k);
+    vis(v.url);
+  });
   return el;
 }
 
@@ -112,7 +135,9 @@ function velgUtvalgte(historier, uten, naa) {
     return n / 4294967296;
   };
   const poeng = (x) => (/\{\{\s*bilde:/.test(x.person.historie) ? 1.1 : x.person.bilde ? 0.8 : 0) + (x.naer ? 0.5 : 0) + Math.min(x.tegn, 1500) / 3000 + tilfeldig(x.id);
-  return historier.filter((x) => x.id !== uten && erDod(x.person)).map((x) => [x, poeng(x)]).sort((a, b) => b[1] - a[1]).slice(0, UTVALGTE).map(([x]) => x);
+  return historier.filter((x) => x.id !== uten && erDod(x.person)).map((x) => [x, poeng(x)]).sort((a, b) => b[1] - a[1]).slice(0, UTVALGTE).map(([x]) => x)
+    // De uten bilde samles til slutt, så radene blir jevne
+    .sort((a, b) => harBilde(b) - harBilde(a));
 }
 
 export function visHistorier(app, side, naa = new Date()) {
@@ -127,9 +152,10 @@ export function visHistorier(app, side, naa = new Date()) {
   const medBilde = naere.filter((x) => harBilde(x) && erDod(x.person));
   const dagens = (medBilde.length >= 14 && dagensHistorie(medBilde, s.byId, naa)) || dagensHistorie(naere, s.byId, naa) || dagensHistorie(historier, s.byId, naa);
   let forst = null;
+  const bilder = { brukt: new Set(), tur: Promise.resolve() };
   if (dagens) {
     const x = historier.find((y) => y.id === dagens.id);
-    const b = bilde(app, x, 'mag-stort', true);
+    const b = bilde(app, x, 'mag-stort', bilder, () => forst.classList.add('uten-bilde'));
     forst = h('a', { class: `mag-dagens${b ? '' : ' uten-bilde'}`, href: lenkeTil(x.id, dagens.anker && `tekst-${dagens.anker}`) }, b,
       h('span', { class: 'mag-dagens-tekst' },
         h('span', { class: 'mag-merke' }, 'Dagens historie'),
@@ -141,9 +167,12 @@ export function visHistorier(app, side, naa = new Date()) {
   // ----- Noen flere -----
   const utvalg = historier.length > UTVALGTE ? velgUtvalgte(historier, dagens && dagens.id, naa) : [];
   const flere = utvalg.length ? h('section', { class: 'mag-utvalg', 'aria-label': 'Flere i dag' }, utvalg.map((x) => {
-    const kap = x.kapitler[0];
-    return h('a', { class: 'mag-kort', href: lenkeTil(x.id) }, bilde(app, x, 'mag-bilde'),
-      h('strong', {}, x.person.navn), hvem(x), h('span', { class: 'mag-linje' }, begynnelse(x.tekst || (kap && kap.tekst) || '')));
+    // Uten bilde får teksten mer plass, så kortet fyller det samme som naboen
+    const linje = h('span', { class: 'mag-linje' });
+    const mer = () => { linje.textContent = begynnelse(x.tekst, 240, 420); };
+    const b = bilde(app, x, 'mag-bilde', bilder, mer);
+    if (b) linje.textContent = begynnelse(x.tekst); else mer();
+    return h('a', { class: 'mag-kort', href: lenkeTil(x.id) }, b, h('strong', {}, x.person.navn), hvem(x), linje);
   })) : null;
 
   // ----- Merkedager -----
@@ -230,6 +259,12 @@ export function visHistorier(app, side, naa = new Date()) {
   artikkel.addEventListener('click', (e) => { if (e.target.closest('a[href^="#/person/"]')) valg.rull = side.scrollTop; });
   if (historier.length) tegn(true);
   side.replaceChildren(artikkel);
-  if (valg.rull) side.scrollTop = valg.rull;
+  if (valg.rull) {
+    const dit = valg.rull;
+    let selv = false; // har man rullet selv, skal siden ligge i ro
+    for (const n of ['wheel', 'touchstart', 'keydown', 'pointerdown']) side.addEventListener(n, () => { selv = true; }, { once: true, passive: true });
+    side.scrollTop = dit;
+    bilder.tur.then(() => { if (!selv && artikkel.isConnected) side.scrollTop = dit; });
+  }
   valg.rull = 0;
 }
