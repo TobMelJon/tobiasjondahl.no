@@ -149,6 +149,7 @@ const bryter = (tekst, valgt, fn, cls, mer) => h('button', { type: 'button', cla
 const ikon = d => SV.s('svg', { viewBox: '0 0 24 24', class: 'ik', 'aria-hidden': 'true' }, SV.s('path', { d }));
 const knapp = () => bryter('Varmekart', st.paa, () => { if (st.paa) { st.paa = false; husk(); } else vis(); SV.render(); }, 'varmeknapp', { id: 'varmekart' });
 const rad = () => [knapp(), formknapp(), ...Object.keys(LAG).filter(finnes).map(k => bryter(LAG[k].navn, st.lag === k, () => { vis(k); SV.render(); }, 'varmelag', { id: 'varme_' + k, style: `--vf:${LAG[k].farger[2]}` }))];
+const slaaPaa = () => { vis(); SV.render(); };
 /* Viser mønsteret du bytter til */
 const formknapp = () => h('button', { type: 'button', class: 'lagknapp varmeform', id: 'varme_form', 'aria-label': st.form === 'ruter' ? 'Bytt til sekskanter' : 'Bytt til ruter', title: st.form === 'ruter' ? 'Sekskanter' : 'Ruter', onclick: () => { st.form = st.form === 'ruter' ? 'seks' : 'ruter'; husk(); SV.render(); } }, ikon(st.form === 'ruter' ? 'M12 3l7.800 4.500v9L12 21l-7.800-4.500v-9z' : 'M4 4h6.500v6.500H4zM13.500 4H20v6.500h-6.500zM4 13.500h6.500V20H4zM13.500 13.500H20V20h-6.500z'));
 function forklaring() {
@@ -157,7 +158,7 @@ function forklaring() {
   return h('div', { class: 'varme-tekst', role: 'group', 'aria-label': 'Hva fargene betyr' }, h('div', { class: 'varme-skala', 'aria-hidden': 'true' }, h('i', { style: `background:linear-gradient(90deg,${LAG[st.lag].farger.join()})` }), h('div', null, d.merker.map(t => h('span', { text: t })))),
     h('p', null, her ? d.tekst : `Ingenting i denne etasjen. ${d.tekst}`, spredt ? ' Uten fast plass er de spredt jevnt i rommet.' : '', d.mer ? [' ', rw(h('button', { type: 'button', class: 'lenkeknapp', onclick: d.til[1] }, d.til[0]))] : null));
 }
-SV.varme = { SIDE, celle, nettverdi, celler, farge, lagene: () => Object.keys(LAG).filter(finnes).map(k => [k, LAG[k].navn]), navn: () => LAG[st.lag].navn, paa, ledig: () => st.paa && ledig(ui.plan), tegn, rad, knapp, forklaring, nokkel: () => nokkel() + st.form, rom: id => data().rom.get(id), smart: () => st.paa && st.lag === 'naa', vis, st, _: { LAG, styrke, data } };
+SV.varme = { SIDE, celle, nettverdi, celler, farge, lagene: () => Object.keys(LAG).filter(finnes).map(k => [k, LAG[k].navn]), navn: () => LAG[st.lag].navn, paa, ledig: () => st.paa && ledig(ui.plan), tegn, rad, knapp, slaaPaa, forklaring, nokkel: () => nokkel() + st.form, rom: id => data().rom.get(id), smart: () => st.paa && st.lag === 'naa', vis, st, _: { LAG, styrke, data } };
 /* ?varme=strom i adressen åpner det rett */
 const q = new URLSearchParams(location.search).get('varme'); if (q) { st.paa = true; st.lag = LAG[q] ? q : st.lag; if (q === 'ruter' || q === 'seks') st.form = q; }
 })();

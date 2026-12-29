@@ -12,7 +12,7 @@ const FELT = {
   status: 'Status', type: 'Type', system: 'System', alvor: 'Alvor', symptom: 'Symptom', nesteSteg: 'Neste steg', hypoteser: 'Hypoteser', logg: 'Logg', historikk: 'Utført', kategori: 'Kategori', antall: 'Gjentas etter', enhet: 'Enhet', maaned: 'Fast måned', forslag: 'Forslag', engang: 'Engangsjobb',
   dato: 'Dato', tid: 'Klokkeslett', sted: 'Sted', dbm: 'Signal', ping: 'Ping', ned: 'Ned', opp: 'Opp', node: 'Node', kanal: 'Kanal', tap: 'Tap', merke: 'Modell', kobling: 'Kobling', lenke: 'Lenke', fil: 'Fil', bilde: 'Bilde', farge: 'Farge', fakta: 'Fakta',
   forside: 'Retning', lat: 'Breddegrad', lon: 'Lengdegrad', hinder: 'Hindringer', horisont: 'Fjellene rundt', etasjer: 'Høyder', yttervegg: 'Yttervegg', innervegg: 'Innervegg', tak: 'Tak', malt: 'Målt', bunn: 'Bunn', topp: 'Topp',
-  veggtyper: 'Veggmaterialer', veggtype: 'Vegger inne', ytterveggtype: 'Yttervegger', dekketype: 'Dekker', pingTil: 'Ping målt mot', bak: 'Står bak', mobler: 'Møbler', omriss: 'Omriss', kartlagt: 'Ferdig kartlagt', punktId: 'Punkt', nettId: 'Nettutstyr', uteplassId: 'Uteplass', fasade: 'Fasade', pipe: 'Pipe', terreng: 'Terreng', hoyde: 'Høyde', hjorner: 'Hjørner', rekkverk: 'Rekkverk', stolper: 'Stolper', fra: 'Fra', til: 'Til', bredde: 'Bredde',
+  veggtyper: 'Veggmaterialer', veggtype: 'Vegger inne', ytterveggtype: 'Yttervegger', dekketype: 'Dekker', pingTil: 'Ping målt mot', bak: 'Står bak', styrer: 'Styrer', slag: 'Slag', punkter: 'Vei', ligger: 'Ligger', sikkerhet: 'Sett eller antatt', kilde: 'Hvordan vi vet det', bilder: 'Bilder', fra: 'Fra', til: 'Til', start: 'Første ende går', slutt: 'Siste ende går', mobler: 'Møbler', omriss: 'Omriss', kartlagt: 'Ferdig kartlagt', punktId: 'Punkt', nettId: 'Nettutstyr', uteplassId: 'Uteplass', fasade: 'Fasade', pipe: 'Pipe', terreng: 'Terreng', hoyde: 'Høyde', hjorner: 'Hjørner', rekkverk: 'Rekkverk', stolper: 'Stolper', fra: 'Fra', til: 'Til', bredde: 'Bredde',
   hovedkran: 'Hovedkran', hovedbryter: 'Hovedbryter', slukkere: 'Slukkere', nettselskap: 'Nettselskap', rorlegger: 'Rørlegger', elektriker: 'Elektriker', forsikring: 'Forsikring'
 };
 const PEKER = { romId: 'rom', kursId: 'kurser', skapId: 'skap', forelderId: 'nett', sakId: 'saker', prosjektId: 'meta', punktId: 'punkter', nettId: 'nett', uteplassId: 'uteplasser' };
@@ -22,6 +22,7 @@ export const feltnavn = (k) => FELT[k] || SV.stor(k);
 export function radnavn(samling, id, data) {
   const d = data || {};
   if (samling === 'meta' && id.startsWith('prosjekt-')) return d.navn || 'Prosjekt';
+  if (samling === 'meta' && id.startsWith('foring-')) return ((SV.foring.SLAG[d.slag] || ['Ledning eller rør'])[0]) + (d.etasje ? ', ' + d.etasje : '');
   if (samling === 'meta') return META[id] || SV.stor(id);
   if (samling === 'plan') return SAMLING.plan;
   if (samling === 'apninger') return SV.stor(d.type || 'åpning') + (d.etasje ? ' i ' + d.etasje : '');
@@ -32,7 +33,7 @@ export function verdi(k, v) {
   if (typeof v === 'boolean') return v ? 'ja' : 'nei';
   if (typeof v === 'number') return SV.nb2 ? SV.nb2(v) : String(v).replace('.', ',');
   if (PEKER[k]) { const r = S[PEKER[k]][v]; return r ? (k === 'kursId' ? SV.kursTittel(r) : r.navn || r.tittel) : 'slettet'; }
-  if (k === 'bak') return (S.punkter[v] || S.nett[v] || { navn: 'slettet' }).navn;
+  if (k === 'bak' || k === 'fra' || k === 'til') return (S.punkter[v] || S.nett[v] || { navn: 'slettet' }).navn;
   if (k === 'plan' && v.b) return `${SV.nb(v.b)} × ${SV.nb(v.d)} m, ved x ${SV.nb(v.x)}, y ${SV.nb(v.y)}`;
   if (k === 'pos') return [v.x != null ? `${Math.round(v.x * 100)} % / ${Math.round(v.y * 100)} %` : '', v.z != null ? SV.nb(v.z) + ' m over gulvet' : ''].filter(Boolean).join(', ') || 'ikke satt';
   if (Array.isArray(v)) return v.length + (v.length === 1 ? ' punkt' : ' punkter');

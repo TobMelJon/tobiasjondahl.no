@@ -16,10 +16,11 @@ Hver samling er et oppslag `{ id: rad }`. Tall lagres som tall. Ukjent er `null`
 | `meta/nod` | hovedkran, hovedbryter, slukkere, nettselskap, rorlegger, elektriker, forsikring |
 | `meta/sol` | lat, lon, forside (kompassgrader forsiden vender mot), hinder (8 høyder i grader: N NØ Ø SØ S SV V NV), horisont (fjellene rundt, valgfritt: lat og lon den er regnet for, v med høyder i grader jevnt fordelt fra nord og med klokka, topper med navn, az og v, og kilde) |
 | `meta/bygg` | **ny**, se under |
+| `meta/foring-<id>` | ledninger og rør, én rad per strekning, se under |
 | `skap` | navn, nett, hovedsikring, jfb, plassering, romId (rommet skapet står i, valgfritt), notat, sort |
 | `kurser` | skapId, nr, navn, ampere, kar, tverrsnitt, jord (ja, nei, ukjent), status (antatt, bekreftet, planlagt), notat, testet (dato, valgfritt), iRunden (valgfritt) |
 | `rom` | navn, etasje, del (Hoveddel, Utleiedel), notat, plan, kartlagt (dato når kartleggingsrunden er ferdig i rommet, ellers null), homey (liste med id-er, valgfritt), godNatt (om «God natt» i 3D skal slukke lysene der, valgfritt), mobler (møbler som er flyttet eller tatt bort, valgfritt, se `3d/README.md`), veggtyper (valgfritt, se Bygget) |
-| `punkter` | navn, romId, type, kursId, bekreftet, watt, notat, pos, uteplassId, testet (dato, valgfritt), homey (id til enheten i Homey, valgfritt), montert (årstall, valgfritt), bak (valgfritt, se `pos` lenger nede) |
+| `punkter` | navn, romId, type, kursId, bekreftet, watt, notat, pos, uteplassId, testet (dato, valgfritt), homey (id til enheten i Homey, valgfritt), montert (årstall, valgfritt), bak (valgfritt, se `pos` lenger nede), styrer (hva en bryter slår av og på, liste med punkt-id, valgfritt) |
 | `apninger` | **ny**, dører og vinduer, se under |
 | `uteplasser` | **ny**, terrasser, carport og trapper ute, se under |
 | `saker` | tittel, system, alvor, status, romId, symptom, nesteSteg, hypoteser, logg, opprettet, oppdatert, kursId (valgfritt), ikkeKurs (liste med kurser saken ikke gjelder, valgfritt) |
@@ -49,6 +50,20 @@ Rommene er innvendige mål. Det første rommet i hjørnet starter derfor på x =
 - `hjorner`: liste av `[x, y]` for rom som ikke er rektangler. `x, y, b, d` er da rammen rundt.
 
 Et rom uten `plan` er ikke plassert. Det skal vises som «ikke plassert», aldri gjettes inn i huset.
+
+## Ledninger og rør: `meta/foring-<id>`
+
+`{ slag, etasje, punkter, kursId?, ligger?, sikkerhet?, kilde?, dato?, bilder?, notat?, fra?, til?, start?, slutt? }`
+
+- `slag`: `kabel`, `kaldt vann`, `varmt vann`, `avløp`, `gulvvarme` eller `nettkabel`. `kursId` gjelder kabel og elektrisk gulvvarme.
+- `punkter`: veien som `[[x, y], …]` i meter på arket, minst to. Én rad gjelder én etasje.
+- `ligger`: `vegg`, `tak`, `gulv`, `under gulvet` eller `utenpå`. Mangler den, står det «Vet ikke».
+- `sikkerhet`: `sett` gir hel strek. Alt annet, også når feltet mangler, er antatt og gir stiplet strek.
+- `kilde`: hvordan vi vet det, som en kort setning. `dato`: når det ble sett. `bilder`: id-er i `dokumenter`.
+- `fra`, `til`: id-en til et punkt eller nettutstyr. Står det i samme etasje, flytter den enden av streken seg med det.
+- `start`, `slutt`: `opp` eller `ned` når første eller siste ende går til en annen etasje. Fortsettelsen er en egen rad i den etasjen, med samme slag og kurs og en ende under 40 cm unna. Da kan man følge den videre.
+
+En rad med ukjent `slag` eller for få punkter tegnes ikke, men blir liggende. Det som ikke er lagt inn, er ukjent, aldri tomt.
 
 ## Bygget: `meta/bygg`
 
