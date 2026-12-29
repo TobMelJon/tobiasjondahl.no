@@ -82,6 +82,10 @@ Huset ses nå fra bakken, i øyehøyde og litt på skrå. Dra nedover for å se 
 
 [Kurs 3 tent](https://tobiasjondahl.no/hus/?kurs=3#3d), [i snittet](https://tobiasjondahl.no/hus/?kurs=3&ferd=snitt#3d): velg en kurs, så vokser en lysende tråd fra sikringsskapet til hvert punkt. Tråden er stiplet fordi veien er antatt: opp til taket, langs veggene og ned til punktet. Det står i visningen. Tallet i adressen er kursnummeret.
 
+## Solkart
+
+[Solkart i juni](https://tobiasjondahl.no/hus/?solkart=juni#3d), [i mars](https://tobiasjondahl.no/hus/?solkart=mars#3d): tomta og terrassen farges etter hvor mange timer sol de får den dagen, med timene skrevet på terrassen. Slå på «Sol», og velg I dag, Mars, Juni eller Des. Regnet av solbanen, retningen på huset, hindringene i dataene og skyggen fra huset selv. Trær og naboer er ikke med, og det står.
+
 ## Rundtur
 
 [Vis meg huset](https://tobiasjondahl.no/hus/?tur=1#3d): fra bakken, rundt hjørnet, taket av, ned gjennom etasjene, inn i stua og kjøkkenet og ut igjen til kveldslys, på omtrent et halvt minutt. Den er finest med Eksempelmøbler på: [med møbler](https://tobiasjondahl.no/hus/?tur=1&mobler=1#3d). Knappen står også i startbildet. Trykk i huset for å stoppe der du er. Er bevegelse slått av på enheten, blir det stillbilder du blar i. Den virker også i Kveld og med Eksempelmøbler på.

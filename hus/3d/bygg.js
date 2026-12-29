@@ -433,5 +433,5 @@ export function byggTomt(hus, bakke, terreng, F, { forside, nord, mobil, natt })
     hj.forEach((p, i) => { const q = hj[(i + 1) % 4], v = 0.012, dx = Math.sign(q[1] - p[1]) * v, dy = Math.sign(q[0] - p[0]) * v, f = [[p[0] - dx, p[1] - dy], [q[0] - dx, q[1] - dy], [q[0] + dx, q[1] + dy], [p[0] + dx, p[1] + dy]]; if (areal(f) < 0) f.reverse(); snor.kant(f, bakke + 0.6, bakke + 0.625); snor.felt(f, bakke + 0.625); });
     const m1 = new Mesh(ta(s.geometri()), ta(new MeshLambertMaterial({ color: F.stikke }))), m2 = new Mesh(ta(snor.geometri()), ta(new MeshLambertMaterial({ color: F.snor }))); m1.castShadow = true; m2.castShadow = true; g.add(m1, m2);
   }
-  return { grop, gruppe: g, ramme: R, rydd, vidde, skyer, mark, side: mk };
+  return { bakken: mt, grop, gruppe: g, ramme: R, rydd, vidde, skyer, mark, side: mk };
 }

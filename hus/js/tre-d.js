@@ -62,7 +62,7 @@ function smartBrikke() {
   return h('p', { class: 'tre-d-smart', role: 'status' }, Smart.kilde() === 'eksempel' ? h('b', { text: 'Eksempel' }) : null, b.tekst ? h('span', { text: b.tekst }) : null, b.skala ? [h('span', { text: '15°' }), h('i', { 'aria-hidden': 'true' }), h('span', { text: '26°' })] : null);
 }
 const AAR = [['', 'Vanlig'], ['naa', 'Som nå'], ['vaar', 'Vår'], ['sommer', 'Sommer'], ['host', 'Høst'], ['vinter', 'Vinter']];
-st.kursStart = new URLSearchParams(location.search).get('kurs'); st.turStart = new URLSearchParams(location.search).get('tur') === '1'; st.aarstid = husket('aarstid', AAR); st.utseende = husket('utseende', NAVN); st.ferd = husket('ferd', FERD);
+st.kursStart = new URLSearchParams(location.search).get('kurs'); st.solStart = new URLSearchParams(location.search).get('solkart'); if (st.solStart) st.lag.sol = true; st.turStart = new URLSearchParams(location.search).get('tur') === '1'; st.aarstid = husket('aarstid', AAR); st.utseende = husket('utseende', NAVN); st.ferd = husket('ferd', FERD);
 if (new URLSearchParams(location.search).get('mobler') === '1') st.lag.mobler = true;
 /* Kart og gange viser én etasje. Er hele huset valgt, begynner vi i 1. etasje, eller den øverste. */
 function settFerd(v) { st.ferd = v; if (!st.hus || !st.hus.settFerd) return; if (v === 'snitt') { st.etasje = null; } else if (v !== 'snu' && !st.etasje) { const l = etasjene(); st.etasje = l.includes('1. etasje') ? '1. etasje' : l[0] || null; st.hus.settEtasje(st.etasje); } if (v !== 'snu') st.lag.spreng = false; visLag(); st.ferd = st.hus.settFerd(v); visLag(); }
@@ -99,6 +99,7 @@ async function last() {
     if (st.aarstid && st.hus.settAarstid) st.hus.settAarstid(st.aarstid);
     /* ?kurs=3 åpner med kurs nummer 3 tent */
     if (st.kursStart) { const k = Object.entries(S.kurser || {}).map(([id, q]) => ({ ...q, id })).filter((q) => String(q.nr ?? '').trim() === st.kursStart.trim()).sort((a, c) => ((S.skap || {})[a.skapId]?.sort ?? 99) - ((S.skap || {})[c.skapId]?.sort ?? 99))[0]; st.kursStart = null; if (k) { st.kurs = k.id; st.lag.el = true; } }
+    if (st.solStart && st.hus.settSolkart) st.hus.settSolkart(st.solStart);
     sistLag = ''; visLag(); st.hus.settEtasje(st.etasje); st.hus.settKurs(st.kurs || null); if (st.ferd !== 'snu') settFerd(st.ferd); sistSmart = ''; if (st.smart) visSmart(true);
     if (st.tilRom) requestAnimationFrame(gaTilRom); else if (st.turStart) { st.turStart = false; setTimeout(visRundt, 300); }
     if (innerWidth > 760 && innerHeight < 520) setTimeout(() => vert.closest('.tre-d')?.scrollIntoView({ block: 'end' }), 0);
