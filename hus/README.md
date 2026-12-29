@@ -52,3 +52,4 @@ Krever Node, Playwright med Chromium og en lokal Postgres. Ingen av testene snak
     node hus/test/uten-nett.test.mjs
     node hus/test/varmekart.test.mjs
     node hus/test/nettkart.test.mjs
+    node hus/test/apninger.test.mjs
