@@ -11,7 +11,7 @@
         const halv = Math.acos(klem(-Math.tan(1.04) * Math.tan(helling), -1, 1)) * 12 / Math.PI + .1, sommertid = d.getTimezoneOffset() < new Date(d.getFullYear(), 0, 1).getTimezoneOffset() ? 1 : 0;
         const midt = 12.5 + sommertid; return [midt - halv, midt + halv];
     };
-    const [OPP, NED] = sol(new Date()), SKUMRING = .75, MYKT = .16;
+    const [OPP, NED] = sol(new Date()), SKUMRING = .75, MYKT = document.getElementById('lys') ? .16 : .03; // på Kontakt og 404 er grensen skarp, så teksten alltid kan leses
     const DAG = [247, 239, 216], MORGEN = [250, 231, 217], GYLLEN = [249, 224, 184], KVELD = [34, 30, 46], NATT = [17, 17, 24];
 
     const D = window.DOGN = { mykt: MYKT }; let time = 12;
@@ -44,7 +44,7 @@
         const t = time < 12 ? time + 24 : time, kveld = klem((t - fra) * 9) * (1 - klem((t - til) * 9)), tidlig = morgen ? klem((time - 6.2 - fra % 1) * 9) * (1 - klem((time - 8.9) * 3)) * (time < 12 ? 1 : 0) : 0;
         return Math.max(kveld, tidlig);
     };
-    const lerret = document.getElementById('lys'), c = lerret.getContext('2d'); let malt = false;
+    const lerret = document.getElementById('lys'), c = lerret?.getContext('2d'); let malt = false;
     window.VED_BILDE = ({ p, former, W, H }) => {
         const styrke = klem((p - 1.9) / .1) * klem((2.16 - p) / .1), hus = former[2];
         if (!hus || !hus.punkt || styrke <= 0 || D.moerkt <= 0) { if (malt) { c.clearRect(0, 0, lerret.width, lerret.height); malt = false; } return; }
@@ -67,7 +67,8 @@
     let naa = true;
     const folg = () => { if (naa) { if (skjema) skyver.value = klokka() * 60; still(klokka()); } };
     setInterval(folg, 20000); document.addEventListener('visibilitychange', folg);
-    if (!skjema) { folg(); return; }
+    const kl = parseFloat(new URLSearchParams(location.search).get('kl')); // ?kl=22 viser siden slik den er da
+    if (!skjema) { if (kl >= 0 && kl < 24) { naa = false; still(kl); } else folg(); return; }
     const velg = paa => { naa = paa; naaKnapp.setAttribute('aria-pressed', paa); };
     skyver.addEventListener('input', () => { velg(false); still(skyver.value / 60); });
     naaKnapp.addEventListener('click', () => { // glir tilbake til klokka er riktig igjen
@@ -75,7 +76,6 @@
         const steg = n => { const t = rolig ? 1 : klem((n - start) / 900); still(fra + (til - fra) * myk(t)); skyver.value = time * 60; if (t < 1) requestAnimationFrame(steg); else { velg(true); folg(); } }; requestAnimationFrame(steg);
     });
     skjema.addEventListener('submit', e => e.preventDefault());
-    const kl = parseFloat(new URLSearchParams(location.search).get('kl'));
     if (kl >= 0 && kl < 24) { velg(false); skyver.value = kl * 60; still(kl); } else folg();
     // Skyveren viser selv når det er mørkt
     const pst = t => (t / 24 * 100).toFixed(1) + '%';

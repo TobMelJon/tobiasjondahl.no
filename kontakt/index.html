@@ -76,6 +76,8 @@
 <script src="../forside/skrift.js"></script>
 <script src="../forside/former.js"></script>
 <script src="../forside/tegner.js"></script>
+<!-- Forslag: natt når det er mørkt ute. Hentes bare med ?dogn=1 i adressen. Hvordan det slås på for alle, står i /forside/BYTTE.md. -->
+<script>if (new URLSearchParams(location.search).get('dogn') === '1') document.write('<link rel="stylesheet" href="/forside/trekkspill/dogn.css"><script src="/forside/trekkspill/dogn.js"><\/script><script src="/forside/trekkspill/tegner-dogn.js"><\/script>');</script>
 <script src="side.js"></script>
 <!-- Forslag: samme topp overalt. Hentes bare med ?topp=felles i adressen. -->
 <script>if (new URLSearchParams(location.search).get('topp') === 'felles') document.body.append(Object.assign(document.createElement('script'), { src: '/forside/topp.js' }));</script>
