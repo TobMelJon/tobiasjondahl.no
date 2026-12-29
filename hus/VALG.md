@@ -15,6 +15,22 @@ Alt under bruker de samme dataene. Et valg huskes på enheten (`hus.valg2.*`; de
 
 **Valgt: Arkitekt** (29.12.2026).
 
+## Varmekart
+
+Knappen «Varmekart» på Plan. Kartflaten blir mørk, og rommene fylles av celler som lyser etter hvor mye det er der. Resten av appen beholder fargene sine. Valgene huskes på enheten (`hus.varme`).
+
+| Lenke | Hva den viser |
+|---|---|
+| `/hus/?varme=strom#plan` | Påstemplet effekt (watt) per punkt. |
+| `/hus/?varme=naa#plan` | Det apparatene bruker nå, fra Homey. Finnes ikke i det ekte huset før Homey er koblet til. I eksempelhuset er tallene oppdiktet, og det står der. |
+| `/hus/?varme=punkter#plan` | Hvor tett det er med uttak og lys. |
+| `/hus/?varme=nett#plan` | Siste måling i hvert rom, i dBm. |
+| `/hus/?varme=sol#plan` | Hvor lenge sola treffer et vindu i rommet i dag, om det er klart. Regnes av retningen på huset, vinduene og hindringene som er lagt inn. |
+| `/hus/?varme=saker#plan` | Åpne saker, og frister som er nær eller gått ut. |
+| `/hus/?varme=ruter#plan` | Ruter i stedet for sekskanter. `?varme=seks` bytter tilbake. |
+
+**Valgt: med, med sekskanter fra start** (29.12.2026). Et lag uten data viser det vanlige kartet, én setning om hva som mangler, og en knapp for å legge det inn.
+
 ## Å legge inn punkter
 
 Gjelder knappen «Sett ut punkter» på et rom.

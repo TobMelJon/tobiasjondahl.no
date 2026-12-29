@@ -1077,3 +1077,19 @@ body:has(.kart-bunn) #toast{bottom:calc(88px + env(safe-area-inset-bottom,0px))}
 .kl-bunn .kl-rest{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
 .rad-main b,.pr-forslag,.meta{text-wrap:pretty}
 .nod-skrevet{font-size:18px;font-weight:600}
+
+/* ---------- varmekart ---------- */
+.kart .varmelag[aria-pressed=true]{background:var(--vf);border-color:var(--vf);color:#0b0d0e}.kart .varmeform{padding:0 9px}.kart .varmeknapp .ik{width:14px;height:14px}
+/* Det mørke gjelder bare kartflaten og knappene oppå den. Arket ved siden av og resten av appen beholder fargene sine. */
+.kart-varme{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;transition:opacity .3s}.kart.varme .kart-varme{opacity:1}
+:root .kart.varme .kart-flate,:root .kart.varme .planark{--k-papir:#0b0d0e;--k-rute:#15191b;--k-vegg:#414d51;--k-blad:#7f8b8f;--k-glass:#a9c7d2;--k-rolig:#14181a;--k-ute:#14181a;--k-utekant:#4a5558;--surface:#14181a;--surface-2:#20272a;--ink:#eef1ec;--ink-2:#b9c3c1;--ink-3:#95a19f;--line:#2b3336;--line-strong:#4a5558;--accent:#ffb02e;--accent-ink:#1b1204;--accent-soft:#3a2a0c;color-scheme:dark}
+:root .kart.varme .kart-flate{background:var(--k-papir);color:var(--ink)}:root .kart.varme .planark{background:none}
+.kart.varme :is(.p-rom,.p-rom.ghost){fill:transparent!important;fill-opacity:1}.kart.varme :is(.p-monster,.p-akv,.p-glod,.p-rute){display:none}.kart.varme .p-uteflate{fill-opacity:0}
+.kart.varme .p-tekst text{stroke:#0b0d0e;stroke-opacity:.9;stroke-width:calc(4px*var(--u))}.kart.varme .p-areal{fill:var(--ink);font-weight:600}
+.kart-topp > .varme-linje{flex:1 0 100%;min-width:0;display:flex;pointer-events:none}.varme-linje > *{pointer-events:auto}.varme-tekst{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;max-width:100%;padding:8px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);font-size:14px;line-height:1.35}.varme-tekst p{flex:1 1 200px;margin:0}
+.varme-tekst.tom .btn{flex:none;min-height:40px}.varme-skala{flex:none;width:150px;font-size:12px;color:var(--ink-2)}.varme-skala i{display:block;height:8px;border-radius:4px}.varme-skala div{display:flex;justify-content:space-between;margin-top:2px}
+.lenkeknapp{padding:0;border:0;background:none;color:var(--accent);text-decoration:underline;text-underline-offset:2px;font:inherit}
+@media (min-width:761px){.kart.varme{background:var(--bg)}.kart.varme .kart-flate{margin:10px 0 10px 10px;border-radius:18px}.kart.varme .kart-ark{border-left:0;margin:10px;border-radius:18px;overflow:hidden}.varme-linje{padding-left:102px}.varme-tekst{max-width:640px}}
+@media (max-width:760px){.varme-tekst{width:100%;padding:7px 12px;font-size:13px}.varme-skala{width:120px}.varme-tekst p{flex-basis:150px}.varme-tekst .lenkeknapp{padding-block:6px;margin-block:-6px}}
+@media (min-width:600px){.kart .kart-topp:has(.varme-linje){flex-wrap:wrap}.kart-topp:has(.varme-linje) > .kart-lag{flex:1 1 0;min-width:0}}
+@media (max-height:500px) and (min-width:600px){.varme-linje{padding-left:0}.varme-tekst{padding:3px 12px;font-size:13px;flex-wrap:nowrap;min-width:0}.varme-skala{width:110px}.varme-tekst:not(.tom) p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1 1 0}}

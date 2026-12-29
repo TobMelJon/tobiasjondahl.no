@@ -141,6 +141,7 @@ SV.nett.lesCsv = lesCsv;
 SV.redigerEnhet = redigerEnhet;
 SV.nett.siste = siste;
 SV.nett.rediger = redigerEnhet;
+SV.nett.nyMaling = () => redigerMaling();
 
 SV.views.nett = vNett;
 SV.eksport.push(D => {
