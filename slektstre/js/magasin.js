@@ -21,7 +21,10 @@ export function kortSlektskap(tekst, maks = 5) {
   const ledd = (t) => t.split(/\s+/).filter((o) => o && !/^tidligere$/i.test(o)).length;
   const [, hode, parentes = ''] = String(tekst || '').match(/^([^(]*)(\(.*)?$/s) || [];
   if (!hode || ledd(hode) > maks) return '';
-  return (hode + (ledd(parentes) > maks ? '' : parentes)).trim();
+  // «Tipp-tipp-tipp-tipp-tippoldefar» blir «5 × tippoldefar»
+  const tipp = (hode.match(/tipp/gi) || []).length;
+  const kort = tipp > 3 ? hode.replace(/(?:tipp-?)+/i, `${tipp} × tipp`) : hode;
+  return (kort + (ledd(parentes) > maks ? '' : parentes)).trim();
 }
 
 const lenkeTil = (id, anker = '') => `#/person/${id}${anker ? `?til=${encodeURIComponent(anker)}` : ''}`;
