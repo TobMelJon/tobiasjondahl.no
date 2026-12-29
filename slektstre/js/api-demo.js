@@ -5,10 +5,12 @@ import { DEMO_PERSONER, DEMO_RELASJONER, DEMO_TEGNINGER } from './demo-data.js';
 import { byggSlekt } from './relasjoner.js';
 import { fyllUt, fulltNavn } from './person.js';
 import { erDatokode } from './dato.js';
+import { vilHaDemo, nokkel } from './lager.js';
 import { kanRedigere, kanSlette, kanEndreRelasjon, sjekkRelasjon, synligeIder } from './regler.js';
 
 const NOKKEL = 'slekt.demo.v5';
 const OKT = 'slekt.demo.okt';
+const TEGNINGER = 2; // økes når det kommer nye tegninger i eksempelet
 const ADMIN = 'demo-admin';
 
 const nyId = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()));
@@ -39,12 +41,13 @@ export class DemoApi {
   les() {
     try {
       const lagret = JSON.parse(localStorage.getItem(NOKKEL));
-      if (lagret && lagret.personer && lagret.relasjoner) return lagret;
+      if (lagret && lagret.personer && lagret.relasjoner) return this.medTegninger(lagret);
     } catch { /* starter på nytt */ }
     return {
       personer: kopi(DEMO_PERSONER),
       relasjoner: kopi(DEMO_RELASJONER),
       bilder: kopi(DEMO_TEGNINGER),
+      tegninger: TEGNINGER,
       invitasjoner: [],
       medlemmer: [{ brukerId: ADMIN, rolle: 'admin' }],
       brukere: {},
@@ -52,6 +55,16 @@ export class DemoApi {
       ikkeSamme: [],
       privat: {}
     };
+  }
+
+  /** De som prøvde eksempelet før tegningene kom, får dem også. Det de har slettet siden, kommer ikke tilbake. */
+  medTegninger(db) {
+    if (db.tegninger === TEGNINGER) return db;
+    const har = new Set((db.bilder ||= []).map((b) => b.id));
+    const personer = new Set(db.personer.map((p) => p.id));
+    db.bilder.push(...kopi(DEMO_TEGNINGER).filter((t) => !har.has(t.id) && personer.has(t.personId)));
+    db.tegninger = TEGNINGER;
+    return db;
   }
 
   skriv() {
@@ -68,7 +81,7 @@ export class DemoApi {
   }
 
   brukerId() {
-    return localStorage.getItem(OKT);
+    return localStorage.getItem(OKT) || (vilHaDemo() ? ADMIN : null); // med ?demo er man inne med en gang
   }
 
   meg() {
@@ -119,7 +132,7 @@ export class DemoApi {
     let id = this.db.brukere[epost];
     if (!id) {
       // Med en ventende invitasjon (lenke eller e-post) blir du en ny bruker, ellers logger du inn som admin
-      id = localStorage.getItem('slekt.invitasjon') || (await this.epostErInvitert(epost)) ? 'demo:' + epost : ADMIN;
+      id = localStorage.getItem(nokkel('slekt.invitasjon')) || (await this.epostErInvitert(epost)) ? 'demo:' + epost : ADMIN;
       this.db.brukere[epost] = id;
       this.skriv();
     }

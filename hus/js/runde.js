@@ -18,7 +18,7 @@ const begynt = (kid, r) => Object.keys(svarFor(kid, r)).some((id) => S.punkter[i
 const vei = (kid, mer = '') => 'kurser/runde' + (kid ? '/' + encodeURIComponent(kid) + mer : ''), til = (kid, mer) => { st.ny = ''; SV.go(vei(kid, mer)); };
 /* En kurs med en åpen sak foreslås aldri. Kan en sak gjelde den, kommer den sist. */
 const neste = (skapId) => { const r = les(), l = (skapId ? kurser(skapId) : alle()).filter((k) => !testet(k)).map((k) => ({ k, s: sakene(k) })).filter((x) => !x.s.sikre.length).sort((a, b) => !!a.s.mulige.length - !!b.s.mulige.length).map((x) => x.k); return l.find((k) => begynt(k.id, r)) || l[0] || null; };
-const apneSak = (id) => SV.go('saker', () => { ui.sakId = id; });
+const apneSak = SV.apneSak;
 /* Neste steg kan være en hel plan. To linjer holder til å kjenne den igjen. */
 const steg = (x) => { const n = String(x.nesteSteg || '').trim(); if (!n) return null; const lang = n.length > 80 || n.includes('\n'), hel = st.hele.has(x.id);
   return h('div', { class: 'runde-steg' + (lang && !hel ? ' kort' : '') }, h('p', { class: 'small' }, h('b', { text: 'Neste steg: ' }), n), lang ? h('button', { type: 'button', class: 'btn ghost mini', 'aria-expanded': String(hel), onclick: () => { if (hel) st.hele.delete(x.id); else st.hele.add(x.id); SV.render(); } }, hel ? 'Vis mindre' : 'Vis alt') : null); };

@@ -109,3 +109,4 @@
 @media print { .modus-les .wiki-kropp, .modus-les .infoboks { display: block; } .modus-les .wiki-innhold { display: none; } }
 
 .veien summary { color: inherit; }
+.demo-linje { margin-inline: calc(-1 * var(--marg)); }

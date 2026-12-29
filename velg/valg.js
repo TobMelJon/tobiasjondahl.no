@@ -24,6 +24,9 @@ export const VALG = [
     ['felles', 'Samme topp overalt', 'Navnet ditt øverst på alle sidene, og ett trykk til de andre delene.', '/slektstre/?topp=felles', F + 'felles-topp.webp'],
     ['ny', 'Linjen fra forsiden', 'Navnet til venstre og alle tre delene til høyre, med verktøyene under.', '/slektstre/?topp=ny', F + 'ny-topp.webp'],
     ['egen', 'I dag', 'Hver del har sin egen topp.', '/slektstre/', B + 'topp-idag.webp']] },
+  { id: 'slutt', del: 'Forsiden', navn: 'Slutten av forsiden', valg: [
+    ['naa', 'I dag', 'Trådene blir til en strek.', '/', B + 'slutt-naa.webp'],
+    ['hei', 'Hei', 'Trådene skriver «hei» over Kontakt. Rull helt ned for å se det.', '/?slutt=hei', F + 'hei.webp']] },
   { id: 'slektstil', del: 'Slektstre', navn: 'Utseendet i Slektstre', valg: [
     ['naa', 'I dag', 'Runde bilder og hvite kort.', '/slektstre/', B + 'slekt-naa.webp'],
     ['ny', 'Som forsiden', 'Store bokstaver og tynne tråder.', '/slektstre/?stil=ny', F + 'slektstre.webp'],
@@ -34,7 +37,8 @@ export const VALG = [
     ['magasin', 'Magasin', 'Dagens historie stort, så resten.', '/slektstre/?historier=magasin#/historier', F + 'slektstre-magasin.webp']] },
   { id: 'sider', del: 'Slektstre', navn: 'Nye sider i Slektstre', flere: true, valg: [
     ['steder', 'Steder', 'Hvor slekten bodde, og når.', '/slektstre/?side=steder', F + 'slektstre-steder.webp'],
-    ['tidslinje', 'Tidslinje', 'Slekten tiår for tiår.', '/slektstre/?side=tidslinje', F + 'slektstre-tidslinje.webp']] },
+    ['tidslinje', 'Tidslinje', 'Slekten tiår for tiår.', '/slektstre/?side=tidslinje', F + 'slektstre-tidslinje.webp'],
+    ['fortellinger', 'Fortellinger', 'Lengre historier på tvers av familiene. Her med oppdiktede folk.', '/slektstre/?demo#/fortellinger', B + 'fortellinger.webp']] },
   { id: 'husapp', del: 'Huset', navn: 'Hele husappen', valg: [
     ['naa', 'I dag', 'Rolig og ryddig, med alt i menyen.', '/hus/', B + 'app-naa.webp'],
     ['1', 'Trådene', 'Kursene som tråder ut i rommene.', '/hus/forslag/1/', B + 'app-1.webp'],

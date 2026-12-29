@@ -1,3 +1,3 @@
-- Ferdig: runde 1–60. Siste: liggende telefon og nettbrett gjennomgått, og main flettet inn.
+- Ferdig: runde 1–63. Siste: Vann og avløp med alder og neste kontroll.
 - I arbeid: ingenting halvferdig.
 - Neste: finpuss av det gjennomgangen finner. Å følge med på: uten-nett-testen om ny utgave hang én gang uten kjent årsak.

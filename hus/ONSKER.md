@@ -27,3 +27,13 @@ Siden «Smart» lagrer det Tobias merker, i raden `meta/smart`: `{ valg: { '<rom
 ## Kobling til Homey
 
 Valgfritt felt `homey` på et punkt (én id) eller et rom (en liste med id-er), med id-en til enheten i Homey. Det ligger i JSON og krever ingen endring i databasen. Siden virker uten. Feltet leses av `js/smart.js` og skrives av `js/enheter.js`. Adressen og nøkkelen til Homey lagres aldri der.
+
+## Prosjekter
+
+En ny rad per prosjekt i en samling som finnes, `meta/prosjekt-<id>`: `{ navn, romIder, notat, status: 'pågår' | 'ferdig', liste: [{ id, tekst, fag, gjort }], opprettet, oppdatert }`. Ingen tabell må endres. Raden lages først når noen lager et prosjekt.
+
+Valgfrie felt på `dokumenter/<id>`: `prosjektId` (id-en til raden i meta), `fase` (`'før'`, `'åpen'` eller `'etter'`; åpen er bildene fra før veggen ble lukket) og `flate` (`'Mot forsiden'`, `'Mot baksiden'`, `'Venstre vegg'`, `'Høyre vegg'`, `'Gulv'`, `'Tak'`, sett på plantegningen). Hva som ligger bak og målene står i `notat`, som finnes fra før.
+
+## Vann og avløp
+
+`punkter/<id>.montert`: årstallet utstyret ble montert, som tall. Valgfritt. `vedlikehold/<id>.punktId`: punktet jobben gjelder. Valgfritt. Begge ligger i JSON og krever ingen endring i databasen.

@@ -239,8 +239,8 @@ SV.views.kartlegg = () => { const r = ui.sub && S.rom[ui.sub]; return kan(r) ? v
 SV.forlat.kartlegg = () => { st.serie = null; nullstill(); st.rom = ''; };
 /* Punkter som er lagt inn uten plass i kartet: hva man får igjen for å sette dem ut, og én knapp til rommet med flest */
 SV.setUt = (etasje) => {
-  if (ui.readOnly) return null; const l = liste('rom').filter((r) => (!etasje || r.etasje === etasje) && kan(r)).map((r) => ({ r, n: uplassert(r.id).length })).filter((x) => x.n).sort((a, b) => b.n - a.n); if (!l.length) return null; const n = l.reduce((m, x) => m + x.n, 0), { r } = l[0];
-  return h('div', { class: 'sett-ut' }, h('p', null, h('b', { text: `${n} ${n === 1 ? 'punkt' : 'punkter'} mangler plass i kartet.` }), ' ', n === 1 ? 'Sett det ut, så finner du det igjen uten å lete.' : 'Sett dem ut, så ser du hvor alt er uten å stå i rommet.'), btn(`Start med ${r.navn || 'rom uten navn'} (${l[0].n})`, () => { SV.go(adresse(r.id), () => { const x = uplassert(r.id)[0]; if (x) ui.kommTil = { c: x.c, id: x.id, videre: true }; }); }, 'primary'));
+  if (ui.readOnly) return null; const l = liste('rom').filter((r) => (!etasje || r.etasje === etasje) && kan(r)).map((r) => ({ r, n: uplassert(r.id).length })).filter((x) => x.n).sort((a, b) => b.n - a.n); if (!l.length) return null; const n = l.reduce((m, x) => m + x.n, 0), pk = l.reduce((m, x) => m + uplassert(x.r.id).filter((y) => y.c === 'punkter').length, 0), en = n - pk, { r } = l[0], hva = [pk ? `${pk} ${pk === 1 ? 'punkt' : 'punkter'}` : '', en ? `${en} ${en === 1 ? 'nettenhet' : 'nettenheter'}` : ''].filter(Boolean).join(' og ');
+  return h('div', { class: 'sett-ut' }, h('p', null, h('b', { text: `${hva} mangler plass i kartet.` }), ' ', n === 1 ? 'Sett det ut, så finner du det igjen uten å lete.' : 'Sett dem ut, så ser du hvor alt er uten å stå i rommet.'), btn(`Start med ${r.navn || 'rom uten navn'} (${l[0].n})`, () => { SV.go(adresse(r.id), () => { const x = uplassert(r.id)[0]; if (x) ui.kommTil = { c: x.c, id: x.id, videre: true }; }); }, 'primary'));
 };
 /* Kortet på Hjem */
 SV.kartleggKort = () => {

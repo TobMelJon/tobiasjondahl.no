@@ -1,14 +1,15 @@
 // Fortellingene på tvers av slekta: oversikten på #/fortellinger og hver fortelling på #/fortellinger/<id>.
 // Hentes først når noen åpner en av dem. Leser bare. Hvor langt man er kommet, huskes i nettleseren.
 import { h } from './hjelp.js';
+import { nokkel } from './lager.js';
 import { delArtikkel, blokkNode, inlineNoder, nySamling } from './wiki.js';
 import { merkOrd } from './ordliste.js';
 import { noteTall, noteListe } from './noter.js';
 import { personBrikke } from './profil.js';
 import { reserverTekstbilder, visTekstbilder, visLysbilde, erBildefil } from './vedlegg.js';
-import { folkI, nesteFortelling, vedleggI, minutter, tidsrom, sokFortellinger, lenkeTilFortelling } from './fortellingsdata.js';
+import { folkI, nesteFortelling, vedleggI, minutter, tidsrom, sokFortellinger, lenkeTilFortelling, bildeplass } from './fortellingsdata.js';
 
-const HUSKET = 'slekt.fortelling'; // { id, blokk, del, andel }: avsnittet, hvor langt inn i det, og hvor mye av teksten som er lest
+const HUSKET = nokkel('slekt.fortelling'); // { id, blokk, del, andel }: avsnittet, hvor langt inn i det, og hvor mye av teksten som er lest
 const FERDIG = 0.97;
 const STRIPE = 60; // det som ligger over teksten øverst på siden
 const DOGN = 24 * 60 * 60 * 1000;
@@ -57,7 +58,9 @@ function forside(app, f, klasse, tag = 'span') {
   const ramme = h(tag, { class: `fort-bilde ${klasse}` });
   hentBilder(app, f, [f.bilde]).then(([v]) => {
     if (!v || !erBildefil(v)) return ramme.remove();
-    const img = h('img', { src: v.url, alt: '', decoding: 'async' });
+    // Avisklipp og dokumenter vises hele, så ingen bokstaver blir klippet over
+    if (v.type !== 'bilde') ramme.classList.add('klipp');
+    const img = h('img', { src: v.url, alt: '', decoding: 'async', style: { objectPosition: v.type === 'bilde' ? bildeplass(f) : '50% 50%' } });
     if (tag === 'span') ramme.append(img);
     else ramme.append(h('button', { type: 'button', class: 'tekst-bilde-knapp', 'aria-label': `Vis ${v.tekst || 'bildet'} større`, onclick: () => visLysbilde(app, app.slekt.byId.get(v.personId) || { id: v.personId }, v) }, img));
   });

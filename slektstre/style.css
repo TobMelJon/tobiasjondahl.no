@@ -553,6 +553,9 @@ fieldset.relasjoner legend { padding: 0 6px; font-size: 0.85rem; font-weight: 60
 }
 .forklaring .har-bruker::before { width: 9px; height: 9px; border-radius: 50%; background: var(--gronn); margin: 0 1px; }
 
+.demo-linje { flex: 1 0 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 16px; margin: 0 -20px -12px; padding: 7px 20px; background: #f3d98a; color: #2f2508; font-size: .95rem; line-height: 1.4; }
+.demo-linje[hidden] { display: none; }
+.demo-linje a { color: inherit; text-underline-offset: 3px; }
 .demo-merke {
     position: fixed;
     right: 16px;
@@ -809,6 +812,11 @@ button.galleri-bilde:hover img { transform: scale(1.04); }
     border-bottom: 1px solid var(--strek);
 }
 .admin-liste > li > :first-child { margin-right: auto; }
+.admin .invitasjon-boks { max-width: none; margin: 14px 0; }
+@media (max-width: 560px) { /* knappene på egen rad, likt for alle, uansett hvor langt navnet er */
+    .admin-liste.inviter > li::before { content: ""; order: 1; flex-basis: 100%; }
+    .admin-liste.inviter > li > .knapp { order: 2; flex: 1; justify-content: center; text-align: center; }
+}
 .admin-navn { font-weight: 600; }
 .ser-alt { display: inline-flex; align-items: center; gap: 6px; font-size: 0.9rem; cursor: pointer; }
 .liten-tekst { font-size: 0.85rem; }
@@ -1073,6 +1081,7 @@ span.vedlegg-forhand.ikon { cursor: default; }
 /* ---------- Mobil ---------- */
 @media (max-width: 760px) {
     .topp { padding: 10px 12px; gap: 8px; }
+    .demo-linje { margin: 0 -12px -10px; } .demo-linje a { padding: 11px 4px; margin: -11px -4px; }
     .tittel h1 { font-size: 1.3rem; }
     .verktoy { width: 100%; gap: 8px; }
     .sok { flex: 1; }

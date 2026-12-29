@@ -1,6 +1,8 @@
 // Bildene i teksten hentes når de nærmer seg skjermen. Plassen er satt av fra første stund, så teksten ligger i ro.
 // Størrelsen på bilder som er vist før, huskes i nettleseren (bare tall, ingenting om bildet).
-const LAGER = 'slekt.bildemaal';
+import { nokkel } from './lager.js';
+
+const LAGER = nokkel('slekt.bildemaal');
 const HUSK = 800;
 const UKJENT = [1200, 900];
 const FORAN = '1400px';

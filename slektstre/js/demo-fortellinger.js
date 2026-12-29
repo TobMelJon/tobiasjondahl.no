@@ -37,7 +37,7 @@ Han kjørte ruta i tre år til. Mannen som skulle fri, sendte kort hver jul. Det
   {
     id: 'den-andre-boka', nr: 2, tittel: 'Den andre boka',
     ingress: 'Landhandelen hadde to regnskapsbøker. Den ene lå på disken. Den andre lå i melbingen, og det var den som stemte.',
-    bilde: 'disken', personer: ['mormorsmor', 'mormorsfar', 'mormor', 'mormorssoster'], steder: ['Landhandelen'], fra: '1940', til: '1974',
+    bilde: 'disken', bildefokus: 'topp', personer: ['mormorsmor', 'mormorsfar', 'mormor', 'mormorssoster'], steder: ['Landhandelen'], fra: '1940', til: '1974',
     tekst: `[Mormors mor](#/person/mormorsmor) skrev pent. Det var viktig, for boka på disken skulle leses av andre. Der sto det hvem som hadde kjøpt hva, hvor mye de hadde rett på, og at alt gikk opp.
 
 Det gjorde det ikke. Det visste hele bygda, og ingen sa det høyt.
@@ -65,7 +65,7 @@ Butikken stengte i 1974. De siste dropsene gikk til skolen. Da de tømte melbing
   {
     id: 'brevene-som-ble-kortere', nr: 3, tittel: 'Brevene som ble kortere',
     ingress: 'Det første brevet fra Amerika var på åtte sider. Det siste var på én linje. Imellom ligger et helt liv.',
-    bilde: 'baaten', personer: ['oldefarsbror', 'farfarsfar', 'farfarsmor'], steder: ['Eksempelvik', 'Amerika'], fra: '1923', til: '1951',
+    bilde: 'baaten', bildefokus: 'bunn', personer: ['oldefarsbror', 'farfarsfar', 'farfarsmor'], steder: ['Eksempelvik', 'Amerika'], fra: '1923', til: '1951',
     tekst: `De var to brødre og én gard. Det regnestykket kunne alle. Våren 1923 gikk [den eldste](#/person/oldefarsbror) om bord med en koffert som var for stor for det han eide.
 
 {{bilde: baaten | bred | Den eneste som vinket, var han som skulle bli.}}
@@ -109,7 +109,7 @@ Hun visste ingenting. Men [søsteren hennes](#/person/mormorssoster) nynnet en m
   {
     id: 'forti-fuglekasser', nr: 5, tittel: 'Førti fuglekasser',
     ingress: 'En pensjonist, en kjeller og litt for mye bord.',
-    bilde: null, personer: ['farfar', 'far', 'farbror', 'faster'], steder: ['Kjelleren', 'Nabolaget'], fra: '1999', til: '2015',
+    bilde: 'klipp', personer: ['farfar', 'far', 'farbror', 'faster'], steder: ['Kjelleren', 'Nabolaget'], fra: '1999', til: '2015',
     tekst: `Da [farfar](#/person/farfar) ble pensjonist, kjøpte han bord til én fuglekasse. Butikken solgte bare hele pakker.
 
 Den første kassen ble skjev. Den andre ble rett, men uten hull. Etter den tiende sluttet han å måle, for da satt målene i hendene.^[Eksempelavisen, 3. mai 2004.]

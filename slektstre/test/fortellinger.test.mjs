@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { fortellinger } from '../js/api.js';
 import { DEMO_PERSONER, DEMO_TEGNINGER } from '../js/demo-data.js';
 import { tolkBlokker, renTekst } from '../js/wiki.js';
-import { iRekkefolge, folkI, fortellingerOm, nesteFortelling, vedleggI, tidsrom, sokFortellinger, minutter, lenkeTilFortelling } from '../js/fortellingsdata.js';
+import { iRekkefolge, folkI, fortellingerOm, nesteFortelling, vedleggI, tidsrom, sokFortellinger, minutter, lenkeTilFortelling, bildeplass } from '../js/fortellingsdata.js';
 
 const demo = iRekkefolge(await fortellinger({ erDemo: true }));
 const byId = new Map(DEMO_PERSONER.map((p) => [p.id, { ...p, navn: [p.fornavn, p.etternavn].filter(Boolean).join(' ') }]));
@@ -49,6 +49,13 @@ test('folk: de som er satt opp, de teksten lenker til, og bare dem leseren ser',
   assert.deepEqual(folkI(f), ['far', 'farfar', 'borte']);
   assert.deepEqual(folkI(f, byId), ['far', 'farfar']);
   assert.deepEqual(fortellingerOm([f, lag({ id: 'b' })], 'farfar').map((x) => x.id), ['a']);
+});
+
+test('bildefokus: topp og bunn, ellers midten', () => {
+  assert.equal(bildeplass(lag({ bildefokus: 'topp' })), '50% 0%');
+  assert.equal(bildeplass(lag({ bildefokus: ' Bunn' })), '50% 100%');
+  for (const verdi of [undefined, null, '', 'midt', 'constructor', 7]) assert.equal(bildeplass(lag({ bildefokus: verdi })), '50% 50%');
+  for (const f of demo) assert.ok([undefined, 'topp', 'midt', 'bunn'].includes(f.bildefokus), f.id);
 });
 
 test('neste går rundt, og lenken tåler rare id-er', () => {

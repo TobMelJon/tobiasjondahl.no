@@ -259,6 +259,10 @@ Så lenge `config.js` er tom, kjører siden i demo-modus. Alt lagres bare i din 
 python3 -m http.server 8000
 ```
 
+Med `?demo` i adressen (`/slektstre/?demo#/fortellinger`) åpnes det oppdiktede treet også når `config.js` er
+fylt ut. Da lages ikke Supabase-klienten, man er inne uten innlogging, og det som huskes i nettleseren, har
+egne nøkler (`js/lager.js`).
+
 Kjør kommandoen fra rotmappen til repoet, og åpne <http://localhost:8000/slektstre/>.
 Skriv hvilken som helst e-post og hvilke som helst seks siffer som kode.
 

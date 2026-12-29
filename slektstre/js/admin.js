@@ -1,5 +1,6 @@
 // Adminsiden: invitasjoner, ting å sjekke, duplikater, papirkurv, endringslogg og medlemmer.
 import { h, feilmelding, melding } from './hjelp.js';
+import { vilHaDemo, delingsadresse } from './lager.js';
 import { lukkKnapp, personBrikke, visInvitasjon, invitasjonsLenke } from './profil.js';
 import { avvikIHeleTreet, finnDuplikater, parNokkel, synligeIder } from './regler.js';
 import { navnMedAar, livTekst, fulltNavn, erDod } from './person.js';
@@ -71,7 +72,7 @@ export async function visAdmin(app, side, { slaa = null } = {}) {
           melding(`${p.navn} er koblet til ${epost.toLowerCase()} og kan bruke slektstreet nå.`, 'ok', { varighet: 10000 });
           await app.lastPersoner();
         } else {
-          melding(`Klart. Når ${epost.toLowerCase()} logger inn på slektstreet, blir de koblet til ${p.navn}. Send dem adressen ${location.origin}${location.pathname}`, 'ok', { varighet: 15000 });
+          melding(`Klart. Når ${epost.toLowerCase()} logger inn på slektstreet, blir de koblet til ${p.navn}. Send dem adressen ${delingsadresse()}`, 'ok', { varighet: 15000 });
         }
         tegnPaaNytt();
       } catch (err) {
@@ -97,9 +98,9 @@ export async function visAdmin(app, side, { slaa = null } = {}) {
         ventendeEpost.has(p.id)
           ? h('span', { class: 'merke', title: ventendeEpost.get(p.id) }, 'Venter på e-post')
           : ventende.has(p.id) ? h('span', { class: 'merke' }, 'Invitert') : null,
-        h('button', { type: 'button', class: 'knapp liten', onclick: () => visKobleEpost(p) }, 'Koble e-post'),
+        h('button', { type: 'button', class: 'knapp liten', 'aria-label': `Koble e-post til ${p.navn}`, onclick: () => visKobleEpost(p) }, 'Koble e-post'),
         h('button', {
-          type: 'button', class: 'knapp liten',
+          type: 'button', class: 'knapp liten', 'aria-label': `Lag lenke til ${p.navn}`,
           onclick: async () => {
             try {
               const inv = await app.api.lagInvitasjon(p.id);
@@ -133,7 +134,7 @@ export async function visAdmin(app, side, { slaa = null } = {}) {
     type: 'button', class: 'knapp liten',
     onclick: () => { visAlleInviter = true; filtrerInviter(); }
   }, `Vis alle ${utenBruker.length}`);
-  const inviterListe = h('ul', { class: 'admin-liste' });
+  const inviterListe = h('ul', { class: 'admin-liste inviter' });
   const inviter = h('section', {},
     h('h2', {}, 'Inviter familien'),
     h('p', {}, 'Lag en invitasjonslenke og send den til personen, eller koble e-posten deres direkte med «Koble e-post». Når de logger inn, tar de over karakteren sin og kan fylle ut sin egen profil.'),
@@ -517,7 +518,8 @@ export async function visAdmin(app, side, { slaa = null } = {}) {
 
   const demo = app.api.erDemo ? h('section', {},
     h('h2', {}, 'Demo-modus'),
-    h('p', {}, 'Siden er ikke koblet til Supabase ennå, så alt lagres bare i denne nettleseren. Se slektstre/README.md for hvordan du kobler den til.'),
+    h('p', {}, vilHaDemo() ? 'Alle her er oppdiktet. Det du endrer, lagres bare i denne nettleseren.'
+      : 'Siden er ikke koblet til Supabase ennå, så alt lagres bare i denne nettleseren. Se slektstre/README.md for hvordan du kobler den til.'),
     h('button', {
       type: 'button', class: 'knapp fare',
       onclick: () => {
