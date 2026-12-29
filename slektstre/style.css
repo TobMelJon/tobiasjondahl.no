@@ -2072,3 +2072,12 @@ a.sti-steg:hover { color: var(--blekk); text-decoration: underline; }
     .wiki-kilde, .hint, .vedlegg-type, .vedlegg-meta, .vedlegg-ogsa, .vedlegg-lenker, .kilder p { font-size: 1rem; }
     .vedlegg-lenker a, .vedlegg-lenker button { display: inline-flex; align-items: center; min-height: 44px; }
 }
+/* Historiene */
+@media (max-width: 760px) {
+    .historie-sok, .historie-filter select { min-height: 46px; font-size: 1.05rem; }
+    .historie-valg { min-height: 44px; font-size: 1rem; }
+    .dagens-merke, .dagens-hvem, .historie-hvem, .historie-antall, .historie-dag h3 { font-size: 1rem; }
+    .historie-kort > p { font-size: 1.05rem; }
+    .historie-kapitler { gap: 0; flex-direction: column; font-size: 1.05rem; }
+    .historie-kapitler a, .historie-kapitler .dempet { display: flex; align-items: center; min-height: 44px; }
+}
