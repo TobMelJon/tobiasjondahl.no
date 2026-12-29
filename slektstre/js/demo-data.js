@@ -109,5 +109,6 @@ export const DEMO_TEGNINGER = [
   tegning('bussen', 'farfar', ['farmor'], 'Melkebussen på fjellet'),
   tegning('disken', 'mormorsmor', ['mormor', 'mormorssoster'], 'Disken i landhandelen'),
   tegning('baaten', 'oldefarsbror', ['farfarsfar'], 'Båten til Amerika'),
-  tegning('fela', 'mormorsfar', ['morfar', 'mormor'], 'Fela på loftet')
+  tegning('fela', 'mormorsfar', ['morfar', 'mormor'], 'Fela på loftet'),
+  { ...tegning('klipp', 'farfar', [], 'Kasse nummer førti er ledig'), type: 'avis', dato: '2004-05-03', kilde: 'Eksempelavisen, side 6' }
 ];

@@ -262,3 +262,5 @@ fieldset.relasjoner legend { padding: 0 10px 0 0; color: var(--blekk); font-size
 .side-innhold.fort .fort-tekst > p { margin: 0; }
 
 .veien summary { color: inherit; }
+.demo-linje { margin-inline: calc(-1 * var(--marg)); }
+@media (min-width: 761px) { .demo-linje { margin-bottom: -13px; } }

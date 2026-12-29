@@ -7,12 +7,14 @@ import { visDato, visDatoISetning, alderTekst } from './dato.js';
 import { finnAvvik } from './regler.js';
 import { delArtikkel, blokkNode, inlineNoder, tolkBlokker, escMd, nySamling } from './wiki.js';
 import { merkOrd } from './ordliste.js';
+import { delingsadresse } from './lager.js';
 import { noteTall, noteListe } from './noter.js';
 import { fortellingerOm, lenkeTilFortelling } from './fortellingsdata.js';
 import { visVedlegg, vedleggTittel, visTekstbilder, reserverTekstbilder } from './vedlegg.js';
 
 export function invitasjonsLenke(kode) {
-  return `${location.origin}${location.pathname}?invitasjon=${encodeURIComponent(kode)}`;
+  const adresse = delingsadresse();
+  return `${adresse}${adresse.includes('?') ? '&' : '?'}invitasjon=${encodeURIComponent(kode)}`;
 }
 
 export function lukkKnapp(app) {
