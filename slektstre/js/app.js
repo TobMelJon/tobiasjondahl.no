@@ -335,6 +335,11 @@ function ruter() {
     visImport(app, side);
   } else {
     lukkSide();
+    if (app.miniEtter && app.miniEtter === app.treRot) {
+      visMini(app, app.treRot);
+      app.tre.fokuser(app.treRot); // midt i det som er igjen av skjermen
+    }
+    app.miniEtter = null;
     fornyHvisGammelt();
   }
 }
@@ -462,11 +467,6 @@ function tegnTre({ anker = null } = {}) {
   oppdaterUndertittel();
   oppdaterVisningsvalg();
   oppdaterForklaring();
-  if (app.miniEtter === app.treRot) {
-    visMini(app, app.treRot);
-    app.tre.fokuser(app.treRot);
-  }
-  app.miniEtter = null;
 }
 
 /**
