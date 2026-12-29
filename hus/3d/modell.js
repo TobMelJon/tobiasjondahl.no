@@ -431,7 +431,7 @@ export function lesHus(data) {
   const uteplasser = lesUteplasser(D).filter(u => !u.rom || plassert.some(r => r.id === u.rom));
   /* Det som ligger i høyde med en etasje over bakken, hører til den og løftes sammen med den. */
   for (const u of uteplasser) { u.inne = !!u.rom; const l = med.filter(e => Math.abs(e.gulv - u.hoyde) < 1.3).sort((a, b) => Math.abs(a.gulv - u.hoyde) - Math.abs(b.gulv - u.hoyde))[0]; u.etasje = u.inne ? null : l && l !== etasjer[0] ? l.navn : null; if (u.type === 'carport') u.etasje = null; }
-  for (const r of ute) { const u = uteplasser.filter(q => q.form && inni(q.form, r.midt.x, r.midt.y)).sort((a, b) => b.hoyde - a.hoyde)[0]; if (u) { r.flate = u.hoyde; r.paa = u.etasje; } }
+  for (const r of ute) { const lik = u => (/carport/i.test(r.navn) === (u.type === 'carport') ? 1 : 0), u = uteplasser.filter(q => q.form && inni(q.form, r.midt.x, r.midt.y)).sort((a, b) => lik(b) - lik(a) || b.hoyde - a.hoyde)[0]; /* carporten står under dekket, ikke oppå */ if (u) { r.flate = u.hoyde; r.paa = u.etasje; } }
   const husramme = med.length ? ramme(med.flatMap(e => e.omriss.flatMap(o => o.ytre))) : null, th = (bygg.terreng || {}).hoyder;
   const terreng = husramme && Array.isArray(th) && th.length === 4 && th.every(v => mellom(v, -15, 15)) ? { r: husramme, h: th } : null;
   const pb = bygg.pipe, pipe = husramme && pb && tall(pb.x) && tall(pb.y) && mellom(pb.topp, 0.5, 40) ? { x: pb.x, y: pb.y, b: mellom(pb.b, 0.1, 4) ? pb.b : 0.6, d: mellom(pb.d, 0.1, 4) ? pb.d : 0.6, topp: pb.topp, farge: farge(pb.farge) } : null;
