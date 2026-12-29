@@ -26,7 +26,7 @@ Hver samling er et oppslag `{ id: rad }`. Tall lagres som tall. Ukjent er `null`
 | `vedlikehold` | tittel, kategori, romId, antall, enhet, maaned, notat, historikk, engang, forslag, punktId (det jobben gjelder, valgfritt) |
 | `plan` | bilde å tegne etter, per etasje |
 | `nett` | navn, type, forelderId, kobling, romId, merke, status, notat, sort, pos, uteplassId, bak (valgfritt) |
-| `nettmal` | dato, tid, sted, romId, dbm, node, kanal, ping, tap, ned, opp, notat, pos (hvor i rommet det ble målt, `{ x, y }` som andel 0–1, valgfritt) |
+| `nettmal` | dato, tid, sted, romId, dbm, node, kanal, ping, tap, ned, opp, notat, pos (hvor i rommet det ble målt, `{ x, y }` som andel 0–1, valgfritt), pingTil (`nettsiden` når pingen er målt av siden selv, ellers er den til ruteren) |
 | `dokumenter` | tittel, kategori, dato, romId, sakId, punktId, nettId, fil, filtype, storrelse, lenke, notat, prosjektId, fase (før, åpen, etter), flate (de tre siste er valgfrie) |
 
 Etasjene heter `Kjeller / sokkel`, `1. etasje`, `2. etasje`, `Loft`, `Ute` og `Ikke plassert`.
