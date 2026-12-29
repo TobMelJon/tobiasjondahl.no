@@ -14,6 +14,8 @@
     rot.classList.remove('venter');
     if (T) rot.classList.add('levende');
 
+    const SLOR_HER = [[0, 46], [46, 84], [84, SKY]].map((d, i) => [...d, ...SLOR[i].slice(2)]); // de samme slørene som på forsiden, med litt færre tråder
+
     /* ---------- Mål ---------- */
     let W, H, SH, tett, smal, marg, topp, hoy, mellom, strekY, foersteStrek, sky, skyH;
     const VEKT = Skrift.navn;
@@ -27,7 +29,7 @@
             H = lerret.offsetHeight;
             const b = Math.round(W * tett), h = Math.round(H * tett);
             if (lerret.width !== b || lerret.height !== h) { lerret.width = b; lerret.height = h; }
-            sky = FORMER.baand(N, M, W, skyH = smal ? Math.min(SH, 760) : SH, smal, 0, SLOR.slice(0, 3));
+            sky = FORMER.baand(N, M, W, skyH = smal ? Math.min(SH, 760) : SH, smal, 0, SLOR_HER);
             foersteStrek = FORMER.slutt(N, M, W, SH, smal);
         }
         plasser();

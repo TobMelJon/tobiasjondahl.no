@@ -19,32 +19,29 @@ const bland = (a, b, t) => a + (b - a) * t;
 const klemt = x => x < -1 ? -1 : x > 1 ? 1 : x;
 
 /* Skyen bak navnet: et bredt, lavt bånd av silkestrøk, etter et bilde av perlemorskyer. Slørene er knipper av tråder som ligger nesten
-   parallelt, klemmes sammen, krysser hverandre og åpner seg igjen, med ett bølgesøkk til høyre for midten. De siste er små løse flak.
-   På en telefon ligger skyen under eller ved siden av navnet, og der har flakene ingenting å høre til. Da går trådene deres inn i de tre slørene.
-   [første tråd, siste tråd, plass i høyden, tykkelse, vridning, fart, fra, til] */
-const SLOR = [[0, 46, -.42, .5, 1.1, 5.2, -.2, 1.2], [46, 84, .1, .55, 2.6, 4.3, -.2, 1.2], [84, 108, .5, .36, .3, 6.4, -.2, 1.2],
-    [108, 115, -1.25, .13, .4, 3, .1, .33], [115, 122, -1.12, .16, 1.9, 3, .68, .96], [122, 128, 1.22, .1, .9, 3, .3, .52]];
-const SLOR_TELEFON = [[0, 54, ...SLOR[0].slice(2)], [54, 99, ...SLOR[1].slice(2)], [99, 128, ...SLOR[2].slice(2)]];
-FORMER.baand = (N, M, W, H, smal, midt, slor = smal || H < 500 ? SLOR_TELEFON : SLOR) => {
+   parallelt, klemmes sammen, krysser hverandre og åpner seg igjen, med ett bølgesøkk til høyre for midten.
+   Alle trådene går helt ut av skjermen på begge sider. Ingen slør får begynne eller slutte inne på den.
+   [første tråd, siste tråd, plass i høyden, tykkelse, vridning, fart] */
+const SLOR = [[0, 54, -.42, .5, 1.1, 5.2], [54, 99, .1, .55, 2.6, 4.3], [99, 128, .5, .36, .3, 6.4]];
+FORMER.baand = (N, M, W, H, smal, midt, slor = SLOR) => {
     const R = smal ? Math.min(W * .4, H * .17) : Math.min(H * .25, W * .15);
-    const [X, Y, C, Z, KS, KC, D] = Array.from({ length: 7 }, () => new Float32Array(M));
+    const [X, Y, C, Z, KS, KC] = Array.from({ length: 6 }, () => new Float32Array(M));
     return {
         slor,
         gjor(ut, tid) {
             let o = 0;
-            for (const [fra, til, plass, tykk, vri, gang, u0, u1] of slor) {
+            for (const [fra, til, plass, tykk, vri, gang] of slor) {
                 for (let k = 0; k < M; k++) { // det som er likt for alle trådene i sløret
                     const u = k / (M - 1), x = smal ? bland(-.35, 1.3, u) : bland(-.1, 1.1, u), f = vri + u * gang + .5 * Math.sin(u * 4 - tid * .09 + vri) + tid * .05, sokk = (x - .62) / (smal ? .19 : .14);
                     X[k] = x * W; C[k] = tykk * Math.cos(f); Z[k] = Math.sin(f); KS[k] = .1 * Math.sin(u * 19 + tid * .12); KC[k] = .1 * Math.cos(u * 19 + tid * .12);
                     Y[k] = plass * (.72 + .28 * Math.sin(u * 7.5 + vri * 2 + tid * .08)) + .62 * Math.exp(-sokk * sokk) + .2 * Math.sin(u * 5.4 + .6 + tid * .1) - .5 * (u - .5);
-                    D[k] = u0 < 0 ? 1 : mjuk(u0, u0 + .1, x) * (1 - mjuk(u1 - .12, u1, x));
                 }
                 for (let i = fra; i < til; i++) {
                     const v = (i - fra) / (til - fra - 1) * 2 - 1, vc = v * Math.cos(v * 1.5), vs = v * Math.sin(v * 1.5);
                     for (let k = 0; k < M; k++, o += FELT) {
                         const z = Z[k] * v;
                         ut[o] = X[k] + .012 * W * z; ut[o + 1] = midt + R * (Y[k] + C[k] * v + KS[k] * vc + KC[k] * vs);
-                        ut[o + 2] = z; ut[o + 3] = 1 + .2 * z; ut[o + 4] = (.5 + .25 * z) * D[k];
+                        ut[o + 2] = z; ut[o + 3] = 1 + .2 * z; ut[o + 4] = .5 + .25 * z;
                     }
                 }
             }
