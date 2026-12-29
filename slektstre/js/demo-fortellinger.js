@@ -109,7 +109,7 @@ Hun visste ingenting. Men [søsteren hennes](#/person/mormorssoster) nynnet en m
   {
     id: 'forti-fuglekasser', nr: 5, tittel: 'Førti fuglekasser',
     ingress: 'En pensjonist, en kjeller og litt for mye bord.',
-    bilde: null, personer: ['farfar', 'far', 'farbror', 'faster'], steder: ['Kjelleren', 'Nabolaget'], fra: '1999', til: '2015',
+    bilde: 'klipp', personer: ['farfar', 'far', 'farbror', 'faster'], steder: ['Kjelleren', 'Nabolaget'], fra: '1999', til: '2015',
     tekst: `Da [farfar](#/person/farfar) ble pensjonist, kjøpte han bord til én fuglekasse. Butikken solgte bare hele pakker.
 
 Den første kassen ble skjev. Den andre ble rett, men uten hull. Etter den tiende sluttet han å måle, for da satt målene i hendene.^[Eksempelavisen, 3. mai 2004.]

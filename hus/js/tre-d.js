@@ -69,6 +69,8 @@ function settFerd(v) { st.ferd = v; if (!st.hus || !st.hus.settFerd) return; if 
 const valg = (id, navn, l, verdi, klar, velg) => h('label', { class: 'tre-d-kurs ' + id }, h('span', { text: navn }), h('select', { id, 'aria-label': navn, disabled: !klar, value: verdi, onchange: (e) => { const v = e.target.value; e.target.blur(); velg(v); SV.render(); } }, l.map(([v, t]) => h('option', { value: v }, t))));
 /* Skapet står beskrevet med ord. Rommet ordene nevner, brukes. 3D trenger bare rom, navn og sted, så de følger med kursen. */
 const kursene = () => Object.fromEntries(Object.entries(S.kurser || {}).map(([id, k]) => { const s = (S.skap || {})[k.skapId]; const romId = s && (S.rom[s.romId] ? s.romId : SV.hvor?.romI?.(s.plassering || '') || ''); return [id, s ? { ...k, skap: { navn: s.navn, pos: s.pos, romId, romNavn: (S.rom[romId] || {}).navn || '' } } : k]; }));
+/* Brukeren trykket der punktet er. Bare stedet på gulvet endres, og det kan angres. */
+function settPaaPlass(id, pos) { const p = S.punkter[id]; if (!p) return; SV.toast(`${p.navn || 'Punktet'} er satt på plass.`, SV.write('punkter', id, { ...p, pos: { ...(p.pos || {}), ...pos } })); }
 /* Fra El-siden: åpner 3D med kursen tent. Kan bare brukes når minst ett punkt på kursen har plass i modellen. */
 SV.kanKursI3D = (id) => !!id && Object.values(S.punkter || {}).some((p) => p.kursId === id && S.rom[p.romId] && harPlan(S.rom[p.romId]));
 SV.visKursI3D = (id) => { st.kurs = id; st.lag.el = true; st.etasje = null; st.ferd = 'snu'; st.lag.spreng = false; st.smart = ''; SV.go('3d', () => { if (st.hus) { visSmart(true); settFerd('snu'); visLag(); st.hus.settEtasje(null); st.hus.settKurs(id, true); } }); };
@@ -101,7 +103,7 @@ async function last() {
   catch (e) { st.tilstand = 'mangler'; st.forsok++; SV.scheduleRender(); return; }
   if (ui.view !== '3d' || !SV.klar()) { st.tilstand = 'av'; return; }
   try {
-    st.hus = modul.lagHus3d(vert, { data: data(), utseende: st.smart === 'lys' ? 'kveld' : st.utseende, onLys: brytLys, onSkap: () => SV.go('kurser'), onPlasser: (rom) => SV.go('kartlegg/' + encodeURIComponent(rom)), onVelg: (v) => { st.valgt = v; SV.scheduleRender(); },
+    st.hus = modul.lagHus3d(vert, { data: data(), utseende: st.smart === 'lys' ? 'kveld' : st.utseende, onLys: brytLys, onSkap: () => SV.go('kurser'), onPlass: settPaaPlass, onPlasser: (rom) => SV.go('kartlegg/' + encodeURIComponent(rom)), onVelg: (v) => { st.valgt = v; SV.scheduleRender(); },
       /* gikk i trappa til en annen etasje */
       onEtasje: (e) => { st.etasje = e; SV.scheduleRender(); },
       /* skjermkortet kom ikke tilbake: start på nytt med samme etasje, kurs og lag */
@@ -218,7 +220,7 @@ function valgtKort() {
   const linje = v.type === 'rom' ? (harPlan(x) ? `${SV.nb2(x.plan.b)} × ${SV.nb2(x.plan.d)} m${x.plan.malt ? '' : ', omtrentlig'}` : 'Ikke plassert') : [x.type, r && r.navn, v.type === 'punkt' && SV.erEl(x.type) ? (k ? SV.kursTittel(k) : 'ukjent kurs') : '', x.pos && typeof x.pos.x === 'number' ? '' : 'plassering ikke satt'].filter(Boolean).join(' · ');
   return h('div', { class: 'tre-d-bunn' }, h('div', { class: 'tre-d-kort' }, h('h2', { text: x.navn || 'Uten navn' }), h('p', { class: 'meta', text: linje }),
     h('button', { type: 'button', class: 'tre-d-lukk', 'aria-label': 'Lukk', onclick: () => { st.valgt = null; if (st.hus) st.hus.velg(null); SV.render(); } }, '×'),
-    h('div', { class: 'acts' }, r ? btn('Vis i planen', () => SV.apneRom(v.type === 'rom' ? v.id : x.romId)) : null,
+    h('div', { class: 'acts' }, v.type === 'punkt' && r && harPlan(r) && !x.uteplassId && !(x.pos && typeof x.pos.x === 'number') && st.hus && st.hus.settUt ? rw(btn('Sett på plass', () => st.hus.settUt([v.id]))) : null, r ? btn('Vis i planen', () => SV.apneRom(v.type === 'rom' ? v.id : x.romId)) : null,
       rw(btn('Rediger', () => (v.type === 'rom' ? SV.redigerRom(v.id) : v.type === 'punkt' ? SV.redigerPunkt(v.id) : SV.redigerEnhet(v.id)), 'ghost')))));
 }
 SV.views['3d'] = () => {

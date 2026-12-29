@@ -238,3 +238,4 @@ fieldset.relasjoner legend { padding: 0 10px 0 0; color: var(--blekk); }
 [tabindex="-1"]:focus { outline: none !important; }
 
 .veien summary { color: inherit; }
+.demo-linje { margin-inline: calc(-1 * var(--marg)); }
