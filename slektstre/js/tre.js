@@ -1344,7 +1344,11 @@ export class Tre {
     const smal = o.bredde < 600;
     if (!n || this.vis.k >= (smal ? LESBAR_K : 0.5)) return;
     const k = smal ? LESBAR_K : 0.55;
-    Object.assign(this.vis, { k, x: o.venstre + o.bredde / 2 - n.x * k, y: o.topp + o.hoyde * 0.62 - n.y * k });
+    let y = o.topp + o.hoyde * 0.62;
+    if (smal && [...this.pos.values()].some((m) => m.y < n.y - GEN_H * 1.5)) { // plass til hele besteforeldrene, så langt den i midten og knappen under fortsatt synes
+      y = Math.max(y, Math.min(o.topp + 12 + (GEN_H * 2 + KORT_H / 2) * k, o.topp + o.hoyde - (KORT_H / 2 + 36) * k));
+    }
+    Object.assign(this.vis, { k, x: o.venstre + o.bredde / 2 - n.x * k, y: y - n.y * k });
     this.oppdater();
   }
 

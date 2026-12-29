@@ -82,7 +82,7 @@ export function sendFiler() {
       try { await innen(a.lastOpp(id, f.blob, f.type), 120000); }
       catch (e) {
         if (a !== api) return;
-        if (!/exist/i.test(e.message)) { igjen = igjen || 20000; const nett = e.kode === 'nett'; sett(id, nett ? 'nett' : 'feil'); if (nett) { for (const x of ikkeSendt.keys()) sett(x, 'nett'); return; } if (e.kode === 'innlogging') return; if (for_ !== 'feil') SV.toast('Et bilde er ikke sendt ennå, men ligger trygt på telefonen: ' + e.message); igjen = 60000; continue; }
+        if (!/already exists/i.test(e.message)) { /* «does not exist» er en feil, og da må bildet bli liggende */ igjen = igjen || 20000; const nett = e.kode === 'nett'; sett(id, nett ? 'nett' : 'feil'); if (nett) { for (const x of ikkeSendt.keys()) sett(x, 'nett'); return; } if (e.kode === 'innlogging') return; if (for_ !== 'feil') SV.toast('Et bilde er ikke sendt ennå, men ligger trygt på telefonen: ' + e.message); igjen = 60000; continue; }
       }
       await lager('readwrite', (s) => s.delete(k)); if (a !== api) return; sett(id, '');
       if (!ikkeSendt.size && lovet) { SV.toast(lovet === 1 ? 'Bildet er sendt og trygt lagret.' : 'Alle bildene er sendt og trygt lagret.'); lovet = 0; }
