@@ -25,7 +25,7 @@ const KABEL_MAKS = { 1.5: 13, 2.5: 16, 4: 25, 6: 32, 10: 50, 16: 63 };
 const S = Object.fromEntries(COLLS.map(c => [c, {}]));
 const ui = {
   view: 'oversikt', mode: 'starter', skjerm: null, readOnly: false, demo: false,
-  kartlegg: null, sakId: null, bareUkjent: false, visLoste: false, medLoste: false,
+  sakId: null, bareUkjent: false, visLoste: false, medLoste: false,
   maling: { l1: '', l2: '', l3: '', l12: '', l13: '', l23: '', av: '', avTekst: '', sak: '' },
   draft: { hyp: '', loggTekst: '', loggType: 'Observasjon', loggDato: '' },
   raf: 0, dirty: false, keep: false, alleUtfort: false, sisteView: '', laas: false
@@ -288,7 +288,7 @@ function settRad(coll, id, data) {
   if (klar()) scheduleRender();
 }
 function kobleTil(l) { lager = SV.lager = l; }
-function tomAlt() { for (const c of COLLS) S[c] = {}; SV.dataNr++; ui.sakId = null; ui.kartlegg = null; if (SV.steg) SV.steg.nullstill(); }
+function tomAlt() { for (const c of COLLS) S[c] = {}; SV.dataNr++; ui.sakId = null; if (SV.steg) SV.steg.nullstill(); }
 function endreSak(id, fn) { const x = clone(S.saker[id]); fn(x); x.oppdatert = today(); return write('saker', id, x); }
 
 /* ---------- tegning ---------- */
@@ -427,13 +427,13 @@ function vOversikt() {
       rw(btn('Utført', () => registrerUtfort(o.id))))),
     ...flagg.map(([kid, t]) => h('button', { class: 'rad', type: 'button', onclick: () => kursArk(kid) }, h('span', { class: 'rad-main' }, h('b', { text: t })), h('span', { class: 'rad-side' }, h('span', { class: 'chip warn', text: 'El' })))), ...andre.map(x => sakRad(x))];
   const maks = ui.altNaa ? rader.length : 5, neste = oppgaver().find(o => o.f && o.f.niva === 'senere');
-  const kartl = kurser.length || rader.length ? [montert.length ? [bekr.length, montert.length, 'kurser er bekreftet ved å slå av sikringen', '#kurser'] : null, elP.length ? [medKurs.length, elP.length, 'elektriske punkter har kjent kurs', '#rom'] : null].filter(Boolean) : [];
+  const kartl = kurser.length || rader.length ? [montert.length && ui.readOnly ? [bekr.length, montert.length, 'kurser er bekreftet ved å slå av sikringen', '#kurser'] : null, elP.length ? [medKurs.length, elP.length, 'elektriske punkter har kjent kurs', '#rom'] : null].filter(Boolean) : [];
   return [SV.hjemBilde(), h('div', { class: 'hjem' },
     h('div', { class: 'hjem-spalte' },
       h('section', null, h('div', { class: 'vhead' }, h('h2', { text: rader.length ? 'Bør gjøres nå' : 'Ingenting haster' }), rw(btn('Ny sak', () => redigerSak(), 'mini'))),
         rader.length ? h('div', { class: 'sheet' }, rader.slice(0, maks), rader.length > 5 ? h('div', { class: 'fot' }, btn(ui.altNaa ? 'Vis færre' : `Vis alle ${rader.length}`, () => { ui.altNaa = !ui.altNaa; render(); }, 'ghost')) : null) : null,
         neste ? h('p', { class: 'small dim' }, 'Neste vedlikehold: ', h('a', { class: 'neste-lenke', href: '#vedlikehold' }, `${neste.tittel}, ${fristTekst(neste.f)}`)) : null),
-      SV.kartleggKort() || kartl.length ? h('section', null, h('h2', { text: 'Hvor godt huset er kjent' }), SV.kartleggKort(), kartl.length ? h('div', { class: 'sheet' }, kartl.map(([n, av, t2, mot]) => h('a', { class: 'stat', href: mot }, h('p', null, h('b', { text: `${n} av ${av}` }), ' ' + t2), fremdrift(n, av)))) : null) : null),
+      SV.kartleggKort() || SV.runde.kort() || kartl.length ? h('section', null, h('h2', { text: 'Hvor godt huset er kjent' }), SV.kartleggKort(), SV.runde.kort(), kartl.length ? h('div', { class: 'sheet' }, kartl.map(([n, av, t2, mot]) => h('a', { class: 'stat', href: mot }, h('p', null, h('b', { text: `${n} av ${av}` }), ' ' + t2), fremdrift(n, av)))) : null) : null),
     h('div', { class: 'hjem-spalte' }, SV.nodinfo(), SV.systemer(), husfakta))];
 }
 function sakRad(s, forste) {
@@ -454,14 +454,14 @@ function vUtenSkap() {
   return h('section', { class: 'sheet skap' }, h('header', { class: 'sheet-head' }, h('div', { class: 'grow' }, h('h2', { text: 'Uten sikringsskap' }), h('p', { class: 'meta', text: skapSortert().length ? 'Trykk på kursen, velg Rediger og sett den i riktig skap.' : 'Legg inn skapet først. Så kan kursene settes i det.' }))), l.map(vKursRad));
 }
 function vKurser() {
-  if (ui.kartlegg && S.kurser[ui.kartlegg]) return vKartlegg(ui.kartlegg);
-  ui.kartlegg = null;
+  if (/^runde(\/|$)/.test(ui.sub) && SV.runde) return SV.runde.side();
   const skap = skapSortert();
   return [
     h('div', { class: 'vhead' },
       h('div', null, h('h1', { text: 'Sikringsskap og kurser' }),
         h('p', { class: 'lede', text: 'Trykk på en sikring for å se hva som henger på den, finne det i kartet, eller slå den av og merke hva som dør.' })),
       h('div', { class: 'acts' }, h('a', { class: 'btn', href: '#maling' }, 'Jordfeilsjekk'), rw(btn('Nytt skap', () => redigerSkap())))),
+    SV.runde.kort(),
     vUtenSkap(),
     skap.length ? skap.map(vSkap) : h('div', { class: 'empty' },
       h('h2', { text: 'Ingen sikringsskap lagt inn' }),
@@ -501,55 +501,13 @@ function kursArk(id) {
   const ps = liste('punkter').filter(p => p.kursId === id), rom = romSortert().filter(r => ps.some(p => p.romId === r.id)), rad = (a, b) => h('p', { class: 'ark-fakta' }, h('span', { text: a }), h('b', { text: b }));
   dlg.replaceChildren(h('div', { class: 'form kursark' }, h('header', { class: 'form-head' }, h('i', { class: 'merke stor', style: `background:${SV.kursFarge(id)}`, text: nrTekst(k) }), h('div', { class: 'grow' }, h('h2', { text: k.navn || 'Uten navn' }), kursStatus(k)), btn('Lukk', () => dlg.close(), 'ghost')),
     h('div', { class: 'form-body' },
-      h('div', { class: 'acts' }, ps.some(p => S.rom[p.romId]) ? btn('Vis i kartet', lukk(() => SV.visITegning('kurser', id)), 'primary') : null, rw([k.status !== 'planlagt' ? btn('Slå av og test', lukk(() => { ui.kartlegg = id; if (ui.view !== 'kurser') { ui.keep = true; location.hash = 'kurser'; } else { render(); window.scrollTo(0, 0); } })) : null, btn('Rediger', () => { dlg.close(); redigerKurs(id); })])),
-      h('div', { class: 'faktablokk' }, rad('Sikring', sikringTekst(k)), rad('Kabel', k.tverrsnitt ? nb(k.tverrsnitt) + ' mm²' : 'ukjent'), rad('Jord', { ja: 'jordet', nei: 'ujordet' }[k.jord] || 'ukjent'),
+      h('div', { class: 'acts' }, ps.some(p => S.rom[p.romId]) ? btn('Vis i kartet', lukk(() => SV.visITegning('kurser', id)), 'primary') : null, rw([k.status !== 'planlagt' ? btn('Slå av og test', lukk(() => go('kurser/runde/' + encodeURIComponent(id)))) : null, btn('Rediger', () => { dlg.close(); redigerKurs(id); })])),
+      h('div', { class: 'faktablokk' }, rad('Sikring', sikringTekst(k)), rad('Kabel', k.tverrsnitt ? nb(k.tverrsnitt) + ' mm²' : 'ukjent'), rad('Jord', { ja: 'jordet', nei: 'ujordet' }[k.jord] || 'ukjent'), k.testet && k.status === 'bekreftet' ? rad('Testet', fmtDato(k.testet)) : null,
         l.w ? [rad('Alt på samtidig', `${fmtA(l.a)}${k.ampere ? ` av ${k.ampere} A` : ''}, ${fmtW(l.w)}`), k.ampere ? bar(l.a / k.ampere, niva) : null] : null),
       kab ? h('p', { class: 'flag warn', text: kab }) : null, k.jord === 'nei' ? h('p', { class: 'flag warn', text: 'Kursen er ujordet.' }) : null, k.notat ? h('p', { class: 'note', text: k.notat }) : null,
       ps.length ? rom.map(r => h('div', null, h('h3', { text: `${r.navn}, ${String(r.etasje).toLowerCase()}` }), ps.filter(p => p.romId === r.id).sort(navnSort).map(p => h('button', { type: 'button', class: 'ark-rad', onclick: lukk(() => SV.visITegning('punkter', p.id)) }, h('i', { class: 'merke', style: `background:${SV.kursFarge(id)}` }, SV.ikon(p)), h('span', { class: 'ark-navn' }, h('b', { text: p.navn || 'Uten navn' }), h('span', { class: 'meta', text: [p.type, p.watt ? fmtW(p.watt) : '', p.bekreftet ? 'testet' : 'ikke testet'].filter(Boolean).join(' · ') }))))))
         : h('p', { class: 'small dim', text: 'Ingen punkter er koblet til. Slå av sikringen, og merk det som dør.' }))));
   dlg.showModal();
-}
-function vKartlegg(kid) {
-  const k = S.kurser[kid];
-  const pts = liste('punkter').filter(p => erEl(p.type));
-  const mine = pts.filter(p => p.kursId === kid).length;
-  /* rommene kursen sto i da du begynte, først. Rekkefølgen ligger fast, så ingenting flytter seg mens du trykker. */
-  if (!vKartlegg.start || vKartlegg.start.kid !== kid) vKartlegg.start = { kid, rom: new Set(pts.filter(p => p.kursId === kid).map(p => p.romId)) };
-  const rom = romSortert(), mineRom = rom.filter(r => vKartlegg.start.rom.has(r.id));
-  const ferdig = () => {
-    vKartlegg.start = null;
-    if (S.kurser[kid] && S.kurser[kid].status !== 'bekreftet') { write('kurser', kid, { ...clone(S.kurser[kid]), status: 'bekreftet' }); toast(kursKort(k) + ' er merket som bekreftet.'); }
-    ui.kartlegg = null; render(); window.scrollTo(0, 0);
-  };
-  return [
-    h('section', { class: 'kart-top' },
-      h('p', { class: 'eyebrow', text: 'Kartlegger' }),
-      h('h1', null, h('span', { class: 'tape big', text: nrTekst(k) }), ' ', k.navn || 'Uten navn'),
-      h('p', { class: 'lede', text: 'Slå av denne sikringen. Gå gjennom huset og trykk på alt som er dødt. Trykk en gang til for å angre.' }),
-      h('div', { class: 'acts' },
-        btn('Lukk uten å bekrefte', () => { vKartlegg.start = null; ui.kartlegg = null; render(); window.scrollTo(0, 0); }),
-        ui.readOnly ? h('span', { class: 'dim small', text: `${mine} ${mine === 1 ? 'punkt' : 'punkter'} på kursen` }) : null)),
-    rom.length ? [...(mineRom.length ? [['Her er kursen fra før', mineRom]] : []), ...grupperEtasje(rom.filter(r => !mineRom.includes(r)))].map(([et, rs]) => h('section', null,
-      h('h2', { class: 'etasje', text: et }),
-      rs.map(r => h('div', { class: 'kart-rom' },
-        h('h3', { text: r.navn + (r.del === 'Utleiedel' && !/utleie/i.test(r.navn || '') ? ' (utleiedel)' : '') }),
-        h('div', { class: 'toggles' },
-          pts.filter(p => p.romId === r.id).sort(navnSort).map(p => vToggle(p, kid)),
-          rw(h('button', { class: 'pt-add', type: 'button', onclick: () => redigerPunkt(null, { romId: r.id, kursId: kid, bekreftet: true }) }, '+ Punkt'))))))) :
-      h('div', { class: 'empty' }, h('h2', { text: 'Ingen rom ennå' }), h('p', { text: 'Legg inn rommene først, så kan du merke punktene etter hvert som du går runden.' })),
-    rw(h('div', null, btn('Nytt rom', () => SV.nyttRom()))),
-    /* 5: knappen er med nederst på skjermen hele runden */
-    rw(h('div', { class: 'kart-bunn' }, h('span', { text: `${mine} ${mine === 1 ? 'punkt' : 'punkter'} på ${kursKort(k)}` }), btn(k.status === 'bekreftet' ? 'Ferdig' : 'Ferdig, bekreft', ferdig, 'primary')))
-  ];
-}
-function vToggle(p, kid) {
-  const on = p.kursId === kid;
-  const annen = !on && p.kursId && S.kurser[p.kursId];
-  return h('button', {
-    class: 'pt-toggle', type: 'button', 'aria-pressed': String(on), disabled: ui.readOnly,
-    onclick: () => { const d = clone(S.punkter[p.id]); if (on) { d.kursId = ''; d.bekreftet = false; } else { d.kursId = kid; d.bekreftet = true; } write('punkter', p.id, d); }
-  }, h('i'), h('span', null, h('b', { text: p.navn || 'Uten navn' }),
-    h('small', { text: on ? 'Dødt nå, hører til denne kursen' : annen ? 'Står på ' + kursKort(annen) : (p.type || 'Punkt') })));
 }
 
 /* ---------- Rom ---------- */
@@ -1085,7 +1043,7 @@ function redigerSkap(id) {
   });
 }
 function slettKurs(id) {
-  for (const p of liste('punkter').filter(p => p.kursId === id)) write('punkter', p.id, { ...clone(S.punkter[p.id]), kursId: '', bekreftet: false });
+  for (const p of liste('punkter').filter(p => p.kursId === id)) write('punkter', p.id, { ...clone(S.punkter[p.id]), kursId: '', bekreftet: false, testet: undefined });
   return remove('kurser', id);
 }
 /* Neste ledige nummer i skapet, skrevet på samme måte som de andre: 07 etter 06. Tomt når numrene ikke er tall. */
@@ -1175,7 +1133,7 @@ function redigerPunkt(id, preset) {
       { key: 'watt', label: 'Effekt (W)', type: 'number', hint: 'Påstemplet effekt. Brukes til å regne last på kursen.' },
       hoydefelt(old),
       { key: 'notat', label: 'Notat', type: 'textarea', rows: 2 }].filter(Boolean),
-    onSave: v => write('punkter', id || nyId(), { ...clone(old), ...medHoyde(v.romId === old.romId ? old : {}, v), ...(v.romId === old.romId ? {} : { pos: undefined, uteplassId: undefined }), bekreftet: v.kursId ? v.bekreftet : false }),
+    onSave: v => write('punkter', id || nyId(), { ...clone(old), ...medHoyde(v.romId === old.romId ? old : {}, v), ...(v.romId === old.romId ? {} : { pos: undefined, uteplassId: undefined }), bekreftet: v.kursId ? v.bekreftet : false, testet: !v.kursId || !v.bekreftet ? undefined : old.bekreftet && old.kursId === v.kursId ? old.testet : today() }),
     onDelete: id ? () => toast('Punktet er slettet.', remove('punkter', id)) : null
   });
 }
@@ -1225,18 +1183,18 @@ $('mer').addEventListener('click', visMer); $('mer2').addEventListener('click', 
 $('hopp').addEventListener('click', e => { e.preventDefault(); $('view').tabIndex = -1; $('view').focus(); });
 window.addEventListener('hashchange', () => {
   if ($('dlg').open && !ui.keep) $('dlg').close();
-  if (!ui.keep) { ui.sakId = null; ui.kartlegg = null; }
+  if (!ui.keep) ui.sakId = null;
   ui.keep = false; ruteFraHash(); render();
   /* meldinger hører til siden de kom på. Er den helt fersk, gjelder den byttet selv. Angring finnes også under Siste endringer. */
   if (Date.now() - toast.tid > 600) delete $('toast').dataset.on;
 });
 $('tabs').addEventListener('click', e => {
   const a = e.target.closest('a');
-  if (a && a.getAttribute('href') === location.hash && (ui.sakId || ui.kartlegg)) { ui.sakId = null; ui.kartlegg = null; render(); window.scrollTo(0, 0); }
+  if (a && a.getAttribute('href') === location.hash && ui.sakId) { ui.sakId = null; render(); window.scrollTo(0, 0); }
 });
 const SV = window.SV = {
   S, ui, $, h, s, btn, rw, toast, openForm, write, remove, render, scheduleRender, go, liste, clone, nyId, today, fmtDato, nb, stor,
-  slettKnapp, navnSort, kursKort, kursTittel, kursArk, rute: ruteFraHash, erEl, ETASJER, romSortert, stedValg, skapSortert, kurserI, sakSort, oppgaver, fristTekst, statusTekst, parseIso, leggTil, MND, MND_KORT, registrerUtfort, intervallTekst, utfortListe, sistUtfort,
+  slettKnapp, navnSort, kursKort, kursTittel, kursNr: nrTekst, sikringTekst, grupperEtasje, kursArk, rute: ruteFraHash, erEl, ETASJER, romSortert, stedValg, skapSortert, kurserI, sakSort, oppgaver, fristTekst, statusTekst, parseIso, leggTil, MND, MND_KORT, registrerUtfort, intervallTekst, utfortListe, sistUtfort,
   redigerRom, redigerPunkt, redigerSak, fremdrift, views: {}, forlat: {}, eksport: [], nb2, dataNr: 0, aktiv: '', hoydefelt, medHoyde,
   COLLS, klar, utenNettTekst, renderChrome, ruteFraHash, settRad, kobleTil, tomAlt, bilde, lastNed, jsonKopi, taUt, lager: null, angre: () => {}
 };
