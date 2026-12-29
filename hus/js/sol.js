@@ -181,7 +181,7 @@ function vSol() {
       h('div', { class: 'sheet sol-aar' }, h('div', { id: 'sol_aar' }),
         h('p', { class: 'small dim', text: (skjermet(inn) ? 'Det sterke feltet er når sola når fram til huset. Det svake er når den er oppe, men bak fjell eller andre hindringer.' : 'Det lyse feltet er tiden sola er oppe.') + ' Alt er i norsk klokketid, og hoppene er sommertid. Trykk i figuren for å velge en dag.' }))),
     h('p', { class: 'small dim', text: (inn.egen ? `Regnet for ${nb2(inn.lat)}° N, ${nb2(inn.lon)}° Ø.` : `Regnet for Bergen (${nb2(inn.lat)}° N, ${nb2(inn.lon)}° Ø). Legger du inn nøyaktig posisjon, endrer tidene seg med under et par minutter.`)
-      + (inn.horisont ? ` Fjellene rundt huset er med${inn.horisont.kilde ? ', etter ' + inn.horisont.kilde : ''}. Trær og nabohus er ikke med. De kan legges inn under Innstillinger.` : inn.hinder.some(x => x > 0) ? ' Tidene tar hensyn til hindringene du har lagt inn.' : ' Fjell, trær og nabohus er ikke tatt med. Legg dem inn under Innstillinger.') }));
+      + (inn.horisont ? ` Fjellene rundt huset er med${inn.horisont.kilde ? ', etter ' + inn.horisont.kilde : ''}. Trær og hus tett på er ikke med. De kan legges inn under Innstillinger.` : inn.hinder.some(x => x > 0) ? ' Tidene tar hensyn til hindringene du har lagt inn.' : ' Fjell, trær og nabohus er ikke tatt med. Legg dem inn under Innstillinger.') }));
   queueMicrotask(() => { oppdater(true); });
   return ut;
 }
