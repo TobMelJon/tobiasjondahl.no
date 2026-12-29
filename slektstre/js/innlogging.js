@@ -1,5 +1,6 @@
 // Innlogging med e-post: du får en kode på e-post og skriver den inn her.
 import { h, feilmelding } from './hjelp.js';
+import { IKKE_TILGANG } from './api-supabase.js';
 
 export function visInnlogging(app, rot, { invitasjon, kode = null, onFerdig }) {
   let epost = '';
@@ -16,7 +17,7 @@ export function visInnlogging(app, rot, { invitasjon, kode = null, onFerdig }) {
       invitasjon
         ? (gyldigInvitasjon
           ? h('p', { class: 'invitasjon-info' }, 'Du er invitert til å ta over karakteren ', h('strong', {}, invitasjon.navn), ' i slektstreet.')
-          : h('p', { class: 'invitasjon-info ugyldig' }, 'Invitasjonslenken er brukt eller har gått ut. Be om en ny, eller logg inn hvis du allerede har bruker.'))
+          : h('p', { class: 'invitasjon-info ugyldig' }, 'Invitasjonslenken er brukt eller har gått ut. Hør med Tobias om en ny, eller logg inn hvis du allerede har bruker.'))
         : h('p', {}, 'Et privat slektstre for familien. Logg inn med e-posten din for å se det.')
     ];
   }
@@ -24,14 +25,18 @@ export function visInnlogging(app, rot, { invitasjon, kode = null, onFerdig }) {
   function stegEpost() {
     const input = h('input', { type: 'email', id: 'epost', required: true, autocomplete: 'email', placeholder: 'navn@eksempel.no', value: epost });
     const knapp = h('button', { type: 'submit', class: 'knapp primar' }, 'Send meg en innloggingskode');
+    const svar = h('p', { class: 'invitasjon-info ugyldig', role: 'alert', hidden: true });
     const skjema = h('form', { class: 'skjema' },
       h('label', { for: 'epost' }, 'E-post'),
       input,
+      svar,
       knapp,
+      gyldigInvitasjon ? null : h('p', { class: 'be-om-tilgang' }, 'Har du ikke tilgang ennå? ', h('strong', {}, 'Hør med Tobias.')),
       erDemo ? h('p', { class: 'hint' }, 'Demo-modus: skriv hvilken som helst e-post. Uten invitasjon logger du inn som admin.') : null);
     skjema.addEventListener('submit', async (e) => {
       e.preventDefault();
       epost = input.value.trim();
+      svar.hidden = true;
       knapp.disabled = true;
       knapp.textContent = 'Sender …';
       try {
@@ -40,7 +45,11 @@ export function visInnlogging(app, rot, { invitasjon, kode = null, onFerdig }) {
         await app.api.sendKode(epost, { nyBruker, invitasjon: gyldigInvitasjon ? kode : null });
         stegKode();
       } catch (err) {
-        feilmelding(err);
+        // Ukjent e-post er det vanligste, og svaret må bli stående. Resten vises som ellers.
+        if (err && err.message === IKKE_TILGANG) {
+          svar.textContent = err.message;
+          svar.hidden = false;
+        } else feilmelding(err);
         knapp.disabled = false;
         knapp.textContent = 'Send meg en innloggingskode';
       }
@@ -132,15 +141,15 @@ export function visIngenTilgang(app, rot, { feil = null, onInvitasjon = null } =
     feil
       ? h('p', { class: 'invitasjon-info ugyldig', role: 'alert' },
         'Invitasjonen kunne ikke brukes: ', h('strong', {}, /[.!?]$/.test(feil) ? feil : feil + '.'),
-        /brukt|utløpt|Ugyldig/i.test(feil) ? ' Be den som styrer treet om en ny lenke.' : '')
+        /brukt|utløpt|Ugyldig/i.test(feil) ? ' Hør med Tobias om en ny lenke.' : '')
       : null,
     onInvitasjon
       ? [
         h('p', {}, 'Har du fått en invitasjonslenke? Lim den inn her, så blir du koblet til karakteren din.'),
         skjema,
-        h('p', { class: 'hint' }, 'Har du ingen lenke? Be den som styrer treet om en.')
+        h('p', { class: 'hint' }, 'Har du ingen lenke? Hør med Tobias.')
       ]
-      : h('p', {}, 'Be den som styrer treet om en invitasjonslenke, og åpne den på denne enheten.'),
+      : h('p', {}, 'Hør med Tobias om en invitasjonslenke, og åpne den på denne enheten.'),
     h('button', {
       type: 'button',
       class: 'knapp',

@@ -178,13 +178,16 @@ function tegning(e, runde = null) {
   if (!runde) lagBolger(ringer, e, mal, [...wifi.map(l => l.hoved.o), ...fra.map(x => x.o)], os);
   /* stedene det er målt */
   const maalt = a.malt.filter(m => m.e === e && m.fast).map(m => { const [x, y] = V(m.x, m.y); return { m, x, y }; });
-  /* navnene på wifi-punktene: under merket om det er plass, ellers over */
-  const opptatt = [...[...bunter, ...fra].map(l => ({ x: l.x, y: l.y, b: 17, h: 17 })), ...maalt.map(l => ({ x: l.x + 9, y: l.y, b: 15, h: 9 }))], merkelapp = (x, y, navn, under, kl, r) => {
+  /* navnene på wifi-punktene: under merket om det er plass, ellers over eller ved siden av. Dørene og romnavnene skal helst være fri. */
+  const opptatt = [...[...bunter, ...fra].map(l => ({ x: l.x, y: l.y, b: 17, h: 17 })), ...maalt.map(l => ({ x: l.x + 9, y: l.y, b: 15, h: 9 })), ...(runde ? runde.forslag : []).map(o => { const [x, y] = V(o.x, o.y); return { x, y, b: 15, h: 15 }; })], merkelapp = (x, y, navn, under, kl, r) => {
     const n2 = navn.length > 24 ? navn.slice(0, 23) + '…' : navn, hb = Math.max(n2.length * (kl ? 3.1 : 3.7), under.length * 3) + 4, hh = under ? 14 : 8, tx = Math.max(hb + 2, Math.min(W - hb - 2, x)); let best = null;
-    for (const ty of [y + r + hh + 3, y - r - hh - 3, y + r + hh + 18, y - r - hh - 18]) { const u = (ty - hh < 0 || ty + hh > H ? 9 : 0) + opptatt.reduce((n, o) => n + Math.max(0, hb + o.b - Math.abs(o.x - tx)) * Math.max(0, hh + o.h - Math.abs(o.y - ty)) / 100, 0) + Math.abs(ty - y) / 60; if (!best || u < best.u) best = { u, ty }; }
-    opptatt.push({ x: tx, y: best.ty, b: hb, h: hh }); return s('g', { class: 'nk-navn' + kl, transform: `translate(${tx.toFixed(1)} ${best.ty.toFixed(1)})` }, s('text', { y: under ? -1 : 4.5, 'text-anchor': 'middle' }, n2), under ? s('text', { y: 12, 'text-anchor': 'middle', class: 'nk-liten' }, under) : null);
+    const dekker = (l, X, Y) => l.reduce((n, o) => n + Math.max(0, hb + o.b - Math.abs(o.x - X)) * Math.max(0, hh + o.h - Math.abs(o.y - Y)) / 100, 0);
+    for (const [X, Y] of [y + r + hh + 3, y - r - hh - 3, y + r + hh + 18, y - r - hh - 18].map(v => [tx, v]).concat([-1, 1].map(k => [x + k * (r + hb + 2), y]))) { const u = (Y - hh < 0 || Y + hh > H || X - hb < 0 || X + hb > W ? 9 : 0) + dekker(opptatt, X, Y) + dekker(helst, X, Y) * 0.6 + Math.abs(Y - y) / 60 + (X !== tx ? 0.9 : 0); if (!best || u < best.u) best = { u, tx: X, ty: Y }; }
+    opptatt.push({ x: best.tx, y: best.ty, b: hb, h: hh }); return s('g', { class: 'nk-navn' + kl, transform: `translate(${best.tx.toFixed(1)} ${best.ty.toFixed(1)})` }, s('text', { y: under ? -1 : 4.5, 'text-anchor': 'middle' }, n2), under ? s('text', { y: 12, 'text-anchor': 'middle', class: 'nk-liten' }, under) : null);
   };
-  const navn = [...wifi.map(l => merkelapp(l.x, l.y, l.hoved.n.navn || l.hoved.n.type, l.hoved.o.omtrent ? 'omtrent her' : '', '', 16)), ...fra.map(x => merkelapp(x.x, x.y, 'fra ' + FRA(x.o.e), '', ' fra', 11))];
+  const helst = [...apn.filter(o => o.type === 'dør' && [o.x1, o.y1, o.x2, o.y2].every(tall)).map(o => { const [x, y] = V((o.x1 + o.x2) / 2, (o.y1 + o.y2) / 2), l = Math.hypot(o.x2 - o.x1, o.y2 - o.y1) * p * 0.6; return { x, y, b: l, h: l }; }),
+    ...os.map(q => { const hb = Math.max((q.r.navn || 'Rom').length * 3.9, 24), [x, y] = plass(q, V, opptatt, hb); return { x, y, b: hb, h: 15 }; })];
+  const navn = [...wifi.map(l => merkelapp(l.x, l.y, l.hoved.n.navn || l.hoved.n.type, l.hoved.o.omtrent ? 'omtrent her' : '', '', 16)), ...(runde ? [] : fra).map(x => merkelapp(x.x, x.y, 'fra ' + FRA(x.o.e), '', ' fra', 11))];
   const hinder = opptatt.flatMap(o => (o.b < 18 ? [o] : Array.from({ length: Math.ceil(o.b / 8) + 1 }, (_, i, l) => ({ x: o.x - o.b + 2 * o.b * i / Math.ceil(o.b / 8), y: o.y }))));
   for (const q of os) {
     const alle = a.malt.filter(o => o.id === q.r.id), flere = alle.length > 1, tall_ = alle.map(o => o.dbm), fraTil = flere ? [Math.min(...tall_), Math.max(...tall_)] : null, m = maling.get(q.r.id), an = a.rom.get(q.r.id), navn = q.r.navn || 'Rom', valgt = !!st.valgt && st.valgt.rom === q.r.id;
