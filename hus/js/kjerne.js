@@ -1206,7 +1206,7 @@ const SAKORD = [['Nett', /wifi|wi-fi|internett|ruter|nettverk|fiber/], ['Smarthu
 function gjettSak(tekst) {
   const t = String(tekst || '').toLowerCase(), ord = t.split(/[^\p{L}\p{N}]+/u), treff = SAKORD.find(([, r]) => r.test(t));
   /* «badet» og «på badet» er Bad. Det lengste navnet vinner, så «gang oppe» slår «gang». */
-  const rom = liste('rom').filter(r => { const n = String(r.navn || '').trim().toLowerCase(); return n.length > 1 && (n.includes(' ') ? t.includes(n) : ord.some(o => o === n || (o.startsWith(n) && /^(et|en|a|ene|met)$/.test(o.slice(n.length))))); }).sort((a, b) => b.navn.length - a.navn.length)[0];
+  const rom = liste('rom').filter(r => { const n = String(r.navn || '').trim().toLowerCase(); return n.length > 1 && (n.includes(' ') ? t.includes(n) : ord.some(o => o === n || (n.endsWith('e') && o === n.slice(0, -1) + 'a') || (o.startsWith(n) && /^(et|en|a|ene|met)$/.test(o.slice(n.length))))); }).sort((a, b) => b.navn.length - a.navn.length)[0];
   return { system: treff ? treff[0] : 'El', romId: rom ? rom.id : '' };
 }
 

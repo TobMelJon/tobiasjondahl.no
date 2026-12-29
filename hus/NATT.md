@@ -1,3 +1,3 @@
-- Ferdig: runde 1–45. Siste: små lapper og kursfortegnelse (#lapper).
-- I arbeid: gjennomgang av ytelse i det nye.
+- Ferdig: runde 1–46. Siste: færre trykk til stikkontakt, sikring og dokument.
+- I arbeid: gjennomgang som førstegangsbruker på telefon.
 - Neste: finpuss av det gjennomgangen finner. Å følge med på: uten-nett-testen om ny utgave hang én gang uten kjent årsak.
