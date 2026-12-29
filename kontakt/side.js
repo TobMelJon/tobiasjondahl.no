@@ -12,7 +12,7 @@
     const N = 128, SKY = 108, M = innerWidth < 700 ? 72 : 104;
     const T = Tegner(lerret, N, M);
     rot.classList.remove('venter');
-    if (T) rot.classList.add('levende'); else rot.classList.remove('holdt');
+    if (T) rot.classList.add('levende');
 
     const SLOR_HER = [[0, 46], [46, 84], [84, SKY]].map((d, i) => [...d, ...SLOR[i].slice(2)]); // de samme slørene som på forsiden, med litt færre tråder
 
@@ -163,9 +163,7 @@
     const skjul = new Float32Array(N * M), rekke = Float32Array.from({ length: M }, (_, k) => k / (M - 1));
     let aapen = 0, vent = 0, vil = 1, sende = -1, yStrek = null, yMidt = null, skala = null, hvile = 0, kvalitet = 1;
 
-    let ordet = null; const O = new Float32Array(N * M * FELT); // ordet «kontakt» fra forsiden, som blir til skyen
     const traader = (tid, dt, rull) => {
-        if (ordet) { ordet.gjor(O, tid); if (aapen >= 1) ordet = null; }
         sky.gjor(A, tid);
         const R2 = 1 / (smal ? 95 * 95 : 165 * 165), DYTT = (smal ? 34 : 62) * pek.paa, tt = tett * kvalitet;
         const pakke = sende >= 0 ? bland(-.12, 1.2, klem((sende - .22) / .62)) * W : -1e5; // knippet som bærer meldingen av gårde
@@ -179,7 +177,7 @@
                 let x = xl, y = yl, d = 0;
                 if (sky_) {
                     const a = jamn(klem(aapen * 1.45 - u * .45));
-                    x = bland(xl, A[o], a); y = bland(yl, yM + A[o + 1] * skala, a); A[o + 2] *= (ordet ? 1 : a) * foran; if (!ordet) A[o + 4] *= Math.min(1, a * 1.6);
+                    x = bland(xl, A[o], a); y = bland(yl, yM + A[o + 1] * skala, a); A[o + 2] *= a * foran; A[o + 4] *= Math.min(1, a * 1.6);
                 } else {
                     A[o + 2] = 0; A[o + 3] = .9; A[o + 4] = b >= 0 ? .8 : 0;
                     for (const p of slagene) { // to bølger ut til hver side, der hver tråd svinger litt i utakt
@@ -188,11 +186,6 @@
                     }
                     y += d;
                     A[o + 4] = Math.min(.8, A[o + 4] + Math.abs(d) * .3);
-                }
-                if (ordet) {
-                    const a = jamn(klem(aapen * 1.5 - (1 - u) * .3 - i / N * .2));
-                    x = bland(O[o], sky_ ? A[o] : xl, a); y = bland(O[o + 1] - rull, sky_ ? yM + A[o + 1] * skala : yl, a);
-                    for (let q = 2; q < FELT; q++) A[o + q] = bland(O[o + q], A[o + q], a);
                 }
                 if (pakke > -1e4) {
                     const q = (xl - pakke) / sigma, g = Math.exp(-q * q);
@@ -261,8 +254,7 @@
         }
         bokstaver(tid, dt, rull);
         traader(tid, dt, rull);
-        rot.classList.remove('holdt');
-        T.bilde({ W, H, tid, kvalitet, nf, front: 1e4, lys: pek, slor: sky.slor, lag: [[0, SKY, ordet ? jamn(klem(aapen * 1.4 - .1)) : 1, .92], [SKY, N, 0, .85]], hinne: jamn(klem(aapen * 2.1 - 1.1)) });
+        T.bilde({ W, H, tid, kvalitet, nf, front: 1e4, lys: pek, slor: sky.slor, lag: [[0, SKY, 1, .92], [SKY, N, 0, .85]], hinne: jamn(klem(aapen * 2.1 - 1.1)) });
     };
 
     /* ---------- Gangen ---------- */
@@ -312,12 +304,7 @@
     maal();
     let fra = '';
     try { fra = new URL(document.referrer); } catch { /* kom rett hit */ }
-    let fraOrdet = false;
-    try { fraOrdet = sessionStorage.fraOrdet; delete sessionStorage.fraOrdet; } catch { /* privat modus */ }
-    if (!rolig.matches && fraOrdet && fra.origin === location.origin) { // fra ordet nederst på forsiden: trådene løser det opp og blir til skyen
-        ordet = FORMER.kontakt(N, M, W, SH, smal); vent = .15;
-        linjer.forEach(l => l.b.forEach(b => { b.v -= .9; }));
-    } else if (!rolig.matches && fra.origin === location.origin && fra.pathname === '/forside/forslag/forrige/' && performance.getEntriesByType('navigation')[0]?.type === 'navigate') {
+    if (!rolig.matches && fra.origin === location.origin && fra.pathname === '/forside/forslag/forrige/' && performance.getEntriesByType('navigation')[0]?.type === 'navigate') {
         // Fra den forrige forsiden: «Kontakt» står på streken der det sto, og synker ned i den mens «Hei» vokser fram
         const ord = new Skrift.Ord('Kontakt'), t = foersteStrek.tittel(ord, marg);
         ord.w.fill(VEKT); ord.b.fill(90); ord.g.fill(0); ord.fyll(t.bredde / t.str);

@@ -1,8 +1,0 @@
-/* Nederst på forsiden: ordet «kontakt», skrevet av trådene, er lenken. Feltet dekker hele ordet og linjen under. */
-.skrevet .skjult { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.levende .skrevet { display: grid; align-items: end; justify-items: center; touch-action: manipulation; -webkit-tap-highlight-color: transparent; outline-offset: -2px; }
-.skrevet .under { padding: 0 0 4px; margin-bottom: 14px; font-size: clamp(19px, 1.65vw, 25px); opacity: var(--vis, 0); background: linear-gradient(currentColor, currentColor) 50% 100% / 100% 1.5px no-repeat; transition: background-size .35s cubic-bezier(.2, .7, .1, 1); }
-.skrevet:focus-visible .under, .skrevet:active .under { background-size: 100% 4px; }
-@media (hover: hover) { .skrevet:hover .under { background-size: 100% 4px; } }
-.levende .tekst.liten { display: flex; justify-content: center; max-width: none; }
-.levende .tekst.liten a + a, .levende .tekst.liten a { margin-top: 0; font-size: 16px; }

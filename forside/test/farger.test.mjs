@@ -7,7 +7,7 @@ let N; before(async () => { N = await start(); }); after(() => N.slutt());
 const NAVN = ['is', 'mint', 'lys gul', 'gul', 'oransje', 'rosa', 'lilla'];
 // Fargetonene i grader, fra DYPE (dag) og NATT.perle (natt) i tegner-dogn.js
 const TONER = { 12: [212, 175, 40, 33, 17, 344, 283], 22: [207, 171, 38, 29, 3, 329, 264] };
-const FORMER = { treet: 1, huset: 2, avtrykket: 3, kontakt: 4 }, BLAATT = .04;
+const FORMER = { treet: 1, huset: 2, avtrykket: 3 }, BLAATT = .04;
 
 /** Hvilken av de sju fargene hvert punkt ligner mest på (-1 er papir, blekk og bokstaver), og hvor mettede de er */
 const klasser = async (s, png, toner) => s.evaluate(async ([b64, toner]) => {
@@ -47,6 +47,6 @@ for (const [W, H] of [[1440, 900], [390, 844]]) for (const kl of [12, 22]) test(
             }
         }
     }
-    assert.ok(Math.min(...tall) > BLAATT, `Blåfargen er borte i avtrykket eller i «kontakt»: ${tall}`);
+    assert.ok(Math.min(...tall) > BLAATT, `Blåfargen er borte i avtrykket: ${tall}`);
     await s.close();
 });
