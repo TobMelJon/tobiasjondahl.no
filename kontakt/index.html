@@ -77,5 +77,7 @@
 <script src="../forside/former.js"></script>
 <script src="../forside/tegner.js"></script>
 <script src="side.js"></script>
+<!-- Forslag: samme topp overalt. Hentes bare med ?topp=felles i adressen. -->
+<script>if (new URLSearchParams(location.search).get('topp') === 'felles') document.body.append(Object.assign(document.createElement('script'), { src: '/forside/topp.js' }));</script>
 </body>
 </html>

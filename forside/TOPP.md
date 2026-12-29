@@ -5,7 +5,7 @@ To forslag, i `topp.css` og `topp.js`. De slås på med en parameter, og uten de
 - `?topp=ny`: topplinjen fra forsiden, 52 px høy. Navnet til venstre, Slektstre, Huset og Kontakt til høyre, og en fargetråd under stedet man er på. Verktøyene står på raden under.
 - `?topp=felles`: alt på én rad. Navnet, og stedet man er på som en liten meny.
 
-Slektstre har det alt. Navnet går alltid til forsiden, og parameteren følger med når man bytter sted.
+Slektstre og kontaktsiden har det alt (kontaktsiden bare `felles`, for der er `ny` det samme som i dag). Navnet går alltid til forsiden, og parameteren følger med når man bytter sted.
 
 ## Det som trengs i Huset
 

@@ -377,7 +377,8 @@
     hjem.addEventListener('click', e => { e.preventDefault(); scrollTo({ top: 0, behavior: rolig.matches ? 'auto' : 'smooth' }); });
 
     T.vekk = vekk;
+    const skriftKlar = document.fonts.check('16px "Google Sans Flex"'); // da er målene riktige med en gang
     maal(); bredde = innerWidth;
-    document.fonts.ready.then(() => { maal(); vekk(); });
+    if (!skriftKlar) document.fonts.ready.then(() => { maal(); vekk(); });
     vekk();
 })();
