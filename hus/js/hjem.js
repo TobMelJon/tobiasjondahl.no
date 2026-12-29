@@ -74,7 +74,7 @@ function status() {
   return [
     ['saker', 'Saker', saker.length ? `${saker.length} åpne` + (hoy ? `, ${hoy} med høyt alvor` : '') : 'Ingen åpne', hoy ? 'crit' : ''],
     ['vedlikehold', 'Vedlikehold', naa ? `${naa} bør gjøres nå` : neste ? `Neste: ${neste.tittel}, ${SV.fristTekst(neste.f)}` : 'Ingen frister satt', naa ? 'warn' : ''],
-    ['kurser', 'El', k.length ? `${SV.runde.tall().join(' av ')} kurser testet` : 'Ingen kurser lagt inn'],
+    ['kurser', 'El', k.length ? (SV.runde.tekst() || 'Kurser lagt inn').replace(' testet', ' kurser testet') : 'Ingen kurser lagt inn'],
     ['nett', 'Nett', mal ? `Høyeste ping ${nb(mal.ping)} ms (${mal.sted})` : liste('nett').length ? `${liste('nett').length} enheter` : 'Ikke kartlagt'],
     ['sol', 'Sol', t.opp ? `${kl(t.opp)}–${kl(t.ned)}, ${SV.sol.varighet(t.lengde)}` : '–'],
     ['plan', 'Plantegning', rom.length ? `${plass} av ${rom.length} rom plassert` : 'Ingen rom ennå'],

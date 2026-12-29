@@ -1,3 +1,3 @@
-- Ferdig: runde 1–55. Siste: «skal stå av» følger med i kartet og på arket til håndverkeren.
-- I arbeid: gjennomgang av de nye sidene i mørk drakt og på brede skjermer.
+- Ferdig: runde 1–56. Siste: kurssiden for en kurs som skal stå av.
+- I arbeid: Saker med en hånd (måling, notat, bilde, neste steg), så Hjem og tom tilstand.
 - Neste: finpuss av det gjennomgangen finner. Å følge med på: uten-nett-testen om ny utgave hang én gang uten kjent årsak.
