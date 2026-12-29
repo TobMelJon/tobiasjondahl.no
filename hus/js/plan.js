@@ -650,10 +650,10 @@ function fordel(q, F) {
   /* ikke plass på én linje: del navnet, og krymp litt til før noe kuttes */
   if (bredde(str, linjer) > plass) { if (delt && D > 46 * F) linjer = delt; while (str > 10 * F && bredde(str, linjer) > plass) str = Math.max(10 * F, str - 0.5); const n = Math.max(3, Math.floor(plass / (str * 0.58))); linjer = linjer.map(l => kort(l, n)); }
   const mal = st.lag.nett && SV.nett ? SV.nett.sisteFor(r.id) : null, as = 11.5 * F;
-  let under = q.ghost ? 'ikke plassert' : mal ? `${mal.dbm} dBm · ${nb(mal.ping)} ms` : `${nb(rund(areal(q)))} m²`;
+  let under = q.ghost ? 'ikke plassert' : mal && [mal.dbm, mal.ping].some(v => typeof v === 'number') ? [typeof mal.dbm === 'number' ? `${mal.dbm} dBm` : '', typeof mal.ping === 'number' ? `${nb(mal.ping)} ms` : ''].filter(Boolean).join(' · ') : `${nb(rund(areal(q)))} m²`;
   if (q.ghost && under.length * as * 0.56 > plass) under = 'uplassert';
   if (K.varme) under = (SV.varme.rom(r.id) || {}).tekst || '';
-  if (mal && under.length * as * 0.56 > plass) under = `${mal.dbm} dBm`;
+  if (mal && typeof mal.dbm === 'number' && under.length * as * 0.56 > plass) under = `${mal.dbm} dBm`;
   /* er det trangt, viker arealet først, og så blir navnet på én linje */
   const steg = 2 * R + 4, prRad = Math.max(1, Math.min(losse.length, Math.floor((B - 18) / steg))), rader = Math.ceil(losse.length / prRad);
   const samlet = fjernt ? alt.length : rolig0 && losse0.length > 2 ? losse0.length : 0, s0 = 26 * F * merkeFaktor(); if (samlet) losse = [];
