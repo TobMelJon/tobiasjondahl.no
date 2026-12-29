@@ -2,7 +2,7 @@
 // og dagen kommer samme vei. Når det er mørkt, tennes vinduene i huset, ett etter ett. Klokka er den i nettleseren; ingenting sendes noe sted.
 (() => {
     const klem = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, blend = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t), myk = x => x * x * (3 - 2 * x);
-    const rot = document.documentElement, skjema = document.getElementById('velger'), skyver = skjema.querySelector('input'), naaKnapp = skjema.querySelector('button'), klokke = document.getElementById('klokke');
+    const rot = document.documentElement, skjema = document.getElementById('velger'), skyver = skjema?.querySelector('input'), naaKnapp = skjema?.querySelector('button'), klokke = document.getElementById('klokke');
     const tema = document.querySelector('meta[name=theme-color]');
 
     // Når sola står opp og går ned, omtrent, for et sted midt i Sør-Norge
@@ -27,7 +27,7 @@
         const dypt = t < 12 ? klem((OPP - t) / 1.6) : klem((t - NED) / 1.6); D.papirNatt = blend(KVELD, NATT, dypt);
         const natt = D.moerkt > .5; rot.classList.toggle('natt', natt);
         const midt = natt ? D.papirNatt : D.papir; tema.content = `rgb(${midt.map(Math.round)})`; rot.style.setProperty('--papir', tema.content);
-        const m = Math.round(t * 60) % 1440, tekst = `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; klokke.textContent = tekst; skyver.setAttribute('aria-valuetext', tekst);
+        const m = Math.round(t * 60) % 1440, tekst = `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; if (skjema) { klokke.textContent = tekst; skyver.setAttribute('aria-valuetext', tekst); }
         dispatchEvent(new Event('scroll')); // vekker tegningen
     };
 
@@ -62,10 +62,12 @@
         }
     };
 
-    /* ---------- Skyveren ---------- */
-    let naa = true;
+    /* ---------- Klokka, og skyveren på forslagene ---------- */
     const klokka = () => { const d = new Date(); return d.getHours() + d.getMinutes() / 60; };
-    const folg = () => { if (naa) { skyver.value = klokka() * 60; still(klokka()); } };
+    let naa = true;
+    const folg = () => { if (naa) { if (skjema) skyver.value = klokka() * 60; still(klokka()); } };
+    setInterval(folg, 20000); document.addEventListener('visibilitychange', folg);
+    if (!skjema) { folg(); return; }
     const velg = paa => { naa = paa; naaKnapp.setAttribute('aria-pressed', paa); };
     skyver.addEventListener('input', () => { velg(false); still(skyver.value / 60); });
     naaKnapp.addEventListener('click', () => { // glir tilbake til klokka er riktig igjen
@@ -75,7 +77,6 @@
     skjema.addEventListener('submit', e => e.preventDefault());
     const kl = parseFloat(new URLSearchParams(location.search).get('kl'));
     if (kl >= 0 && kl < 24) { velg(false); skyver.value = kl * 60; still(kl); } else folg();
-    setInterval(folg, 20000); document.addEventListener('visibilitychange', folg);
     // Skyveren viser selv når det er mørkt
     const pst = t => (t / 24 * 100).toFixed(1) + '%';
     skyver.style.setProperty('--spor', `linear-gradient(90deg, #4a4560 ${pst(OPP - .6)}, #ffc98f ${pst(OPP)}, #ffd977 ${pst(OPP + 1)}, #ffd977 ${pst(NED - 1)}, #ffb072 ${pst(NED)}, #4a4560 ${pst(NED + .6)})`);

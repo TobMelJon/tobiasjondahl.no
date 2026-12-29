@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Velg</title>
+    <meta name="robots" content="noindex">
+    <meta name="theme-color" content="#f7efd8">
+    <link rel="icon" href="/forside/ikon.svg" type="image/svg+xml">
+    <link rel="preload" href="/forside/skrift/google-sans-flex.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/forside/stil.css">
+    <link rel="stylesheet" href="stil.css">
+    <link rel="stylesheet" href="kort.css">
+    <script type="module" src="kort.js"></script>
+</head>
+<body>
+<header id="meny"><a class="hjem" href="/">Til forsiden</a><nav id="deler" aria-label="Deler"></nav></header>
+<main>
+    <h1>Velg</h1>
+    <p class="ingress">De fem viktigste valgene står først. Resten ligger sammenfoldet under, og kan vente. Trykk på et bilde for å åpne det, og på «Velg» under det du liker best. Til slutt kopierer du valgene og limer dem inn i chatten.</p>
+    <div id="valg"></div>
+    <section id="slutt">
+        <h2>Ferdig</h2>
+        <label for="notat">Noe du vil ha annerledes, eller blande sammen</label>
+        <textarea id="notat" rows="4"></textarea>
+        <label for="tekst">Dette kopieres</label>
+        <textarea id="tekst" rows="8" readonly></textarea>
+    </section>
+    <noscript><p class="ingress">Siden trenger JavaScript. Forslagene ligger også på <a href="/forside/forslag/">/forside/forslag/</a> og <a href="/hus/forslag/">/hus/forslag/</a>.</p></noscript>
+</main>
+<div id="linje"><p id="antall" role="status"></p><button type="button" id="tom">Begynn på nytt</button><button type="button" id="kopier">Kopier valgene</button></div>
+</body>
+</html>
