@@ -2,7 +2,7 @@
 // flere: true betyr at man kan velge mer enn ett.
 const F = '/forside/forslag/bilder/', B = 'bilder/';
 export const VALG = [
-  { id: 'forside', del: 'Forsiden', navn: 'Slektstre og Huset på forsiden', valg: [
+  { id: 'forside', del: 'Forsiden', navn: 'Hele forsiden', valg: [
     ['naa', 'I dag', 'Du ruller, og trådene blir til ett prosjekt om gangen.', '/', F + 'naa.webp'],
     ['en-skjerm', 'På én skjerm', 'Tre store ord. Det du peker på, blir tungt.', '/forside/forslag/en-skjerm/', F + 'en-skjerm.webp'],
     ['side-om-side', 'Side om side', 'Treet og huset på samme strek.', '/forside/forslag/side-om-side/', F + 'side-om-side.webp'],
