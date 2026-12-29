@@ -375,8 +375,18 @@ export function visProfil(app, side, id, til = null) {
 
   const hobbyer = String(p.hobbyer || '').split(/[,;\n]/).map((x) => x.trim()).filter(Boolean);
   if (hobbyer.length) seksjon('interesser', 'Hobbyer og interesser', h('ul', { class: 'merkelapper' }, hobbyer.map((x) => h('li', {}, x))));
+  // Fra noten i lista og tilbake til stedet i teksten
+  const tilTeksten = (nr) => h('button', { type: 'button', class: 'note-opp', 'aria-label': `Til note ${nr} i teksten`, title: 'Til stedet i teksten', onclick: () => {
+    const tall = [...kropp.querySelectorAll('.note-tall')].find((x) => x.textContent === String(nr));
+    if (!tall) return;
+    tall.scrollIntoView({ block: 'center' });
+    tall.focus({ preventScroll: true });
+    const note = tall.closest('.note');
+    note.classList.add('funnet');
+    setTimeout(() => note.classList.remove('funnet'), 2000);
+  } }, '↑');
   if (samling.noter.length) {
-    const noter = seksjon('noter', 'Noter', h('ol', { class: 'note-liste' }, samling.noter.map((n) => h('li', {}, inlineNoder(n.md, finnes)))));
+    const noter = seksjon('noter', 'Noter', h('ol', { class: 'note-liste' }, samling.noter.map((n, i) => h('li', {}, inlineNoder(n.md, finnes), tilTeksten(i + 1)))));
     noter.querySelector('.rediger-lenke')?.remove();
   }
   if (p.kilder) seksjon('kilder', 'Kilder', h('div', { class: 'kilder' }, mdNoder(app, p.kilder)));

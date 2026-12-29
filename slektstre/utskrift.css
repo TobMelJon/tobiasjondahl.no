@@ -3,7 +3,7 @@
 
 /* Bort med alt som bare er til for å trykke på. Private notater skrives aldri ut. */
 .personside :is(.topp, .flate, .sti, .mini, .forklaring, .demo-merke, .laster, .melding, .innlogging, .til-forsiden),
-.side-wiki :is(.wiki-stripe, .wiki-fanerad, .rediger-lenke, .wiki-innhold, .legg-til, .sjekk-boks, .invitasjon-boks, .tom-tekst, .privat, .ord-forklaring),
+.side-wiki :is(.wiki-stripe, .wiki-fanerad, .rediger-lenke, .wiki-innhold, .legg-til, .sjekk-boks, .invitasjon-boks, .tom-tekst, .privat, .ord-forklaring, .note-opp),
 .side-wiki :is(.historie-sok, .historie-filter, .historie-antall, .knapp, .dagens-les, .vedlegg-lenker),
 .side-wiki :is(.galleri-bilde, .vedlegg-kort, .tekst-bilde):has(.privat-merke),
 .side-wiki .infoboks tr:has(.wiki-bruker) { display: none !important; }

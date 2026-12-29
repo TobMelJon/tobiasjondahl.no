@@ -336,6 +336,9 @@ fieldset.relasjoner legend { padding: 0 6px; font-size: 0.85rem; font-weight: 60
     width: 1px; height: 1px;
     overflow: visible;
 }
+.kortlag { position: absolute; left: 0; top: 0; }
+/* Uten egne lag sammenligner nettleseren hvert kort med hver linje, og det tar flere sekunder i et stort tre */
+.verden.mange .linjer, .verden.mange .kortlag { will-change: opacity; }
 .linjer, .gen-navn { transition: opacity 0.35s ease; }
 .verden.flytter .linjer, .verden.flytter .gen-navn { opacity: 0; transition: none; }
 
@@ -846,7 +849,13 @@ button.galleri-bilde:hover img { transform: scale(1.04); }
 .lysbilde-meta { color: #cfc8bb; font-size: 0.92rem; }
 .lysbilde-lenker:empty { display: none; }
 .lysbilde-lenker { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; font-size: 0.92rem; }
-.lysbilde a { color: #f2d48a; }
+.lysbilde :is(a, .lenkeknapp) { color: #f2d48a; }
+.lysbilde-lenker .lenkeknapp { width: auto; margin: 0; padding: 0; font: inherit; }
+.lysbilde img.kan-forstorres { cursor: zoom-in; }
+.lysbilde.forstorret { display: block; place-items: normal; padding: 0; overflow: auto; overscroll-behavior: contain; }
+.lysbilde.forstorret figure { width: max-content; min-width: 100%; }
+.lysbilde.forstorret img { max-width: none; max-height: none; border-radius: 0; cursor: zoom-out; }
+.lysbilde.forstorret figcaption { position: sticky; left: 0; width: 100vw; max-width: none; margin: 0; padding: 14px 20px 28px; box-sizing: border-box; }
 
 /* ---------- Vedlegg: bilder, avisutklipp og dokumenter ---------- */
 .vedlegg-visning > * + * { margin-top: 20px; }
@@ -1951,6 +1960,10 @@ a.sti-steg:hover { color: var(--blekk); text-decoration: underline; }
 .note-tall:hover, .note-tall[aria-expanded="true"] { text-decoration: underline; }
 .side-innhold .note-liste { margin: 0; padding-left: 26px; font: 0.9rem/1.55 var(--sans); }
 .note-liste li { margin: 4px 0; padding-left: 4px; overflow-wrap: anywhere; }
+.note-opp { position: relative; margin: 0; padding: 0 6px; border: 0; background: none; color: var(--dempet); font: inherit; cursor: pointer; }
+.note-opp::after { content: ""; position: absolute; inset: -6px -8px; }
+.note-opp:hover { color: inherit; }
+.note.funnet { border-radius: 4px; background: rgba(200, 150, 28, 0.35); }
 .note-liste li::marker { color: var(--dempet); font-variant-numeric: tabular-nums; }
 
 .tekst-bilde { position: relative; z-index: 1; float: right; clear: right; width: min(46%, 290px); margin: 5px 0 16px 26px; }
@@ -2066,6 +2079,9 @@ a.sti-steg:hover { color: var(--blekk); text-decoration: underline; }
     .rediger-lenke { display: inline-block; margin-left: 4px; padding: 10px 8px; font-size: 1rem; }
     .note { font-size: 0.8em; }
     .note-tall::after { inset: -18px -14px; }
+    .note-liste li { position: relative; padding-right: 32px; }
+    .note-opp { position: absolute; top: 0; right: 0; }
+    .note-opp::after { inset: -8px -10px -8px -14px; }
     .side-innhold .note-liste { font-size: 1rem; }
     .note-liste li { margin: 8px 0; }
     .tekst-bilde figcaption, .galleri-bilde figcaption, .lysbilde figcaption { font-size: 1rem; }

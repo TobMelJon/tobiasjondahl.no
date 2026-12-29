@@ -5,3 +5,6 @@
 #lys { display: none; }
 .levende #lys { display: block; position: fixed; left: 0; top: 0; width: 100vw; height: 100lvh; z-index: 0; pointer-events: none; mix-blend-mode: screen; }
 @media (hover: none) { .levende #ord em { background: #e2ddcc; color: #000; } }
+/* Kontakt og 404: strekene, markøren og feltene snur seg sammen med teksten */
+.levende main { --blekk: #e2ddcc; }
+.levende input:-webkit-autofill { -webkit-text-fill-color: #e2ddcc; caret-color: #e2ddcc; transition: background-color 1e6s, background-size .35s; } /* ellers legger nettleseren en lys boks bak utfylt tekst */
