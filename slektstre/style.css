@@ -207,6 +207,20 @@ fieldset.relasjoner legend { padding: 0 6px; font-size: 0.85rem; font-weight: 60
 .sok-navn { font-weight: 600; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sok-navn mark { background: rgba(200, 150, 28, 0.25); color: inherit; border-radius: 3px; }
 .sok-info { font-size: 0.8rem; color: var(--dempet); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sok-tekst { flex: 1 1 auto; }
+.sok-les {
+    flex: none;
+    padding: 6px 13px;
+    border: 1px solid var(--strek);
+    border-radius: 999px;
+    background: var(--kort);
+    color: var(--blekk);
+    font: inherit;
+    font-size: 0.86rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+.sok-les:hover { border-color: var(--blekk); background: var(--blekk); color: var(--papir); }
 .sok-mer { padding: 8px 10px 6px; font-size: 0.82rem; color: var(--dempet); }
 @media (max-width: 760px) {
     .sok-liste { position: fixed; left: 8px; right: 8px; top: calc(var(--topp-hoyde, 110px) + 6px); width: auto; }
@@ -1012,9 +1026,12 @@ span.vedlegg-forhand.ikon { cursor: default; }
 .mini {
     position: fixed;
     z-index: 15;
+    display: flex;
+    flex-direction: column;
     width: 300px;
     max-width: calc(100vw - 24px);
-    padding: 18px 18px 16px;
+    max-height: calc(100vh - var(--topp-hoyde, 64px) - 22px);
+    max-height: calc(100dvh - var(--topp-hoyde, 64px) - 22px);
     border: 1px solid var(--strek);
     border-top: 5px solid var(--farge);
     border-radius: 18px;
@@ -1023,6 +1040,7 @@ span.vedlegg-forhand.ikon { cursor: default; }
     animation: miniInn 0.18s ease-out;
 }
 .mini:focus { outline: none; }
+.mini-innhold { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 18px 18px 14px; }
 .mini.ark { left: 8px; right: 8px; bottom: 8px; top: auto; width: auto; max-width: none; }
 @keyframes miniInn { from { opacity: 0; transform: translateY(6px) scale(0.98); } }
 .mini-lukk {
@@ -1076,7 +1094,8 @@ span.vedlegg-forhand.ikon { cursor: default; }
 .mini-fakta dt { color: var(--dempet); }
 .mini-fakta dd { margin: 0; }
 .mini-historie { margin: 12px 0 0; font-size: 0.9rem; line-height: 1.5; color: #4a463e; }
-.mini-knapper { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.mini-knapper { display: flex; flex: none; flex-wrap: wrap; gap: 8px; padding: 12px 18px 14px; border-top: 1px solid var(--strek); }
+.mini-knapper .knapp { flex: 1 1 auto; justify-content: center; text-align: center; }
 
 /* ---------- Mobil ---------- */
 @media (max-width: 760px) {
@@ -1789,9 +1808,6 @@ a.sti-steg:hover { color: var(--blekk); text-decoration: underline; }
 
 /* Importer funn */
 .import-tekst { width: 100%; min-height: 180px; padding: 12px; border: 1px solid rgba(43, 42, 38, 0.2); border-radius: 12px; background: #fff; font: 0.85rem/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; resize: vertical; }
-.import-format { margin: 0 0 16px; padding: 10px 14px; border: 1px solid var(--strek); border-radius: 12px; background: #fff; }
-.import-format summary { cursor: pointer; font-weight: 600; }
-.import-format pre { overflow-x: auto; margin: 10px 0; padding: 10px; border-radius: 8px; background: var(--papir-mork); font-size: 0.78rem; line-height: 1.4; }
 .import .handlinger { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
 .import-forhand h2 { margin-top: 28px; }
 .import-feil { color: var(--rod); font-weight: 600; }
@@ -1994,10 +2010,14 @@ a.sti-steg:hover { color: var(--blekk); text-decoration: underline; }
 /* Fortellingene: veien dit fra personsiden og historiesiden. Selve sidene har fortellinger.css. */
 .side-innhold .fort-med { margin: 0; padding: 0; max-width: none; list-style: none; }
 .fort-med li + li { margin-top: 12px; }
-.fort-med a, .fort-inngang a { color: #2f5f98; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.fort-med a { color: #2f5f98; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
 .fort-med a { font-family: var(--serif); font-size: 1.2rem; }
 .fort-med span { display: block; margin-top: 2px; max-width: 42rem; font-family: var(--sans); font-size: .95rem; line-height: 1.45; color: var(--dempet); }
-.fort-inngang { margin: 10px 0 0; }
+/* Lenkene mellom historier, steder, tidslinje og fortellinger */
+.mag-meny { display: flex; flex-wrap: wrap; gap: 2px 22px; margin-top: 10px; font-size: 1.15rem; }
+.mag-meny a { padding: 8px 0; color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
+.mag-meny a:hover { text-decoration-thickness: 2px; }
+.mag-meny a:focus-visible { outline: 2px solid var(--blekk); outline-offset: 4px; }
 
 .tekst-bilde { position: relative; z-index: 1; float: right; clear: right; width: min(46%, 290px); margin: 5px 0 16px 26px; }
 .tekst-bilde.venstre { float: left; clear: left; width: min(40%, 250px); margin: 5px 26px 16px 0; } /* ved siden av faktaboksen */
@@ -2040,6 +2060,7 @@ a.sti-steg:hover { color: var(--blekk); text-decoration: underline; }
     .sok { flex: 1 1 100%; }
     .sok input { min-height: 46px; padding: 10px 16px; font-size: 1.05rem; }
     .sok-treff { min-height: 52px; }
+    .sok-les { min-height: 44px; padding: 0 18px; font-size: 1rem; }
     .sok-info, .sok-mer { font-size: 1rem; }
     .topp .meny { position: absolute; top: 10px; right: 12px; }
     .meny-bilde { width: 44px; height: 44px; }
@@ -2136,7 +2157,7 @@ a.sti-steg:hover { color: var(--blekk); text-decoration: underline; }
     .rediger-lenke { display: inline-block; margin-left: 4px; padding: 10px 8px; font-size: 1rem; }
     .note { font-size: 0.8em; }
     .fort-med span { font-size: 1rem; }
-    .fort-med a, .fort-inngang a { display: inline-block; padding: 9px 0; }
+    .fort-med a { display: inline-block; padding: 9px 0; }
     .note-tall::after { inset: -18px -14px; }
     .note-liste li { position: relative; padding-right: 32px; }
     .note-opp { position: absolute; top: 0; right: 0; }
@@ -2163,7 +2184,7 @@ a.sti-steg:hover { color: var(--blekk); text-decoration: underline; }
     .mini h2 { font-size: 1.45rem; }
     .mini-fodt, .mini-felles, .mini-fakta { font-size: 1rem; }
     .mini-historie { font-size: 1.05rem; }
-    .mini-knapper .knapp { flex: 1 1 auto; min-height: 48px; font-size: 1.05rem; }
+    .mini-knapper .knapp { min-height: 48px; font-size: 1.05rem; }
     .mini-lukk { width: 48px; height: 48px; font-size: 30px; }
     .mini-topp { padding-right: 40px; }
     .meny-innhold a, .meny-innhold button { display: flex; align-items: center; box-sizing: border-box; min-height: 48px; font-size: 1.05rem; }

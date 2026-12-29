@@ -1,7 +1,7 @@
 // Fortellingene på tvers av slekta: oversikten på #/fortellinger og hver fortelling på #/fortellinger/<id>.
 // Hentes først når noen åpner en av dem. Leser bare. Hvor langt man er kommet, huskes i nettleseren.
 import { holdStedet } from './hopp.js';
-import { h } from './hjelp.js';
+import { h, stilark } from './hjelp.js';
 import { nokkel } from './lager.js';
 import { delArtikkel, blokkNode, inlineNoder, nySamling } from './wiki.js';
 import { merkOrd } from './ordliste.js';
@@ -16,17 +16,6 @@ const BEGYNT = 0.03; // å åpne en og titte på begynnelsen flytter ikke bokmer
 const STRIPE = 60; // det som ligger over teksten øverst på siden
 const DOGN = 24 * 60 * 60 * 1000;
 const SOK_FRA = 4; // færre enn dette trenger ikke søk
-
-let stil = null;
-/** Stilarket hentes sammen med den første fortellingen, så ingen andre sider venter på det */
-function hentStil() {
-  stil ||= new Promise((ok) => {
-    const ark = h('link', { rel: 'stylesheet', href: new URL('../fortellinger.css', import.meta.url).href });
-    ark.onload = ark.onerror = ok;
-    document.head.append(ark);
-  });
-  return stil;
-}
 
 const lesHusket = () => { try { return lesing(JSON.parse(localStorage.getItem(HUSKET))); } catch { return lesing(null); } };
 const husk = (x) => { try { if (x) localStorage.setItem(HUSKET, JSON.stringify(x)); else localStorage.removeItem(HUSKET); } catch { /* sperret: da begynner man på toppen neste gang */ } };
@@ -78,7 +67,7 @@ let tilbakeTil = null;
 export async function visFortellinger(app, side, id = null) {
   const her = location.hash;
   side.replaceChildren();
-  const [liste] = await Promise.all([app.hentFortellinger(), hentStil()]);
+  const [liste] = await Promise.all([app.hentFortellinger(), stilark('fortellinger.css')]);
   if (location.hash !== her) return; // noen har gått videre i mellomtiden
   const f = id && liste.find((x) => x.id === id);
   if (f) visEn(app, side, liste, f, new URLSearchParams(her.split('?')[1] || '').has('fortsett'));

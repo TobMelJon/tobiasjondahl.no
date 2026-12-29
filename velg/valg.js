@@ -3,14 +3,14 @@
 const F = '/forside/forslag/bilder/', B = 'bilder/';
 export const VALG = [
   { id: 'forside', del: 'Forsiden', navn: 'Hele forsiden', valg: [
-    ['naa', 'I dag', 'Du ruller, og trådene blir til ett prosjekt om gangen.', '/', F + 'naa.webp'],
+    ['dognet', 'Døgnet (i dag)', 'Du ruller, og trådene blir til ett prosjekt om gangen. Lyst om dagen, mørkt og med lys i vinduene om natten.', '/', F + 'dognet.webp'],
+    ['forrige', 'Alltid lyst', 'Det samme, men lyst hele døgnet.', '/forside/forslag/forrige/', F + 'naa.webp'],
     ['trekkspill', 'Trekkspill', 'Ordet du peker på, vokser, og trådene blir til det.', '/forside/forslag/trekkspill/', F + 'trekkspill.webp'],
     ['trekkspill-natt', 'Trekkspill med natt', 'Som Trekkspill, men mørk om kvelden og med lys i vinduene.', '/forside/forslag/trekkspill/?dogn=1&kl=19', F + 'trekkspill-dognet.webp'],
-    ['dognet', 'Døgnet', 'Følger klokka: lyst om dagen, mørkt og med lys i vinduene om natten.', '/forside/forslag/dognet/', F + 'dognet.webp'],
     ['en-skjerm', 'På én skjerm', 'Tre store ord. Det du peker på, blir tungt.', '/forside/forslag/en-skjerm/', F + 'en-skjerm.webp'],
     ['side-om-side', 'Side om side', 'Treet og huset på samme strek.', '/forside/forslag/side-om-side/', F + 'side-om-side.webp'],
     ['bak-navnet', 'Bak navnet', 'Navnet fyller skjermen. Velger du et ord, vokser treet eller huset fram gjennom bokstavene.', '/forside/forslag/bak-navnet/', F + 'bak-navnet.webp'],
-    ['merkelapper', 'Merkelapper', 'Som i dag, med lapper som går rett inn i husappen.', '/forside/forslag/merkelapper/', F + 'merkelapper.webp'],
+    ['merkelapper', 'Merkelapper', 'Lyst, med lapper som går rett inn i husappen.', '/forside/forslag/merkelapper/', F + 'merkelapper.webp'],
     ['kart', 'Kart', 'En kyst av tråder, der menyen er stedene.', '/forside/forslag/kart/', F + 'kart.webp']] },
   { id: 'klang', del: 'Forsiden', navn: 'Farge på trådene', valg: [
     ['perlemor', 'Perlemor (i dag)', 'Rosa, blått og gull, som perlemor.', '/', F + 'naa.webp'],
@@ -35,9 +35,9 @@ export const VALG = [
   { id: 'historier', del: 'Slektstre', navn: 'Siden med historiene', valg: [
     ['naa', 'I dag', 'En liste du kan søke i.', '/slektstre/#/historier', B + 'historier-naa.webp'],
     ['magasin', 'Magasin', 'Dagens historie stort, så resten.', '/slektstre/?historier=magasin#/historier', F + 'slektstre-magasin.webp']] },
-  { id: 'sider', del: 'Slektstre', navn: 'Nye sider i Slektstre', flere: true, valg: [
-    ['steder', 'Steder', 'Hvor slekten bodde, og når.', '/slektstre/?side=steder', F + 'slektstre-steder.webp'],
-    ['tidslinje', 'Tidslinje', 'Slekten tiår for tiår.', '/slektstre/?side=tidslinje', F + 'slektstre-tidslinje.webp'],
+  { id: 'sider', del: 'Slektstre', navn: 'Nye sider i Slektstre', flere: true, hint: 'Steder og Tidslinje er på, og ligger i menyen. Kryss av det du vil beholde.', valg: [
+    ['steder', 'Steder', 'Hvor slekten bodde, og når.', '/slektstre/#/steder', F + 'slektstre-steder.webp'],
+    ['tidslinje', 'Tidslinje', 'Slekten tiår for tiår.', '/slektstre/#/tidslinje', F + 'slektstre-tidslinje.webp'],
     ['fortellinger', 'Fortellinger', 'Lengre historier på tvers av familiene. Her med oppdiktede folk.', '/slektstre/?demo#/fortellinger', B + 'fortellinger.webp']] },
   { id: 'husapp', del: 'Huset', navn: 'Hele husappen', hint: 'Forslagene viser et oppdiktet hus. «I dag» og resten under Huset åpner ditt eget, så logg inn der først. Kart og farger du åpner, blir stående på enheten til du bytter under Mer → Innstillinger.', valg: [
     ['naa', 'I dag', 'Rolig og ryddig, med alt i menyen.', '/hus/?farge=blaa&kart=arkitekt', B + 'app-naa.webp'],

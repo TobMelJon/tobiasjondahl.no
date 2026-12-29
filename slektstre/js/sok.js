@@ -71,9 +71,10 @@ function uthev(navn, ord) {
 
 /**
  * Kobler søkefeltet til en liste med treff. `relasjon(id)` gir { tekst, type } sett fra meg,
- * og `velg(person)` kalles når et treff velges.
+ * og `velg(person)` kalles når et treff velges. `les(person)` gir hvert treff en knapp rett til
+ * personsiden (ingen knapp når den gir null, for eksempel når trykket på treffet går dit uansett).
  */
-export function kobleSok(felt, liste, { personer, relasjon, velg }) {
+export function kobleSok(felt, liste, { personer, relasjon, velg, les = () => null }) {
   let treff = [];
   let aktiv = -1;
   let flere = 0;
@@ -112,6 +113,17 @@ export function kobleSok(felt, liste, { personer, relasjon, velg }) {
     velg(p);
   };
 
+  // Musen og fingeren får en egen knapp. Med tastaturet: Shift + Enter
+  const tilSiden = (p) => {
+    felt.value = '';
+    lukk();
+    felt.blur();
+    les(p)();
+  };
+  const lesKnapp = (p) => (les(p)
+    ? h('button', { type: 'button', class: 'sok-les', tabindex: '-1', title: `Les om ${p.navn}`, onclick: (e) => { e.stopPropagation(); tilSiden(p); } }, 'Les')
+    : null);
+
   const vis = () => {
     const q = felt.value.trim();
     if (!q) {
@@ -137,7 +149,8 @@ export function kobleSok(felt, liste, { personer, relasjon, velg }) {
       bilde,
       h('span', { class: 'sok-tekst' },
         h('span', { class: 'sok-navn' }, uthev(p.navn, ord)),
-        info.length ? h('span', { class: 'sok-info' }, info.join(' · ')) : null));
+        info.length ? h('span', { class: 'sok-info' }, info.join(' · ')) : null),
+      lesKnapp(p));
     });
     const mer = flere > 0 ? h('li', { class: 'sok-mer', role: 'presentation' }, `${flere} til – skriv mer for å finne færre`) : null;
     const ingen = !treff.length ? h('li', { class: 'sok-mer', role: 'presentation' }, `Ingen heter «${q}»`) : null;
@@ -159,7 +172,9 @@ export function kobleSok(felt, liste, { personer, relasjon, velg }) {
       marker((aktiv + steg + treff.length) % treff.length);
     } else if (e.key === 'Enter') {
       e.preventDefault();
-      if (treff.length) ta(aktiv >= 0 ? aktiv : 0);
+      const valgt = treff[Math.max(aktiv, 0)];
+      if (valgt && e.shiftKey && les(valgt)) tilSiden(valgt);
+      else if (valgt) ta(Math.max(aktiv, 0));
       else if (felt.value.trim()) {
         felt.classList.add('ingen-treff');
         setTimeout(() => felt.classList.remove('ingen-treff'), 900);

@@ -1,5 +1,5 @@
 // Slekta tiår for tiår: høydepunktene fra historiene, og hvor mange som ble født, giftet seg og døde.
-// Del av forslagene i sider.js.
+// Vises av sider.js.
 import { h } from './hjelp.js';
 import { hendelserI, velgHoydepunkter, datoer } from './hoydepunkter.js';
 import { hvemEr } from './sider.js';
