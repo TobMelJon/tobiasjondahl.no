@@ -3,7 +3,7 @@
 
 /* ---------- konstanter ---------- */
 const COLLS = ['meta', 'skap', 'kurser', 'rom', 'punkter', 'apninger', 'uteplasser', 'saker', 'vedlikehold', 'plan', 'nett', 'nettmal', 'dokumenter'];
-const VIEWS = ['oversikt', 'plan', 'sol', 'kurser', 'nett', 'rom', 'saker', 'vedlikehold', 'maling', 'dokumenter', 'ai', 'innstillinger', '3d', 'kartlegg', 'smart', 'utskrift', 'handverker', 'husboka', 'lapper', 'lapp', 'bilder'];
+const VIEWS = ['oversikt', 'plan', 'sol', 'kurser', 'nett', 'rom', 'saker', 'vedlikehold', 'maling', 'dokumenter', 'ai', 'innstillinger', '3d', 'kartlegg', 'smart', 'utskrift', 'handverker', 'husboka', 'lapper', 'lapp', 'bilder', 'prosjekt', 'vann'];
 const KATEGORIER = ['Utvendig', 'Tak', 'El og brann', 'Vann og avløp', 'Varme og ventilasjon', 'Innvendig', 'Hage og uteområde', 'Annet'];
 const MND = ['januar', 'februar', 'mars', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'desember'];
 const MND_KORT = ['jan', 'feb', 'mar', 'apr', 'mai', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'des'];
@@ -448,6 +448,7 @@ function vOversikt() {
       h('section', null, h('h2', { text: rader.length ? 'Bør gjøres nå' : 'Ingenting haster' }),
         rader.length ? h('div', { class: 'sheet' }, rader.slice(0, maks), rader.length > 4 ? h('div', { class: 'fot' }, btn(ui.altNaa ? 'Vis færre' : `Vis alle ${rader.length}`, () => { ui.altNaa = !ui.altNaa; render(); }, 'ghost')) : null) : null,
         neste ? h('p', { class: 'small dim' }, 'Neste vedlikehold: ', h('a', { class: 'neste-lenke', href: '#vedlikehold' }, `${neste.tittel}, ${fristTekst(neste.f)}`)) : null),
+      SV.prosjektKort(),
       SV.kartleggKort() || SV.runde.kort() || kartl.length ? h('section', null, h('h2', { text: 'Hvor godt huset er kjent' }), SV.kartleggKort(), SV.runde.kort(), kartl.length ? h('div', { class: 'sheet' }, kartl.map(([n, av, t2, mot]) => h('a', { class: 'stat', href: mot }, h('p', null, h('b', { text: `${n} av ${av}` }), ' ' + t2), fremdrift(n, av)))) : null) : null),
     h('div', { class: 'hjem-spalte' }, SV.nodinfo(), SV.systemer(), husfakta))];
 }
@@ -742,12 +743,12 @@ function registrerUtfort(id) {
   });
 }
 function stedValg() { return [['', 'Hele huset'], ...romSortert().map(r => [r.id, r.navn])]; }
-function redigerOppgave(id) {
+function redigerOppgave(id, preset) {
   const old = id ? S.vedlikehold[id] : {};
   const harHist = (old.historikk || []).length > 0;
   openForm({
     title: id ? 'Rediger oppgave' : 'Ny vedlikeholdsoppgave',
-    values: id ? { ...old, maaned: old.maaned ? String(old.maaned) : '' } : { kategori: 'Utvendig', antall: 1, enhet: 'år', maaned: '', romId: '' },
+    values: id ? { ...old, maaned: old.maaned ? String(old.maaned) : '' } : { kategori: 'Utvendig', antall: 1, enhet: 'år', maaned: '', romId: '', ...(preset || {}) },
     fields: [
       { key: 'tittel', label: 'Hva skal gjøres?', required: true, placeholder: 'Male østveggen' },
       { key: 'kategori', label: 'Kategori', type: 'select', options: KATEGORIER, half: true },
@@ -759,6 +760,7 @@ function redigerOppgave(id) {
       { key: 'notat', label: 'Notat', type: 'textarea', rows: 2, hint: 'Produkt, farge, filtertype eller hvor du kjøper det.' }].filter(Boolean),
     onSave: v => {
       const d = { ...clone(old), tittel: v.tittel, kategori: v.kategori, romId: v.romId, antall: Math.max(1, Math.round(v.antall)), enhet: v.enhet, maaned: v.maaned ? Number(v.maaned) : null, notat: v.notat, historikk: clone(old.historikk || []) };
+      if (!id && preset && preset.punktId) d.punktId = preset.punktId;
       delete d.forslag;
       if (!id && v.sist) d.historikk.push({ id: nyId(), dato: v.sist, notat: '', kostnad: null });
       write('vedlikehold', id || nyId(), d);
@@ -1087,9 +1089,9 @@ function redigerPunkt(id, preset) {
       { key: 'kursId', label: 'Kurs', type: 'select', options: kursvalg },
       { key: 'bekreftet', label: 'Testet: sikringen var av og punktet var dødt', type: 'checkbox' },
       { key: 'watt', label: 'Effekt (W)', type: 'number', hint: 'Påstemplet effekt. Brukes til å regne last på kursen.' },
-      hoydefelt(old),
+      hoydefelt(old), SV.montertFelt(id ? old : preset || {}),
       { key: 'notat', label: 'Notat', type: 'textarea', rows: 2 }].filter(Boolean),
-    onSave: v => write('punkter', id || nyId(), { ...clone(old), ...medHoyde(v.romId === old.romId ? old : {}, v), ...(v.romId === old.romId ? {} : { pos: undefined, uteplassId: undefined }), bekreftet: v.kursId ? v.bekreftet : false, testet: !v.kursId || !v.bekreftet ? undefined : old.bekreftet && old.kursId === v.kursId ? old.testet : today() }),
+    onSave: v => write('punkter', id || nyId(), { ...clone(old), ...medHoyde(v.romId === old.romId ? old : {}, v), ...(v.romId === old.romId ? {} : { pos: undefined, uteplassId: undefined }), bekreftet: v.kursId ? v.bekreftet : false, testet: !v.kursId || !v.bekreftet ? undefined : old.bekreftet && old.kursId === v.kursId ? old.testet : today(), ...('montert' in v ? { montert: SV.montertAar(v.montert) } : {}) }),
     onDelete: id ? () => toast('Punktet er slettet.', remove('punkter', id)) : null
   });
 }
@@ -1152,7 +1154,7 @@ window.addEventListener('hashchange', e => {
 const SV = window.SV = {
   S, ui, $, h, s, btn, rw, toast, openForm, write, remove, render, scheduleRender, go, liste, clone, nyId, today, fmtDato, nb, stor,
   slettKnapp, navnSort, kursKort, kursTittel, kursNr: nrTekst, sikringTekst, grupperEtasje, kursArk, rute: ruteFraHash, erEl, ETASJER, romSortert, stedValg, skapSortert, kurserI, sakSort, oppgaver, fristTekst, statusTekst, parseIso, leggTil, MND, MND_KORT, registrerUtfort, intervallTekst, utfortListe, sistUtfort,
-  redigerRom, redigerPunkt, redigerSak, fremdrift, views: {}, forlat: {}, eksport: [], nb2, dataNr: 0, aktiv: '', hoydefelt, medHoyde,
+  redigerRom, redigerPunkt, redigerSak, redigerOppgave, fremdrift, views: {}, forlat: {}, eksport: [], nb2, dataNr: 0, aktiv: '', hoydefelt, medHoyde,
   COLLS, klar, utenNettTekst, renderChrome, ruteFraHash, settRad, kobleTil, tomAlt, bilde, lastNed, jsonKopi, taUt, endreSak, sev, nullDraft, apneSak, alleSaker, SAKSTATUS, HYPSTATUS, lager: null, angre: () => {}
 };
 })();

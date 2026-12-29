@@ -18,12 +18,12 @@ function gjort(id, vist) {
 function loggfor(id, type, tekst, dato) { const g = endreSak(id, (x) => { (x.logg = x.logg || []).push({ id: nyId(), dato: dato || today(), type, tekst }); }); SV.render(); return g; }
 
 /* ---------- arkene ---------- */
-function ark(tittel, innhold, lagre, mer) {
+export function ark(tittel, innhold, lagre, mer) {
   const d = $('dlg'), feil = h('p', { class: 'flag crit', role: 'alert' });
   d.replaceChildren(h('form', { class: 'form sak-ark', onsubmit: (e) => { e.preventDefault(); const f = lagre(); if (f) feil.textContent = f; else d.close(); } }, h('header', { class: 'form-head' }, h('div', { class: 'grow' }, h('h2', { text: tittel })), btn('Lukk', () => d.close(), 'ghost')), h('div', { class: 'form-body' }, innhold, feil, h('div', { class: 'acts' }, h('button', { type: 'submit', class: 'btn primary' }, 'Lagre'), mer ? btn(mer[0], () => { feil.textContent = mer[1]() || ''; }) : null))));
   d.showModal();
 }
-const brikker = (navn, l, valgt, fn) => { const boks = h('div', { class: 'sak-brikker', role: 'group', 'aria-label': navn }), tegn = () => boks.replaceChildren(...l.map((x) => h('button', { type: 'button', class: 'btn lagknapp', 'aria-pressed': String(x === valgt), onclick: () => { valgt = x; fn(x); tegn(); } }, x))); tegn(); return boks; };
+export const brikker = (navn, l, valgt, fn) => { const boks = h('div', { class: 'sak-brikker', role: 'group', 'aria-label': navn }), tegn = () => boks.replaceChildren(...l.map((x) => h('button', { type: 'button', class: 'btn lagknapp', 'aria-pressed': String(x === valgt), onclick: () => { valgt = x; fn(x); tegn(); } }, x))); tegn(); return boks; };
 function maling(id) {
   const x = S.saker[id], for_ = (x.logg || []).filter((y) => y.type === 'Måling').reverse(), sist = for_.map((y) => /^(?:.*: )?[<>]?\s*[\d.,\s−-]+\s*(\S+)/.exec(y.tekst || '')).find((m) => m && ALLE.includes(m[1])), l = ENHETER[x.system] || ALLE; let enhet = sist ? sist[1] : l[0];
   const steder = [...new Set(for_.map((y) => (/^([^:\n]{2,40}): /.exec(y.tekst || '') || [])[1]).filter(Boolean))].slice(0, 5), verdi = h('input', { type: 'text', id: 'maal_verdi', inputmode: 'decimal', autocomplete: 'off', placeholder: '0', 'aria-label': 'Verdi' }), hvor = h('input', { type: 'text', id: 'maal_hvor', autocomplete: 'off', placeholder: 'For eksempel L1 mot jord' });

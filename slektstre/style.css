@@ -812,6 +812,11 @@ button.galleri-bilde:hover img { transform: scale(1.04); }
     border-bottom: 1px solid var(--strek);
 }
 .admin-liste > li > :first-child { margin-right: auto; }
+.admin .invitasjon-boks { max-width: none; margin: 14px 0; }
+@media (max-width: 560px) { /* knappene på egen rad, likt for alle, uansett hvor langt navnet er */
+    .admin-liste.inviter > li::before { content: ""; order: 1; flex-basis: 100%; }
+    .admin-liste.inviter > li > .knapp { order: 2; flex: 1; justify-content: center; text-align: center; }
+}
 .admin-navn { font-weight: 600; }
 .ser-alt { display: inline-flex; align-items: center; gap: 6px; font-size: 0.9rem; cursor: pointer; }
 .liten-tekst { font-size: 0.85rem; }

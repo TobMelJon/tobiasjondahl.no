@@ -111,14 +111,15 @@ SV.bildene = l => {
     andre.map(d => { const u = d.fil ? SV.filUrl(d.fil) : trygg(d.lenke) ? d.lenke : ''; return h('a', u ? { class: 'plan-lenke', href: u, target: '_blank', rel: 'noopener' } : { class: 'plan-lenke', href: '#dokumenter' }, d.tittel || 'Uten navn'); })) : null;
 };
 /* Tar eller velger et bilde og knytter det til mal: { romId, sakId, punktId, nettId, tittel }. Uten nett ligger det på telefonen til det kan sendes. */
-SV.taBilde = (mal, { kamera = false, ferdig } = {}) => {
-  const inp = h('input', { type: 'file', accept: 'image/*', capture: kamera ? 'environment' : null, onchange: async () => {
-    const f = inp.files[0]; if (!f) return;
-    toast('Lagrer bildet …');
-    const r = await SV.lastOpp(f, { ko: true }); if (!r) return;
-    const { tittel, ...hvor } = mal;
+SV.taBilde = (mal, { kamera = false, mange = false, ferdig } = {}) => {
+  const inp = h('input', { type: 'file', accept: 'image/*', capture: kamera ? 'environment' : null, multiple: mange, onchange: async () => {
+    const filer = [...inp.files], { tittel, ...hvor } = mal; if (!filer.length) return; let r = null, n = 0;
+    for (const f of filer) {
+    toast(filer.length > 1 ? `Lagrer bilde ${filer.indexOf(f) + 1} av ${filer.length} …` : 'Lagrer bildet …');
+    const svar = await SV.lastOpp(f, { ko: true }); if (!svar) continue; r = svar; n++;
     write('dokumenter', nyId(), { tittel: tittel || 'Bilde', kategori: 'Bilde', dato: today(), romId: '', sakId: '', ...hvor, fil: r.id, filtype: r.contentType, storrelse: r.sizeBytes, lenke: '', notat: '' });
-    const m = r.venter ? 'Bildet er husket, og sendes når nettet er tilbake.' : 'Bildet er lagret.'; toast(m); if (ferdig) ferdig(m); SV.render();
+    }
+    if (!r) return; const m = r.venter ? (n > 1 ? `${n} bilder er husket, og sendes når nettet er tilbake.` : 'Bildet er husket, og sendes når nettet er tilbake.') : n > 1 ? `${n} bilder er lagret.` : 'Bildet er lagret.'; toast(m); if (ferdig) ferdig(m); SV.render();
   } });
   inp.click();
 };
