@@ -35,9 +35,12 @@ async function test() {
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden && st.test) { stopp('Testen stoppet fordi siden ikke var fremme på skjermen.'); SV.render(); } });
 SV.forlat.nett = glem;
+const stedI = (q, x, y) => { const f = v => Math.round(Math.max(0, Math.min(1, v)) * 1000) / 1000; return { romId: q.r.id, x, y, pos: { x: f((x - q.x) / q.b), y: f((y - q.y) / q.d) } }; };
+/* Prikken er dratt. Testen gjelder fortsatt om man bare retter litt i samme rom. */
+function flytt(q, x, y) { if (st.sted && st.sted.romId !== q.r.id) glem(); st.sted = stedI(q, x, y); SV.render(); }
 function velg(q, x, y) {
   glem();
-  const f = v => Math.round(Math.max(0, Math.min(1, v)) * 1000) / 1000; st.sted = { romId: q.r.id, x, y, pos: { x: f((x - q.x) / q.b), y: f((y - q.y) / q.d) } }; st.feil = ''; SV.render();
+  st.sted = stedI(q, x, y); st.feil = ''; SV.render();
   const el = document.getElementById('mr_dbm'); if (el) { el.focus({ preventScroll: true }); el.closest('.mr-skjema').scrollIntoView({ block: 'nearest' }); }
 }
 /* «72 %» fra Windows blir dBm: 0 % er −100 og 100 % er −50 */
@@ -57,7 +60,7 @@ function omgjort() { const p = document.getElementById('mr_omgjort'), k = docume
 function skjema() {
   if (!st.sted || !S.rom[st.sted.romId]) return h('p', { class: 'mr-hjelp', text: 'Trykk på kartet der du står. De stiplede tallene er der en måling hjelper mest.' });
   const noder = liste('nett').filter(n => n.type === 'Ruter' || n.type === 'Wifi-node').sort(SV.navnSort);
-  return h('div', { class: 'nk-panel mr-skjema' }, h('h3', { text: 'Her i ' + (S.rom[st.sted.romId].navn || 'rommet') }), h('div', { class: 'mr-signal' }, felt('dbm', 'Signal (dBm)', { placeholder: '−54', 'aria-describedby': (st.feil ? 'mr_feil ' : '') + 'mr_omgjort', 'aria-invalid': st.feil ? 'true' : null, oninput: e => { st.v.dbm = e.target.value; omgjort(); } }), h('button', { type: 'button', class: 'btn', id: 'mr_prosent', 'aria-pressed': String(/%/.test(st.v.dbm)), 'aria-label': 'Tallet er i prosent', onclick: () => { const el = document.getElementById('mr_dbm'), v = el.value; el.value = st.v.dbm = /%/.test(v) ? v.replace(/\s*%/, '') : v.trim().replace(/^[-−–]/, '') + ' %'; omgjort(); el.focus({ preventScroll: true }); const n = el.value.replace(/\s*%/, '').length; el.setSelectionRange(n, n); } }, '%')), h('p', { class: 'small', id: 'mr_omgjort', role: 'status', text: prosentTekst(st.v.dbm) }), st.feil ? h('p', { class: 'feil small', id: 'mr_feil', role: 'alert', text: st.feil }) : null,
+  return h('div', { class: 'nk-panel mr-skjema' }, h('h3', { text: 'Her i ' + (S.rom[st.sted.romId].navn || 'rommet') }), h('p', { class: 'small dim', text: 'Dra prikken på kartet hvis den ikke står riktig.' }), h('div', { class: 'mr-signal' }, felt('dbm', 'Signal (dBm)', { placeholder: '−54', 'aria-describedby': (st.feil ? 'mr_feil ' : '') + 'mr_omgjort', 'aria-invalid': st.feil ? 'true' : null, oninput: e => { st.v.dbm = e.target.value; omgjort(); } }), h('button', { type: 'button', class: 'btn', id: 'mr_prosent', 'aria-pressed': String(/%/.test(st.v.dbm)), 'aria-label': 'Tallet er i prosent', onclick: () => { const el = document.getElementById('mr_dbm'), v = el.value; el.value = st.v.dbm = /%/.test(v) ? v.replace(/\s*%/, '') : v.trim().replace(/^[-−–]/, '') + ' %'; omgjort(); el.focus({ preventScroll: true }); const n = el.value.replace(/\s*%/, '').length; el.setSelectionRange(n, n); } }, '%')), h('p', { class: 'small', id: 'mr_omgjort', role: 'status', text: prosentTekst(st.v.dbm) }), st.feil ? h('p', { class: 'feil small', id: 'mr_feil', role: 'alert', text: st.feil }) : null,
     h('label', null, 'Koblet til', h('select', { id: 'mr_node', onchange: e => { st.v.node = e.target.value; } }, [['', 'Vet ikke'], ...noder.map(n => [nodeKode(n), nodeNavn(n)])].map(([v, n]) => h('option', { value: v, selected: v === st.v.node }, n)))),
     h('div', { class: 'mr-test' }, st.test ? h('button', { type: 'button', class: 'btn', id: 'mr_test', onclick: () => { stopp('Testen ble avbrutt.'); SV.render(); } }, 'Avbryt testen') : h('button', { type: 'button', class: 'btn', id: 'mr_test', onclick: test }, st.auto ? 'Test på nytt' : 'Test nettet her'),
       h('p', { class: 'small' + (st.svar && st.svar.feil ? ' feil' : ''), id: 'mr_status', role: 'status', text: st.test ? st.test.tekst : st.svar ? st.svar.tekst : '' }), h('p', { class: 'small dim', text: 'Måler ping og ned mot denne nettsiden. Bruk tallene til å sammenligne rom, ikke til å sjekke abonnementet.' })),
@@ -75,7 +78,7 @@ SV.malerunde = () => {
   const f = forslag(st.etasje), n = SV.nettkart.modell().malt.filter(m => m.e === st.etasje).length;
   return h('section', { class: 'nk farget', id: 'malerunde' }, h('div', { class: 'vhead' }, h('div', null, h('h1', { text: 'Målerunde' }), h('p', { class: 'lede small', text: n ? `${n} ${n === 1 ? 'måling' : 'målinger'} i denne etasjen. Kartet retter seg etter hver nye.` : 'Ingen målinger i denne etasjen ennå.' })), rw(btn('Ferdig', () => SV.go('nett')))),
     et.length > 1 ? h('div', { class: 'segment', role: 'group', 'aria-label': 'Etasje' }, et.map(e => h('button', { type: 'button', id: 'mr_et_' + e.replace(/\W/g, ''), 'aria-pressed': String(e === st.etasje), onclick: () => { glem(); st.etasje = ui.nettkart.etasje = e; st.sted = null; SV.render(); } }, SV.nettkart.kort(e)))) : null,
-    h('div', { class: 'nk-ark', id: 'mr_kart' }, SV.nettkart.tegning(st.etasje, { forslag: st.sted ? [] : f, sted: st.sted, velg })), skjema(), hjelp());
+    h('div', { class: 'nk-ark', id: 'mr_kart' }, SV.nettkart.tegning(st.etasje, { forslag: st.sted ? [] : f, sted: st.sted, velg, flytt })), skjema(), hjelp());
 };
 Object.assign(SV.malerunde, { forslag, stopp: glem });
 })();
