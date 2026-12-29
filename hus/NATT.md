@@ -1,3 +1,3 @@
-- Ferdig: runde 1–48. Siste: nesten tomt hus, rom uten navn.
-- I arbeid: ingenting, venter på funn.
+- Ferdig: runde 1–54. Siste: kurser som skal stå av etter en sak, er merket på El og i sikringsrunden.
+- I arbeid: gjennomgang av de nye sidene i mørk drakt og på brede skjermer.
 - Neste: finpuss av det gjennomgangen finner. Å følge med på: uten-nett-testen om ny utgave hang én gang uten kjent årsak.

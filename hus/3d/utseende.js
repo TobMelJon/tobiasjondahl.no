@@ -16,7 +16,7 @@ export const UTSEENDER = {
 };
 
 /* Kantene i et sett trekanter. Kanter mellom flater som ligger i samme plan, tegnes ikke, heller ikke når flatene er delt opp ulikt. */
-function kanter(p, ut) {
+export function kanter(p, ut) {
   /* tynne spiler får én strek, ikke én for hver kant */
   const spiler = new Set(), tynn = [];
   const linjer = new Map(), r = v => Math.round(v * 400);

@@ -78,5 +78,8 @@ export const VALG = [
     ['lapper', 'QR-lapper', 'Lapper til sikringsskapet og rommene. Mobilen åpner riktig side.', '/hus/#lapper', B + 'nytt-lapper.webp'],
     ['kursfortegnelse', 'Kursfortegnelse', 'Ett ark til sikringsskapet, med en merkelapp til hver sikring.', '/hus/#lapper/skap', B + 'nytt-kursfortegnelse.webp'],
     ['dogn', 'Et døgn i 3D', 'Dra i tiden, og se sola gå og lysene komme på.', '/hus/?smart=dogn#3d', B + 'nytt-dogn.webp'],
+    ['runde', 'Sikringsrunden', 'Slå av én sikring om gangen, og trykk på det som døde.', '/hus/#kurser/runde', B + 'nytt-runde.webp'],
+    ['solkart', 'Solkart', 'Hvor mange timer sol hver del av tomta får.', '/hus/?solkart=juni#3d', B + 'nytt-solkart.webp'],
+    ['kurs3d', 'Kursen i 3D', 'Følg en sikring gjennom huset, fra skapet til stikkontakten.', '/hus/?kurs=7#3d', B + 'nytt-kurs3d.webp'],
     ['utskrift', 'Skriv ut plan', 'Ryddig tegning på A4 eller A3, med mål.', '/hus/#utskrift', B + 'nytt-utskrift.webp']] },
 ];
