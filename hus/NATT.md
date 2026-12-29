@@ -1,3 +1,3 @@
-- Ferdig: runde 1–42. Hele lista er tatt. Siste: strømmen i dag på Smart.
-- I arbeid: gjennomgang av de nye sidene i mørk modus, på nettbrett og med lesetilgang.
+- Ferdig: runde 1–45. Siste: små lapper og kursfortegnelse (#lapper).
+- I arbeid: gjennomgang av ytelse i det nye.
 - Neste: finpuss av det gjennomgangen finner. Å følge med på: uten-nett-testen om ny utgave hang én gang uten kjent årsak.
