@@ -2038,3 +2038,12 @@ a.sti-steg:hover { color: var(--blekk); text-decoration: underline; }
     .forklaring.apen .forklaring-knapp { flex: 1 0 100%; } .forklaring.apen button { padding: 0; font-weight: 600; }
     .forklaring.apen button::after { content: " ×"; }
 }
+/* Personsiden: veien tilbake, fanene og knappene øverst */
+@media (max-width: 760px) {
+    .wiki-stripe { padding-top: 0; padding-bottom: 0; }
+    .wiki-tilbake { display: inline-flex; align-items: center; min-height: 48px; padding-right: 16px; font-size: 1.05rem; color: var(--blekk); }
+    .wiki-faner { gap: 0; }
+    .wiki-fane { display: inline-flex; align-items: center; min-height: 46px; padding: 0 16px; font-size: 1.05rem; }
+    .knapp, .knapp.liten { min-height: 44px; font-size: 1rem; }
+    a.knapp { display: inline-flex; align-items: center; justify-content: center; }
+}
