@@ -9,17 +9,23 @@ export function folgToppfelt(side, topp) {
   const kropp = document.body.classList;
   let vende = 0; // der leseren sist snudde
   let hoyde = 0;
+  let sist = 0;
   const vis = () => { kropp.remove('topp-borte'); vende = side.scrollTop; };
   const sett = () => {
     kropp.toggle('topp-over', smal.matches && !side.hidden && !!side.querySelector(LESER));
     vis();
+    hoyde = side.scrollHeight;
+    sist = side.scrollTop;
   };
 
   side.addEventListener('scroll', () => {
     if (!kropp.contains('topp-over')) return;
     const naa = Math.max(0, Math.min(side.scrollTop, side.scrollHeight - side.clientHeight)); // uten spretten øverst og nederst på iPhone
-    // Et bilde som får plass, flytter teksten uten at noen ruller
-    if (hoyde !== side.scrollHeight) { hoyde = side.scrollHeight; vende = naa; }
+    // Et bilde som får plass over der man er, flytter teksten uten at noen ruller
+    const vokst = side.scrollHeight - hoyde;
+    if (vokst && Math.abs(naa - sist - vokst) < 2) vende = naa;
+    hoyde = side.scrollHeight;
+    sist = naa;
     const borte = kropp.contains('topp-borte');
     if (naa < topp.offsetHeight) vis();
     else if (!borte && naa - vende > NED && !topp.contains(document.activeElement)) { kropp.add('topp-borte'); vende = naa; }
