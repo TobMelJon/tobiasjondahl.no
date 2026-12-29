@@ -18,7 +18,9 @@ const DOGN = 24 * 60 * 60 * 1000;
 
 // ---------------- Hva som finnes ----------------
 
+// Bildetekster hører til bildene, og ville ellers havnet midt i utdragene
 const blokkTekst = (blokker) => blokker
+  .filter((b) => b.type !== 'bilde')
   .flatMap((b) => (b.type === 'ul' || b.type === 'ol' ? b.punkter : [b.tekst]))
   .flatMap((t) => renTekst(t)).map((t) => t.trim()).filter(Boolean).join(' ');
 

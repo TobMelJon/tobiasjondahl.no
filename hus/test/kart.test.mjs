@@ -370,3 +370,32 @@ test('«Kveld» er mørk, slår av lys inne og låser, men låser aldri en dør 
   assert.ok(await dor(false)); await s.evaluate(() => window.SV.render()); await s.click('#kv_natt'); await s.waitForTimeout(150); assert.deepEqual(await sm('les'), { lys: false, ute: true, las: true });
   await s.click('#smf_naa'); await s.waitForSelector('text=Strøm nå'); assert.equal(await s.evaluate(() => document.documentElement.classList.contains('kveld')), false); await s.context().close();
 });
+
+test('færre trykk: utført fra Hjem, varsel åpner kursen, ny sak gjetter system og sted', async () => {
+  const s = await side(MOBIL); await s.goto(t.url + '?demo#oversikt'); await s.waitForSelector('.hjem .oppg');
+  await s.locator('.hjem .oppg >> text=Utført').first().click(); await s.waitForSelector('dialog[open]'); await s.keyboard.press('Escape');
+  await s.locator('.hjem .rad', { hasText: 'hvis alt går samtidig' }).first().click(); await s.waitForSelector('.kursark'); await s.keyboard.press('Escape');
+  await s.goto(t.url + '?demo#saker'); await s.click('text=Ny sak'); const felt = () => s.evaluate(() => [document.getElementById('f_system').value, window.SV.S.rom[document.getElementById('f_romId').value]?.navn || '']);
+  await s.fill('#f_tittel', 'Det drypper på badet'); assert.deepEqual(await felt(), ['VVS', 'Bad']);
+  await s.fill('#f_tittel', 'Rart'); assert.deepEqual(await felt(), ['El', '']);
+  /* det du velger selv, blir stående */
+  await s.selectOption('#f_system', 'Bygg'); await s.fill('#f_tittel', 'Det drypper på badet'); assert.deepEqual(await felt(), ['Bygg', 'Bad']);
+  await s.keyboard.press('Escape'); await s.goto(t.url + '?demo#innstillinger'); await s.click('.hopp-rad >> text=Siste endringer'); await s.waitForTimeout(700);
+  const y = await s.evaluate(() => [...document.querySelectorAll('#view h2')].find((x) => x.textContent === 'Siste endringer').getBoundingClientRect().top); assert.ok(y > 44 && y < 844, 'overskriften er ikke synlig: ' + y); await s.context().close();
+});
+
+test('små rom: tallet for punktene dekker ikke romnavnet, og rom kan filtreres', async () => {
+  const s = await side(MOBIL); await s.evaluate(() => { const S = window.SV.S; for (let i = 0; i < 12; i++) S.rom['x' + i] = { navn: 'Rom ' + i, etasje: '1. etasje', plan: { x: 12 + (i % 6) * 3.1, y: i < 6 ? 0 : 3.2, b: 3, d: 3, h: 2.4 } }; for (let i = 0; i < 24; i++) S.punkter['x' + i] = { navn: 'Stikk ' + i, type: 'Stikk', romId: 'x' + (i % 12) }; window.SV.dataNr++; window.SV.render(); }); await s.click('[aria-label="Vis hele etasjen"]'); await s.waitForTimeout(500);
+  const over = await s.evaluate(() => [...document.querySelectorAll('.p-tekst[data-navn^=x] .p-navn')].filter((n) => { const a = n.getBoundingClientRect(); return [...document.querySelectorAll('.p-antall circle')].some((c) => { const b = c.getBoundingClientRect(); return Math.min(a.right, b.right) - Math.max(a.left, b.left) > 3 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 3; }); }).map((n) => n.textContent)); assert.ok(await s.locator('.p-antall').count() > 5); assert.deepEqual(over, []);
+  await s.evaluate(() => { location.hash = 'rom'; }); await s.waitForSelector('#romSok'); await s.fill('#romSok', 'stikk 14'); assert.equal(await s.locator('.romark:visible').count(), 1); assert.match(await s.locator('.romark:visible').innerText(), /Rom 2[\s\S]*Stikk 14/);
+  await s.evaluate(() => window.SV.render()); await s.waitForTimeout(50); assert.equal(await s.locator('.romark:visible').count(), 1);
+  await s.fill('#romSok', 'finnesikke'); assert.ok(await s.isVisible('#romTomt')); await s.fill('#romSok', ''); assert.ok(await s.locator('.romark:visible').count() > 12); await s.context().close();
+});
+
+test('utskrift venter på bildene på håndverkerarket', async () => {
+  const s = await side(MOBIL); let slipp; const port = new Promise((ok) => { slipp = ok; });
+  await s.route('**/sakte.svg', async (r) => { await port; await r.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="30"><rect width="40" height="30"/></svg>' }); });
+  await s.evaluate(() => { const SV = window.SV, id = Object.keys(SV.S.saker)[0]; window.skrevet = 0; window.print = () => { window.skrevet++; }; SV.S.dokumenter.b1 = { tittel: 'Bilde', sakId: id, fil: 'f1', filtype: 'image/svg+xml' }; SV.filUrl = () => 'sakte.svg'; SV.dataNr++; location.hash = 'handverker/sak/' + id; });
+  await s.waitForSelector('.hark img', { state: 'attached' }); await s.click('text=Skriv ut eller lagre PDF'); await s.waitForTimeout(200); assert.equal(await s.evaluate(() => window.skrevet), 0); slipp();
+  await s.waitForFunction(() => window.skrevet === 1); assert.ok(await s.evaluate(() => document.querySelector('.hark img').naturalWidth) > 0); await s.context().close();
+});

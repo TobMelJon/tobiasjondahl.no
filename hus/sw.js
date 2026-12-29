@@ -32,7 +32,7 @@ self.addEventListener('activate', (e) => e.waitUntil((async () => {
 })()));
 
 const fraLager = async (f) => (await caches.open(LAGER)).match(f);
-/* Åpnet siden fra mellomlageret, tas resten derfra også */
+/* Kom siden eller en av filene fra mellomlageret, tas resten derfra også. Ellers venter hvert ledd av filer FRIST for seg når nettet dør. */
 const utenNett = new Set();
 async function nettForst(req, f, side) {
   const lagret = await fraLager(f), av = new AbortController(), t = lagret && setTimeout(() => av.abort(), FRIST);
@@ -55,5 +55,5 @@ self.addEventListener('fetch', (e) => {
     return;
   }
   if (!FILER.includes(u.href)) return;
-  e.respondWith(utenNett.has(e.clientId) ? fraLager(u.href).then((s) => s || fetch(req)) : nettForst(req, u.href));
+  e.respondWith(utenNett.has(e.clientId) ? fraLager(u.href).then((s) => s || fetch(req)) : nettForst(req, u.href, e.clientId));
 });

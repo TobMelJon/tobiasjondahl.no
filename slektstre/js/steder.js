@@ -14,14 +14,36 @@ const FYLKER = new Set(['Agder', 'Akershus', 'Aust-Agder', 'Buskerud', 'Finnmark
   'Rogaland', 'Sogn og Fjordane', 'Sør-Trøndelag', 'Telemark', 'Troms', 'Troms og Finnmark', 'Trøndelag', 'Vest-Agder', 'Vestfold', 'Vestfold og Telemark', 'Vestland', 'Viken', 'Østfold'].map(brett));
 const NORGE = /^(norge|noreg|norway)$/i;
 
+// Sykehus, kirker og lignende er ikke steder for seg selv, men noe i byen eller bygda de ligger i
+const BYGG = /(?:sy[ks]e?hus|sjukehus|sjukeheim|sykehjem|lasarett|klinikk|fødehjem|fødeheim|aldershjem|aldersheim|gamlehjem|gamleheim|sanatorium|hospital|kapell|kirke|kyrkje)(?:et|en|a|ne)?$|^(?:kirken|kirka|kyrkja)$/i;
+// De store sykehusene som gjerne står uten by
+const SYKEHUS = [['Bergen', /^(haukeland|haraldsplass|betanien sy)/i], ['Oslo', /^(rikshospital|radiumhospital|ullevål|aker (sy|uni)|lovisenberg|diakonhjemmet)/i], ['Trondheim', /^(st\.? ?olavs?|regionsykehuset i trondheim)/i]];
+const erBygg = (navn) => BYGG.test(navn.replace(/\s(?:i|på)\s+\p{Lu}.*$/u, '')) || SYKEHUS.some(([, r]) => r.test(navn));
+
+/** Stedet et sykehus eller en kirke ligger i, når det går an å si: «Voss sjukehus» → «Voss» */
+function byenTil(navn) {
+  const kjent = SYKEHUS.find(([, r]) => r.test(navn));
+  if (kjent) return kjent[0];
+  const m = navn.match(/\s(?:i|på)\s+(\p{Lu}.*)$/u);
+  if (m) return m[1];
+  const uten = navn.split(' ').filter((o) => !BYGG.test(o) && !/^(gamle|nye|universitets?|fylkes|distrikts)/i.test(o)).join(' ');
+  return uten !== navn && /^\p{Lu}/u.test(uten) ? uten : '';
+}
+
 /** «Bakken, Voss (Vossestrand), Hordaland» → ['Voss', 'Vossestrand', 'Bakken']: fra det store til det lille */
 export function lesSted(tekst) {
   const smaa = [];
   const deler = String(tekst || '').split(/,(?![^(]*\))/).map((d) => d.replace(/\(([^()]*)\)/g, (_, i) => { smaa.push(i.trim()); return ''; }).replace(/\s+/g, ' ').trim().replace(/^(i|på|ved)\s+/i, ''))
     .filter((d) => d && !NORGE.test(d) && !/\d/.test(d));
   if (deler.length > 1 && FYLKER.has(brett(deler[deler.length - 1]))) deler.pop();
+  const smaaSteder = smaa.filter((x) => x && !/\d/.test(x));
   const stort = deler.pop();
-  return stort ? [stort, ...smaa.filter((x) => x && !/\d/.test(x)), ...deler.reverse()] : [];
+  if (!stort) return [];
+  const resten = [...smaaSteder, ...deler.reverse()];
+  if (!erBygg(stort)) return [stort, ...resten];
+  // Byen står i teksten, eller i navnet på bygget
+  const by = resten.find((x) => !erBygg(x)) || byenTil(stort);
+  return by && brett(by) !== brett(stort) ? [by, stort, ...resten.filter((x) => x !== by)] : [stort, ...resten];
 }
 
 let husket = null;
@@ -113,9 +135,13 @@ function oversikt(app, steder) {
   const valg = app.stedValg || (app.stedValg = { sok: '', alle: false });
   const liste = h('ol', { class: 'sted-liste' });
   const status = h('p', { class: 'mag-status', role: 'status' });
-  const rad = (s, treff) => h('li', {}, h('a', { href: adresse('steder', s.id) },
-    h('strong', {}, s.navn), h('span', { class: 'mag-antall' }, String(s.personer.size)),
-    treff ? h('span', { class: 'sted-treff' }, treff) : spor(s.aar.filter((a) => a >= akse[0]), akse), h('span', { class: 'mag-aar' }, fraTil(s.aar))));
+  const rad = (s, treff) => {
+    // Ett enkelt år er ikke noe tidsrom, så da står bare tallet
+    const flereAar = new Set(s.aar).size > 1;
+    return h('li', { class: flereAar ? null : 'uten-spor' }, h('a', { href: adresse('steder', s.id) },
+      h('strong', {}, s.navn), h('span', { class: 'mag-antall' }, String(s.personer.size), h('span', { class: 'sted-enhet' }, s.personer.size === 1 ? ' person' : ' personer')),
+      treff ? h('span', { class: 'sted-treff' }, treff) : flereAar ? spor(s.aar.filter((a) => a >= akse[0]), akse) : null, flereAar ? h('span', { class: 'mag-aar' }, fraTil(s.aar)) : null));
+  };
   const tegn = () => {
     const ord = brett(valg.sok).trim();
     const passer = (t) => ` ${t}`.includes(` ${ord}`);
@@ -133,13 +159,13 @@ function oversikt(app, steder) {
   const flere = h('button', { type: 'button', class: 'lenkeknapp sted-flere', onclick: () => { valg.alle = true; tegn(); liste.children[VIS]?.firstElementChild.focus({ preventScroll: true }); } }, `Vis alle ${steder.length} stedene`);
   const aarhundrer = [];
   for (let a = Math.ceil(akse[0] / 100) * 100; a < akse[1]; a += 100) aarhundrer.push(a);
-  const skala = h('div', { class: 'sted-skala', 'aria-hidden': 'true' }, h('span', { class: 'sted-aar' }, aarhundrer.map((a) => {
+  const skala = h('div', { class: 'sted-skala', 'aria-hidden': 'true' }, h('span', { class: 'sted-kol' }, 'Personer'), h('span', { class: 'sted-aar' }, aarhundrer.map((a) => {
     const m = h('span', {}, String(a));
     m.style.left = `${((a - akse[0]) / (akse[1] - akse[0])) * 100}%`;
     return m;
   })));
   tegn();
-  return h('div', {}, h('p', { class: 'sted-om' }, 'Hvor slekta ble født, bodde og døde. Hver strek er et år noen ble født eller døde der.'), h('div', { class: 'mag-let' }, sok), status, skala, liste, flere);
+  return h('div', {}, h('p', { class: 'sted-om' }, 'Hvor slekta ble født, bodde og døde. Tallet er hvor mange, og hver strek er et år noen ble født eller døde der.'), h('div', { class: 'mag-let' }, sok), status, skala, liste, flere);
 }
 
 function ettSted(app, s) {

@@ -551,23 +551,26 @@ function fordel(q, F) {
   if (mal && under.length * as * 0.56 > plass) under = `${mal.dbm} dBm`;
   /* er det trangt, viker arealet først, og så blir navnet på én linje */
   const steg = 2 * R + 4, prRad = Math.max(1, Math.min(losse.length, Math.floor((B - 18) / steg))), rader = Math.ceil(losse.length / prRad);
-  const legg = (l, u) => {
-    const tekst = { linjer: l, str, as, under: u, ...finn(Math.max(bredde(str, l), u.length * as * 0.56), l.length * str * 1.15 + (u ? as * 1.3 : 0) + 3, faste, false) };
+  const samlet = fjernt ? alt.length : rolig0 && losse0.length > 2 ? losse0.length : 0, s0 = 26 * F * merkeFaktor(); if (samlet) losse = [];
+  /* i små rom får tallet hjørnet først, og navnet det som er igjen */
+  const legg = (l, u, tallForst) => {
+    let tl = samlet && tallForst ? finn(s0, s0, faste, true) : null; const opptatt = tl ? [...faste, tl] : faste;
+    const tekst = { linjer: l, str, as, under: u, ...finn(Math.max(bredde(str, l), u.length * as * 0.56), l.length * str * 1.15 + (u ? as * 1.3 : 0) + 3, opptatt, false) };
     /* at et møbel står under, skal ikke gjøre at navn eller areal kuttes */
-    if (mob.length && tekst.u) { tekst.paa = dekker(tekst, mob) > 0; tekst.u = dekker(tekst, faste) + (inne(tekst) ? 0 : 10 + utenfor(tekst) * 60); }
+    if (mob.length && tekst.u) { tekst.paa = dekker(tekst, mob) > 0; tekst.u = dekker(tekst, opptatt) + (inne(tekst) ? 0 : 10 + utenfor(tekst) * 60); }
     const ramme = losse.length ? finn(prRad * steg + 4, rader * steg + 4, [...faste, tekst], true) : null;
     if (mob.length && ramme) ramme.u = dekker(ramme, [...faste, tekst]);
-    return { tekst, ramme, u: (tekst.u || 0) + (ramme ? ramme.u || 0 : 0) };
+    if (samlet && !tl) tl = finn(s0, s0, [...faste, tekst], true);
+    return { tekst, ramme, tl, u: (tekst.u || 0) + (ramme ? ramme.u || 0 : 0) + (tl ? dekker(tl, tallForst ? faste : [...faste, tekst]) + (inne(tl) ? 0 : 5) : 0) };
   };
   const en = delt && linjer.length > 1 ? linjer : [kort(navn, Math.max(3, Math.floor(plass / (str * 0.58))))];
-  const samlet = fjernt ? alt.length : rolig0 && losse0.length > 2 ? losse0.length : 0; if (samlet) losse = [];
-  let valg = null; for (const [l, u] of [[linjer, under], [linjer, ''], [en, '']]) { const v = legg(l, u); if (!valg || v.u < valg.u) valg = v; if (!v.u) break; }
+  let valg = null; for (const [l, u] of [[linjer, under], [linjer, ''], [en, '']]) { for (const forst of samlet ? [false, true] : [false]) { const v = legg(l, u, forst); if (!valg || v.u < valg.u) valg = v; if (!v.u) break; } if (!valg.u) break; }
   let { tekst, ramme } = valg; const los = new Map();
   /* uteplassene har alt navnet sitt på midten */
   if (q.ute) { const n = { x: X + B * 0.2, y: Y + D / 2 - 10 * F, b: B * 0.6, h: 20 * F }; tekst = { linjer: [], under: '' }; ramme = losse.length ? finn(prRad * steg + 4, rader * steg + 4, [...faste, n], true) : null; }
   losse.forEach((t, i) => { const [x, y] = fraV(ramme.x + 4 + R + (i % prRad) * steg, ramme.y + 4 + R + Math.floor(i / prRad) * steg); los.set(t.x.id, { x, y }); });
   /* mange uten fast plass blir ett merke med antallet, så de ikke dekker rommet */
-  const s0 = 26 * F * merkeFaktor(), tall = samlet ? { ...finn(s0, s0, [...faste, ...(tekst.linjer.length ? [tekst] : [])], true), n: samlet, fjernt } : null;
+  const tall = samlet ? { ...(q.ute ? finn(s0, s0, faste, true) : valg.tl), n: samlet, fjernt } : null;
   return { tekst, ramme, los, R, sak, tall };
 }
 /* Punktene, nettutstyret og navnet i et rom. Stiplet kant: plasseringen er ikke satt. */

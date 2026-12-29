@@ -6,6 +6,7 @@ import { visDato, sorteringsverdi } from './dato.js';
 import { kobleSok } from './sok.js';
 import { datofelt, valg } from './rediger.js';
 import { inlineNoder } from './wiki.js';
+import { plassFor, visNaarNaer } from './bildeplass.js';
 
 export const TYPER = { bilde: 'Bilde', avis: 'Avisutklipp', dokument: 'Dokument' };
 const IKON = { bilde: '🖼', avis: '📰', dokument: '📄' };
@@ -79,7 +80,7 @@ function metaTekst(v) {
 function forhandsvisning(app, p, v) {
   if (erBildefil(v)) {
     return h('button', { type: 'button', class: 'vedlegg-forhand', 'aria-label': `Vis ${navnPaVedlegg(v)}`, onclick: () => visLysbilde(app, p, v) },
-      h('img', { src: v.url, alt: '', loading: 'lazy' }));
+      h('img', { src: v.url, alt: '', loading: 'lazy', decoding: 'async' }));
   }
   const ikon = h('span', { 'aria-hidden': 'true' }, IKON[v.type] || IKON.dokument);
   const url = v.url || v.lenke;
@@ -122,11 +123,28 @@ export function visVedlegg(app, p, boks, liste) {
   boks.replaceChildren(...[
     bilder.length ? h('div', { class: 'galleri-rutenett' }, bilder.map((v) => h('button', {
       type: 'button', class: 'galleri-bilde', onclick: () => visLysbilde(app, p, v)
-    }, h('img', { src: v.url, alt: v.tekst || `Bilde av ${p.navn}`, loading: 'lazy' }),
+    }, h('img', { src: v.url, alt: v.tekst || `Bilde av ${p.navn}`, loading: 'lazy', decoding: 'async' }),
     v.privat ? h('span', { class: 'merke privat-merke galleri-merke', title: 'Bare synlig for admin' }, 'Privat') : null))) : null,
     gruppe('Avisutklipp', avis),
     gruppe('Dokumenter', andre)
   ].filter(Boolean));
+}
+
+/** Setter av plass til bildene i teksten før vi vet mer om dem enn id-en. Kalles når siden er på skjermen. */
+export function reserverTekstbilder(plasser) {
+  for (const { el, b } of plasser) {
+    // Bildeteksten er med for høyden, men vises ikke før vi vet at bildet kan vises
+    el.replaceChildren(h('img', { src: plassFor(b.id), alt: '' }), h('figcaption', { 'aria-hidden': 'true', style: { visibility: 'hidden' } }, b.tekst ? inlineNoder(b.tekst) : 'Bilde'));
+    ved(el, b);
+    el.hidden = false;
+  }
+}
+
+/** Ved siden av faktaboksen står bildet til venstre. Til høyre ville det havnet under boksen, langt fra teksten sin. */
+function ved(el, b) {
+  const boks = !b.bred && el.closest('.wiki, .profil, article')?.querySelector('.infoboks');
+  const over = el.previousElementSibling || el.parentElement;
+  el.classList.toggle('venstre', !!boks && over.getBoundingClientRect().bottom < boks.getBoundingClientRect().bottom);
 }
 
 /** Setter bildene inn på plassene sine i teksten: { el, b } fra wiki.js. Finnes ikke bildet, blir plassen borte. */
@@ -139,14 +157,13 @@ export function visTekstbilder(app, p, plasser, liste, finnes) {
     }
     const navn = b.tekst ? inlineNoder(b.tekst, finnes) : v.tekst;
     el.classList.toggle('utklipp', v.type !== 'bilde');
+    const img = h('img', { src: plassFor(v.id), alt: v.tekst || '' });
     el.replaceChildren(
       h('button', { type: 'button', class: 'tekst-bilde-knapp', 'aria-label': `Vis ${navnPaVedlegg(v)} større`, onclick: () => visLysbilde(app, p, v) },
-        h('img', { src: v.url, alt: v.tekst || '', loading: 'lazy' })),
+        img),
       h('figcaption', {}, navn, v.kilde ? h('span', { class: 'tekst-bilde-kilde' }, v.lenke ? utLenke(v.lenke, v.kilde) : v.kilde) : null));
-    // Ved siden av faktaboksen står det til venstre. Til høyre ville det havnet under boksen, langt fra teksten sin.
-    const boks = !b.bred && el.closest('.wiki, .profil, article')?.querySelector('.infoboks');
-    const over = el.previousElementSibling || el.parentElement;
-    if (boks && over.getBoundingClientRect().bottom < boks.getBoundingClientRect().bottom) el.classList.add('venstre');
+    ved(el, b);
+    visNaarNaer(img, v.id, v.url);
     el.hidden = false;
   }
 }
