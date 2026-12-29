@@ -477,6 +477,7 @@ test('Bilder fra runden: mange på en gang, sorteres på rom og punkt, og det ka
   await s.locator('.bi').nth(0).click(); await s.locator('.bi').nth(1).click(); assert.ok(await s.locator('#bi_legg').isDisabled()); await s.selectOption('#bi_rom', 'stue'); const p = await s.evaluate(() => Object.entries(window.SV.S.punkter).find(([, q]) => q.romId === 'stue')); await s.selectOption('#bi_punkt', p[0]); await s.click('#bi_legg');
   assert.equal(await s.locator('.bi').count(), 2); assert.deepEqual((await bilder()).filter((x) => x[0]), [['stue', p[0], p[1].navn], ['stue', p[0], p[1].navn]]);
   await s.click('#toast button'); await s.waitForFunction(() => document.querySelectorAll('.bi').length === 4); assert.ok((await bilder()).every((x) => !x[0] && !x[1] && /^Bilde \d\d\.\d\d$/.test(x[2])));
+  await s.locator('.bi').nth(0).click(); await s.locator('.bi').nth(1).click(); await s.locator('.bi').nth(2).click(); assert.equal(await s.inputValue('#bi_rom'), 'stue'); await s.click('#bi_legg'); assert.equal(await s.locator('.bi.valgt').count(), 1); assert.equal(await s.inputValue('#bi_rom'), 'stue'); await s.locator('.bi').click(); assert.equal(await s.locator('.bi.valgt').count(), 0); await s.click('#toast button'); await s.waitForFunction(() => document.querySelectorAll('.bi').length === 4);
   await s.locator('.bi-dag .btn:has-text("Velg alle")').click(); await s.selectOption('#bi_rom', '-'); await s.click('#bi_legg'); assert.equal(await s.locator('.bi').count(), 0); assert.equal((await bilder()).length, 4); await s.context().close();
 });
 
