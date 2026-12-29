@@ -56,6 +56,36 @@ export function sokFortellinger(liste, byId, sporring) {
   return liste.map((f) => [f, plass(f)]).filter(([, n]) => n < 3).sort((a, b) => a[1] - b[1]).map(([f]) => f);
 }
 
+/**
+ * Det nettleseren husker om lesingen: { sist, steder: { id: { blokk, del, andel } }, lest: [id] }.
+ * Stedet er avsnittet, hvor langt inn i det, og hvor mye av teksten som er lest. Tåler rot, og den eldre formen med bare ett sted.
+ */
+export function lesing(raa) {
+  const x = raa && typeof raa === 'object' && !Array.isArray(raa) ? raa : {};
+  if (x.id && x.andel) return { sist: x.id, steder: { [x.id]: { blokk: x.blokk, del: x.del, andel: x.andel } }, lest: [] };
+  return { sist: x.sist || null, steder: { ...x.steder }, lest: Array.isArray(x.lest) ? x.lest : [] };
+}
+export const medSted = (l, id, sted) => ({ ...l, sist: id, steder: { ...l.steder, [id]: sted } });
+export function medFerdig(l, id) {
+  const { [id]: _, ...steder } = l.steder;
+  return { sist: id, steder, lest: [...new Set([...l.lest, id])] };
+}
+
+/**
+ * Det leseren bør få øverst: { f, andel } for den siste som er påbegynt, eller { f } for den neste uleste
+ * etter den siste som ble ferdig. null når ingenting er lest, eller alt.
+ */
+export function lesVidere(liste, l) {
+  const paabegynt = [l.sist, ...Object.keys(l.steder)].map((id) => liste.find((f) => f.id === id)).find((f) => f && l.steder[f.id]);
+  const i = liste.findIndex((f) => f.id === l.sist);
+  // Er den siste ferdig, går den neste i rekka foran noe man tittet i før
+  if (i >= 0 && !l.steder[l.sist] && l.lest.includes(l.sist)) {
+    const neste = [...liste.slice(i + 1), ...liste.slice(0, i)].find((f) => !l.lest.includes(f.id));
+    if (neste) return l.steder[neste.id] ? { f: neste, andel: l.steder[neste.id].andel } : { f: neste };
+  }
+  return paabegynt ? { f: paabegynt, andel: l.steder[paabegynt.id].andel } : null;
+}
+
 export const lenkeTilFortelling = (f) => `#/fortellinger/${encodeURIComponent(f.id)}`;
 
 /** Lenken på historiesidene. Kommer bare når det finnes fortellinger. */

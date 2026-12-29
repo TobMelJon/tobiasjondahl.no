@@ -1,3 +1,3 @@
-- Ferdig: runde 1–64. Siste: bilder legges på telefonen før de sendes, og er merket til de er oppe.
-- I arbeid: Hjem første gang, for andre i huset.
+- Ferdig: runde 1–66. Siste: ingen endring eller fil kastes på grunn av et svar som ikke er databasens eget.
+- I arbeid: ingenting halvferdig.
 - Neste: finpuss av det gjennomgangen finner. Å følge med på: uten-nett-testen om ny utgave hang én gang uten kjent årsak.

@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 const SV = window.SV;
-const { S, ui, h, s, btn, rw, openForm, write, liste, today, nb } = SV;
+const { S, ui, $, h, s, btn, rw, openForm, write, liste, today, nb } = SV;
 
 /* vegg, skygge, listverk */
 const FARGER = {
@@ -95,7 +95,16 @@ SV.systemer = () => h('section', null, h('h2', { text: 'Status' }), h('nav', { c
 /* ---------- hvis noe skjer ---------- */
 /* Når det haster: rett ned til svaret i «Hvis noe skjer» lenger nede på siden */
 const tilNod = k => { const el = document.getElementById('nod-' + k) || document.getElementById('nod-tlf'); if (!el) return; const ul = el.closest('details'); if (ul) ul.open = true; el.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); el.tabIndex = -1; el.focus({ preventScroll: true }); el.classList.remove('blink'); void el.offsetWidth; el.classList.add('blink'); };
-const hasteRad = () => h('div', { class: 'haster', role: 'group', 'aria-label': 'Hvis det haster' }, [['hovedkran', 'Stopp vannet'], ['hovedbryter', 'Slå av strømmen'], ['tlf', 'Nødnumre']].map(([k, t]) => h('button', { type: 'button', onclick: () => ((S.meta.nod || {})[k] || k === 'tlf' || ui.readOnly ? tilNod(k) : redigerNod()) }, t)));
+/* Er det ikke skrevet ned, sier vi det vi vet fra punktene og skapene. Den som har det travelt, skal ikke møte et skjema. */
+function nodUkjent(k, tittel) {
+  const vann = k === 'hovedkran', d = $('dlg'), rom = id => (S.rom[id] || {}).navn, vis = (c, id) => () => { d.close(); SV.visITegning(c, id); };
+  const kjent = vann ? liste('punkter').filter(x => /hovedkran|stoppekran|hovedstoppe|stengeventil/i.test(x.navn || '')).sort((a, b) => /hoved/i.test(b.navn) - /hoved/i.test(a.navn) || SV.navnSort(a, b)).map(x => [x.navn, rom(x.romId), rom(x.romId) ? vis('punkter', x.id) : null])
+    : SV.skapSortert().map(x => [x.navn || 'Sikringsskap', x.plassering || rom(x.romId), S.rom[x.romId] ? vis('rom', x.romId) : null]);
+  d.replaceChildren(h('div', { class: 'form' }, h('header', { class: 'form-head' }, h('div', { class: 'grow' }, h('h2', { text: tittel })), btn('Lukk', () => d.close(), 'ghost')), h('div', { class: 'form-body nod-ukjent' },
+    kjent.length ? [h('p', { text: vann ? 'Steng her:' : 'Slå av hovedbryteren i sikringsskapet:' }), h('ul', null, kjent.map(([navn, hvor, fn]) => h('li', null, h('span', null, h('b', { text: hvor || navn }), hvor ? h('span', { class: 'meta', text: navn }) : null), fn ? btn('Vis i kartet', fn, 'mini') : null)))] : h('p', { text: vann ? 'Det er ikke skrevet ned hvor vannet stenges i dette huset. Hovedkranen sitter ofte der vannrøret kommer inn, gjerne ved vannmåleren.' : 'Det er ikke skrevet ned hvor sikringsskapet er i dette huset. Hovedbryteren sitter i skapet, og er ofte større enn de andre.' }),
+    rw(h('p', { class: 'small dim', text: 'Skriv det ned nå, så finner alle det neste gang.' })), rw(btn('Skriv det ned', () => { d.close(); redigerNod(); }, kjent.length ? '' : 'primary'))))); d.showModal();
+}
+const hasteRad = () => h('div', { class: 'haster', role: 'group', 'aria-label': 'Hvis det haster' }, [['hovedkran', 'Stopp vannet'], ['hovedbryter', 'Slå av strømmen'], ['tlf', 'Nødnumre']].map(([k, t]) => h('button', { type: 'button', onclick: () => ((S.meta.nod || {})[k] || k === 'tlf' ? tilNod(k) : nodUkjent(k, t)) }, t)));
 const NOD = [['hovedkran', 'Stoppe vannet'], ['hovedbryter', 'Slå av strømmen'], ['slukkere', 'Brannslukkere'], ['nettselskap', 'Strømbrudd, nettselskap'], ['rorlegger', 'Rørlegger'], ['elektriker', 'Elektriker'], ['forsikring', 'Forsikring']];
 let nodApen = null;
 SV.nodinfo = () => {
@@ -107,7 +116,7 @@ SV.nodinfo = () => {
     h('div', { class: 'sheet nod' },
       h('div', { class: 'nod-tlf', id: 'nod-tlf' }, [['110', 'Brann'], ['112', 'Politi'], ['113', 'Ambulanse']].map(([nr, t]) => h('a', { href: 'tel:' + nr }, h('b', { text: nr }), h('span', { text: t })))),
       fylt.length ? h('details', { class: 'nod-mer', open: nodApen == null ? innerWidth > 760 : nodApen, ontoggle: e => { nodApen = e.target.open; } }, h('summary', { text: 'Kran, bryter, slukkere og telefonnumre' }), h('dl', null, fylt.map(([k, t]) => h('div', { id: 'nod-' + k }, h('dt', { text: t }), h('dd', null, medTlf(n[k])))))) : null,
-      mangler.length && !ui.readOnly ? h('p', { class: 'nod-mangler', text: fylt.length ? 'Ikke fylt ut: ' + mangler.map(([, t]) => t.toLowerCase()).join(', ') + '.' : 'Skriv hvor hovedkranen og hovedbryteren er, så alle i huset finner dem når det haster.' }) : null));
+      mangler.length && !ui.readOnly ? h('p', { class: 'nod-mangler', text: fylt.length ? 'Ikke fylt ut: ' + mangler.map(([, t]) => t.toLowerCase()).join(', ') + '.' : 'Skriv hvor hovedkranen og hovedbryteren er, så alle i huset finner dem når det haster.' }) : !fylt.length && ui.readOnly ? h('p', { class: 'nod-mangler', text: 'Det er ikke skrevet ned hvor vannet og strømmen slås av. Spør en som bor her.' }) : null));
 };
 function redigerNod() {
   const hint = { hovedkran: 'Hvor er hovedkranen, og hvilken vei stenges den?', hovedbryter: 'Hvor står skapet, og hvilken bryter tar alt? Husk utleiedelen.', nettselskap: 'Navn og telefonnummer.' };

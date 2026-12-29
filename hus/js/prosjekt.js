@@ -91,6 +91,13 @@ SV.views.prosjekt = () => {
 };
 /* På Hjem mens arbeidet pågår */
 SV.prosjektKort = () => { const l = alle().filter((x) => x.status !== 'ferdig'); return l.length ? h('section', null, h('h2', { text: l.length > 1 ? 'Prosjekter' : 'Prosjekt' }), h('div', { class: 'sheet' }, l.slice(0, 3).map((p) => h('div', { class: 'oppg' }, h('button', { type: 'button', class: 'rad-main oppg-navn', onclick: () => til(p.id) }, h('b', { text: p.navn || 'Uten navn' }), h('span', { class: 'meta', text: 'Ta bilder før veggen lukkes' })), rw(btn('Ta bilde', () => { st.flate = ''; taBilde(p, 'åpen'); })))))) : null; };
+/* Foreslås én gang når et rom har åpne saker og det ikke finnes noe prosjekt. «Ikke nå» huskes på denne enheten. */
+const NEI = () => 'hus.prosjekt.nei' + (ui.demo ? '.demo' : '');
+SV.prosjektForslag = () => {
+  let nei = false; try { nei = !!localStorage.getItem(NEI()); } catch { /* da spør vi igjen */ } if (nei || ui.readOnly || alle().length) return null;
+  const antall = new Map(); for (const x of liste('saker')) if (x.status !== 'løst' && S.rom[x.romId]) antall.set(x.romId, (antall.get(x.romId) || 0) + 1); const [id] = [...antall].sort((a, b) => b[1] - a[1])[0] || []; if (!id) return null;
+  return h('p', { class: 'small dim pr-forslag' }, h('span', { text: 'Bygger du om? Samle bilder, saker og huskeliste i et prosjekt.' }), h('span', null, btn('Lag prosjekt', () => rediger(null, { romIder: [id] }), 'mini'), btn('Ikke nå', () => { try { localStorage.setItem(NEI(), '1'); } catch { /* huskes ikke */ } SV.render(); }, 'mini ghost')));
+};
 SV.bakVeggen = (romId) => { const l = bakVeggen(romId); return l.length ? h('div', { class: 'blk' }, h('h3', { text: 'Bak veggene' }), bakBildene(l, true)) : null; };
 SV.eksport.push((D) => {
   const m = D.meta || {}, dok = Object.values(D.dokumenter || {}), rom = (id) => ((D.rom || {})[id] || {}).navn || '', l = Object.keys(m).filter((k) => k.startsWith(FORAN)), ett = (t) => String(t || '').replace(/\n+/g, ' '); if (!l.length) return [];

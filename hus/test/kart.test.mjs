@@ -318,7 +318,7 @@ test('Rett i kartet: med typen valgt først er hvert trykk et ferdig punkt, og k
 test('Fra toppen av Hjem er det ett trykk til hovedkranen, og til skjemaet når den ikke er fylt ut', async () => {
   const s = await side(MOBIL); await s.evaluate(() => { location.hash = 'oversikt'; }); await s.click('.haster >> text=Stopp vannet'); await s.waitForTimeout(200);
   const b = await s.locator('#nod-hovedkran').boundingBox(); assert.ok(b.y > 60 && b.y + b.height < 780); await s.evaluate(() => { window.SV.S.meta.nod = {}; window.SV.render(); scrollTo(0, 0); });
-  await s.click('.haster >> text=Slå av strømmen'); await s.waitForSelector('dialog[open] >> text=Hvis noe skjer'); await s.context().close();
+  await s.click('.haster >> text=Slå av strømmen'); await s.click('dialog[open] >> .btn:text-is("Skriv det ned")'); await s.waitForSelector('dialog[open] >> text=Hvis noe skjer'); await s.context().close();
 });
 
 test('Romnavn viker for eksempelmøbler, eller får en bunn når rommet er for trangt', async () => {
