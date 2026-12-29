@@ -37,7 +37,7 @@ test('bildet ligger trygt på telefonen før det sendes: appen lukkes midt i opp
 });
 test('uten nett og ved feil på serveren: bildet er merket, beskjeden er sann, og det sendes når det går', async () => {
   const { c, s, dok } = await side(); await nytt(s); await styr(s, 'nett'); await ta(s, '.pr-to >> text=Bilde >> nth=0', 'a'); await s.waitForSelector('#toast >> text=Bildet er husket, og sendes når nettet er tilbake'); await s.waitForSelector('.fil-merke:text-is("Venter på nett")'); await s.waitForSelector('text=1 bilde ikke sendt');
-  await styr(s, 'full'); await s.evaluate(() => dispatchEvent(new Event('online'))); await s.waitForSelector('.fil-merke:text-is("Ikke sendt ennå")'); assert.equal((await dok()).length, 1); await s.waitForTimeout(300); await styr(s, 'ok'); await s.evaluate(() => dispatchEvent(new Event('online'))); await s.waitForSelector('#toast >> text=sendt og trygt lagret'); assert.equal(await s.locator('.fil-merke').count(), 0); await c.close();
+  await styr(s, 'full'); await s.evaluate(() => dispatchEvent(new Event('online'))); await s.waitForSelector('.fil-merke:text-is("Ikke sendt ennå")'); assert.equal((await dok()).length, 1); await s.waitForTimeout(300); await styr(s, 'ok'); await s.evaluate(() => dispatchEvent(new Event('online'))); await s.waitForSelector('#toast >> text=sendt og trygt lagret'); await s.waitForFunction(() => !document.querySelector('.fil-merke'));   /* siden tegnes i neste bilde, etter beskjeden */ await c.close();
 });
 
 test('noen andre åpner appen når det haster: ikke skrevet ned gir det som er kjent, aldri et skjema', async () => {

@@ -10,6 +10,12 @@ Fem ting å fylle ut først, i denne rekkefølgen. Trykkene er talt på telefon 
 
 # Nattarbeidet
 
-- Ferdig: runde 1–69. Siste: «Slå av strømmen» viser både teksten og skapene, og kompasset dekker ikke huset på telefon.
+- Ferdig: runde 1–70. Siste: en oppdatering som henger, gis opp etter ett minutt og prøves igjen.
 - I arbeid: ingenting.
-- Neste: bare rettelser. Å følge med på: uten-nett-testen om ny utgave hang én gang uten kjent årsak.
+- Neste: bare rettelser.
+
+## Ustabile tester
+
+- **«Ny utgave» (uten-nett), hang én gang.** Ikke gjenskapt: 56 runder av de tre testene om oppdatering og 18 av hele filen, fire samtidig. Funnet på veien: hang nedlastingen av én fil, ventet service workeren uten tidsgrense, og appen ble aldri klar for bruk uten nett. Det er rettet i `sw.js` og har egen test. Det kan være årsaken, men er ikke bevist.
+- **«Hvor er det: en ting …» (kart), feilet én gang av seks.** Ikke gjenskapt på over 150 enkeltkjøringer. Utelukket: full prosessor, prosessor strupet 6 og 12 ganger, siden tegnet på nytt til tilfeldige tider, og tegning forsinket opptil 500 ms. Testen er ikke endret. Feiler den igjen, ta vare på hele feilmeldingen: linjen den stoppet på er det som mangler.
+- **«Uten nett og ved feil på serveren» (prosjekt), feilet én gang under letingen.** Feil i testen: den så etter merket før siden var tegnet på nytt. Rettet.

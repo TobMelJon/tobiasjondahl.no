@@ -216,7 +216,7 @@ export function lagHus3d(element, { data, onVelg, onEtasje, onLys, onSkap, onPla
   /* Det gamle kastes etter at det nye er tegnet første gang. Da slipper skjermkortet å lage de samme programmene på nytt. */
   let avfall = null;
   function bygg() {
-    if (B) { husrot.remove(B.rot); husrot.remove(T.gruppe); (avfall ||= []).push(...B.rydd, ...T.rydd); }
+    if (B) { husrot.remove(B.rot); husrot.remove(T.gruppe); (avfall ||= []).push(...B.rydd, ...T.rydd, ...lamper.flatMap(x => x.rydd)); }
     H.aapneDorer = ferd === 'gaa'; for (const e of H.etasjer) e.mobler = lag.mobler ? moblerEtasje(H, e) : null;
     H.hjorneskygge = !U.strek; H.lysvinduer = !U.flate; B = byggHus(H, F, mobil); lamper = [];
     const inn = innst((D.meta || {}).sol);
