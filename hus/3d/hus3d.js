@@ -1047,6 +1047,8 @@ export function lagHus3d(element, { data, onVelg, onEtasje, onLys, onSkap, onPla
     /* Bildet slik det står nå, uten navn og punkter og med gjennomsiktig himmel. Gir en Blob. */
     bilde(type = 'image/webp', kvalitet = 0.9) { if (stoppet || !bredde) return Promise.reject(new Error('3D-visningen er ikke klar')); cancelAnimationFrame(raf); raf = 0; tegn(performance.now()); return new Promise((ja, nei) => flate.toBlob(b => (b ? ja(b) : nei(new Error('Fikk ikke laget bildet'))), type, kvalitet)); },
     /* Visningen som PNG i høy oppløsning, med himmel og navn og uten knapper. fot er en linje som skrives nederst i bildet. */
+    /* Er møblene som vises, eksempler? Det som er flyttet, står der noen har satt det. */
+    moblertekst() { const i = aktiv(), l = !H || !lag.mobler ? [] : H.etasjer.filter((e, j) => i < 0 || i === j).flatMap(e => e.mobler || []), n = l.filter(q => q.flyttet).length; return !l.length || n === l.length ? '' : n ? 'Møblene som ikke er flyttet, er eksempler.' : 'Møblene er eksempler.'; },
     bildefil(fot = '') {
       if (stoppet || tapt || !bredde || !hoyde) return Promise.reject(new Error('3D-visningen er ikke klar')); cancelAnimationFrame(raf); raf = 0; let l = null;
       try { const maks = mobil ? 6e6 : 13e6; R.setPixelRatio(Math.max(1, Math.min(4096 / Math.max(bredde, hoyde), Math.sqrt(maks / (bredde * hoyde))))); R.setSize(bredde, hoyde, false); tegn(performance.now()); l = settSammen(flate, rot, navnelag, bredde, hoyde, fot); } finally { opplosning(); tegn(performance.now()); be(); }
