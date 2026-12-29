@@ -1,0 +1,21 @@
+#ord { list-style: none; padding: 0 var(--marg) 100px; }
+#ord li { margin-bottom: 1.2em; }
+#ord b { display: block; font: 400 clamp(30px, 3.6vw, 60px)/1 "Tittel", system-ui, sans-serif; }
+#ord span { font-size: clamp(17px, 1.45vw, 23px); line-height: 1.3; text-wrap: balance; }
+.venter #ord { visibility: hidden; }
+
+.levende body { overflow: hidden; height: 100vh; height: 100svh; }
+.levende #ord { position: fixed; inset: auto 0 0; z-index: 1; display: flex; gap: clamp(20px, 3vw, 56px); padding: 0 var(--marg) max(26px, env(safe-area-inset-bottom)); }
+.levende #ord li { margin: 0; }
+.levende #ord a { display: block; padding: 10px 0; margin: -10px 0; }
+/* En tynn strek gror fram under ordet. Setningen står alltid til høyre på samme rad. */
+.levende #ord b { padding-bottom: 5px; background: linear-gradient(currentColor, currentColor) 0 100% / 0 2px no-repeat; transition: background-size .5s cubic-bezier(.2, .7, .1, 1); }
+.levende #ord .paa b { background-size: 100% 2px; }
+.levende #ord span { position: absolute; right: var(--marg); bottom: calc(max(26px, env(safe-area-inset-bottom)) + 5px); width: min(21em, 34vw); opacity: 0; transition: opacity .2s; pointer-events: none; }
+.levende #ord .paa span { opacity: 1; transition: opacity .5s .35s; }
+@media (max-aspect-ratio: 85/100) {
+    .levende #ord { justify-content: space-between; gap: 12px; padding-bottom: calc(max(16px, env(safe-area-inset-bottom)) + 110px); }
+    .levende #ord b { font-size: clamp(15px, 5.7vw, 54px); }
+    .levende #ord span { left: var(--marg); right: var(--marg); width: auto; bottom: calc(max(16px, env(safe-area-inset-bottom)) + 44px); font-size: clamp(16px, 2.6vw, 23px); }
+}
+@media (prefers-reduced-motion: reduce) { .levende #ord :is(b, span) { transition: none !important; } }
