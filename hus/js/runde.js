@@ -160,9 +160,10 @@ SV.runde = {
     const r = les(); if (alle().length && !r.paa && !(Date.now() - (r.klar || 0) < KLAR)) return forst();
     return !k ? oversikt() : utenLast({ ...k, id }) ? utenfor({ ...k, id }) : hva === 'ferdig' ? seOver(id) : kurs(id);
   },
+  begynt() { const l = alle(), r = les(); return !!r.paa || l.some((k) => begynt(k.id, r)) || tell(l).n > 0; },
   /* På El og Hjem */
   kort() {
     const l = alle(); if (ui.readOnly || !l.length) return null; const { n, av: ialt, tekst } = tell(l), r = les(), paa = S.kurser[r.paa], i = l.find((k) => begynt(k.id, r));
-    return h('a', { class: 'sheet kl-kort', id: 'runde_kort', href: '#' + vei(!paa && i ? i.id : '') }, h('span', { class: 'rad-main' }, h('b', { text: i || paa ? 'Fortsett sikringsrunden' : 'Sikringsrunden' }), h('span', { class: 'meta', text: paa ? (sakene({ ...paa, id: r.paa }).sikre.length ? `La ${liten(paa)} stå av, saken på den er ikke løst` : `Husk å slå på ${liten(paa)} igjen`) : i ? `Du holder på med ${liten(i)}. ${tekst}` : n === l.length ? `Alle ${n} kursene er testet` : n ? tekst : `${tekst}. Slå av én sikring om gangen og merk hva som dør.` })), SV.fremdrift(n, ialt));
+    return h('a', { class: 'sheet kl-kort', id: 'runde_kort', href: '#' + vei(!paa && i ? i.id : '') }, h('span', { class: 'rad-main' }, h('b', { text: i || paa ? 'Fortsett sikringsrunden' : 'Sikringsrunden' }), h('span', { class: 'meta', text: paa ? (sakene({ ...paa, id: r.paa }).sikre.length ? `La ${liten(paa)} stå av, saken på den er ikke løst` : `Husk å slå på ${liten(paa)} igjen`) : i ? `Du holder på med ${liten(i)}. ${tekst}` : n === l.length ? `Alle ${n} kursene er testet` : n ? tekst : `${tekst}. Slå av én sikring om gangen og merk hva som dør.` })), n ? SV.fremdrift(n, ialt) : null);
   }
 };
