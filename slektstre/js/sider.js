@@ -6,6 +6,7 @@ import { FARGER } from './relasjoner.js';
 import { visHistorier as visMagasin, kortSlektskap } from './magasin.js';
 import { stederInnhold } from './steder.js';
 import { tidslinjeInnhold } from './tidslinje.js';
+import { inngang } from './fortellingsdata.js';
 
 const SIDER = [['historier', 'Historier'], ['steder', 'Steder'], ['tidslinje', 'Tidslinje']];
 const valgtSide = () => {
@@ -31,7 +32,7 @@ export function hvemEr(app, id) {
     const r = app.relasjonTilMeg(id);
     const meg = id === app.meg.personId;
     ut = {
-      type: r.type, farge: FARGER[meg ? 'rot' : r.type] || FARGER.ukjent, tekst: meg ? 'Deg' : r.type === 'ukjent' ? '' : stor(kortSlektskap(r.tekst)),
+      type: r.type, farge: FARGER[meg ? 'rot' : r.type] || FARGER.ukjent, tekst: meg ? 'Deg' : r.type === 'ukjent' || r.fjern ? '' : stor(kortSlektskap(r.tekst)),
       avstand: meg ? 0 : r.vei ? r.vei.length : 9999, ane: !!r.vei && r.vei.length > 0 && r.type !== 'inngiftet' && r.type !== 'partner' && r.vei.every((s) => s.steg !== 'd' && s.steg !== 'p')
     };
     relasjoner.alle.set(id, ut);
@@ -57,6 +58,7 @@ export function visHistorier(app, side) {
   const artikkel = side.firstElementChild;
   artikkel.querySelector('.wiki-topp').append(h('nav', { class: 'mag-meny', 'aria-label': 'Historier, steder og tidslinje' },
     SIDER.filter(([n]) => n !== valgt).map(([n, navn]) => h('a', { href: adresse(n) }, navn))));
+  inngang(app, side);
   artikkel.addEventListener('click', (e) => {
     const a = e.target.closest('a');
     if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;

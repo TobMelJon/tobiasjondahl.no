@@ -25,7 +25,8 @@ export function visMini(app, id) {
     } else {
       const fraMidten = relasjon(s, midt, id);
       const m = s.byId.get(midt);
-      relTekst = `${foranTil(fraMidten.tekst)} til ${(m.fornavn || m.kortnavn).trim()}` +
+      const navn = (m.fornavn || m.kortnavn).trim();
+      relTekst = (fraMidten.fjern ? `I slekt med ${navn} gjennom ${fraMidten.fjern.ord}` : `${foranTil(fraMidten.tekst)} til ${navn}`) +
         (erMeg ? ' · deg' : r.type !== 'ukjent' ? ` · ${forMeg(r).toLowerCase()}` : '');
       farge = fraMidten.type;
     }

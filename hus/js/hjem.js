@@ -74,7 +74,7 @@ function status() {
   return [
     ['saker', 'Saker', saker.length ? `${saker.length} åpne` + (hoy ? `, ${hoy} med høyt alvor` : '') : 'Ingen åpne', hoy ? 'crit' : ''],
     ['vedlikehold', 'Vedlikehold', naa ? `${naa} bør gjøres nå` : neste ? `Neste: ${neste.tittel}, ${SV.fristTekst(neste.f)}` : 'Ingen frister satt', naa ? 'warn' : ''],
-    ['kurser', 'El', k.length ? `${SV.runde.tall().join(' av ')} kurser testet` : 'Ingen kurser lagt inn'],
+    ['kurser', 'El', k.length ? (SV.runde.tekst() || 'Kurser lagt inn').replace(' testet', ' kurser testet') : 'Ingen kurser lagt inn'],
     ['nett', 'Nett', mal ? `Høyeste ping ${nb(mal.ping)} ms (${mal.sted})` : liste('nett').length ? `${liste('nett').length} enheter` : 'Ikke kartlagt'],
     ['sol', 'Sol', t.opp ? `${kl(t.opp)}–${kl(t.ned)}, ${SV.sol.varighet(t.lengde)}` : '–'],
     ['plan', 'Plantegning', rom.length ? `${plass} av ${rom.length} rom plassert` : 'Ingen rom ennå'],
@@ -90,13 +90,14 @@ SV.hjemBilde = () => {
     h('div', { class: 'hero-tekst' }, h('h1', { text: (S.meta.hus || {}).navn || 'Huset' }), h('p', { text: SV.stor(dato) + '. ' + solTekst(p, t) + '.' })), h('a', { class: 'hero-lenke', href: '#3d', 'aria-label': 'Se huset i 3D' }, h('span', { class: 'btn hero-3d', 'aria-hidden': 'true' }, 'Se huset i 3D'))),
   liste('rom').length ? h('button', { type: 'button', class: 'hjem-sok', onclick: () => SV.tilSok() }, s('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true', class: 'ik' }, s('path', { d: 'M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14M16 16l5 5' })), 'Hvor er …') : null, hasteRad());
 };
-SV.systemer = () => h('section', null, h('h2', { text: 'Status' }), h('nav', { class: 'sheet systemer', 'aria-label': 'Alt om huset' }, status().map(([v, navn, tekst, niva]) => h('a', { href: '#' + v, class: niva || null }, h('b', { text: navn }), h('span', { text: tekst })))));
+SV.systemer = () => h('section', null, h('h2', { text: 'Status' }), h('nav', { class: 'sheet systemer', 'aria-label': 'Alt om huset' }, status().map(([v, navn, tekst, niva]) => h('a', { href: '#' + v, class: [niva, ['saker', 'kurser', 'plan', 'rom'].includes(v) ? 'pa-bunn' : ''].filter(Boolean).join(' ') || null }, h('b', { text: navn }), h('span', { text: tekst })))));
 
 /* ---------- hvis noe skjer ---------- */
 /* Når det haster: rett ned til svaret i «Hvis noe skjer» lenger nede på siden */
-const tilNod = k => { const el = document.getElementById('nod-' + k) || document.getElementById('nod-tlf'); if (!el) return; el.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); el.tabIndex = -1; el.focus({ preventScroll: true }); el.classList.remove('blink'); void el.offsetWidth; el.classList.add('blink'); };
+const tilNod = k => { const el = document.getElementById('nod-' + k) || document.getElementById('nod-tlf'); if (!el) return; const ul = el.closest('details'); if (ul) ul.open = true; el.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); el.tabIndex = -1; el.focus({ preventScroll: true }); el.classList.remove('blink'); void el.offsetWidth; el.classList.add('blink'); };
 const hasteRad = () => h('div', { class: 'haster', role: 'group', 'aria-label': 'Hvis det haster' }, [['hovedkran', 'Stopp vannet'], ['hovedbryter', 'Slå av strømmen'], ['tlf', 'Nødnumre']].map(([k, t]) => h('button', { type: 'button', onclick: () => ((S.meta.nod || {})[k] || k === 'tlf' || ui.readOnly ? tilNod(k) : redigerNod()) }, t)));
 const NOD = [['hovedkran', 'Stoppe vannet'], ['hovedbryter', 'Slå av strømmen'], ['slukkere', 'Brannslukkere'], ['nettselskap', 'Strømbrudd, nettselskap'], ['rorlegger', 'Rørlegger'], ['elektriker', 'Elektriker'], ['forsikring', 'Forsikring']];
+let nodApen = null;
 SV.nodinfo = () => {
   const n = S.meta.nod || {}, fylt = NOD.filter(([k]) => n[k]), mangler = NOD.filter(([k]) => !n[k]);
   /* et telefonnummer i teksten kan ringes */
@@ -105,7 +106,7 @@ SV.nodinfo = () => {
     h('div', { class: 'vhead' }, h('h2', { text: 'Hvis noe skjer' }), rw(btn(fylt.length ? 'Rediger' : 'Fyll ut', redigerNod, 'mini'))),
     h('div', { class: 'sheet nod' },
       h('div', { class: 'nod-tlf', id: 'nod-tlf' }, [['110', 'Brann'], ['112', 'Politi'], ['113', 'Ambulanse']].map(([nr, t]) => h('a', { href: 'tel:' + nr }, h('b', { text: nr }), h('span', { text: t })))),
-      fylt.length ? h('dl', null, fylt.map(([k, t]) => h('div', { id: 'nod-' + k }, h('dt', { text: t }), h('dd', null, medTlf(n[k]))))) : null,
+      fylt.length ? h('details', { class: 'nod-mer', open: nodApen == null ? innerWidth > 760 : nodApen, ontoggle: e => { nodApen = e.target.open; } }, h('summary', { text: 'Kran, bryter, slukkere og telefonnumre' }), h('dl', null, fylt.map(([k, t]) => h('div', { id: 'nod-' + k }, h('dt', { text: t }), h('dd', null, medTlf(n[k])))))) : null,
       mangler.length && !ui.readOnly ? h('p', { class: 'nod-mangler', text: fylt.length ? 'Ikke fylt ut: ' + mangler.map(([, t]) => t.toLowerCase()).join(', ') + '.' : 'Skriv hvor hovedkranen og hovedbryteren er, så alle i huset finner dem når det haster.' }) : null));
 };
 function redigerNod() {

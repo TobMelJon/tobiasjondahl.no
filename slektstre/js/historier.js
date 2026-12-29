@@ -5,6 +5,7 @@ import { erDod, aarKort, aarstall } from './person.js';
 import { visDato, erEksakt, lesKode } from './dato.js';
 import { delArtikkel, renTekst } from './wiki.js';
 import { brett, sokPersoner } from './sok.js';
+import { inngang } from './fortellingsdata.js';
 
 /** Så mange tegn må en tekst uten egne overskrifter ha for å regnes som en historie */
 export const MIN_TEGN = 400;
@@ -287,4 +288,5 @@ export function visHistorier(app, side, naa = new Date()) {
       sok,
       h('div', { class: 'historie-filter' }, h('div', { class: 'historie-sider', role: 'group', 'aria-label': 'Side av slekta' }, sideKnapper), rekke),
       liste, flere, antallTekst) : null));
+  inngang(app, side);
 }
