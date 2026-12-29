@@ -112,7 +112,7 @@ const MODUL = `export function lagHus3d(el, { data, onVelg, rein }) { if (rein) 
 test('3D: lastes først når den åpnes, følger dataene og ryddes opp', async () => {
   const s = await side(MOBIL, 'oversikt', MODUL); let lastet = 0; s.on('request', (r) => { if (/hus3d/.test(r.url())) lastet++; }); await s.waitForTimeout(200); assert.equal(lastet, 0);
   await s.click('#mer'); await s.click('.mer-liste a[href="#3d"]'); await s.waitForSelector('.tre-d canvas'); await s.waitForSelector('.segment button:enabled');
-  assert.match(await s.textContent('#view'), /Ikke plassert: Kaldtloft/); await s.click('.segment >> text=1. etasje'); await s.click('.lagknapp:has-text("Tak")');
+  assert.match(await s.textContent('#view'), /Ikke plassert: Kaldtloft/); await s.click('.segment >> text=1. etasje'); await s.locator('.lagknapp:has-text("Tak")').first().evaluate((k) => k.click());
   await s.evaluate(() => { window.velg({ type: 'punkt', id: 'p2' }); const { S } = window.SV; window.SV.write('rom', 'stue', { ...S.rom.stue, navn: 'Storstue' }); }); await s.waitForSelector('h2:has-text("Stikk over benken")');
   await s.waitForFunction(() => window.kall.some((x) => x[0] === 'oppdater' && x[1] === 'Storstue')); await s.click('#bunn a[href="#oversikt"]'); await s.waitForSelector('.hjem-sok');
   const k = await s.evaluate(() => window.kall); assert.deepEqual(k[0], ['lag', 'apninger,kurser,meta,nett,nettmal,punkter,rom,saker,uteplasser']); assert.ok(k.some((x) => x[0] === 'settEtasje' && x[1] === '1. etasje')); assert.ok(k.some((x) => x[0] === 'settLag' && x[1].tak === false)); assert.equal(k.at(-1)[0], 'stopp');

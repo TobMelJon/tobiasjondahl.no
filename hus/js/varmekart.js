@@ -96,15 +96,32 @@ const skala = l => { const c = l.map(hex); return Array.from({ length: TRINN }, 
 const TOM = '#1b2023', SIDE = 0.26, bilde = document.createElement('canvas'), glod = document.createElement('canvas'); let tegnet = '', ramme = null;
 /* 0–1 et sted i rommet. Roten av tallet, så små ting også synes ved siden av store. */
 function styrke(r, d, areal) { if (!r) return () => 0; if (r.fast != null) return () => r.fast; const j = r.jevn / Math.max(1, areal) * FLATE; return (x, y) => { let w = j; for (const p of r.pkt) w += p[2] * Math.exp(-((x - p[0]) ** 2 + (y - p[1]) ** 2) / (2 * SPREDNING ** 2)); return Math.sqrt(klem(w / d.maks)); }; }
+/* Cellene i ett rom, uten å tegne noe. q er rommet med plan (som i plan.js), r er rommets varme. Meter, som på arket.
+   inne: midten ligger i rommet. De andre stikker inn over kanten og må klippes. verdi er null der det ikke er noe. */
+function romceller(q, r, d, form) {
+  const seks = form !== 'ruter', dx = SIDE, dy = seks ? SIDE * Math.sqrt(3) / 2 : SIDE, v = styrke(r, d, SV.geo.areal(q)), ut = [];
+  for (let j = Math.floor(q.y / dy); j <= Math.ceil((q.y + q.d) / dy); j++) for (let i = Math.floor(q.x / dx) - 1; i <= Math.ceil((q.x + q.b) / dx); i++) {
+    const x = (i + (seks && j % 2 ? 0.5 : 0)) * dx, y = j * dy, s = v(x, y); ut.push({ x, y, rom: q.r.id, verdi: s < 0.05 ? null : s, inne: SV.geo.inni(q, x, y) });
+  }
+  return ut;
+}
+/* Det samme varmekartet for andre som tegner huset, som 3D. Tåler at laget mangler data: da er celler tom, og tom og knapp sier hva som skal stå. */
+function celler(etasje, { lag: k = st.lag || forste(), form = st.form } = {}) {
+  if (!finnes(k)) k = forste(); const d = LAG[k].lag(), har = d.rom.size > 0, flater = liste('rom').filter(r => r.etasje === etasje && SV.geo.harPlan(r)).map(r => ({ r, ...r.plan }));
+  return { lag: k, navn: LAG[k].navn, form, r: form === 'ruter' ? SIDE * 0.44 : SIDE / Math.sqrt(3) * 0.9, celler: har ? flater.flatMap(q => romceller(q, d.rom.get(q.r.id), d, form)).filter(c => c.inne) : [],
+    rom: new Map([...d.rom].map(([id, o]) => [id, { tekst: o.tekst, lang: o.lang }])), merker: d.merker, tekst: d.tekst, tom: har ? '' : d.tom, knapp: har ? null : d.til };
+}
+/* Fargen for en verdi 0–1. null er en slukket celle. */
+const farge = (v, k = st.lag) => (v == null ? TOM : (skalaer[k] = skalaer[k] || skala(LAG[k].farger))[Math.round(klem(v) * (TRINN - 1))]), skalaer = {};
 function lag(flater, n, tetthet) {
   const g = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity }; for (const q of flater) for (const [x, y] of SV.geo.hjorner(q)) { g.x0 = Math.min(g.x0, x); g.y0 = Math.min(g.y0, y); g.x1 = Math.max(g.x1, x); g.y1 = Math.max(g.y1, y); }
   g.x0 -= 0.5; g.y0 -= 0.5; g.x1 += 0.5; g.y1 += 0.5; const B = g.x1 - g.x0, D = g.y1 - g.y0, P = Math.min(tetthet, Math.sqrt(5e6 / (B * D))); ramme = { ...g };
-  bilde.width = Math.ceil(B * P); bilde.height = Math.ceil(D * P); const c = bilde.getContext('2d'), d = data(), f = skala(LAG[st.lag].farger), seks = st.form !== 'ruter', dx = SIDE, dy = seks ? SIDE * Math.sqrt(3) / 2 : SIDE, R = SIDE / Math.sqrt(3) * 0.9, k = SIDE * 0.44;
+  bilde.width = Math.ceil(B * P); bilde.height = Math.ceil(D * P); const c = bilde.getContext('2d'), d = data(), seks = st.form !== 'ruter', R = SIDE / Math.sqrt(3) * 0.9, k = SIDE * 0.44;
   c.setTransform(P, 0, 0, P, -g.x0 * P, -g.y0 * P);
   for (const q of flater) {
-    const h_ = SV.geo.hjorner(q), v = styrke(d.rom.get(q.r.id), d, SV.geo.areal(q)); c.save(); c.beginPath(); h_.forEach(([x, y], i) => c[i ? 'lineTo' : 'moveTo'](x, y)); c.closePath(); c.clip();
-    for (let j = Math.floor(q.y / dy); j <= Math.ceil((q.y + q.d) / dy); j++) for (let i = Math.floor(q.x / dx) - 1; i <= Math.ceil((q.x + q.b) / dx); i++) {
-      const x = (i + (seks && j % 2 ? 0.5 : 0)) * dx, y = j * dy, s = v(x, y); c.fillStyle = s < 0.05 ? TOM : f[Math.round(s * (TRINN - 1))]; c.beginPath();
+    const h_ = SV.geo.hjorner(q); c.save(); c.beginPath(); h_.forEach(([x, y], i) => c[i ? 'lineTo' : 'moveTo'](x, y)); c.closePath(); c.clip();
+    for (const { x, y, verdi } of romceller(q, d.rom.get(q.r.id), d, st.form)) {
+      c.fillStyle = farge(verdi); c.beginPath();
       if (seks) for (let a = 0; a < 6; a++) c[a ? 'lineTo' : 'moveTo'](x + R * Math.sin(a * Math.PI / 3), y + R * Math.cos(a * Math.PI / 3)); else c.rect(x - k, y - k, 2 * k, 2 * k);
       c.fill();
     }
@@ -137,7 +154,7 @@ function forklaring() {
   return h('div', { class: 'varme-tekst', role: 'group', 'aria-label': 'Hva fargene betyr' }, h('div', { class: 'varme-skala', 'aria-hidden': 'true' }, h('i', { style: `background:linear-gradient(90deg,${LAG[st.lag].farger.join()})` }), h('div', null, d.merker.map(t => h('span', { text: t })))),
     h('p', null, her ? d.tekst : `Ingenting i denne etasjen. ${d.tekst}`, spredt ? ' Uten fast plass er de spredt jevnt i rommet.' : '', d.mer ? [' ', rw(h('button', { type: 'button', class: 'lenkeknapp', onclick: d.til[1] }, d.til[0]))] : null));
 }
-SV.varme = { navn: () => LAG[st.lag].navn, paa, ledig: () => st.paa && ledig(ui.plan), tegn, rad, knapp, forklaring, nokkel: () => nokkel() + st.form, rom: id => data().rom.get(id), smart: () => st.paa && st.lag === 'naa', vis, st, _: { LAG, styrke, data } };
+SV.varme = { celler, farge, lagene: () => Object.keys(LAG).filter(finnes).map(k => [k, LAG[k].navn]), navn: () => LAG[st.lag].navn, paa, ledig: () => st.paa && ledig(ui.plan), tegn, rad, knapp, forklaring, nokkel: () => nokkel() + st.form, rom: id => data().rom.get(id), smart: () => st.paa && st.lag === 'naa', vis, st, _: { LAG, styrke, data } };
 /* ?varme=strom i adressen åpner det rett */
 const q = new URLSearchParams(location.search).get('varme'); if (q) { st.paa = true; st.lag = LAG[q] ? q : st.lag; if (q === 'ruter' || q === 'seks') st.form = q; }
 })();
