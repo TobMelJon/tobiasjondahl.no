@@ -787,6 +787,13 @@ function koblGrensesnitt() {
   // Toppfeltet blir høyere når undertittelen brytes over flere linjer
   if (window.ResizeObserver) new ResizeObserver(maalTopp).observe($('#topp'));
   folgToppfelt($('#side'), $('#topp'));
+  // Siden får navn etter overskriften, for skjermlesere og i fanen og historikken i nettleseren
+  const fanetittel = document.title;
+  new MutationObserver(() => {
+    const navn = $('#side').querySelector('h1, h2')?.textContent || '';
+    $('#side').setAttribute('aria-label', navn || 'Side');
+    document.title = navn ? `${navn} – ${fanetittel}` : fanetittel;
+  }).observe($('#side'), { childList: true });
   window.addEventListener('resize', () => {
     maalTopp();
     plasserSti();
