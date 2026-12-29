@@ -1,3 +1,3 @@
-- Ferdig: runde 1–20. Siste: eksempelmøbler på kartet, mykere overganger, bildet på Hjem fra bakken, søk som svarer når det haster (hovedkran, hovedbryter, telefonnumre) og finner skap, dokumenter og vedlikehold.
-- I arbeid: gå gjennom siden som bruker på telefon. Kart til 3D i samme rom venter på `SV.visI3D` fra 3D-huset.
-- Neste: punkter rett i kartet, finne en kurs, saker.
+- Ferdig: runde 1–24. Siste: romnavn viker for eksempelmøblene, og «Skriv ut plan» i A4 og A3 med riktig målestokk.
+- I arbeid: ark til håndverker, for en sak eller et rom.
+- Neste: «Kveld» for smarthuset, og gjennomgang med nesten tomt hus, lange navn og mange rom.

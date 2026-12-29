@@ -91,7 +91,7 @@ test('uteplasser: tegnes, legges inn og flyttes med skjema, også med negative m
 });
 test('Z-formet rom der midten er utenfor: navn og areal står inne i rommet', async () => {
   for (const o of [MOBIL, PC]) { const s = await side(o, 'plan'); await s.evaluate(() => { const { S, write } = window.SV; for (const p of ['p19', 'p20']) write('punkter', p, null); write('rom', 'kontor', { ...S.rom.kontor, plan: { x: 6.5, y: 0, b: 3.5, d: 4, malt: true, hjorner: [[6.5, 0], [8, 0], [8, 2.6], [10, 2.6], [10, 4], [7.4, 4], [7.4, 1.2], [6.5, 1.2]] } }); });
-    await s.waitForFunction(() => /6,3/.test(document.querySelector('.p-tekst[data-navn=kontor]').textContent));
+    await s.waitForFunction(() => /6,3/.test(document.querySelector('.p-tekst[data-navn=kontor]')?.textContent));
     const ut = await s.evaluate(() => { const g = document.querySelector('.p-tekst[data-navn=kontor]'), p = window.SV.S.rom.kontor.plan; return { tekst: g.textContent, ute: [...g.children].flatMap((x) => { const b = x.getBBox(), m = document.querySelector('.p-scene').getScreenCTM().inverse().multiply(x.getScreenCTM()); return [[b.x + 2, b.y + b.height / 2], [b.x + b.width / 2, b.y + b.height / 2], [b.x + b.width - 2, b.y + b.height / 2]].map(([u, v]) => { const p = new DOMPoint(u, v).matrixTransform(m); return [p.x, p.y]; }); }).filter(([x, y]) => !window.SV.geo.inni(p, x / 40, y / 40)).length }; }); assert.match(ut.tekst, /^Kontor/); assert.equal(ut.ute, 0); }
 });
 test('meldingen med Angre forsvinner når du bytter side', async () => {

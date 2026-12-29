@@ -59,7 +59,7 @@ function smartBrikke() {
   return h('p', { class: 'tre-d-smart', role: 'status' }, Smart.kilde() === 'eksempel' ? h('b', { text: 'Eksempel' }) : null, b.tekst ? h('span', { text: b.tekst }) : null, b.skala ? [h('span', { text: '15°' }), h('i', { 'aria-hidden': 'true' }), h('span', { text: '26°' })] : null);
 }
 const AAR = [['', 'Vanlig'], ['naa', 'Som nå'], ['vaar', 'Vår'], ['sommer', 'Sommer'], ['host', 'Høst'], ['vinter', 'Vinter']];
-st.aarstid = husket('aarstid', AAR); st.utseende = husket('utseende', NAVN); st.ferd = husket('ferd', FERD);
+st.turStart = new URLSearchParams(location.search).get('tur') === '1'; st.aarstid = husket('aarstid', AAR); st.utseende = husket('utseende', NAVN); st.ferd = husket('ferd', FERD);
 if (new URLSearchParams(location.search).get('mobler') === '1') st.lag.mobler = true;
 /* Kart og gange viser én etasje. Er hele huset valgt, begynner vi i 1. etasje, eller den øverste. */
 function settFerd(v) { st.ferd = v; if (!st.hus || !st.hus.settFerd) return; if (v !== 'snu' && !st.etasje) { const l = etasjene(); st.etasje = l.includes('1. etasje') ? '1. etasje' : l[0] || null; st.hus.settEtasje(st.etasje); } if (v !== 'snu') st.lag.spreng = false; visLag(); st.ferd = st.hus.settFerd(v); visLag(); }
@@ -93,9 +93,19 @@ async function last() {
     st.nr = SV.dataNr; st.tilstand = 'klar';
     if (st.aarstid && st.hus.settAarstid) st.hus.settAarstid(st.aarstid);
     sistLag = ''; visLag(); st.hus.settEtasje(st.etasje); st.hus.settKurs(st.kurs || null); if (st.ferd !== 'snu') settFerd(st.ferd); sistSmart = ''; if (st.smart) visSmart(true);
+    if (st.tilRom) requestAnimationFrame(gaTilRom); else if (st.turStart) { st.turStart = false; setTimeout(visRundt, 300); }
     if (innerWidth > 760 && innerHeight < 520) setTimeout(() => vert.closest('.tre-d')?.scrollIntoView({ block: 'end' }), 0);
   } catch (e) { console.warn('3D-visningen startet ikke:', e); stopp(); st.tilstand = 'feil'; }
   SV.scheduleRender();
+}
+/* Fra kartet til samme rom i 3D: etasjen vises, og rommet velges med vanlig kamerabevegelse når modellen er klar. */
+function gaTilRom() { const id = st.tilRom, r = id && S.rom[id]; st.tilRom = null; if (!r || !harPlan(r) || !st.hus) return; const e = etasjene().includes(r.etasje) ? r.etasje : null; if (st.ferd === 'gaa') settFerd('snu'); if (st.etasje !== e) velgEtasje(e); st.hus.velg({ type: 'rom', id }); st.valgt = { type: 'rom', id }; SV.scheduleRender(); }
+SV.visI3D = (id) => SV.go('3d', () => { const r = id && S.rom[id]; if (!r || !harPlan(r)) return; st.tilRom = id; if (st.hus) queueMicrotask(gaTilRom); });
+/* Rundturen viser huset uten knapper og punkter. Etterpå er valgene som før, og man står der turen stoppet. */
+function visRundt() {
+  if (!st.hus || !st.hus.rundtur || st.tur) return; const smart = st.smart; if (innsyn() || (smart && smart !== 'lys')) { st.smart = ''; visSmart(true); }
+  st.etasje = null; st.ferd = 'snu'; st.lag.spreng = false; visLag(); st.valgt = null;
+  st.tur = st.hus.rundtur(({ etasje, ferd }) => { st.tur = false; st.etasje = etasje; st.ferd = ferd; if (smart !== st.smart) { st.smart = smart; visSmart(true); } sistLag = ''; visLag(); SV.render(); }); SV.render();
 }
 /* Kontrollene ligger oppå lerretet. På telefon fyller lerretet hele skjermen over menyen nederst. */
 const CSS = `
@@ -110,6 +120,8 @@ const CSS = `
 .tre-d-kurs select{width:auto;max-width:150px;min-height:0;height:36px;padding-block:0;border:0;background-color:transparent;font-size:14px;text-overflow:ellipsis;field-sizing:content}
 .tre-d-kort{position:relative;width:min(440px,100%);padding:11px 52px 12px 15px;border-radius:10px;background:var(--surface)}.tre-d-kort h2{margin:0;font-size:18px;overflow-wrap:anywhere}.tre-d-kort p{margin:1px 0 9px}.tre-d-kort .acts{gap:8px}
 .tre-d-smart{display:flex;align-items:center;gap:8px;margin:0;min-height:32px;padding:4px 12px;border-radius:6px;background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.2);font-size:13.5px;font-weight:500}.tre-d-smart b{padding:1px 7px;border-radius:4px;background:#ffe2a6;color:#4a3000;font-weight:600}.tre-d-smart i{width:92px;height:10px;border-radius:5px;background:linear-gradient(90deg,#3f6fd1,#4aa3d8 27%,#58b368 55%,#e6b13c 73%,#d9502f)}
+.tre-d-tur{display:inline-flex;align-items:center;gap:9px;height:44px;padding:0 17px 0 15px;border:0;border-radius:22px;background:var(--surface);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.24);font:600 15px/1 inherit;font-family:inherit;cursor:pointer}.tre-d-tur i{width:0;height:0;border-left:11px solid var(--accent);border-block:7px solid transparent}.tre-d-tur:hover{background:var(--accent);color:var(--accent-ink)}.tre-d-tur:hover i{border-left-color:currentColor}.tre-d-tur:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tre-d.tur :is(.tre-d-topp,.tre-d-bunn){display:none}
 .tre-d-lukk{position:absolute;right:4px;top:4px;width:44px;height:44px;border:0;background:none;color:var(--ink-2);font-size:22px;line-height:1}
 .tre-d .bare-tlf{display:none}
 @media (max-width:760px){
@@ -120,6 +132,7 @@ const CSS = `
   .tre-d-lag{position:absolute;left:0;right:0;top:calc(100cqh - 56px);padding:4px 8px 8px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}.tre-d-lag::-webkit-scrollbar{display:none}
   .tre-d .lagknapp,.tre-d-kurs{height:44px;min-height:44px}.tre-d-kurs select{max-width:118px}.tre-d-bunn{bottom:56px;padding:0 8px 2px}.tre-d .bare-tlf{display:inline-flex}
 }
+@media (min-width:761px){.tre-d .segment{order:-2}.tre-d-tur{order:-1;height:40px}}
 @media (max-height:520px) and (min-width:761px){.tre-d{height:calc(100vh - 84px);min-height:240px}}`;
 document.head.append(h('style', { text: CSS }));
 const full = (paa) => document.body.classList.toggle('tre-d-full', paa);
@@ -140,7 +153,7 @@ const velgEtasje = (e) => { st.etasje = e; if (!e) st.ferd = 'snu'; if (st.hus) 
 
 function stopp() {
   full(false); if (slutt) { slutt(); slutt = null; } clearTimeout(st.smartVent); sistSmart = '';
-  const hus = st.hus; st.hus = null; st.valgt = null; st.tilstand = 'av';
+  const hus = st.hus; st.hus = null; st.valgt = null; st.tur = false; st.tilstand = 'av';
   try { if (hus) hus.stopp(); } catch (e) { console.warn(e); }
   vert.replaceChildren();
 }
@@ -170,7 +183,7 @@ SV.views['3d'] = () => {
     borteFra ? h('div', { class: 'empty' }, h('h2', { text: st.tilstand === 'feil' ? '3D virker ikke i denne nettleseren' : 'Får ikke åpnet 3D-visningen' }),
       h('p', { text: st.tilstand === 'feil' ? 'Resten av appen virker som vanlig. Prøv en annen nettleser eller enhet.' : 'Den er ikke på plass ennå, eller nettet er borte. Resten av appen virker som vanlig.' }), btn('Prøv igjen', () => { st.tilstand = 'av'; SV.render(); })) : null,
     h('section', { hidden: borteFra },
-      h('div', { class: 'tre-d' }, vert, klar ? null : h('p', { class: 'tre-d-venter', text: 'Bygger huset …' }),
+      h('div', { class: st.tur ? 'tre-d tur' : 'tre-d' }, vert, klar ? null : h('p', { class: 'tre-d-venter', text: 'Bygger huset …' }),
         h('div', { class: 'tre-d-topp' },
           h('div', { class: 'segment', role: 'group', 'aria-label': 'Etasje' }, [[null, 'Hele'], ...etasjer.map((e) => [e, e === 'Kjeller / sokkel' ? 'Sokkel' : e])].map(([e, n]) => h('button', { type: 'button', disabled: !klar, 'aria-pressed': String(st.etasje === e), onclick: () => velgEtasje(e) }, n))),
           lagRad = h('div', { class: 'tre-d-lag', role: 'group', 'aria-label': 'Vis', onscroll: (e) => { st.rull = e.target.scrollLeft; } }, LAG.flatMap(([k, n]) => [h('button', { type: 'button', class: 'btn mini lagknapp', disabled: !klar || (k === 'tak' && innsyn()) || (k === 'sol' && st.smart === 'lys'), 'aria-pressed': String(lagNaa()[k]), onclick: () => { if (k === 'spreng' && innsyn()) st.samlet = !st.samlet; else st.lag[k] = !st.lag[k]; if (k === 'spreng' && st.lag.spreng && (st.etasje || st.ferd !== 'snu')) { st.ferd = 'snu'; st.etasje = null; st.hus.settEtasje(null); } visLag(); SV.render(); } }, n),
@@ -179,7 +192,7 @@ SV.views['3d'] = () => {
             valg('tre_smart', 'Smart', SMART, st.smart, klar, (v) => { st.smart = v; st.samlet = false; husk('smart', v); visSmart(true); visLag(); }),
             valg('tre_utseende', 'Utseende', NAVN, st.smart === 'lys' ? 'kveld' : st.utseende, klar, (v) => { if (st.smart === 'lys') { st.smart = ''; husk('smart', ''); visSmart(true); visLag(); } st.utseende = v; husk('utseende', v); if (st.hus.settUtseende) st.hus.settUtseende(v); }),
             valg('tre_aarstid', 'Årstid', AAR, st.aarstid, klar, (v) => { st.aarstid = v; husk('aarstid', v); if (st.hus.settAarstid) st.hus.settAarstid(v); }),
-            rw(btn('Høyder og tak', () => SV.redigerBygg(), 'mini lagknapp bare-tlf'))), smartBrikke()),
+            rw(btn('Høyder og tak', () => SV.redigerBygg(), 'mini lagknapp bare-tlf'))), smartBrikke(), klar && !st.etasje && st.ferd === 'snu' && !st.smart && !st.lag.sol && st.hus.rundtur && etasjer.length ? h('button', { type: 'button', class: 'tre-d-tur', onclick: visRundt }, h('i', { 'aria-hidden': 'true' }), 'Vis meg huset') : null),
         valgtKort()),
       borte.length ? h('p', { class: 'small' }, h('b', { text: 'Ikke plassert: ' }), borte.map((r) => r.navn).join(', ') + '. Rom uten mål vises ikke i modellen.') : null),
     h('div', { class: 'acts' }, h('a', { class: 'btn', href: '#plan' }, 'Til plantegningen'), rw(btn('Høyder og tak', () => SV.redigerBygg())))

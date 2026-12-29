@@ -306,3 +306,37 @@ test('En ny sak er åpen uten at du må velge det', async () => {
   const s = await side(MOBIL); await s.evaluate(() => { location.hash = 'oversikt'; }); await s.click('button:has-text("Ny sak")'); assert.equal(await s.locator('#f_status').count(), 0);
   await s.fill('#f_tittel', 'Drypp under vasken'); await s.click('dialog >> text=Lagre'); await s.waitForFunction(() => Object.values(window.SV.S.saker).some((x) => x.tittel === 'Drypp under vasken' && x.status === 'åpen')); await s.context().close();
 });
+
+test('Rett i kartet: med typen valgt først er hvert trykk et ferdig punkt, og kartet får plassen', async () => {
+  const s = await side(MOBIL), antall = () => s.evaluate(() => Object.values(window.SV.S.punkter).filter((p) => p.romId === 'bad' && p.type === 'Stikkontakt').length);
+  await s.evaluate(() => { window.SV.valg.sett ? window.SV.valg.sett('punkt', 'kart') : null; const les = window.SV.valg.les; window.SV.valg.les = (k) => (k === 'punkt' ? 'kart' : les(k)); window.SV.settUt('bad'); }); await s.waitForSelector('.kl-type'); await s.waitForTimeout(300);
+  const for0 = (await rom(s, 'bad')).height, n = await antall(); await s.click('.kl-type:has-text("Stikkontakt")'); await s.waitForTimeout(500); const b1 = await rom(s, 'bad'); assert.ok(b1.height >= for0);
+  for (let i = 0; i < 4; i++) { await s.touchscreen.tap(b1.x + b1.width * (0.2 + i * 0.18), b1.y + b1.height * 0.75); await s.waitForTimeout(120); }
+  assert.equal(await antall(), n + 4); await s.click('text=Bytt type'); await s.waitForSelector('.kl-type'); await s.click('.kart-ark >> text=Ferdig'); assert.equal(await s.locator('.kl-type').count(), 0); await s.context().close();
+});
+
+test('Fra toppen av Hjem er det ett trykk til hovedkranen, og til skjemaet når den ikke er fylt ut', async () => {
+  const s = await side(MOBIL); await s.evaluate(() => { location.hash = 'oversikt'; }); await s.click('.haster >> text=Stopp vannet'); await s.waitForTimeout(200);
+  const b = await s.locator('#nod-hovedkran').boundingBox(); assert.ok(b.y > 60 && b.y + b.height < 780); await s.evaluate(() => { window.SV.S.meta.nod = {}; window.SV.render(); scrollTo(0, 0); });
+  await s.click('.haster >> text=Slå av strømmen'); await s.waitForSelector('dialog[open] >> text=Hvis noe skjer'); await s.context().close();
+});
+
+test('Romnavn viker for eksempelmøbler, eller får en bunn når rommet er for trangt', async () => {
+  for (const C of [MOBIL, PC]) {
+    const s = await side(C); await s.evaluate(() => { window.SV.ui.plan.lag.mobler = true; const r = window.SV.S.rom.sov2; r.plan = { ...r.plan, b: 2.3, d: 2.4 }; delete r.plan.hjorner; window.SV.dataNr++; window.SV.render(); }); await s.waitForSelector('.p-mobel');
+    let fri = 0, bunn = 0; for (const e of ['2. etasje', '1. etasje', 'Sokkel']) { await s.click('.kart-et >> text=' + e); await s.waitForTimeout(250);
+      for (const r of await s.evaluate(() => [...document.querySelectorAll('.p-tekst')].filter((t) => t.querySelector('text')).map((t) => { const b = t.querySelector('.p-navn').getBoundingClientRect(), paa = [...document.querySelectorAll('.p-mobel')].some((m) => { const q = m.getBoundingClientRect(); return b.left < q.right - 2 && b.right > q.left + 2 && b.top < q.bottom - 2 && b.bottom > q.top + 2; }); return [t.dataset.navn, paa, !!t.querySelector('.p-navnbunn')]; }))) { assert.ok(!r[1] || r[2], r.join()); if (r[2]) bunn++; else fri++; } }
+    assert.ok(fri > bunn, `${fri} fri, ${bunn} med bunn`); await s.context().close();
+  }
+});
+
+test('«Skriv ut plan»: ett ark per etasje i riktig målestokk, også som PDF', async () => {
+  const s = await side(PC); await s.evaluate(() => { window.print = () => {}; window.SV.skrivUtPlan('1. etasje'); }); await s.waitForSelector('.visark .p-mobel');
+  const maal = () => s.evaluate(() => { const a = document.querySelector('.visark'), b = a.getBoundingClientRect(), m = a.querySelector('.p-rom').getBoundingClientRect(), q = window.SV.liste('rom').find((r) => r.etasje === '1. etasje').plan, mm = a.viewBox.baseVal.width / b.width; return { n: +a.dataset.n, b: m.width * mm, vent: q.b * 1000 / +a.dataset.n, inne: [...a.querySelectorAll('.p-rom,.p-mur')].every((e) => { const r = e.getBoundingClientRect(); return r.left > b.left && r.right < b.right && r.top > b.top; }), W: a.viewBox.baseVal.width }; });
+  for (const ark of ['A4', 'A3']) { await s.click('#va_ark_' + ark); const m = await maal(); assert.ok(Math.abs(m.b - m.vent) < 0.6, JSON.stringify(m)); assert.ok(m.inne); }
+  await s.click('#va_ark_A4'); await s.fill('#va_adresse', 'Eksempelveien 1'); await s.keyboard.press('Enter'); assert.match(await s.locator('.visark').textContent(), /Eksempelveien 1/);
+  assert.equal(await s.evaluate(() => JSON.stringify(window.SV.S).includes('Eksempelveien 1')), false, 'adressen skal ikke inn i dataene');
+  await s.click('#va_etasje_alle'); await s.click('text=Skriv ut eller lagre PDF'); const pdf = (await s.pdf({ preferCSSPageSize: true, printBackground: true })).toString('latin1');
+  assert.equal(pdf.match(/\/Type\s*\/Page\b/g).length, 3); await s.evaluate(() => dispatchEvent(new Event('afterprint'))); assert.equal(await s.locator('.va-sider .visark').count(), 3); assert.equal(await s.locator('#papir').count(), 0);
+  await s.evaluate(() => { for (const r of Object.values(window.SV.S.rom)) delete r.plan; window.SV.S.uteplasser = {}; window.SV.dataNr++; window.SV.render(); }); await s.waitForSelector('text=Ingen rom har mål ennå'); await s.context().close();
+});

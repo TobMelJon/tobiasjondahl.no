@@ -44,13 +44,16 @@ function iEtasjen(etasje) {
   }
   return minne.etasjer.get(etasje);
 }
+const ramme = (t) => { const x = t.flate.map((p) => p[0]), y = t.flate.map((p) => p[1]); return { x0: Math.min(...x), y0: Math.min(...y), x1: Math.max(...x), y1: Math.max(...y) }; };
+/** Hvor møblene står i et rom, i meter, så navnet kan vike for dem */
+SV.moblerFlater = (etasje, romId) => (modul ? iEtasjen(etasje).filter((t) => t.rom.id === romId).map(ramme) : []);
 /** Møblene i en etasje som SVG. Første gang hentes plasseringen, og kartet tegnes på nytt når den er klar. */
-SV.moblerTegn = (etasje, valgt) => {
+SV.moblerTegn = (etasje, valgt, punkter = [], radius = 0) => {
   if (!modul) { venter ||= last(); return []; }
   return iEtasjen(etasje).map((t) => {
     const o = t.sted, f = t.flate, b = Math.hypot(f[1][0] - f[0][0], f[1][1] - f[0][1]), d = Math.hypot(f[3][0] - f[0][0], f[3][1] - f[0][1]);
     const [flate, inni, over, over2] = (TEGN[t.navn] || enkel)(b, d);
-    return s('g', { class: 'p-mobel' + (valgt && t.rom.id !== valgt ? ' svak' : ''), 'aria-hidden': 'true', 'data-mobel': t.navn, transform: `matrix(${o.dx} ${o.dy} ${o.nx} ${o.ny} ${(o.x * M).toFixed(1)} ${(o.y * M).toFixed(1)})` },
+    return s('g', { class: 'p-mobel' + (valgt && t.rom.id !== valgt ? ' svak' : punkter.some((p) => { const r = ramme(t); return p.x > r.x0 - radius && p.x < r.x1 + radius && p.y > r.y0 - radius && p.y < r.y1 + radius; }) ? ' under' : ''), 'aria-hidden': 'true', 'data-mobel': t.navn, transform: `matrix(${o.dx} ${o.dy} ${o.nx} ${o.ny} ${(o.x * M).toFixed(1)} ${(o.y * M).toFixed(1)})` },
       s('path', { d: flate }), inni ? s('path', { d: inni, class: 'inni' }) : null, over ? s('path', { d: over }) : null, over2 ? s('path', { d: over2, class: 'inni' }) : null);
   });
 };

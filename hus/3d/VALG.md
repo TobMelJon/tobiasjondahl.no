@@ -67,6 +67,10 @@ Huset ses nå fra bakken, i øyehøyde og litt på skrå. Dra nedover for å se 
 
 ## Smart med hele huset framme
 
-- [Varme](https://tobiasjondahl.no/hus/?smart=varme#3d), [Strøm](https://tobiasjondahl.no/hus/?smart=strom#3d) og [Åpent](https://tobiasjondahl.no/hus/?smart=apent#3d): huset deles opp, så alle etasjene viser farge med en gang. Slår du av «Del opp», løftes bare taket.
+- [Varme](https://tobiasjondahl.no/hus/?smart=varme#3d), [Strøm](https://tobiasjondahl.no/hus/?smart=strom#3d) og [Åpent](https://tobiasjondahl.no/hus/?smart=apent#3d): huset deles opp, så alle etasjene viser farge med en gang. Slår du av «Del opp», løftes bare taket. På PC står etasjene på rad når det gir større rom, og trange rom viser bare verdien til du peker på dem.
 - [Lys](https://tobiasjondahl.no/hus/?smart=lys#3d): alltid kveld, også når «Sol» står på. Taket er på.
 - «Av» setter huset tilbake slik det var.
+
+## Rundtur
+
+[Vis meg huset](https://tobiasjondahl.no/hus/?tur=1#3d): fra bakken, rundt hjørnet, taket av, ned gjennom etasjene og inn i stua og kjøkkenet på omtrent et halvt minutt. Knappen står også i startbildet. Trykk i huset for å stoppe der du er. Er bevegelse slått av på enheten, blir det stillbilder du blar i. Den virker også i Kveld og med Eksempelmøbler på.

@@ -1,5 +1,5 @@
 /* Fra geometrien i modell.js til flater three.js kan tegne. Arkets x og y blir x og z, og høyden blir y. */
-import { BufferGeometry, CanvasTexture, Color, Float32BufferAttribute, Group, Mesh, MeshLambertMaterial, MeshBasicMaterial, ShapeUtils, SRGBColorSpace, Vector2, DoubleSide } from './vendor/three.js';
+import { BufferGeometry, CanvasTexture, Color, Float32BufferAttribute, Group, Mesh, MeshLambertMaterial, MeshBasicMaterial, RepeatWrapping, ShapeUtils, SRGBColorSpace, Vector2, DoubleSide } from './vendor/three.js';
 import { areal, gulvtype, inni, klipp, naermest, takHoyde, utvid } from './modell.js';
 import { bjelke, byggUteplass, lagTerreng, rekkverk, trapp, trappehull } from './ute.js';
 import { lagMonstre } from './flater.js';
@@ -358,14 +358,14 @@ function ror(S, a, b, r) {
 function strimmel(a, b, kutt, f) { const p = t => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], l = [0, ...kutt, 1]; for (let i = 1; i < l.length; i++) f(p(l[i - 1]), p(l[i])); }
 
 /* Tomta: en plate modellen står på, med rutenett på én meter, og husets avtrykk som en myk skygge. */
-export function byggTomt(hus, bakke, terreng, F, { forside, nord, mobil }) {
+export function byggTomt(hus, bakke, terreng, F, { forside, nord, mobil, natt }) {
   const rydd = [], ta = x => { rydd.push(x); return x; }, g = new Group();
   const r = hus.ramme || { x0: 0, y0: 0, x1: 11, y1: 8 }, b = Math.max(r.x1 - r.x0 + 6, 12), d = Math.max(r.y1 - r.y0 + 6.4, 11), cx = (r.x0 + r.x1) / 2, cy = (r.y0 + r.y1) / 2 + 0.2;
   const R = { x0: cx - b / 2, x1: cx + b / 2, y0: cy - d / 2, y1: cy + d / 2 }, c = 0.5, poly = [];
   for (const [x, y, a] of [[R.x1 - c, R.y0 + c, -90], [R.x1 - c, R.y1 - c, 0], [R.x0 + c, R.y1 - c, 90], [R.x0 + c, R.y0 + c, 180]]) for (let i = 0; i <= 6; i++) { const v = (a + i * 15) * Math.PI / 180; poly.push([x + Math.cos(v) * c, y + Math.sin(v) * c]); }
   const bilde = ta(skyggebilde(R, ({ g: t, X, Y, k, uskarp }) => {
     const b2 = t.canvas.width, d2 = t.canvas.height;
-    const egen = hus.terrengFarge && !F.fastTomt && !F.aar; t.fillStyle = egen ? hus.terrengFarge : F.tomtBilde; t.fillRect(0, 0, 1e4, 1e4); if ((egen || F.aar) && F.mork) { t.fillStyle = 'rgba(12,18,20,.42)'; t.fillRect(0, 0, 1e4, 1e4); }
+    const egen = hus.terrengFarge && !F.fastTomt && !F.aar; t.fillStyle = egen ? hus.terrengFarge : F.tomtBilde; t.fillRect(0, 0, 1e4, 1e4); if (((egen || F.aar) && F.mork) || (natt && !F.mork)) { t.fillStyle = 'rgba(12,18,20,.42)'; t.fillRect(0, 0, 1e4, 1e4); }
     for (let i = 0; i < 2600; i++) { const a = Math.sin(i * 91.7) * 9999, b = Math.sin(i * 47.3) * 7777, s = (0.03 + (i % 7) * 0.03) * k; t.fillStyle = i % 2 ? 'rgba(255,255,235,.02)' : 'rgba(20,40,20,.022)'; t.beginPath(); t.arc((a - Math.floor(a)) * b2, (b - Math.floor(b)) * d2, s, 0, 7); t.fill(); }
     /* blomster, løv eller ujevn snø, alltid på samme sted */
     if (F.aar) for (let i = 0; i < F.antall; i++) { const a = Math.sin(i * 12.99 + 4) * 43758.5, b = Math.sin(i * 78.23 + 2) * 23421.6, x = (a - Math.floor(a)) * b2, y = (b - Math.floor(b)) * d2, s = F.aar === 'vinter' ? (0.2 + (i % 5) * 0.16) * k : (0.022 + (i % 4) * 0.011) * (F.aar === 'host' ? 1.8 : 1) * k; t.fillStyle = F.prikker[i % F.prikker.length]; t.globalAlpha = F.aar === 'vinter' ? 0.16 : 0.85; t.beginPath(); t.ellipse(x, y, s, s * (F.aar === 'host' ? 0.55 : 0.85), i, 0, 7); t.fill(); }
@@ -402,9 +402,21 @@ export function byggTomt(hus, bakke, terreng, F, { forside, nord, mobil }) {
   /* Bakken rundt tomta, helt ut til horisonten. Vises bare når man ser huset fra bakken eller innenfra. Utenfor kanten jevnes høyden ut. */
   const kantH = poly.map(q => terreng(...q)), snitt = N === 1 ? bakke : kantH.reduce((a, q) => a + q, 0) / kantH.length, mark = (x, y) => { const dx = x - cx, dy = y - cy, t = Math.max(Math.abs(dx) / (b / 2), Math.abs(dy) / (d / 2)); if (t <= 1) return N === 1 ? bakke : terreng(x, y); if (N === 1) return bakke; const l = Math.hypot(dx, dy) * (1 - 1 / t), u = Math.min(1, l / 22), h = terreng(cx + dx / t, cy + dy / t); return h + (snitt - h) * u * u * (3 - 2 * u); };
   const rundt = []; poly.forEach((a, i) => { const e = poly[(i + 1) % poly.length], n = Math.max(1, Math.round(Math.hypot(e[0] - a[0], e[1] - a[1]) / 1.2)); for (let k = 0; k < n; k++) rundt.push([a[0] + (e[0] - a[0]) * k / n, a[1] + (e[1] - a[1]) * k / n]); });
-  const egen = hus.terrengFarge && !F.fastTomt && !F.aar, gress = new Color(egen ? hus.terrengFarge : F.tomtBilde); if ((egen || F.aar) && F.mork) gress.lerp(new Color('#0c1214'), 0.42); const dis = gress.clone().lerp(new Color(F.mork ? '#2a3440' : '#cfdbe0'), 0.5);
+  const egen = hus.terrengFarge && !F.fastTomt && !F.aar, gress = new Color(egen ? hus.terrengFarge : F.tomtBilde); if (((egen || F.aar) && F.mork) || (natt && !F.mork)) gress.convertLinearToSRGB().lerp(new Color('#0c1214').convertLinearToSRGB(), 0.42).convertSRGBToLinear(); const dis = gress.clone().lerp(new Color(F.mork ? '#2a3440' : '#cfdbe0'), 0.5);
   const mp = [], mf = [], mi = [], ut = [-0.2, 0, 0.6, 1.6, 3.2, 6, 10, 16, 26, 45, 90, 200, 480]; for (const l of ut) for (const [x, y] of rundt) { const v = Math.hypot(x - cx, y - cy), k = (v + l) / v, q = [cx + (x - cx) * k, cy + (y - cy) * k], c = gress.clone().lerp(dis, Math.min(1, Math.max(0, l - 40) / 400) ** 0.5).multiplyScalar(0.97 + 0.06 * (((Math.sin(x * 12.9 + y * 78.2 + l) * 43758.5) % 1 + 1) % 1)); mp.push(q[0], mark(...q) + (l < 0 ? -0.03 : l ? 0.004 : 0.014), q[1]); mf.push(c.r, c.g, c.b); }
   for (let j = 0; j + 1 < ut.length; j++) for (let i = 0; i < rundt.length; i++) { const a = j * rundt.length + i, e = j * rundt.length + (i + 1) % rundt.length; mi.push(a, e, a + rundt.length, e, e + rundt.length, a + rundt.length); }
+  /* To dempede åser i horisonten og lette skyer. Ikke noe bestemt sted, bare dybde. De er ikke med i stillbildet, der himmelen er gjennomsiktig. */
+  const kveld = !!natt; if (forside && !F.fastTomt) for (const [r0, h0, h1, f, s] of [[478, 13, 9, 0.8, 1.3], [452, 6, 6, 0.55, 4.1]]) {
+    const n = 180, start = mp.length / 3, c = gress.clone().lerp(new Color(kveld ? '#3b3a58' : F.mork ? '#39435a' : '#c3d3de'), kveld ? f + 0.15 : f); for (let i = 0; i <= n; i++) { const v = i / n * Math.PI * 2, t = h0 + h1 * (0.55 * Math.sin(v * 3 + s) + 0.3 * Math.sin(v * 7 + s * 2.3) + 0.15 * Math.sin(v * 17 + s * 5)); for (const y of [-6, t]) { mp.push(cx + Math.cos(v) * r0, snitt + y, cy + Math.sin(v) * r0); mf.push(c.r, c.g, c.b); } }
+    for (let i = 0; i < n; i++) { const a = start + i * 2; mi.push(a, a + 2, a + 1, a + 2, a + 3, a + 1); }
+  }
+  let skyer = null; if (forside && !F.fastTomt) {
+    const c = document.createElement('canvas'), t = c.getContext('2d'); c.width = 1024; c.height = 256; let fro = 7; const tilf = () => (fro = (fro * 16807) % 2147483647) / 2147483647;
+    for (let k = 0; k < 15; k++) { const x = (k + tilf() * 0.7) / 15 * 1024, y = 45 + tilf() * 165, L = 50 + tilf() * 95, tett = 0.35 + tilf() * 0.5; for (let i = 0; i < 26; i++) { const u = tilf() * 2 - 1, r = (9 + tilf() * 17) * (1 - Math.abs(u) * 0.65), px = x + u * L, py = y - (1 - u * u) * tilf() * 17; for (const q of [px - 1024, px, px + 1024]) { if (q < -r || q > 1024 + r) continue; const g2 = t.createRadialGradient(q, py, 0, q, py, r); g2.addColorStop(0, `rgba(255,255,255,${tett * 0.3})`); g2.addColorStop(1, 'rgba(255,255,255,0)'); t.fillStyle = g2; t.fillRect(q - r, py - r, r * 2, r * 2); } } }
+    const sp = [], su = [], si = [], n = 48; for (let i = 0; i <= n; i++) { const v = i / n * Math.PI * 2; for (const [y, w] of [[22, 0], [250, 1]]) { sp.push(cx + Math.cos(v) * 540, snitt + y, cy + Math.sin(v) * 540); su.push(i / 16, w); } } for (let i = 0; i < n; i++) { const a = i * 2; si.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); }
+    const sg = ta(new BufferGeometry()), kart = ta(new CanvasTexture(c)); kart.wrapS = RepeatWrapping; kart.colorSpace = SRGBColorSpace; sg.setAttribute('position', new Float32BufferAttribute(sp, 3)); sg.setAttribute('uv', new Float32BufferAttribute(su, 2)); sg.setIndex(si);
+    skyer = new Mesh(sg, ta(new MeshBasicMaterial({ map: kart, color: kveld ? '#8a7fa8' : '#ffffff', transparent: true, depthWrite: false, side: DoubleSide }))); skyer.frustumCulled = false; skyer.raycast = () => {}; skyer.visible = false; skyer.renderOrder = -2; g.add(skyer);
+  }
   const mg = ta(new BufferGeometry()); mg.setAttribute('position', new Float32BufferAttribute(mp, 3)); mg.setAttribute('normal', new Float32BufferAttribute(mp.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); mg.setAttribute('color', new Float32BufferAttribute(mf, 3)); mg.setIndex(mi);
   const vidde = new Mesh(mg, ta(new MeshLambertMaterial({ vertexColors: true, transparent: true, side: DoubleSide }))); vidde.receiveShadow = true; vidde.frustumCulled = false; vidde.raycast = () => {}; vidde.visible = false; vidde.renderOrder = -1; g.add(vidde);
   /* stikker i hjørnene med snor når tomta er tom */
@@ -414,5 +426,5 @@ export function byggTomt(hus, bakke, terreng, F, { forside, nord, mobil }) {
     hj.forEach((p, i) => { const q = hj[(i + 1) % 4], v = 0.012, dx = Math.sign(q[1] - p[1]) * v, dy = Math.sign(q[0] - p[0]) * v, f = [[p[0] - dx, p[1] - dy], [q[0] - dx, q[1] - dy], [q[0] + dx, q[1] + dy], [p[0] + dx, p[1] + dy]]; if (areal(f) < 0) f.reverse(); snor.kant(f, bakke + 0.6, bakke + 0.625); snor.felt(f, bakke + 0.625); });
     const m1 = new Mesh(ta(s.geometri()), ta(new MeshLambertMaterial({ color: F.stikke }))), m2 = new Mesh(ta(snor.geometri()), ta(new MeshLambertMaterial({ color: F.snor }))); m1.castShadow = true; m2.castShadow = true; g.add(m1, m2);
   }
-  return { gruppe: g, ramme: R, rydd, vidde, mark, side: mk };
+  return { gruppe: g, ramme: R, rydd, vidde, skyer, mark, side: mk };
 }

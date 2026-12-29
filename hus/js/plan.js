@@ -217,8 +217,8 @@ function vPlan() {
   K.et.hidden = et.length < 2;
   bytt(K.knapper, st.rediger ? h('div', { class: 'kart-steg' }, h('button', { type: 'button', class: 'kart-ik', id: 'kart_angre', 'aria-label': 'Angre', title: 'Angre', disabled: !SV.steg.harBak(), onclick: () => SV.steg.bak() }, ik('angre')), h('button', { type: 'button', class: 'kart-ik', id: 'kart_gjorom', 'aria-label': 'Gjør om', title: 'Gjør om', disabled: !SV.steg.harFram(), onclick: () => SV.steg.fram() }, ik('gjorom'))) : null,
     st.rediger ? btn('Ferdig', () => rediger(false), 'primary') : null, h('div', { class: 'kart-zoom' }, ikKnapp('pluss', 'Zoom inn', () => zoom(1.6, null, null, 220)), ikKnapp('minus', 'Zoom ut', () => zoom(1 / 1.6, null, null, 220)), ikKnapp('drei', 'Snu tegningen', () => { st.snuValg = !st.snudd; huskLag(); velgSnu(); if (st.valgt && !st.rediger) flyTilRom(st.valgt); else visAlt(0); }, 'snu'), ikKnapp('alt', 'Vis hele etasjen', () => visAlt())),
-    st.rediger || smal() ? null : [h('a', { class: 'btn', href: '#3d' }, 'Se i 3D'), rw(h('a', { class: 'btn', href: '#kartlegg' }, 'Kartlegg')), rw(btn('Rediger plan', () => rediger(true), 'primary'))]);
-  const innhold = arket(), nk = [st.rediger, st.etasje, st.valgt, st.ting && st.ting.id, st.kurs, st.kursliste, st.stokk, !!st.settPkt].join();
+    st.rediger || smal() ? null : [btn('Skriv ut', () => SV.skrivUtPlan(st.etasje)), h('a', { class: 'btn', href: '#3d' }, 'Se i 3D'), rw(h('a', { class: 'btn', href: '#kartlegg' }, 'Kartlegg')), rw(btn('Rediger plan', () => rediger(true), 'primary'))]);
+  const innhold = arket(), nk = [st.rediger, st.etasje, st.valgt, st.ting && st.ting.id, st.kurs, st.kursliste, st.stokk, !!st.settPkt, st.settPkt && st.settPkt.fast].join();
   bytt(K.kropp, innhold); if (K.arkNokkel !== nk) { if (K.arkNokkel && !rolig() && !st.rediger) K.kropp.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 200, easing: 'ease-out' }); K.arkNokkel = nk; K.kropp.scrollTop = 0; }
   K.rot.dataset.ark = st.ark; K.rot.classList.toggle('valgtrom', !!st.valgt); K.tak.setAttribute('aria-expanded', String(st.ark !== 'liten'));
   solrad(); kompass();
@@ -262,7 +262,7 @@ function arket() {
   /* på telefon ligger knappene i arket, så tegningen får plassen */
   const lite = smal();
   return [arkHode(st.etasje === 'Ute' ? 'Uteplassene' : kortEtasje(st.etasje), fot(os, ghosts), false, lite ? rw(btn('Rediger plan', () => rediger(true))) : null),
-    lite ? h('div', { class: 'blk ark-acts' }, h('div', { class: 'acts' }, rw(h('a', { class: 'btn', href: '#kartlegg' }, 'Kartlegg med telefonen')), h('a', { class: 'btn', href: '#3d' }, 'Se i 3D'))) : null,
+    lite ? h('div', { class: 'blk ark-acts' }, h('div', { class: 'acts' }, rw(h('a', { class: 'btn', href: '#kartlegg' }, 'Kartlegg med telefonen')), h('a', { class: 'btn', href: '#3d' }, 'Se i 3D'), btn('Skriv ut', () => SV.skrivUtPlan(st.etasje)))) : null,
     ghosts ? h('div', { class: 'blk' }, h('h3', { text: 'Tegn etasjen' }), h('p', { class: 'small', text: 'Rom med stiplet kant har ikke mål. Mål opp ett rom om gangen, eller last opp den gamle plantegningen og dra rommene oppå den.' }), rw(h('div', { class: 'acts' }, btn('Start', () => rediger(true), 'mini primary')))) : null,
     st.etasje === 'Ute' ? SV.ute.panel() : null, uterom.map(r => panel(r.id)),
     os.length ? h('div', { class: 'blk' }, h('h3', { text: 'Rom' }), os.map(q => { const n = (register().punkter.get(q.r.id) || []).length, sk = (register().saker.get(q.r.id) || []).length; return h('button', { type: 'button', class: 'ark-rad', onclick: () => velgRom(q.r.id, true) }, h('i', { class: 'romprikk g-' + SV.kart.gulv(q.r) }), h('span', { class: 'ark-navn' }, h('b', { text: q.r.navn || 'Uten navn' }), h('span', { class: 'meta', text: [q.ghost ? 'ikke plassert' : nb(rund(areal(q))) + ' m²', n ? `${n} ${n === 1 ? 'punkt' : 'punkter'}` : ''].filter(Boolean).join(' · ') })), sk ? h('span', { class: 'chip warn', text: sk === 1 ? '1 sak' : sk + ' saker' }) : null); })) : null,
@@ -428,7 +428,7 @@ function tegnNaa() {
   if (bu) g.push(s('image', { href: bu, x: bi.x * M, y: bi.y * M, width: bi.b * M, opacity: st.rediger ? bi.styrke || 0.5 : 0, class: 'p-bilde' }));
   if (solOppe) g.push(...SV.kart.sollys(paa, apn, so.sol, so.inn.forside));
   g.push(...SV.kart.delevegger(st.etasje, paa));
-  if (st.lag.mobler && !st.rediger && SV.moblerTegn) g.push(...SV.moblerTegn(st.etasje, st.valgt).filter(Boolean));
+  if (st.lag.mobler && !st.rediger && SV.moblerTegn) g.push(...SV.moblerTegn(st.etasje, st.valgt, paa.flatMap(q => tingI(q.r.id)).map(t => SV.sted(t.x)).filter(Boolean), 12 * F * merkeFaktor() / M).filter(Boolean));
   if (solOppe) for (const q of paa) for (const v of vegger(q)) {
     /* yttervegger som vender mot sola. Arkets nederste kant er forsiden. */
     const az = so.inn.forside + Math.atan2(-v.nx, v.ny) * 180 / Math.PI, t = SV.kart.ytter();
@@ -519,17 +519,19 @@ function fordel(q, F) {
   const { r } = q, v = synsramme(q), X = v.x * M, Y = v.y * M, B = v.b * M, D = v.d * M, R = 12 * F * merkeFaktor(), alt = tingI(r.id), rolig0 = !st.kurs && !st.rediger && !(st.settPkt && st.settPkt.romId === r.id) && !(st.ting && st.ting.id && alt.some(t => t.x.id === st.ting.id)),
     /* langt unna: bare antallet i hvert rom */
     fjernt = rolig0 && ppm() < 29 && alt.length > 1, alle = fjernt ? [] : alt, [mx, my] = tilV(...midten(q)).map(z => z * M), inniV = (x, y) => inni(q, ...fraV(x, y));
+  /* møblene er svake hindre: navnet velger ledig gulv når det finnes */
+  const mob = st.lag.mobler && !st.rediger && SV.moblerFlater && !q.ghost ? SV.moblerFlater(st.etasje, r.id).map(m => { const [ax, ay] = tilV(m.x0, m.y0), [bx, by] = tilV(m.x1, m.y1); return { x: Math.min(ax, bx) * M, y: Math.min(ay, by) * M, b: Math.abs(bx - ax) * M, h: Math.abs(by - ay) * M, vekt: 0.01 }; }) : [];
   const faste = alle.map(t => SV.sted(t.x)).filter(Boolean).map(p => { const [x, y] = tilV(p.x, p.y); return { x: x * M, y: y * M }; }), losse0 = alle.filter(t => !SV.sted(t.x)); let losse = losse0;
   /* varselet i hjørnet er også noe navnet og merkene må vike for */
-  const k13 = 13 * F, sak = !st.lag.saker || !register().saker.get(r.id) ? null : [[X + B - k13, Y + k13], [X + k13, Y + k13], [X + B - k13, Y + D - k13], [X + k13, Y + D - k13]].map(([x, y]) => ({ x, y, fri: (inniV(x / M, y / M) ? 0 : -1e4) + Math.min(30 * F, ...faste.map(f => Math.hypot(f.x - x, f.y - y))) })).reduce((a, c) => (c.fri > a.fri + 1 ? c : a));
+  const k13 = 13 * F, sak = !st.lag.saker || !register().saker.get(r.id) ? null : [[X + B - k13, Y + k13], [X + k13, Y + k13], [X + B - k13, Y + D - k13], [X + k13, Y + D - k13]].map(([x, y]) => ({ x, y, fri: (inniV(x / M, y / M) ? 0 : -1e4) + Math.min(30 * F, ...faste.map(f => Math.hypot(f.x - x, f.y - y))) - (mob.some(m => x > m.x - k13 && x < m.x + m.b + k13 && y > m.y - k13 && y < m.y + m.h + k13) ? 14 * F : 0) })).reduce((a, c) => (c.fri > a.fri + 1 ? c : a));
   if (sak) faste.push(sak);
   const inne = b => [[0, 0], [1, 0], [1, 1], [0, 1], [0.5, 0], [0.5, 1]].every(([u, v]) => inniV((b.x + 1 + u * (b.b - 2)) / M, (b.y + 1 + v * (b.h - 2)) / M));
   /* hvor stor del av teksten som havner utenfor rommet */
   const utenfor = b => { let n = 0; for (let i = 0; i < 7; i++) for (let j = 0; j < 3; j++) if (!inniV((b.x + (i + 0.5) / 7 * b.b) / M, (b.y + (j + 0.5) / 3 * b.h) / M)) n++; return n / 21; };
-  const dekker = (b, l) => l.reduce((a, c) => a + (c.b ? Math.max(0, Math.min(b.x + b.b, c.x + c.b) - Math.max(b.x, c.x)) * Math.max(0, Math.min(b.y + b.h, c.y + c.h) - Math.max(b.y, c.y)) : (() => { const dx = c.x - Math.max(b.x, Math.min(c.x, b.x + b.b)), dy = c.y - Math.max(b.y, Math.min(c.y, b.y + b.h)); return Math.max(0, R + 2 - Math.hypot(dx, dy)) * 20; })()), 0);
+  const dekker = (b, l) => l.reduce((a, c) => a + (c.b ? Math.max(0, Math.min(b.x + b.b, c.x + c.b) - Math.max(b.x, c.x)) * Math.max(0, Math.min(b.y + b.h, c.y + c.h) - Math.max(b.y, c.y)) * (c.vekt || 1) : (() => { const dx = c.x - Math.max(b.x, Math.min(c.x, b.x + b.b)), dy = c.y - Math.max(b.y, Math.min(c.y, b.y + b.h)); return Math.max(0, R + 2 - Math.hypot(dx, dy)) * 20; })()), 0);
   /* den plassen nærmest midten som er helt fri. Finnes ingen, er det bedre å stikke litt utenfor rommet enn å dekke noe */
-  const finn = (b, h, hinder, nedenfra) => {
-    let best = null; const ys = [], xs = [];
+  const finn = (b, h, harde, nedenfra) => {
+    const hinder = [...harde, ...mob]; let best = null; const ys = [], xs = [];
     for (let y = Y + 5; y <= Y + D - h - 5; y += Math.max(6, D / 24)) ys.push(y); if (!ys.length) ys.push(Y + 3); if (nedenfra) ys.reverse();
     for (let x = X + 5; x <= X + B - b - 5; x += Math.max(6, B / 24)) xs.push(x); if (!xs.length) xs.push(X + 5);
     const p = ys.flatMap(y => xs.map(x => [x, y])); if (!nedenfra) p.sort((c, e) => Math.hypot(c[0] + b / 2 - mx, c[1] + h / 2 - my) - Math.hypot(e[0] + b / 2 - mx, e[1] + h / 2 - my));
@@ -551,7 +553,10 @@ function fordel(q, F) {
   const steg = 2 * R + 4, prRad = Math.max(1, Math.min(losse.length, Math.floor((B - 18) / steg))), rader = Math.ceil(losse.length / prRad);
   const legg = (l, u) => {
     const tekst = { linjer: l, str, as, under: u, ...finn(Math.max(bredde(str, l), u.length * as * 0.56), l.length * str * 1.15 + (u ? as * 1.3 : 0) + 3, faste, false) };
+    /* at et møbel står under, skal ikke gjøre at navn eller areal kuttes */
+    if (mob.length && tekst.u) { tekst.paa = dekker(tekst, mob) > 0; tekst.u = dekker(tekst, faste) + (inne(tekst) ? 0 : 10 + utenfor(tekst) * 60); }
     const ramme = losse.length ? finn(prRad * steg + 4, rader * steg + 4, [...faste, tekst], true) : null;
+    if (mob.length && ramme) ramme.u = dekker(ramme, [...faste, tekst]);
     return { tekst, ramme, u: (tekst.u || 0) + (ramme ? ramme.u || 0 : 0) };
   };
   const en = delt && linjer.length > 1 ? linjer : [kort(navn, Math.max(3, Math.floor(plass / (str * 0.58))))];
@@ -580,7 +585,7 @@ function tingTegn(q, F) {
   }
   const sk = st.lag.saker ? register().saker.get(r.id) : null, mx = tekst.x + (tekst.b || 0) / 2;
   /* navnet tegnes sist med en lys kant, så det kan leses også der rommet er fullt */
-  k.push(s('g', { class: 'p-tekst', 'data-navn': r.id, transform: rett }, tekst.linjer.map((l, i) => s('text', { x: mx, y: tekst.y + tekst.str * (0.9 + i * 1.15), 'text-anchor': 'middle', class: 'p-navn', style: `font-size:${tekst.str.toFixed(2)}px` }, l)),
+  k.push(s('g', { class: 'p-tekst', 'data-navn': r.id, transform: rett }, tekst.paa ? s('rect', { x: tekst.x - 5 * F, y: tekst.y - 1 * F, width: tekst.b + 10 * F, height: tekst.h + 3 * F, rx: 7 * F, class: 'p-navnbunn g-' + SV.kart.gulv(r) + ' b-' + SV.kart.bruk(r) }) : null, tekst.linjer.map((l, i) => s('text', { x: mx, y: tekst.y + tekst.str * (0.9 + i * 1.15), 'text-anchor': 'middle', class: 'p-navn', style: `font-size:${tekst.str.toFixed(2)}px` }, l)),
     tekst.under ? s('text', { x: mx, y: tekst.y + tekst.linjer.length * tekst.str * 1.15 + tekst.as, 'text-anchor': 'middle', class: 'p-areal', style: `font-size:${tekst.as.toFixed(2)}px` }, tekst.under) : null));
   const sm = !q.ghost && SV.smartStand && SV.smartStand.get(r.id);
   if (sm) {
@@ -858,7 +863,7 @@ function trykk(e) {
     const p = tilArk(e), q = oppsett(st.etasje).find(o => !o.ghost && inni(o, p.x, p.y)); if (!q) { toast('Trykk inne i et rom.'); return; }
     /* nær en vegg havner punktet på veggen */
     let x = p.x, y = p.y; const v = vegger(q).map(w => ({ w, a: (w.mx - x) * w.nx + (w.my - y) * w.ny })).filter(o => o.a >= 0 && o.a < 0.3).sort((a, b) => a.a - b.a)[0]; if (v) { x += v.w.nx * v.a; y += v.w.ny * v.a; }
-    const f = z => Math.round(Math.max(0, Math.min(1, z)) * 1000) / 1000; Object.assign(st.settPkt, { romId: q.r.id, sted: { x: f((x - q.x) / q.b), y: f((y - q.y) / q.d) } }); st.valgt = q.r.id; if (st.ark === 'liten') st.ark = 'halv'; SV.render(); return;
+    const f = z => Math.round(Math.max(0, Math.min(1, z)) * 1000) / 1000; Object.assign(st.settPkt, { romId: q.r.id, sted: { x: f((x - q.x) / q.b), y: f((y - q.y) / q.d) } }); st.valgt = q.r.id; if (st.settPkt.fast) SV.settFast(); else if (st.ark === 'liten') st.ark = 'halv'; SV.render(); return;
   }
   let best = null; const naer = e.pointerType === 'mouse' ? 6 : 14;
   for (const el of K.etg.querySelectorAll('[data-ting]')) { const r = el.querySelector('circle:not(.p-puls),rect').getBoundingClientRect(), a = Math.hypot(r.left + r.width / 2 - e.clientX, r.top + r.height / 2 - e.clientY) - r.width / 2; if (a < naer && (!best || a < best.a)) best = { a, el }; }
@@ -928,6 +933,7 @@ SV.forlat.plan = () => { if (SV.smartLag) SV.smartLag(false); finger.clear(); dr
 SV.views.plan = vPlan;
 SV.redigerBygg = redigerBygg;
 SV.redigerMal = id => { st.etasje = S.rom[id].etasje; redigerMal(id); };
+SV.flyTilRom = flyTilRom;
 SV.apneRom = id => SV.go('plan', () => { st.etasje = S.rom[id].etasje; st.valgt = id; st.ting = null; st.ark = 'halv'; st.flyTil = () => flyTilRom(id); });
 SV.apnePlan = etasje => SV.go('plan', () => { st.etasje = etasje; st.valgt = st.ting = null; });
 /* Etasjen du ser på hvis kursen finnes der, ellers den der kursen har flest punkter */
