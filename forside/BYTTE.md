@@ -4,9 +4,9 @@
 
 Siden kom to deler til, bare på `/`:
 
-- **Om meg.** Teksten står i `index.html`, under kommentaren «Om meg», og ingen andre steder. Motivene ligger i `forside/om.js`. Det vanlige velges i første linje med `OMFORM`: `avtrykk`, `navn` eller `knop`. `/?om=2` og `/?om=3` viser de to andre, og `#om` går rett dit.
-- **Slutten.** `forside/skriv.js` skriver «kontakt», og `forside/slutt.css` har lenken. Kontaktsiden henter også `skriv.js`, så ordet kan bli til skyen der. `/#kontakt` går rett til slutten.
-- Skal begge bort igjen: ta `<section id="om">`, `skriv.js`, `om.js` og `slutt.css` ut av `index.html`. Da er slutten som før.
+- **Om meg.** Teksten står i `index.html`, under kommentaren «Om meg», og ingen andre steder. Fingeravtrykket ligger i `forside/om.js`, og `/#om` går rett dit.
+- **Slutten.** Trådene blir til skyen fra toppen igjen (`FORMER.himmel`), og «Kontakt» er en vanlig tittel med lenker under. `/#kontakt` går rett dit.
+- Skal «Om meg» bort igjen: ta `<section id="om">` og `om.js` ut av `index.html`.
 
 Resten av denne filen er oppskriften slik den var før byttet. Skal det byttes igjen, må steg 1 lagre dagens forside under et nytt navn, og linjetallene stemmer ikke lenger.
 

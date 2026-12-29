@@ -26,5 +26,5 @@ const SLUTT = {
     lenke: '/kontakt/',
     tekst: 'Skriv til meg',
     gammel: GAMMEL,
-    form: 'slutt',
+    form: 'himmel',
 };

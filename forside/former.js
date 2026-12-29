@@ -6,9 +6,9 @@
 //
 // En form kan også ha
 //   rot       { x, y } der streken på bakken møter formen, og eventuelt venstre (formens venstre kant) og under (det som stikker under streken)
-//   tur       når hver tråd skal på plass, 0 først og 1 sist. Da synker den gamle formen ned i bakken, og trådene løper langs den til plassen sin.
-//             En tråd med tur -1 blir liggende på bakken. gjor får da t som fjerde tall, og formen reiser seg fra bakken selv.
-//   losner    formen kan synke ned i bakken igjen, og trådene trekkes ut som snorer langs den
+//   tur       når hver tråd skal på plass, 0 først og 1 sist. Da bygges formen: trådene ligger i en elv, og hver tråd løper inn i formen og tegner sin del.
+//             Når man ruller videre, trekker de seg ut igjen samme vei, den siste først. gjor får da hvor langt bygget er kommet, som fjerde tall.
+//   fot       x-verdien der hver tråd slipper elva. Uten den er det like til venstre for der tråden begynner
 //   dybde     avstanden til hvert punkt, og flater() trekanter som skjuler det som ligger bak
 const FELT = 5;
 const FORMER = {};
@@ -92,6 +92,9 @@ FORMER.slutt = (N, M, W, H, smal) => {
         },
     };
 };
+
+/* Slutten på forsiden: den samme skyen som bak navnet, løftet litt så det er plass til teksten under */
+FORMER.himmel = (N, M, W, H, smal) => Object.assign(FORMER.baand(N, M, W, H, smal, H * (smal ? .34 : .4)), { himmel: true, rot: smal ? { x: W * .5, y: H * .56 } : { x: W * .715, y: Math.min(H * .84, H - 150) } });
 
 /* Treet: 128 tråder er sju ledd bakover. Hver tråd går fra ett menneske, gjennom foreldre og besteforeldre, ut til én av 128. */
 FORMER.tre = (N, M, W, H, smal) => {
@@ -255,22 +258,20 @@ FORMER.hus = (N, M, W, H, smal) => {
     const PX = 5.75, PB = .42, PD = .36, PY = 8.05, boks = (b, d, y) => [[PX - b, y, d], [PX + b, y, d], [PX + b, y, -d], [PX - b, y, -d], [PX - b, y, d]];
     vei([[PX - PB, 6.7, PD], [PX - PB, PY, PD], [PX + PB, PY, PD], [PX + PB, 6.7, PD], [PX + PB, PY, PD], [PX + PB, PY, -PD], [PX + PB, 6.7, -PD], [PX + PB, PY, -PD], [PX - PB, PY, -PD], [PX - PB, 6.7, -PD]], 1.2, .95, .92, 2);
     vei([...boks(PB + .09, PD + .09, PY), ...boks(PB + .09, PD + .09, PY + .16)], 1.2, .95, .96, 2);
-    // Bakken: streken fortsetter forbi huset, fra kant til kant
-    const BAKKE = 10;
-    for (let i = 0; i < BAKKE; i++) veier.push({ bakke: (i - (BAKKE - 1) / 2) * .32, tykk: .9, styrke: .8, tur: 0 });
     // Resten av trådene blir takrenner: fra raft til raft over mønet
     const renner = N - veier.length;
     for (let i = 0; i < renner; i++) { const x = bland(-TAKX, TAKX, (i + 1) / (renner + 1)); vei([tak(x, 1), tak(x, 0), tak(x, -1)], .85, .6, .74 - .02 * x / TAKX); }
 
     // Tråder ved siden av hverandre i treet reiser seg ved siden av hverandre
-    const lander = v => v.bakke !== undefined ? -99 + v.bakke : v.punkter[0][0] * Math.cos(.35) - v.punkter[0][2] * Math.sin(.35);
+    const lander = v => v.punkter[0][0] * Math.cos(.35) - v.punkter[0][2] * Math.sin(.35);
     veier.sort((a, b) => lander(b) - lander(a));
-    for (const v of veier) if (v.bakke === undefined) v.tur = Math.max(0, Math.min(1, (lander(v) + 9) / 18)); // fra venstre mot høyre
+    // Huset bygges nedenfra: først grunnmuren, så terrassen, veggene, taket og pipa, og litt fra venstre mot høyre
+    const TOPP = PY + .16;
+    for (const v of veier) v.tur = .86 * Math.max(...v.punkter.map(p => p[1])) / TOPP + .14 * Math.max(0, Math.min(1, (lander(v) + 9) / 18));
 
     // Fordel punktene: hvert hjørne får sitt, resten legges der tråden er lang
-    const P = new Float32Array(N * M * 4), tur = Float32Array.from({ length: N }, (_, i) => veier[i].bakke !== undefined ? -1 : veier[i].tur);
+    const P = new Float32Array(N * M * 4), tur = Float32Array.from({ length: N }, (_, i) => veier[i].tur);
     veier.slice(0, N).forEach((v, i) => {
-        if (v.bakke !== undefined) return;
         const p = v.punkter.slice(0, M), biter = p.slice(1).map((b, j) => Math.hypot(b[0] - p[j][0], b[1] - p[j][1], b[2] - p[j][2]));
         const sum = biter.reduce((a, b) => a + b), fri = M - p.length;
         let brukt = 0, gaatt = 0, k = 0;
@@ -313,21 +314,14 @@ FORMER.hus = (N, M, W, H, smal) => {
     fire([TRAPP.v, GULV - .1, TZ], [TRAPP.h, GULV - .1, TZ], [TRAPP.h, -.1, TRAPP.ut], [TRAPP.v, -.1, TRAPP.ut]);
     const trekanter = new Float32Array(F.length * 3);
 
-    /* Huset ligger først flatt på bakken, som en plantegning. Så løftes det, i en bølge fra venstre mot høyre. Alt som skal høyere opp,
-       ligger så lenge som et teppe øverst på det som er bygd. */
-    const VEKST = [[.4, 0], [.54, GULV], [.63, REKK], [.76, RAFT + .1], [.86, MONE + .02], [.93, PY + .2]];
+    // Veggene og taket skjuler bare så høyt som trådene har bygd
     let vokst; // undefined når huset står ferdig
-    const bygd = x => {
-        const t = vokst - .06 * (x + 9) / 18;
-        let i = 1; while (i < VEKST.length - 1 && t > VEKST[i][0]) i++;
-        const [a, y] = VEKST[i - 1], [b, z] = VEKST[i], h = bland(y, z, Math.max(0, Math.min(1, (t - a) / (b - a))));
-        return h + .5 * Math.sin(x * .62 - vokst * 16) * mjuk(0, 1.6, h) * (1 - mjuk(3.5, 6.5, h));
-    };
+    const bygd = () => (TOPP + .5) * Math.max(0, Math.min(1, (vokst - .42) / .52));
 
     let start = 0, sist = -9; // huset begynner alltid med langsiden fram
     return {
-        rot, tur, dybde, punkt(x, y, z) { se3d(x, y, z); return [vis[0], vis[1]]; }, midt: (NAER - 1 / AVSTAND) / (NAER - FJERN), losner: true,
-        flater() { F.forEach((p, i) => { se3d(p[0], vokst === undefined ? p[1] : Math.min(p[1], bygd(p[0])), p[2]); trekanter.set(vis, i * 3); }); return trekanter; },
+        rot, tur, dybde, punkt(x, y, z) { se3d(x, y, z); return [vis[0], vis[1]]; },
+        flater() { F.forEach((p, i) => { se3d(p[0], vokst === undefined ? p[1] : Math.min(p[1], bygd()), p[2]); trekanter.set(vis, i * 3); }); return trekanter; },
         gjor(ut, tid, pek, vokser) {
             vokst = vokser;
             if (tid < sist || tid - sist > .6) start = tid;
@@ -335,14 +329,10 @@ FORMER.hus = (N, M, W, H, smal) => {
             const vri = .35 + .72 * Math.sin((tid - start) * .16) + pek * .3, hev = smal ? .27 : .19;
             co = Math.cos(vri); si = Math.sin(vri); ce = Math.cos(hev); se = Math.sin(hev);
             for (let i = 0, o = 0, q = 0, n = 0; i < N; i++) {
-                const v = veier[i], b = v.bakke;
+                const v = veier[i];
                 for (let k = 0; k < M; k++, n++, o += FELT, q += 4) {
-                    if (b !== undefined) { // streken på bakken ligger midt under huset og skjules av det
-                        ut[o] = bland(-W * .1, W * 1.1, k / (M - 1)); ut[o + 1] = rot.y + b; ut[o + 4] = v.styrke; dybde[n] = (NAER - 1 / AVSTAND) / (NAER - FJERN);
-                    } else {
-                        se3d(P[q], vokser === undefined ? P[q + 1] : Math.min(P[q + 1], bygd(P[q])), P[q + 2]);
-                        ut[o] = vis[0]; ut[o + 1] = vis[1]; dybde[n] = vis[2]; ut[o + 4] = v.styrke * P[q + 3];
-                    }
+                    se3d(P[q], P[q + 1], P[q + 2]);
+                    ut[o] = vis[0]; ut[o + 1] = vis[1]; dybde[n] = vis[2]; ut[o + 4] = v.styrke * P[q + 3];
                     ut[o + 2] = 0; ut[o + 3] = v.tykk;
                 }
             }

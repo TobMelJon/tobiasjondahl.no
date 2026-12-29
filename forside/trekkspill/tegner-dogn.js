@@ -47,8 +47,8 @@ function Tegner(lerret, N, M) {
             float flak=sin(s.x*9.+s.z*2.1+s.y*2.2-tid*.11)*.5+sin(s.x*21.-s.z*3.7-s.y*3.4+tid*.17)*.32+sin(s.x*4.3+s.z+tid*.07)*.5;
             float a=.3+.36*sqrt(k)+.15*trinn(flak*1.6)-.34*smoothstep(.55,1.,s.x+.12*sin(s.y*5.+s.z+tid*.13));
             vec2 d=(q-lys.xy)*vec2(1.,lys.w)*4.2;
-            float l=lys.z*exp(-dot(d,d)); vec2 r=p/min(str.x,str.y); r.x-=.2*step(str.x,str.y); // på høykant flyttes flakene, så ikke hele ordet blir blått
-            float g=.5+.3*sin(r.x*3.8+r.y*3.-4.-.6*sin(tid*.13))+.24*sin(r.x*2.6-r.y*4.8+4.7+.5*sin(tid*.1+2.)); g=mix(.48,1.08,smoothstep(0.,1.12,g));
+            float l=lys.z*exp(-dot(d,d)); vec2 r=p/min(str.x,str.y); r.x-=.17*step(str.x,str.y); // på høykant flyttes flakene, så ikke hele ordet blir blått
+            float g=.5+.3*sin(r.x*3.8+r.y*3.-4.-.22*sin(tid*.13))+.24*sin(r.x*2.6-r.y*4.8+4.7+.18*sin(tid*.1+2.)); g=mix(.48,1.08,smoothstep(0.,1.12,g));
             return vec2(mix(g-l*.05,a+l*.3,sky),mix(1.08+.08*sin(r.x*5.-r.y*8.+tid*.1),1.,sky));
         }`, SKALA = DOGNET + `
         vec3 dypt(float t){
