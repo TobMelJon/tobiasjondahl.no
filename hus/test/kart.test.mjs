@@ -479,3 +479,16 @@ test('Bilder fra runden: mange på en gang, sorteres på rom og punkt, og det ka
   await s.click('#toast button'); await s.waitForFunction(() => document.querySelectorAll('.bi').length === 4); assert.ok((await bilder()).every((x) => !x[0] && !x[1] && /^Bilde \d\d\.\d\d$/.test(x[2])));
   await s.locator('.bi-dag .btn:has-text("Velg alle")').click(); await s.selectOption('#bi_rom', '-'); await s.click('#bi_legg'); assert.equal(await s.locator('.bi').count(), 0); assert.equal((await bilder()).length, 4); await s.context().close();
 });
+
+test('Husboka tåler lange notater, tomme rom og manglende kurser uten at noe deles eller ligger oppå hverandre', async () => {
+  const s = await side(PC), lang = 'Merkingen i skapet stemmer ikke, og det må måles hva som henger på kursen før noen gjør noe her. ';
+  await s.evaluate((lang) => {
+    const SV = window.SV, S = SV.S; Object.values(S.kurser).forEach((k, i) => { k.notat = lang.repeat(1 + i % 5); if (i % 3 === 0) { k.kar = 'Ukjent'; k.ampere = 16; } }); S.skap.tom = { navn: 'Tomt skap' }; for (let n = 0; n < 12; n++) S.rom['t' + n] = { navn: 'Tomt rom ' + n, etasje: 'Loft' };
+    for (const x of Object.values(S.saker)) x.logg = [1, 2, 3].map((n) => ({ id: 'l' + n, dato: `2026-0${n}-14`, tekst: lang.repeat(n) })); SV.dataNr++; location.hash = 'husboka';
+  }, lang); await s.waitForSelector('.bok'); const tekst = await s.locator('.bok').innerText(); assert.ok(tekst.includes('16 A (type ukjent)') && !/Ukjent16/.test(tekst)); assert.ok(tekst.includes('Ikke kartlagt ennå.'));
+  assert.ok(await s.locator('.bok-tomme li').count() >= 12); assert.equal(await s.locator('.bok-rom h3:has-text("Tomt rom")').count(), 0); assert.equal(await s.locator('.bok table:not(:has(tbody tr))').count(), 0);
+  await s.evaluate(() => { window.print = () => {}; window.SV.skrivUt(); }); await s.waitForSelector('#papir .hark', { state: 'attached' }); await s.emulateMedia({ media: 'print' }); await s.setViewportSize({ width: 695, height: 1000 });
+  /* ingen ord deles i de smale kolonnene, og notatet går over hele bredden */
+  assert.deepEqual(await s.evaluate(() => { const ut = []; for (const td of document.querySelectorAll('#papir .t-jobb td:nth-child(n+2),#papir .t-kurs tr:not(.notat) td:nth-child(n+2),#papir th')) { const w = document.createTreeWalker(td, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) for (const m of n.data.matchAll(/\S+/g)) { const r = document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length); if (new Set([...r.getClientRects()].map((q) => Math.round(q.top))).size > 1) ut.push(m[0]); } } return ut; }), []);
+  assert.ok(await s.evaluate(() => { const n = document.querySelector('#papir .notat td').getBoundingClientRect(), t = document.querySelector('#papir .t-kurs').getBoundingClientRect(); return n.width > t.width * 0.98; })); await s.context().close();
+});
