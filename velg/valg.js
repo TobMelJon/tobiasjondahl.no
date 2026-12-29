@@ -19,6 +19,9 @@ export const VALG = [
   { id: 'om', del: 'Forsiden', navn: 'En del om deg', valg: [
     ['uten', 'Uten Om', 'Som i dag.', '/', F + 'naa.webp'],
     ['med', 'Med Om', 'Mellom Huset og Kontakt. Du skriver teksten.', '/forside/forslag/om/', F + 'om.webp']] },
+  { id: 'topp', del: 'Forsiden', navn: 'Toppen på alle sidene', valg: [
+    ['felles', 'Samme topp overalt', 'Navnet ditt øverst på alle sidene, og ett trykk til de andre delene.', '/slektstre/?topp=felles', F + 'felles-topp.webp'],
+    ['egen', 'I dag', 'Hver del har sin egen topp.', '/slektstre/', B + 'topp-idag.webp']] },
   { id: 'slektstil', del: 'Slektstre', navn: 'Utseendet i Slektstre', valg: [
     ['naa', 'I dag', 'Runde bilder og hvite kort.', '/slektstre/', B + 'slekt-naa.webp'],
     ['ny', 'Som forsiden', 'Store bokstaver og tynne tråder.', '/slektstre/?stil=ny', F + 'slektstre.webp'],
