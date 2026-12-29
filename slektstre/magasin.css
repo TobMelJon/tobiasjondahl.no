@@ -75,3 +75,10 @@
 }
 @media (prefers-reduced-motion: reduce) { .mag-stolpe { transition: none; } }
 @media print { .mag-let, .mag-tider, .mag-status, .mag-utvalg { display: none !important; } .mag-liste li { content-visibility: visible; break-inside: avoid; } }
+
+/* Veldig bred skjerm: siden vokser med, og på de aller bredeste får de utvalgte én rad */
+@media (min-width: 1800px) {
+    .side-wiki .side-innhold.wiki.magasin { max-width: min(86vw, 2300px); }
+    .mag-stort { aspect-ratio: 16 / 9; } .mag-dagens .mag-utdrag { font-size: 1.4rem; }
+}
+@media (min-width: 2200px) { .mag-utvalg { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 28px; } }
