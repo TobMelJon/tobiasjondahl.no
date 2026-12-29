@@ -286,8 +286,8 @@
             const vis = klem((inn2 - (smal ? .37 : .47)) / (smal ? .55 : .48)), av2 = klem((p - j - 1) / .36); // inn fra venstre, ut mot høyre langs samme strek
             d.tekst.style.setProperty('--vis', (klem((inn2 - .8) / .2) * (1 - klem(av2 * 3))).toFixed(3));
             if (d.tittel) d.tittel.style.pointerEvents = inn2 > .9 && av2 < .2 ? 'auto' : 'none';
-            if (!t) { d.tittel.style.setProperty('--vis', klem((inn2 - .86) / .14).toFixed(3)); return; }
             d.tekst.style.pointerEvents = inn2 > .85 && av2 < .3 ? 'auto' : 'none';
+            if (!t) { d.tittel.style.setProperty('--vis', klem((inn2 - .86) / .14).toFixed(3)); return; }
             if (vis <= 0 || av2 >= 1) return;
             const n = d.ord.n, tung = former[j + 1].rot.stor ? VEKT : TUNG, gaa = i => { const e = klem(av2 * 1.5 - (n - 1 - i) / n * .5); return e * e * e; }, kom = i => 1 - Math.pow(1 - klem(vis * 1.6 - (n - 1 - i) / n * .6), 3);
             settOrd(d.ord, t.x, t.y, t.str, t.L, i => tynnest(t.str) + (tung - tynnest(t.str)) * jamn(klem(kom(i) * 1.5 - .5)) * (1 - jamn(klem(av2 * 2.4 - (n - 1 - i) / n * .6))), 90, dt, tid, 0, vis * (1 - av2));
