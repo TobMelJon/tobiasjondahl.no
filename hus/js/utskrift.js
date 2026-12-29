@@ -90,7 +90,19 @@ function klarTilPapir() {
 function etterPapir() { if (!papir) return; papir.remove(); papir = null; document.documentElement.classList.remove('skriver'); SV.render(); }
 addEventListener('beforeprint', klarTilPapir); addEventListener('afterprint', etterPapir);
 
-SV.skrivUt = () => { klarTilPapir(); window.print(); };
+/* Bilder som ikke er kommet ennå, ville blitt hvite på papiret. Er alt på plass, skrives det ut med en gang. */
+let venterBilder = false;
+SV.skrivUt = async () => {
+  if (venterBilder) return;
+  const mangler = [...document.querySelectorAll('.hark img')].filter((b) => !b.complete), her = location.hash;
+  if (mangler.length) {
+    venterBilder = true; SV.toast('Henter bildene først …');
+    await Promise.race([Promise.all(mangler.map((b) => new Promise((ok) => { b.onload = b.onerror = ok; }))), new Promise((ok) => setTimeout(ok, 8000))]); venterBilder = false;
+    if (location.hash !== her) return;
+    if (mangler.some((b) => !b.naturalWidth)) SV.toast('Noen bilder kom ikke, og mangler på arket.');
+  }
+  klarTilPapir(); window.print();
+};
 SV.skrivUtPlan = (etasje) => SV.go('utskrift', () => { st.etasje = etasje || ''; });
 SV.views.utskrift = () => {
   const et = etasjer(), topp = h('div', { class: 'vhead' }, h('div', null, h('a', { href: '#plan', class: 'va-bak' }, '← Plan'), h('h1', { text: 'Skriv ut plan' })), et.length ? h('div', { class: 'acts' }, btn('Skriv ut eller lagre PDF', () => SV.skrivUt(), 'primary')) : null);
