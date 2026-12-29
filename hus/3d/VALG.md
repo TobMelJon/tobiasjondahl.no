@@ -56,6 +56,10 @@ Valget «Smart» legger smarthuset oppå modellen. Så lenge ingen Homey er kobl
 
 Er en Homey koblet til, styrer trykkene i «Lys» de ekte lysene. I utseendet «Kveld» uten Smart endres bare bildet.
 
+### God natt
+
+`/hus/?smart=natt#3d`. Runden før du legger deg: lys som er på inne, åpne vinduer og dører, og dører som ikke er låst. Rommene som er klare, er grønne. «Slukk lysene» slår av lysene inne. Utelyset får stå, og låsen må du ta selv. Uten Homey er det et eksempel, og det står der.
+
 ## Eksempelmøbler
 
 `/hus/?mobler=1#3d` eller knappen «Eksempelmøbler». Hvert rom får vanlige møbler etter navnet, lagt der det er plass og klar av dører og trapp. De er ikke fra dataene og er av som standard.

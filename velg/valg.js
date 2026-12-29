@@ -75,6 +75,8 @@ export const VALG = [
     ['gaa', 'Inne', 'Gå rundt i øyehøyde.', '/hus/?ferd=gaa#3d', B + 'ferd-gaa.webp'],
     ['snitt', 'Snitt', 'Huset kuttet opp, med begge etasjene synlige.', '/hus/?ferd=snitt&mobler=1#3d', B + 'ferd-snitt.webp']] },
   { id: 'nytt', del: 'Huset', navn: 'Nytt i husappen: hva vil du beholde?', flere: true, valg: [
+    ['prosjekt', 'Prosjekter', 'Bilder av åpne vegger med mål, og huskelister til håndverkerne.', '/hus/#prosjekt', B + 'nytt-prosjekt.webp'],
+    ['godnatt', 'God natt', 'Hva som er åpent og på før du legger deg, og én knapp som slukker lysene.', '/hus/?smart=natt#3d', B + 'nytt-godnatt.webp'],
     ['aarshjul', 'Årshjul', 'Året rundt med alt vedlikeholdet på plass.', '/hus/#vedlikehold', B + 'nytt-aarshjul.webp'],
     ['hvor', 'Hvor er det?', 'Søk etter støvsugeren, og kartet viser hvor den står.', '/hus/#plan', B + 'nytt-hvor.webp'],
     ['kveld', 'Kveld', 'Det du vil sjekke før du legger deg.', '/hus/#smart/kveld', B + 'nytt-kveld.webp'],
