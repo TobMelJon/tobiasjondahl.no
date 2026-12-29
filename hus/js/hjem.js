@@ -88,7 +88,7 @@ SV.hjemBilde = () => {
   const eget = SV.husbilde && SV.husbilde(p.alt < -1), him = himmelFor(p.alt);
   return h('div', { class: 'hjem-topp' }, h('section', { class: 'hero' + (p.alt < 3 ? ' mork' : '') + (eget ? ' eget' + (SV.husbildeBakke() ? ' bakke' : '') : ''), style: eget ? `background:linear-gradient(${him[0]},${him[1]})` : null }, eget ? h('img', { src: eget, alt: 'Huset slik det er tegnet inn', width: 1080, height: 460 }) : bilde(p, window.innerWidth < 760),
     h('div', { class: 'hero-tekst' }, h('h1', { text: (S.meta.hus || {}).navn || 'Huset' }), h('p', { text: SV.stor(dato) + '. ' + solTekst(p, t) + '.' })), h('a', { class: 'hero-lenke', href: '#3d', 'aria-label': 'Se huset i 3D' }, h('span', { class: 'btn hero-3d', 'aria-hidden': 'true' }, 'Se huset i 3D'))),
-  liste('rom').length ? h('button', { type: 'button', class: 'hjem-sok', onclick: () => SV.tilSok() }, s('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true', class: 'ik' }, s('path', { d: 'M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14M16 16l5 5' })), 'Hvor er …') : null, hasteRad());
+  liste('rom').length ? h('button', { type: 'button', class: 'hjem-sok', onclick: () => SV.tilSok() }, s('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true', class: 'ik' }, s('path', { d: 'M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14M16 16l5 5' })), SV.paa('hvor') ? 'Hvor er …' : 'Søk i huset') : null, hasteRad());
 };
 SV.systemer = () => h('section', null, h('h2', { text: 'Status' }), h('nav', { class: 'sheet systemer', 'aria-label': 'Alt om huset' }, status().map(([v, navn, tekst, niva]) => h('a', { href: '#' + v, class: [niva, ['saker', 'kurser', 'plan', 'rom'].includes(v) ? 'pa-bunn' : ''].filter(Boolean).join(' ') || null }, h('b', { text: navn }), h('span', { text: tekst })))));
 

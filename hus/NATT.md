@@ -4,14 +4,14 @@ Fem ting å fylle ut først, i denne rekkefølgen. Trykkene er talt på telefon 
 
 1. **Hvor vannet stenges.** Hjem → «Stopp vannet» → «Skriv det ned» → feltet «Stoppe vannet» → lagre. 4 trykk.
 2. **Hvor sikringsskapene er.** Hjem → «Slå av strømmen» → «Skriv hvor» på skapet → velg rom → lagre. 5 trykk per skap. Rekkefølgen spiller ingen rolle: står det tekst i feltet «Slå av strømmen» også, vises begge deler.
-3. **Prosjekt for rommet som bygges om, mens veggene er åpne.** Mer → Prosjekter → «Nytt prosjekt» → skriv navn → velg rom → lagre. 6 trykk. Ta så ett bilde per vegg med «Bilde av vegg», og skriv målene med en gang. Dette kan ikke tas igjen når veggen er lukket.
+3. **Bilder av veggene i rommet som bygges om, mens de er åpne.** Plan → trykk på rommet → «Ta bilde». Skriv målene med en gang. Dette kan ikke tas igjen når veggen er lukket.
 4. **Punktene uten plass i kartet.** Mer → Rom → «Start med …», og gå rundt med telefonen. 3 trykk for å komme i gang, så ett per punkt og ett per nytt rom.
 5. **Hvilken sikring som tar hva.** El → «Sikringsrunden». Slå av én sikring om gangen og merk det som dør. Dette tar lengst tid, og kan deles opp. Trykkene er ikke talt.
 
 # Nattarbeidet
 
-- Ferdig: runde 1–70. Siste: en oppdatering som henger, gis opp etter ett minutt og prøves igjen.
-- I arbeid: ingenting.
+- Ferdig: runde 1–70, og 29.12.2026: nye standarder (Leire, rett i kartet, møbler på) og det som ble valgt bort, er skjult (`SV.AV`).
+- I arbeid: varmekart på Plan.
 - Neste: bare rettelser.
 
 ## Ustabile tester

@@ -16,7 +16,7 @@ function romI(tekst) {
 }
 const erTing = (p) => p.type === 'Annet';
 /* Det som ligger på stedet, ett og ett, når notatet er en liste */
-const innhold = (p) => (erTing(p) && /[,;\n]/.test(p.notat || '') ? p.notat.split(/[,;\n]+/).map((x) => x.trim()).filter((x) => x && x.length < 40) : []);
+const innhold = (p) => (SV.paa('hvor') && erTing(p) && /[,;\n]/.test(p.notat || '') ? p.notat.split(/[,;\n]+/).map((x) => x.trim()).filter((x) => x && x.length < 40) : []);
 
 function flytt(id) { const p = S.punkter[id]; if (p && kanSettes(p.romId)) SV.go('kartlegg/' + encodeURIComponent(p.romId), () => { ui.kommTil = { c: 'punkter', id }; }); }
 const kanSettes = (romId) => { const r = S.rom[romId]; return !!r && (SV.geo.harPlan(r) || SV.ute.uten(r)); };
@@ -37,6 +37,7 @@ function skjema(navn = '', romId = '') {
 }
 /* Vises når søkefeltet er åpnet og tomt */
 function forslag(vis) {
+  if (!SV.paa('hvor')) return h('div', { class: 'hvor-tom' }, h('p', { class: 'small dim', text: 'Søk etter rom, punkter, sikringer og saker.' }), rw(h('div', { class: 'chips' }, btn('Ny stikkontakt', () => { document.activeElement.blur(); SV.settNytt('Stikkontakt', ui.plan.valgt || ''); }, 'mini ghost'))));
   const l = liste('punkter').filter(erTing).sort(SV.navnSort); if (!l.length && ui.readOnly) return null;
   return h('div', { class: 'hvor-tom' }, l.length ? h('div', { class: 'chips' }, l.slice(0, 8).map((p) => h('button', { type: 'button', class: 'btn mini', onclick: () => vis(p.id) }, p.navn))) : h('p', { class: 'small dim', text: 'Søk etter rom, punkter, sikringer og ting. Legg inn hvor støvsugeren står, så finner du den her.' }),
     rw(h('div', { class: 'chips' }, btn('Legg inn en ting', () => skjema('', ui.plan.valgt || ''), 'mini ghost'), btn('Ny stikkontakt', () => { document.activeElement.blur(); SV.settNytt('Stikkontakt', ui.plan.valgt || ''); }, 'mini ghost'))));

@@ -107,7 +107,7 @@ test('høyder og tak: tomme felt utelates', async () => {
   const y = await S(s, 'meta.bygg'); assert.deepEqual(y.fasade, { Loft: { type: 'panel', farge: '#884422' } }); assert.equal(y.tak.farge, '#333333'); assert.equal(y.tak.vinkel, 35); assert.ok(!('innervegg' in y)); assert.deepEqual(y.etasjer.map((e) => e.gulv), [0, 2.6, 5.3]);
 });
 
-const MODUL = `export function lagHus3d(el, { data, onVelg }) { const k = window.kall = []; el.append(document.createElement('canvas')); window.velg = onVelg; k.push(['lag', Object.keys(data).sort().join()]);
+const MODUL = `export function lagHus3d(el, { data, onVelg, rein }) { if (rein) return { bilde: async () => new Blob(), stopp() {} }; const k = window.kall = []; el.append(document.createElement('canvas')); window.velg = onVelg; k.push(['lag', Object.keys(data).sort().join()]);
   return Object.fromEntries(['oppdater','settEtasje','settLag','settKurs','velg','stopp'].map((n) => [n, (a) => { k.push([n, n === 'oppdater' ? a.rom.stue.navn : a]); }])); }`;
 test('3D: lastes først når den åpnes, følger dataene og ryddes opp', async () => {
   const s = await side(MOBIL, 'oversikt', MODUL); let lastet = 0; s.on('request', (r) => { if (/hus3d/.test(r.url())) lastet++; }); await s.waitForTimeout(200); assert.equal(lastet, 0);

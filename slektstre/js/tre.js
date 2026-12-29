@@ -695,9 +695,10 @@ function vinkelsti(punkter, radius = 14) {
 // ---------------- Visning ----------------
 
 export class Tre {
-  constructor(flate, { onVelg, onUtvid, onFlytt, onFest, synligOmrade }) {
+  constructor(flate, { onVelg, onLes, onUtvid, onFlytt, onFest, synligOmrade }) {
     this.flate = flate;
     this.onVelg = onVelg;
+    this.onLes = onLes;
     this.onFest = onFest;
     this.onUtvid = onUtvid;
     this.onFlytt = onFlytt;
@@ -903,7 +904,7 @@ export class Tre {
     aar ? h('span', { class: 'kort-aar' }, aar) : null,
     p.brukerId ? h('span', { class: 'kort-bruker', title: 'Har egen bruker' }) : null,
     linjer > 1 ? h('span', { class: 'kort-linjer', title: `Felles ane: med i treet gjennom ${linjer} linjer` }, `${linjer} linjer`) : null,
-    erMidt ? h('span', { class: 'kort-mer', 'aria-hidden': 'true' }, 'Les mer') : null);
+    erMidt ? h('span', { class: 'kort-mer', 'aria-hidden': 'true', title: `Les om ${p.kortnavn}` }, 'Les mer') : null);
     kort.style.setProperty('--farge', FARGER[erMidt ? 'rot' : r.type] || FARGER.ukjent);
     kort.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') this.marker(id); });
     kort.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') this.marker(null); });
@@ -938,8 +939,7 @@ export class Tre {
 
   kortHint(id) {
     const fornavn = this.slekt.byId.get(id).kortnavn;
-    if (id === this.rotId) return `Les mer om ${fornavn}`;
-    return this.festet || this.oversikt ? `Kort info om ${fornavn}` : `Sett ${fornavn} i midten`;
+    return id === this.rotId || this.festet || this.oversikt ? `Kort info om ${fornavn}` : `Sett ${fornavn} i midten`;
   }
 
   /** Når midtpunktet er festet, åpner et trykk kort info i stedet for å bytte midtpunkt */
@@ -1482,7 +1482,9 @@ export class Tre {
         return;
       }
       const kort = e.target.closest('.kort');
-      this.onVelg(kort ? kort.dataset.id : null);
+      // «Les mer» på den i midten går rett til personsiden, resten av kortet gir kort info
+      if (e.target.closest('.kort-mer')) this.onLes(kort.dataset.id);
+      else this.onVelg(kort ? kort.dataset.id : null);
     });
   }
 }

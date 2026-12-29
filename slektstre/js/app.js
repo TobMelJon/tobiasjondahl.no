@@ -330,12 +330,13 @@ function ruter() {
 
   const side = $('#side');
   // Personsidene og historiene er egne sider under toppfeltet, ikke et lag over treet
-  const personside = (deler[0] === 'person' && !!deler[1]) || deler[0] === 'historier' || deler[0] === 'fortellinger';
+  const personside = (deler[0] === 'person' && !!deler[1]) || ['historier', 'steder', 'tidslinje', 'fortellinger'].includes(deler[0]);
   side.classList.toggle('side-wiki', personside);
   document.body.classList.toggle('personside', personside);
   if (personside) {
     apneSide();
     if (deler[0] === 'historier') visHistorier(app, side);
+    else if (deler[0] === 'steder' || deler[0] === 'tidslinje') import('./sider.js').then((m) => { if (location.hash === gjeldendeHash) return m.visSide(app, side, deler[0], deler[1]); }).catch(feilmelding);
     else if (deler[0] === 'fortellinger') import('./fortellinger.js').then((m) => { if (location.hash === gjeldendeHash) m.visFortellinger(app, side, deler[1]); }).catch(feilmelding);
     else if (deler[2] === 'rediger') visRedigerSide(app, side, deler[1], params.get('del'));
     else if (deler[2] === 'historikk') visHistorikk(app, side, deler[1]);
@@ -450,6 +451,7 @@ function tegnTre({ anker = null } = {}) {
   if (!app.tre) {
     app.tre = new Tre($('#flate'), {
       onVelg: velgKort,
+      onLes: (id) => app.ga(`#/person/${id}`),
       onUtvid: utvid,
       onFlytt: () => lukkMini(app),
       onFest: () => settFestet(!app.festet),
@@ -761,7 +763,8 @@ function koblGrensesnitt() {
     velg: (p) => {
       if (document.body.classList.contains('personside')) app.ga(`#/person/${p.id}`);
       else app.settIMidten(p.id);
-    }
+    },
+    les: (p) => (document.body.classList.contains('personside') ? null : () => app.ga(`#/person/${p.id}`))
   });
 
   document.addEventListener('keydown', (e) => {
