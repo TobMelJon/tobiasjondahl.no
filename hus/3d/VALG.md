@@ -4,6 +4,8 @@ Alle er samme modell, bygget av de samme dataene. Lenkene virker i appen. Valget
 
 ## Utseende
 
+Utseende, årstid og eksempelmøbler velges i panelet «Utseende …» i verktøylinja.
+
 ![De fem utseendene på eksempelhuset](bilder/valg-utseende.webp)
 
 Øverst: naturtro, hvit modell, strektegning. Nederst: blåkopi, kveld.

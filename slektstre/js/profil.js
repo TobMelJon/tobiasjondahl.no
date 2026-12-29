@@ -7,7 +7,7 @@ import { visDato, visDatoISetning, alderTekst } from './dato.js';
 import { finnAvvik } from './regler.js';
 import { delArtikkel, blokkNode, inlineNoder, tolkBlokker, escMd, nySamling } from './wiki.js';
 import { merkOrd, ordMedForklaring } from './ordliste.js';
-import { visVedlegg, vedleggTittel, visTekstbilder } from './vedlegg.js';
+import { visVedlegg, vedleggTittel, visTekstbilder, reserverTekstbilder } from './vedlegg.js';
 
 export function invitasjonsLenke(kode) {
   return `${location.origin}${location.pathname}?invitasjon=${encodeURIComponent(kode)}`;
@@ -446,6 +446,7 @@ export function visProfil(app, side, id, til = null) {
     ...seksjoner.map((x) => x.el)
   ].filter(Boolean));
   side.replaceChildren(artikkel);
+  reserverTekstbilder(samling.bilder);
   const mal = til && seksjoner.find((x) => x.anker === til);
   if (mal) mal.el.scrollIntoView({ block: 'start' });
 }

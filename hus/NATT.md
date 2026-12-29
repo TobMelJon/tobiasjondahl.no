@@ -1,3 +1,3 @@
-- Ferdig: runde 1–26. Siste: «Skriv ut plan», «Ark til håndverker» og «Kveld» under Smart.
-- I arbeid: gjennomgang med nesten tomt hus, lange navn og mange rom.
-- Neste: farten på kartet med møblene på. Å følge med på: uten-nett-testen om ny utgave hang én gang uten kjent årsak.
+- Ferdig: runde 1–33. Siste: håndverkerarket er prøvd med seks bilder, og utskriften venter til bildene er kommet.
+- I arbeid: ingenting halvferdig.
+- Neste: bare rettelser, eller ønsker fra kontrolløren. Å følge med på: uten-nett-testen om ny utgave hang én gang uten kjent årsak.

@@ -41,3 +41,5 @@ Gjelder knappen «Sett ut punkter» på et rom.
 - **Lag i kartet:** El, Vann, Nett, Sol, Saker, Mål og Smart slås av og på over kartet.
 - **Eksempelmøbler på kartet:** `/hus/?mobler=1#plan`, eller knappen «Møbler» over kartet. De samme møblene som i 3D, sett rett ovenfra. De er ikke fra dataene, og er av til du slår dem på.
 - **Siden «Smart»:** https://tobiasjondahl.no/hus/#smart
+- **Skriv ut plan:** https://tobiasjondahl.no/hus/#utskrift
+- **Kveld:** https://tobiasjondahl.no/hus/#smart/kveld
