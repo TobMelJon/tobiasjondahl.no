@@ -27,6 +27,7 @@ const barn = id => liste('nett').filter(n => (n.forelderId || '') === id).sort((
 function rotter() { return liste('nett').filter(n => !n.forelderId || !S.nett[n.forelderId]).sort((a, b) => ((a.sort || 0) - (b.sort || 0)) || SV.navnSort(a, b)); }
 
 function vNett() {
+  if (ui.sub === 'runde' && !ui.readOnly) return SV.malerunde();
   const ms = siste();
   return [
     h('div', { class: 'vhead' },
@@ -102,7 +103,7 @@ function redigerMaling(id, forvalg) {
       { key: 'ned', label: 'Ned (Mbps)', type: 'number', half: true },
       { key: 'opp', label: 'Opp (Mbps)', type: 'number', half: true },
       { key: 'notat', label: 'Notat', type: 'textarea', rows: 2 }],
-    onSave: v => write('nettmal', id || nyId(), { ...clone(old), ...v, dbm: tall(v.dbm) ? -Math.abs(v.dbm) : v.dbm }),
+    onSave: v => write('nettmal', id || nyId(), { ...clone(old), ...v, ...(v.romId === (old.romId || '') ? {} : { pos: undefined }), dbm: tall(v.dbm) ? -Math.abs(v.dbm) : v.dbm }),
     onDelete: id ? () => toast('Målingen er slettet.', remove('nettmal', id)) : null
   });
 }

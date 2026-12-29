@@ -10,23 +10,35 @@ const tegnet = e => liste('rom').filter(r => r.etasje === e && harPlan(r)).map(r
 const etasjer = () => SV.ETASJER.filter(e => e !== 'Ikke plassert' && tegnet(e).length && (e !== 'Ute' || liste('nett').some(n => (S.rom[n.romId] || {}).etasje === 'Ute') || liste('nettmal').some(m => (S.rom[m.romId] || {}).etasje === 'Ute')));
 
 /* ---------- regnestykket ---------- */
-/* Signalet faller med avstanden, og litt til for hver vegg og hvert dekke på veien. */
-const VEGG = 4, DEKKE = 13, NOK = 3, GROVT = 7, RUTE = 0.1, NAER = 0.8, REKKER = 4;
+/* Signalet faller med avstanden, og litt til for hver vegg og hvert dekke på veien, etter hva de er laget av (vegg.js). */
+const NOK = 3, TILPASS = 6, GROVT = 7, RUTE = 0.1, NAER = 0.8, REKKER = 4, HULL = { 1: 'dor', 2: 'apning' };
 function midt(q) {
   let b = null; for (let i = 1; i < 12; i++) for (let j = 1; j < 12; j++) { const x = q.x + q.b * i / 12, y = q.y + q.d * j / 12; if (!inni(q, x, y)) continue; const a = Math.hypot((x - q.x) / q.b - 0.5, (y - q.y) / q.d - 0.5); if (!b || a < b.a) b = { x, y, a }; }
   return b || { x: q.x + q.b / 2, y: q.y + q.d / 2 };
 }
 const gulv = e => { const x = ((S.meta.bygg || {}).etasjer || []).find(y => y.navn === e); return x && tall(x.gulv) ? x.gulv : SV.ETASJER.filter(y => y !== 'Ute').indexOf(e) * 2.6; };
-/* Hvilket rom hver rute på 10 cm ligger i, så veggene kan telles fort */
-function romrute(os) {
-  const p = os.flatMap(hjorner), x0 = Math.min(...p.map(q => q[0])), y0 = Math.min(...p.map(q => q[1])), n = Math.ceil((Math.max(...p.map(q => q[0])) - x0) / RUTE) + 1, m = Math.ceil((Math.max(...p.map(q => q[1])) - y0) / RUTE) + 1, d = new Uint16Array(n * m);
+/* Hvilket rom hver rute på 10 cm ligger i, og hvor det er dør eller åpning i veggen, så det signalet går gjennom kan telles fort */
+function romrute(os, e) {
+  const p = os.flatMap(hjorner), x0 = Math.min(...p.map(q => q[0])), y0 = Math.min(...p.map(q => q[1])), n = Math.ceil((Math.max(...p.map(q => q[0])) - x0) / RUTE) + 1, m = Math.ceil((Math.max(...p.map(q => q[1])) - y0) / RUTE) + 1, d = new Uint16Array(n * m), hull = new Uint8Array(n * m);
   os.forEach((q, k) => { const i0 = Math.floor((q.x - x0) / RUTE), j0 = Math.floor((q.y - y0) / RUTE); for (let j = j0; j <= j0 + q.d / RUTE + 1 && j < m; j++) for (let i = i0; i <= i0 + q.b / RUTE + 1 && i < n; i++) if (!d[j * n + i] && inni(q, x0 + (i + 0.5) * RUTE, y0 + (j + 0.5) * RUTE)) d[j * n + i] = k + 1; });
-  return (x, y) => { const i = Math.floor((x - x0) / RUTE), j = Math.floor((y - y0) / RUTE); return i < 0 || j < 0 || i >= n || j >= m ? 0 : d[j * n + i]; };
+  for (const a of liste('apninger')) {
+    if (a.etasje !== e || a.type === 'vindu' || ![a.x1, a.y1, a.x2, a.y2].every(tall)) continue; const b = SV.kart.bandet(a, os), k = a.type === 'dør' ? 1 : 2;
+    for (let u = 0; u <= b.l; u += RUTE / 2) for (let v = b.lo - RUTE; v <= b.hi + RUTE; v += RUTE / 2) { const [x, y] = b.p(u, v), i = Math.floor((x - x0) / RUTE), j = Math.floor((y - y0) / RUTE); if (i >= 0 && j >= 0 && i < n && j < m) hull[j * n + i] = k; }
+  }
+  const ved = (l, x, y) => { const i = Math.floor((x - x0) / RUTE), j = Math.floor((y - y0) / RUTE); return i < 0 || j < 0 || i >= n || j >= m ? 0 : l[j * n + i]; }, K = os.length + 1;
+  /* hva veggen mellom to rom er laget av */
+  const mellom = Array(K * K).fill('vegg'); os.forEach((q, i) => os.forEach((r, j) => { mellom[(i + 1) * K + j + 1] = SV.vegg.type(q.r.id, r.r.id) || 'vegg'; }));
+  return { rom: (x, y) => ved(d, x, y), hull: (x, y) => ved(hull, x, y), mellom: (a, b) => mellom[a * K + b], ytter: SV.vegg.ytter(e) };
 }
-function vegger(a, x1, y1, rom) {
-  const n = Math.ceil(Math.hypot(x1 - a.x, y1 - a.y) / RUTE) || 1; let sist = 0, antall = 0;
-  for (let i = 0; i <= n; i++) { const q = rom(a.x + (x1 - a.x) * i / n, a.y + (y1 - a.y) * i / n); if (q) { if (sist && sist !== q) antall++; sist = q; } }
-  return antall;
+/* Kaller tell(hva) for hver vegg på veien. Er det en dør eller åpning der strålen går, teller den i stedet. */
+function gjennom(a, x1, y1, g, tell) {
+  const n = Math.ceil(Math.hypot(x1 - a.x, y1 - a.y) / RUTE) || 1; let sist = 0, aapent = 0, luft = 0;
+  for (let i = 0; i <= n; i++) {
+    const x = a.x + (x1 - a.x) * i / n, y = a.y + (y1 - a.y) * i / n, q = g.rom(x, y), o = g.hull(x, y);
+    if (!q) { luft++; if (o > aapent) aapent = o; continue; }
+    if (sist && sist !== q) { const hva = HULL[Math.max(aapent, o)]; if (hva) tell(hva); else if (g.ytter && luft * RUTE > 0.8) { tell(g.ytter); tell(g.ytter); } else tell(g.mellom(sist, q)); }
+    sist = q; aapent = o; luft = 0;
+  }
 }
 /* Noden en måling var koblet til. Feltet er de siste tegnene i MAC-adressen, som også står i «merke» på enheten. */
 const rens = v => String(v || '').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -34,27 +46,49 @@ function nodeFor(m, noder) {
   const k = rens(m.node); if (k.length < 3) return null; const like = n => rens(n.n.navn) === k || String(n.n.merke || '').split(/[\s,;()]+/).map(rens).some(d => d.length > 2 && (d.endsWith(k) || k.endsWith(d)));
   const l = noder.filter(like); return l.length === 1 ? l[0] : null;
 }
+/* Målingene som gjelder i et rom: alle med eget sted, men bare den nyeste der det er målt flere ganger. En måling uten sted regnes midt i rommet, og gjelder til det er målt på nytt. */
+const naar = m => (m.dato || '') + ' ' + (m.tid || '');
+function gjelder(q) {
+  const ut = []; for (const m of liste('nettmal').filter(m => m.romId === q.r.id && tall(m.dbm)).sort((a, b) => (naar(b) > naar(a) ? 1 : naar(b) < naar(a) ? -1 : 0))) {
+    const fast = SV.geo.harPos(m), p = fast ? { x: q.x + m.pos.x * q.b, y: q.y + m.pos.y * q.d } : midt(q); if (fast ? ut.some(o => o.fast && Math.hypot(o.x - p.x, o.y - p.y) < 0.7) : ut.length) continue;
+    ut.push({ id: q.r.id, mal: m.id, e: q.r.etasje, dbm: m.dbm, m, fast, naer: fast ? 0.3 : NAER, ...p });
+  }
+  return ut;
+}
+/* Rette dempingen etter målingene: minste kvadraters vei mellom målingene og tallene i vegg.js. Det som er lite målt, blir stående nær tallet sitt. */
+function tilpass(l, noder) {
+  const db = { ...SV.vegg.DB }; if (l.length < TILPASS) return db;
+  const typer = [...new Set(l.flatMap(m => Object.keys(m.gang.get(m.node).ant)))].filter(k => k !== 'dor' && k !== 'apning'), N = 1 + noder.length + typer.length, A = Array.from({ length: N }, () => new Float64Array(N + 1));
+  for (const m of l) { const g = m.gang.get(m.node), r = [1, ...noder.map(n => +(n === m.node)), ...typer.map(k => -(g.ant[k] || 0))], y = m.dbm - styrke(g, db); for (let i = 0; i < N; i++) { for (let j = 0; j < N; j++) A[i][j] += r[i] * r[j]; A[i][N] += r[i] * y; } }
+  for (let i = 0; i < N; i++) A[i][i] += i === 0 ? 0.01 : i <= noder.length ? 0.7 : 1.5;
+  for (let i = 0; i < N; i++) { let p = i; for (let j = i + 1; j < N; j++) if (Math.abs(A[j][i]) > Math.abs(A[p][i])) p = j; [A[i], A[p]] = [A[p], A[i]]; for (let j = 0; j < N; j++) if (j !== i) { const f = A[j][i] / A[i][i]; for (let k = i; k <= N; k++) A[j][k] -= f * A[i][k]; } }
+  typer.forEach((k, i) => { const v = 1 + noder.length + i; db[k] = Math.max(0.5, Math.min(40, db[k] + A[v][N] / A[v][v])); }); return db;
+}
+const styrke = (g, db) => { let v = g.luft; for (const k in g.ant) v -= g.ant[k] * db[k]; return v; };
 let minne = null;
 function modell() {
   if (minne && minne.nr === SV.dataNr) return minne; const rom = {}, rute = {}, z = {}, alle = etasjer().filter(e => e !== 'Ute'), snitt = l => l.reduce((a, x) => a + x, 0) / l.length;
-  for (const e of alle) { rom[e] = tegnet(e); rute[e] = romrute(rom[e]); z[e] = gulv(e); }
+  for (const e of alle) { rom[e] = tegnet(e); rute[e] = romrute(rom[e], e); z[e] = gulv(e); }
   /* en node uten fast plass regnes fra midten av rommet sitt */
   const noder = liste('nett').filter(erNode).map(n => { const q = alle.flatMap(e => rom[e]).find(o => o.r.id === n.romId), p = q && SV.sted(n); return q ? { n, id: n.id, e: q.r.etasje, ...(p || midt(q)), omtrent: !p, flytt: 0 } : null; }).filter(Boolean);
-  const raa = (n, e, x, y) => -40 - 24 * Math.log10(Math.max(1, Math.hypot(n.x - x, n.y - y, z[n.e] - z[e]))) - VEGG * vegger(n, x, y, rute[e]) - DEKKE * Math.abs(alle.indexOf(n.e) - alle.indexOf(e));
-  const malt = alle.flatMap(e => rom[e].map(q => { const m = SV.nett.sisteFor(q.r.id); return m && tall(m.dbm) ? { id: q.r.id, e, dbm: m.dbm, m, ...midt(q) } : null; })).filter(Boolean);
-  for (const m of malt) { const n = nodeFor(m.m, noder); m.raa = new Map(noder.map(o => [o, raa(o, m.e, m.x, m.y)])); m.node = n || noder.reduce((a, o) => (!a || m.raa.get(o) > m.raa.get(a) ? o : a), null); }
+  const dekker = (a, b) => { const [i, j] = [alle.indexOf(a), alle.indexOf(b)].sort((x, y) => x - y); return alle.slice(i + 1, j + 1).map(e => { const d = SV.vegg.dekke(e); return d ? 'dekke-' + d : 'dekke'; }); }, imellom = Object.fromEntries(alle.map(a => [a, Object.fromEntries(alle.map(b => [b, dekker(a, b)]))]));
+  const luft = (n, e, x, y) => -40 - 24 * Math.log10(Math.max(1, Math.hypot(n.x - x, n.y - y, z[n.e] - z[e])));
+  const raa = (n, e, x, y, db) => { let v = luft(n, e, x, y); for (const k of imellom[n.e][e]) v -= db[k]; gjennom(n, x, y, rute[e], k => { v -= db[k]; }); return v; };
+  const telt = (n, e, x, y) => { const ant = {}, en = k => { ant[k] = (ant[k] || 0) + 1; }; imellom[n.e][e].forEach(en); gjennom(n, x, y, rute[e], en); return { luft: luft(n, e, x, y), ant }; };
+  const malt = alle.flatMap(e => rom[e].flatMap(gjelder)), foer = SV.vegg.DB;
+  for (const m of malt) { m.gang = new Map(noder.map(o => [o, telt(o, m.e, m.x, m.y)])); m.node = nodeFor(m.m, noder) || noder.reduce((a, o) => (!a || styrke(m.gang.get(o), foer) > styrke(m.gang.get(a), foer) ? o : a), null); }
   /* først flyttes hver node så den passer med målingene som var koblet til den, så rettes resten rundt hvert målt rom */
   const lag = l => {
-    const avvik = m => m.dbm - m.raa.get(m.node), felles = l.length ? snitt(l.map(avvik)) : 0, flytt = new Map(noder.map(n => { const o = l.filter(m => m.node === n).map(avvik); return [n, (o.reduce((a, x) => a + x, 0) + felles) / (o.length + 1)]; }));
-    const rett = l.map(m => ({ ...m, r: m.dbm - Math.max(...noder.map(n => m.raa.get(n) + flytt.get(n))) }));
-    const verdi = (e, x, y, best) => { let sum = 0, vekt = 1 / REKKER ** 2; for (const m of rett) { const d = Math.hypot(m.x - x, m.y - y, 3 * (z[m.e] - z[e])) - NAER; if (d <= 0) return m.dbm; const w = 1 / (d * d); sum += w * m.r; vekt += w; } return Math.max(-100, Math.min(-30, best + sum / vekt)); };
-    return { flytt, verdi, ved: m => verdi(m.e, m.x, m.y, Math.max(...noder.map(n => m.raa.get(n) + flytt.get(n)))) };
+    const db = noder.length ? tilpass(l, noder) : foer, raaV = (m, n) => styrke(m.gang.get(n), db), avvik = m => m.dbm - raaV(m, m.node), felles = l.length ? snitt(l.map(avvik)) : 0, flytt = new Map(noder.map(n => { const o = l.filter(m => m.node === n).map(avvik); return [n, (o.reduce((a, x) => a + x, 0) + felles) / (o.length + 1)]; }));
+    const rett = l.map(m => ({ ...m, r: m.dbm - Math.max(...noder.map(n => raaV(m, n) + flytt.get(n))) }));
+    const verdi = (e, x, y, best) => { let sum = 0, vekt = 1 / REKKER ** 2; let naermest = null; for (const m of rett) { const a = Math.hypot(m.x - x, m.y - y, 3 * (z[m.e] - z[e])), d = a - m.naer; if (d <= 0) { if (!naermest || a < naermest.a) naermest = { a, dbm: m.dbm }; continue; } const w = 1 / (d * d); sum += w * m.r; vekt += w; } if (naermest) return naermest.dbm; return Math.max(-100, Math.min(-30, best + sum / vekt)); };
+    return { flytt, verdi, db, ved: m => verdi(m.e, m.x, m.y, Math.max(...noder.map(n => raaV(m, n) + flytt.get(n)))) };
   };
-  const har = !!(noder.length && malt.length), hel = lag(malt); for (const n of noder) n.flytt = hel.flytt.get(n);
+  const har = !!(noder.length && malt.length), hel = lag(noder.length ? malt : []); for (const n of noder) n.flytt = hel.flytt.get(n);
   /* prøven: hvert målt rom regnes ut fra de andre */
-  const bom = har && malt.length >= NOK ? snitt(malt.map(m => Math.abs(m.dbm - lag(malt.filter(o => o !== m)).ved(m)))) : null, niva = (n, e, x, y) => raa(n, e, x, y) + n.flytt, verdi = (e, x, y) => hel.verdi(e, x, y, Math.max(...noder.map(n => niva(n, e, x, y))));
+  const bom = har && malt.length >= NOK ? snitt(malt.map(m => Math.abs(m.dbm - lag(malt.filter(o => o !== m)).ved(m)))) : null, niva = (n, e, x, y) => raa(n, e, x, y, hel.db) + n.flytt, verdi = (e, x, y) => hel.verdi(e, x, y, Math.max(...noder.map(n => niva(n, e, x, y))));
   const tallet = new Map(); if (har) for (const e of alle) for (const q of rom[e]) if (!malt.some(m => m.id === q.r.id)) { const m = midt(q); tallet.set(q.r.id, Math.round(verdi(e, m.x, m.y) / 5) * 5); }
-  return (minne = { nr: SV.dataNr, har, noder, malt, bom, grovt: har && (bom == null || bom > GROVT), rom: tallet, niva, verdi, etasjer: alle });
+  return (minne = { nr: SV.dataNr, har, noder, malt, bom, grovt: har && (bom == null || bom > GROVT), rom: tallet, niva, verdi, etasjer: alle, tegnet: rom, db: hel.db, tilpasset: har && malt.length >= TILPASS ? malt.length : 0, demping: (a, b, e) => { let v = 0; gjennom(a, b.x, b.y, rute[e], k => { v += hel.db[k]; }); return v; } });
 }
 
 /* ---------- feltet og bølgene ---------- */
@@ -115,12 +149,12 @@ const velg = v => { st.valgt = v; SV.render(); const p = SV.$('nk_panel'); if (v
 /* en gruppe i tegningen som virker som en knapp, med finger, mus og tastatur */
 function trykk(id, navn, fn, valgt, a, ...inn) {
   const g = s('g', { id, tabindex: 0, role: 'button', 'aria-label': navn, ...(valgt == null ? {} : { 'aria-pressed': String(valgt) }), ...a }, ...inn);
-  g.addEventListener('click', fn); g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn(); } }); return g;
+  g.addEventListener('click', fn); g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn(null); } }); return g;
 }
 const kobling = n => (n.kobling === 'kabel' || n.kobling === 'fiber' ? 'fast' : n.kobling === 'wifi' ? 'wifi' : 'ukjent'), medHva = n => ({ kabel: 'med kabel', fiber: 'med fiber', wifi: 'over wifi' }[n.kobling] || 'men koblingen er ukjent');
 const apneEnhet = n => (ui.readOnly ? velg({ enheter: [n.id] }) : SV.nett.rediger(n.id));
 const FRA = e => ({ 'Kjeller / sokkel': 'sokkelen', Loft: 'loftet' }[e] || e);
-function tegning(e) {
+function tegning(e, runde = null) {
   const os = tegnet(e), t = SV.kart.ytter() + 0.15, hj = os.flatMap(hjorner).concat(SV.kart.omrissFor(e) || []), x0 = Math.min(...hj.map(p => p[0])) - t, y0 = Math.min(...hj.map(p => p[1])) - t, B = Math.max(...hj.map(p => p[0])) + t - x0, D = Math.max(...hj.map(p => p[1])) + t - y0;
   /* et bredt hus legges på høykant på telefon, som på Plan */
   const smal = innerWidth <= 760, snudd = smal && B > D * 1.12, bredt = Math.min(innerWidth - (smal ? 26 : 60), 1000), [b, d] = snudd ? [D, B] : [B, D], p = Math.min(bredt / b, (smal ? 560 : 520) / d), W = b * p, H = d * p;
@@ -141,9 +175,11 @@ function tegning(e) {
   /* noder i etasjen over og under, eller de nærmeste om det ikke er noen der */
   const wifi = bunter.filter(l => l.hoved && l.hoved.o), avstand = o => Math.abs(a.etasjer.indexOf(o.e) - a.etasjer.indexOf(e)), andre = e === 'Ute' ? [] : a.noder.filter(o => o.e !== e), rekke = Math.max(1, wifi.length ? 1 : Math.min(...andre.map(avstand), 9));
   const fra = andre.filter(o => avstand(o) <= rekke).map(o => { const [x, y] = V(o.x, o.y); return { o, x: Math.max(14, Math.min(W - 14, x)), y: Math.max(14, Math.min(H - 14, y)) }; }).filter((x, i, l) => !l.some((y, j) => y.o.e === x.o.e && Math.hypot(x.x - y.x, x.y - y.y) < 26 && ((y.o.n.type === 'Ruter') - (x.o.n.type === 'Ruter') || i - j) > 0));
-  lagBolger(ringer, e, mal, [...wifi.map(l => l.hoved.o), ...fra.map(x => x.o)], os);
+  if (!runde) lagBolger(ringer, e, mal, [...wifi.map(l => l.hoved.o), ...fra.map(x => x.o)], os);
+  /* stedene det er målt */
+  const maalt = a.malt.filter(m => m.e === e && m.fast).map(m => { const [x, y] = V(m.x, m.y); return { m, x, y }; });
   /* navnene på wifi-punktene: under merket om det er plass, ellers over */
-  const opptatt = [...bunter, ...fra].map(l => ({ x: l.x, y: l.y, b: 17, h: 17 })), merkelapp = (x, y, navn, under, kl, r) => {
+  const opptatt = [...[...bunter, ...fra].map(l => ({ x: l.x, y: l.y, b: 17, h: 17 })), ...maalt.map(l => ({ x: l.x + 9, y: l.y, b: 15, h: 9 }))], merkelapp = (x, y, navn, under, kl, r) => {
     const n2 = navn.length > 24 ? navn.slice(0, 23) + '…' : navn, hb = Math.max(n2.length * (kl ? 3.1 : 3.7), under.length * 3) + 4, hh = under ? 14 : 8, tx = Math.max(hb + 2, Math.min(W - hb - 2, x)); let best = null;
     for (const ty of [y + r + hh + 3, y - r - hh - 3, y + r + hh + 18, y - r - hh - 18]) { const u = (ty - hh < 0 || ty + hh > H ? 9 : 0) + opptatt.reduce((n, o) => n + Math.max(0, hb + o.b - Math.abs(o.x - tx)) * Math.max(0, hh + o.h - Math.abs(o.y - ty)) / 100, 0) + Math.abs(ty - y) / 60; if (!best || u < best.u) best = { u, ty }; }
     opptatt.push({ x: tx, y: best.ty, b: hb, h: hh }); return s('g', { class: 'nk-navn' + kl, transform: `translate(${tx.toFixed(1)} ${best.ty.toFixed(1)})` }, s('text', { y: under ? -1 : 4.5, 'text-anchor': 'middle' }, n2), under ? s('text', { y: 12, 'text-anchor': 'middle', class: 'nk-liten' }, under) : null);
@@ -151,9 +187,9 @@ function tegning(e) {
   const navn = [...wifi.map(l => merkelapp(l.x, l.y, l.hoved.n.navn || l.hoved.n.type, l.hoved.o.omtrent ? 'omtrent her' : '', '', 16)), ...fra.map(x => merkelapp(x.x, x.y, 'fra ' + FRA(x.o.e), '', ' fra', 11))];
   const hinder = opptatt.flatMap(o => (o.b < 18 ? [o] : Array.from({ length: Math.ceil(o.b / 8) + 1 }, (_, i, l) => ({ x: o.x - o.b + 2 * o.b * i / Math.ceil(o.b / 8), y: o.y }))));
   for (const q of os) {
-    const m = maling.get(q.r.id), an = a.rom.get(q.r.id), navn = q.r.navn || 'Rom', valgt = !!st.valgt && st.valgt.rom === q.r.id;
-    rom.push(trykk('nk_' + q.r.id, `${navn}, ${m ? `målt ${dbmTekst(m.dbm)}, ${SV.nett.signal(m.dbm).tekst} signal` : an != null ? `ikke målt, regnet til ca. ${dbmTekst(an)}` : 'ikke målt'}`, () => velg(valgt ? null : { rom: q.r.id }), valgt, { class: 'nk-rom' + (valgt ? ' valgt' : ''), 'data-rom': q.r.id }, s('path', { d: 'M' + hjorner(q).map(([x, y]) => V(x, y).map(v => v.toFixed(1)).join(' ')).join('L') + 'Z' })));
-    const k = hjorner(q).map(([x, y]) => V(x, y)), xs = k.map(c => c[0]), bx = Math.max(...xs) - Math.min(...xs), str = Math.max(10.5, Math.min(14, (bx - 8) / (navn.length * 0.57))), kutt = Math.max(3, Math.floor((bx - 6) / (str * 0.57))), n2 = navn.length > kutt ? navn.slice(0, kutt - 1) + '…' : navn, under = (m ? [dbmTekst(m.dbm) + ' målt', nb(m.dbm) + ' målt', nb(m.dbm)] : [an != null ? 'ca. ' + nb(an) : 'Ikke målt']).find(x => x.length * 6.3 < bx) || '', hb = Math.max(n2.length * str * 0.29, under.length * 3.3), [tx, ty] = plass(q, V, hinder, hb);
+    const alle = a.malt.filter(o => o.id === q.r.id), flere = alle.length > 1, tall_ = alle.map(o => o.dbm), fraTil = flere ? [Math.min(...tall_), Math.max(...tall_)] : null, m = maling.get(q.r.id), an = a.rom.get(q.r.id), navn = q.r.navn || 'Rom', valgt = !!st.valgt && st.valgt.rom === q.r.id;
+    rom.push(trykk('nk_' + q.r.id, `${navn}, ${runde ? 'mål midt i rommet' : flere ? `${alle.length} målinger, fra ${dbmTekst(fraTil[0])} til ${dbmTekst(fraTil[1])}` : m ? `målt ${dbmTekst(m.dbm)}, ${SV.nett.signal(m.dbm).tekst} signal` : an != null ? `ikke målt, regnet til ca. ${dbmTekst(an)}` : 'ikke målt'}`, ev => { if (!runde) { velg(valgt ? null : { rom: q.r.id }); return; } const b = ev && ev.detail && ev.currentTarget.ownerSVGElement.getBoundingClientRect(), k = b ? til((ev.clientX - b.x) / b.width * W, (ev.clientY - b.y) / b.height * H) : [midt(q).x, midt(q).y]; runde.velg(q, k[0], k[1]); }, runde ? null : valgt, { class: 'nk-rom' + (valgt ? ' valgt' : ''), 'data-rom': q.r.id }, s('path', { d: 'M' + hjorner(q).map(([x, y]) => V(x, y).map(v => v.toFixed(1)).join(' ')).join('L') + 'Z' })));
+    const k = hjorner(q).map(([x, y]) => V(x, y)), xs = k.map(c => c[0]), bx = Math.max(...xs) - Math.min(...xs), str = Math.max(10.5, Math.min(14, (bx - 8) / (navn.length * 0.57))), kutt = Math.max(3, Math.floor((bx - 6) / (str * 0.57))), n2 = navn.length > kutt ? navn.slice(0, kutt - 1) + '…' : navn, under = (flere ? [`${nb(fraTil[0])} til ${nb(fraTil[1])} målt`, `${alle.length} målinger`, `${alle.length} målt`] : m ? [dbmTekst(m.dbm) + ' målt', nb(m.dbm) + ' målt', nb(m.dbm)] : [an != null ? 'ca. ' + nb(an) : 'Ikke målt']).find(x => x.length * 6.3 < bx) || '', hb = Math.max(n2.length * str * 0.29, under.length * 3.3), [tx, ty] = plass(q, V, hinder, hb);
     tekst.push(s('g', { class: 'nk-tekst' + (m ? ' malt' : ''), transform: `translate(${tx.toFixed(1)} ${ty.toFixed(1)})` }, s('text', { y: -2, 'text-anchor': 'middle', style: `font-size:${str.toFixed(1)}px` }, n2), under ? s('text', { y: 13, 'text-anchor': 'middle', class: 'nk-tall' }, under) : null));
   }
   const merker = bunter.map(l => { const { x, y, hoved, ting } = l, en = ting.length === 1 && hoved.n, w = hoved && hoved.o, id = 'nk_e_' + ting[0].n.id, tegn = (r) => s('path', { d: SV.tegnFor(hoved.n), class: 'nk-ik', transform: `translate(${-12 * r} ${-12 * r}) scale(${r})` });
@@ -161,7 +197,9 @@ function tegning(e) {
       s('circle', { r: 21, class: 'nk-treff' }), hoved ? s('title', null, hoved.n.navn) : null, w ? [s('circle', { r: 15.5 }), tegn(0.84)] : hoved ? [s('rect', { x: -10.5, y: -10.5, width: 21, height: 21, rx: 5.5 }), tegn(0.62)] : [s('circle', { r: 12 }), s('text', { y: 4.5, 'text-anchor': 'middle' }, String(ting.length))],
       hoved && !en ? s('g', { class: 'nk-antall', transform: 'translate(12.5 -12.5)' }, s('circle', { r: 8.5 }), s('text', { y: 4, 'text-anchor': 'middle' }, String(ting.length))) : null); });
   const under = fra.map(({ o, x, y }) => { const opp = SV.ETASJER.indexOf(o.e) > SV.ETASJER.indexOf(e); return trykk('nk_f_' + o.id, `${o.n.navn || o.n.type} i ${FRA(o.e)}. Vis den etasjen`, () => { st.etasje = o.e; st.valgt = null; SV.render(); }, null, { class: 'nk-fra', transform: `translate(${x.toFixed(1)} ${y.toFixed(1)})` }, s('circle', { r: 18, class: 'nk-treff' }), s('title', null, o.n.navn), s('circle', { r: 10 }), s('path', { d: opp ? 'M0 4.5V-4.5M-4 -.5L0 -4.5L4 -.5' : 'M0 -4.5V4.5M-4 .5L0 4.5L4 .5' })); });
-  return h('div', { class: 'nk-flate', style: `aspect-ratio:${W.toFixed(1)}/${H.toFixed(1)};width:${W.toFixed(0)}px` }, felt, ringer, s('svg', { viewBox: `0 0 ${W.toFixed(1)} ${H.toFixed(1)}`, class: 'nk-svg', role: 'group', 'aria-label': 'Dekningen i ' + e }, SV.kart.monstre(), plan, rom, g, tekst, navn, under, merker));
+  const prikker = maalt.map(({ m, x, y }) => s('g', { class: 'nk-maalt', transform: `translate(${x.toFixed(1)} ${y.toFixed(1)})` }, s('circle', { r: 4 }), s('text', { x: 8, y: 4 }, nb(m.dbm))));
+  const steder = runde ? [runde.forslag.map((o, i) => { const [x, y] = V(o.x, o.y); return trykk('nk_forslag_' + (i + 1), `Forslag ${i + 1}: mål i ${o.q.r.navn || 'rommet'}`, () => runde.velg(o.q, o.x, o.y), null, { class: 'nk-forslag', transform: `translate(${x.toFixed(1)} ${y.toFixed(1)})` }, s('circle', { r: 21, class: 'nk-treff' }), s('circle', { r: 13 }), s('text', { y: 5, 'text-anchor': 'middle' }, String(i + 1))); }), runde.sted ? (() => { const [x, y] = V(runde.sted.x, runde.sted.y); return s('g', { class: 'nk-her', transform: `translate(${x.toFixed(1)} ${y.toFixed(1)})` }, s('circle', { r: 11 }), s('circle', { r: 4, class: 'kjerne' })); })() : null] : null;
+  return h('div', { class: 'nk-flate' + (runde ? ' runde' : ''), style: `aspect-ratio:${W.toFixed(1)}/${H.toFixed(1)};width:${W.toFixed(0)}px` }, felt, ringer, s('svg', { viewBox: `0 0 ${W.toFixed(1)} ${H.toFixed(1)}`, class: 'nk-svg', role: 'group', 'aria-label': 'Dekningen i ' + e }, SV.kart.monstre(), plan, rom, g, tekst, navn, prikker, runde ? null : under, merker, steder));
 }
 /* Teksten står der det er mest luft: inne i rommet og unna merkene */
 function plass(q, V, bunter, hb) {
@@ -188,17 +226,18 @@ function panel() {
   const v = st.valgt; if (!v) return null; const lukk = btn('Lukk', () => velg(null), 'mini ghost');
   if (v.enheter) { const l = v.enheter.map(id => S.nett[id] && { id, ...S.nett[id] }).filter(Boolean).sort((a, b) => ((b.pos || {}).z ?? -1) - ((a.pos || {}).z ?? -1)); if (!l.length) return null;
     return h('div', { class: 'nk-panel', id: 'nk_panel' }, h('div', { class: 'nk-hode' }, h('h3', { text: l.length > 1 ? `${l.length} enheter på samme sted` : l[0].navn }), lukk), h('ul', null, l.map(n => h('li', null, h('span', null, h('b', { text: n.navn }), h('span', { class: 'meta', text: ' ' + [n.type, n.pos && tall(n.pos.z) ? `${SV.nb2(n.pos.z)} m over gulvet` : '', S.nett[n.forelderId] ? 'koblet til ' + S.nett[n.forelderId].navn : ''].filter(Boolean).join(', ') })), ui.readOnly ? null : btn('Åpne', () => SV.nett.rediger(n.id), 'mini'))))); }
-  const r = S.rom[v.rom]; if (!r) return null; const m = SV.nett.sisteFor(v.rom), a = modell(), an = a.rom.get(v.rom);
+  const r = S.rom[v.rom]; if (!r) return null; const m = SV.nett.sisteFor(v.rom), a = modell(), an = a.rom.get(v.rom), alle = a.malt.filter(o => o.id === v.rom);
   return h('div', { class: 'nk-panel', id: 'nk_panel' }, h('div', { class: 'nk-hode' }, h('h3', { text: r.navn || 'Rom' }), lukk),
-    m ? h('p', null, h('b', { text: tall(m.dbm) ? `${dbmTekst(m.dbm)}, ${SV.nett.signal(m.dbm).tekst} signal` : 'Signalet er ikke målt' }), h('span', { class: 'meta', text: ' ' + [`Målt ${SV.fmtDato(m.dato)}`, tall(m.ping) ? `ping ${nb(m.ping)} ms` : '', tall(m.ned) ? `${nb(m.ned)} Mbps ned` : '', tall(m.opp) ? `${nb(m.opp)} Mbps opp` : ''].filter(Boolean).join(' · ') }))
+    alle.length > 1 ? h('ul', null, alle.map(o => h('li', null, h('span', null, h('b', { text: `${dbmTekst(o.dbm)}, ${SV.nett.signal(o.dbm).tekst} signal` }), h('span', { class: 'meta', text: ` ${SV.fmtDato(o.m.dato)}` })), ui.readOnly ? null : btn('Rediger', () => SV.nett.redigerMaling(o.mal), 'mini'))))
+    : m ? h('p', null, h('b', { text: tall(m.dbm) ? `${dbmTekst(m.dbm)}, ${SV.nett.signal(m.dbm).tekst} signal` : 'Signalet er ikke målt' }), h('span', { class: 'meta', text: ' ' + [`Målt ${SV.fmtDato(m.dato)}`, tall(m.ping) ? `ping ${nb(m.ping)} ms` : '', tall(m.ned) ? `${nb(m.ned)} Mbps ned` : '', tall(m.opp) ? `${nb(m.opp)} Mbps opp` : ''].filter(Boolean).join(' · ') }))
       : h('p', { text: an != null ? `Ikke målt. Regnet til ca. ${dbmTekst(an)} ut fra avstand og vegger.${a.bom != null ? ` På de målte rommene bommer regnestykket med ${nb(Math.round(a.bom))} dB i snitt.` : ''}` : 'Ikke målt ennå.' }),
-    ui.readOnly ? null : h('div', { class: 'acts' }, btn('Ny måling her', () => SV.nett.nyMaling({ romId: v.rom, sted: r.navn || '' }), 'primary mini'), m ? btn('Rediger målingen', () => SV.nett.redigerMaling(m.id), 'mini') : null));
+    ui.readOnly ? null : h('div', { class: 'acts' }, btn('Ny måling her', () => SV.nett.nyMaling({ romId: v.rom, sted: r.navn || '' }), 'primary mini'), m && alle.length < 2 ? btn('Rediger målingen', () => SV.nett.redigerMaling(m.id), 'mini') : null));
 }
 function omTallene(a, malt, antall) {
   if (st.etasje === 'Ute') return malt ? 'Ute vises bare det som er målt.' : 'Ingen målinger ute ennå.';
   if (!a.har) return !a.noder.length ? 'Velg rom for ruteren eller en node, så farges hele etasjen.' : 'Legg inn én måling, så farges hele etasjen.';
-  const regnet = `regnet ut fra avstand og vegger.`, grovt = a.grovt ? 'grovt ' : '';
-  return malt === antall ? 'Alle rommene er målt.' : malt ? `Målt i ${malt} rom. Resten er ${grovt}${regnet}` : `Ingen rom er målt her. Alt er ${grovt}${regnet}`;
+  const regnet = `regnet ut fra avstand og vegger${a.tilpasset ? `, tilpasset etter ${a.tilpasset} målinger` : ''}.`, grovt = a.grovt ? 'grovt ' : '';
+  return malt === antall ? `Alle rommene er målt. Mellom målingene er det ${grovt}${regnet}` : malt ? `Målt i ${malt} rom. Resten er ${grovt}${regnet}` : `Ingen rom er målt her. Alt er ${grovt}${regnet}`;
 }
 SV.nettkart = () => {
   const et = etasjer(); if (!et.length) return h('section', null, h('h2', { text: 'Dekning i huset' }), h('p', { class: 'lede small', text: 'Kartet kommer når rommene er tegnet.' }), rw(btn('Til tegningen', () => SV.go('plan'), 'mini')));
@@ -210,10 +249,11 @@ SV.nettkart = () => {
     h('div', { class: 'nk-tegn' }, malt ? h('span', { class: 'nk-skala' }, `Svakt ${nb(SVAK)}`, h('i'), `${nb(STERK)} sterkt`) : null, har('fast') ? linje('fast', 'Kabel') : null, har('wifi') ? linje('wifi', 'Wifi') : null, har('ukjent') ? linje('ukjent', 'Ukjent') : null,
       bolge && bolge.k.length && !rolig.matches ? h('button', { type: 'button', class: 'btn mini', id: 'nk_bolger', onclick: () => { stoppet = !stoppet; try { localStorage.setItem('hus.nettbolger', stoppet ? 'av' : 'paa'); } catch { /* privat vindu */ } SV.render(); } }, stoppet ? 'Start bølgene' : 'Stopp bølgene') : null),
     h('p', { class: 'small dim nk-om', text: omTallene(a, maltHer, os.length) }),
+    ui.readOnly ? null : h('div', { class: 'acts' }, btn('Målerunde', () => SV.go('nett/runde'), 'primary mini'), btn('Vegger og dekker', () => SV.vegg.rediger(), 'mini')),
     panel(),
     mg.length ? h('details', { class: 'nk-mangler', open: mg.length < 4 }, h('summary', { text: mg.length === 1 ? 'Én ting mangler på kartet' : `${mg.length} ting mangler på kartet` }), h('ul', null, mg)) : null);
 };
-SV.nettkart.modell = modell;
+Object.assign(SV.nettkart, { modell, tegning, etasjer, midt, kort });
 /** Til testene: går bølgene, og hvor langt de er kommet */
 SV.nettkart.bolger = () => ({ gaar: gaar(), tid, antall: bolge ? bolge.k.length : 0 });
 })();

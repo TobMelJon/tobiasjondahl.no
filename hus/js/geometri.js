@@ -134,6 +134,8 @@ function flyttVegg(romId, i, m, hakk) {
     /* møblene noen har flyttet, blir stående der de står i huset */
     const andel = (v, a, l0, b, l) => Math.round(Math.max(0, Math.min(1, (a + v * l0 - b) / l)) * 1e4) / 1e4, egne = S.rom[q.id].mobler;
     if (Array.isArray(egne)) ut.rom[q.id].mobler = egne.map(o => (o && typeof o.x === 'number' && typeof o.y === 'number' ? { ...o, x: andel(o.x, q.p.x, q.p.b, p.x, p.b), y: andel(o.y, q.p.y, q.p.d, p.y, p.d) } : o));
+    /* stedene det er målt, blir liggende der de er i huset */
+    for (const [id, t] of Object.entries(S.nettmal || {})) if (t.romId === q.id && harPos(t)) (ut.nettmal = ut.nettmal || {})[id] = { ...t, pos: { ...t.pos, x: andel(t.pos.x, q.p.x, q.p.b, p.x, p.b), y: andel(t.pos.y, q.p.y, q.p.d, p.y, p.d) } };
     for (const c of ['punkter', 'nett']) for (const [id, t] of Object.entries(S[c] || {})) if (t.romId === q.id && harPos(t)) {
       let X = q.p.x + t.pos.x * q.p.b, Y = q.p.y + t.pos.y * q.p.d;
       if (js.some(j => { const w = q.v[j], u = (X - w.x1) * w.nx + (Y - w.y1) * w.ny, l = ((X - w.x1) * (w.x2 - w.x1) + (Y - w.y1) * (w.y2 - w.y1)) / w.l; return u > -0.2 && l > -0.05 && l < w.l + 0.05; })) { X += dx; Y += dy; }
