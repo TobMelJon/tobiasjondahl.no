@@ -148,7 +148,7 @@ function seOver(kid) {
 }
 
 SV.runde = {
-  utenLast, saksboks, merke: (k) => { const m = sakMerke(k); return m ? h('span', { class: 'chip ' + m[0], text: m[1] }) : null; }, tall: () => [teller(alle()), alle().length],
+  utenLast, skalAv: (k) => sakene(k).av, merke: (k) => { const m = sakMerke(k); return m ? h('span', { class: 'chip ' + m[0], text: m[1] }) : null; }, tall: () => [teller(alle()), alle().length],
   side() {
     const [, id, hva] = ui.sub.split('/'), k = S.kurser[id]; if (ui.readOnly) return [h('div', { class: 'empty' }, h('h1', { text: 'Sikringsrunden' }), h('p', { text: 'Du kan bare lese her, så runden må tas av en som kan endre.' }), h('a', { class: 'btn', href: '#kurser' }, 'Til kursene'))];
     if (id && !k) return [h('div', { class: 'empty' }, h('h1', { text: 'Kursen finnes ikke lenger' }), h('a', { class: 'btn primary', href: '#kurser/runde' }, 'Til runden'))];
