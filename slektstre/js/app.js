@@ -367,7 +367,9 @@ function synligOmrade() {
   const topp = ($('#topp').offsetHeight || 0) + (sti && !sti.hidden ? sti.offsetHeight + 12 : 0);
   // Fargeforklaringen ligger nederst og skal ikke dekke kortene
   const forklaring = $('#forklaring');
-  const bunn = forklaring && !forklaring.hidden ? forklaring.offsetHeight + 16 : 0;
+  const mini = $('#mini');
+  const ark = mini && !mini.hidden && mini.classList.contains('ark');
+  const bunn = ark ? mini.offsetHeight + 8 : forklaring && !forklaring.hidden ? forklaring.offsetHeight + 16 : 0;
   return { venstre: 0, topp, bredde: window.innerWidth, hoyde: window.innerHeight - topp - bunn };
 }
 
@@ -460,6 +462,11 @@ function tegnTre({ anker = null } = {}) {
   oppdaterUndertittel();
   oppdaterVisningsvalg();
   oppdaterForklaring();
+  if (app.miniEtter === app.treRot) {
+    visMini(app, app.treRot);
+    app.tre.fokuser(app.treRot);
+  }
+  app.miniEtter = null;
 }
 
 /**
@@ -470,7 +477,11 @@ function tegnTre({ anker = null } = {}) {
 function velgKort(id) {
   if (!id) lukkMini(app);
   else if (id === app.treRot || app.festet || app.visning !== 'naer') visMini(app, id);
-  else app.settIMidten(id);
+  else {
+    // På telefon kommer kort info med en gang, så ett trykk er nok for å se hvem det er og gå videre
+    app.miniEtter = window.innerWidth < 640 ? id : null;
+    app.settIMidten(id);
+  }
 }
 
 /**

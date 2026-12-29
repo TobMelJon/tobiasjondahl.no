@@ -2020,3 +2020,8 @@ a.sti-steg:hover { color: var(--blekk); text-decoration: underline; }
     .pluss, .pluss.minus { width: 40px; height: 40px; margin: -20px 0 0 -20px; font-size: 27px; }
     .fest-kort { display: none; }
 }
+@media (max-width: 400px) {
+    .verktoy { gap: 8px 6px; }
+    .fest, .hele { gap: 5px; padding: 0 10px 0 7px; }
+    .zoom button { min-width: 38px; }
+}
