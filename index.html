@@ -23,6 +23,7 @@
     <script>(k => { k.add('venter'); setTimeout(() => k.remove('venter'), 4000); })(document.documentElement.classList)</script>
     <link rel="stylesheet" href="forside/stil.css">
     <link rel="stylesheet" href="forside/trekkspill/dogn.css">
+    <link rel="stylesheet" href="forside/slutt.css">
     <!-- Slektstreet og huset hentes når pekeren nærmer seg lenken, så de åpner med en gang -->
     <script type="speculationrules">{"prefetch":[{"urls":["/slektstre/","/hus/","/kontakt/"],"eagerness":"moderate"}]}</script>
 </head>
@@ -63,6 +64,15 @@
                 </div>
             </div>
         </section>
+        <!-- Om meg: skriv din egen tekst her. Høyst to korte setninger. Dette er det eneste stedet teksten står. -->
+        <section class="prosjekt" id="om">
+            <div class="flate">
+                <h2>Om meg</h2>
+                <div class="tekst">
+                    <p>Her samler jeg det om slekta og huset. Sidene lager jeg selv.</p>
+                </div>
+            </div>
+        </section>
         <section class="prosjekt">
             <div class="flate">
                 <h2>Kontakt</h2>
@@ -79,7 +89,8 @@
 <script src="forside/bokstaver.js"></script>
 <script src="forside/skrift.js"></script>
 <script src="forside/former.js"></script>
-<script>if (new URLSearchParams(location.search).get('slutt') === 'hei') document.write('<script src="forside/hei.js"><\/script>');</script> <!-- forslag, slås på med ?slutt=hei -->
+<script src="forside/skriv.js"></script>
+<script src="forside/om.js"></script>
 <script src="forside/trekkspill/dogn.js"></script>
 <script src="forside/trekkspill/tegner-dogn.js"></script>
 <script src="forside/side.js"></script>
