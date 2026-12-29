@@ -12,7 +12,7 @@ const uid = Object.fromEntries(['ola', 'kari', 'slektadmin'].map((n) => [n, db.n
 db.sql(`insert into public.medlemmer (bruker_id, rolle) values ('${uid.slektadmin}', 'admin'); insert into public.hus_invitasjoner (epost, rolle) values ('ola@eksempel.no', 'eier');`);
 
 async function nettleser(valg = PC) {
-  const c = await b.newContext(valg), sb = await falskSupabase(c, db, filer), s = await c.newPage(); vokt(s, feil);
+  const c = await b.newContext(valg); await c.addInitScript(() => localStorage.setItem('hus.valg2.tegne', 'paa')); const sb = await falskSupabase(c, db, filer), s = await c.newPage(); vokt(s, feil);
   return { c, sb, s };
 }
 async function loggInn(s, epost, sti = '') {
@@ -75,7 +75,7 @@ test('uten nett i kjelleren: endringen vises, overlever at appen lukkes, og send
 
 test('slette rom med punkter og angre fra meldingen', async () => {
   await kari.s.click('.rom-mer .btn:has-text("Rediger")'); await kari.s.click('#dlg .danger'); await kari.s.click('#dlg .danger');
-  await kari.s.waitForSelector('text=Ingen rom lagt inn'); await lagret(kari.s); assert.equal(data('punkter', 'Stikk i kjelleren'), null);
+  await kari.s.waitForSelector('text=Ingen rom ennå'); await lagret(kari.s); assert.equal(data('punkter', 'Stikk i kjelleren'), null);
   await kari.s.click('#toast button'); await kari.s.waitForSelector('text=Stikk i kjelleren'); assert.ok(data('rom', 'Verkstedet'));
   await lagret(kari.s); await kari.s.goto(t.url + '#innstillinger'); await kari.s.reload();
   /* det siste i loggen angres og angres tilbake, uten hjelp av det siden husker */

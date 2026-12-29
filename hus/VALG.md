@@ -1,6 +1,6 @@
 # Valg
 
-Alt under bruker de samme dataene. Et valg huskes på enheten (`hus.valg2.*`; det nye navnet gjorde at alle enheter begynte på de nye standardene én gang), og kan byttes med «Tegnemåte» i kartet eller under Innstillinger. Legg `?demo&` foran for å se det i eksempelhuset, for eksempel `/hus/?demo&kart=flat#plan`.
+Alt under bruker de samme dataene. Et valg huskes på enheten (`hus.valg2.*`; det nye navnet gjorde at alle enheter begynte på de nye standardene én gang), og kan byttes med «Flere» og «Tegnemåte» i kartet eller under Innstillinger. Legg `?demo&` foran for å se det i eksempelhuset, for eksempel `/hus/?demo&kart=flat#plan`.
 
 ## Tegnemåte i kartet
 
@@ -17,7 +17,7 @@ Alt under bruker de samme dataene. Et valg huskes på enheten (`hus.valg2.*`; de
 
 ## Varmekart
 
-Knappen «Varmekart» på Plan. Kartflaten blir mørk, og rommene fylles av celler som lyser etter hvor mye det er der. Resten av appen beholder fargene sine. Valgene huskes på enheten (`hus.varme`).
+«Varmekart» under «Flere» på Plan. Kartflaten blir mørk, og rommene fylles av celler som lyser etter hvor mye det er der. Resten av appen beholder fargene sine. Valgene huskes på enheten (`hus.varme`).
 
 | Lenke | Hva den viser |
 |---|---|
@@ -43,6 +43,15 @@ Gjelder knappen «Sett ut punkter» på et rom.
 
 **Valgt: Rett i kartet** (29.12.2026). De andre finnes fortsatt under Innstillinger.
 
+## Tegne planen selv
+
+| Lenke | Hva som er annerledes |
+|---|---|
+| `/hus/?tegne=av#plan` | Verktøyene for rom, dører, vinduer, mål, høyder og bilde er skjult. Knappen heter «Flytt ting», og der flyttes punkter og nettutstyr. Hva en vegg er laget av, velges under «Vegger» i rommet på kartet. |
+| `/hus/?tegne=paa#plan` | Alle tegneverktøyene vises, og knappen heter «Rediger plan». |
+
+**Valgt: av** (29.12.2026). Ingenting er slettet, og dataene er de samme. Koden spør `SV.tegner()`.
+
 ## Farger i appen
 
 | Lenke | Hva som er annerledes |
@@ -56,8 +65,8 @@ Gjelder knappen «Sett ut punkter» på et rom.
 ## Annet som kan velges
 
 - **Snudd kart:** på telefon snus et bredt hus av seg selv. Knappen med den runde pila i søkeraden snur det tilbake, og valget huskes.
-- **Lag i kartet:** El, Vann, Nett, Sol, Saker, Mål og Smart slås av og på over kartet.
-- **Eksempelmøbler på kartet:** `/hus/?mobler=1#plan`, eller knappen «Møbler» over kartet. De samme møblene som i 3D, sett rett ovenfra. De er ikke fra dataene. De er på fra start siden 29.12.2026, og knappen slår dem av.
+- **Lag i kartet:** El, Rør, Nett og Saker ligger over kartet. Sol, Mål, møbler, Smart, Annet, varmekartet og tegnemåten ligger bak «Flere». Et lag som er slått på der, vises også på raden.
+- **Eksempelmøbler på kartet:** `/hus/?mobler=1#plan`, eller «Møbler» under «Flere». De samme møblene som i 3D, sett rett ovenfra. De er ikke fra dataene. De er av fra start siden 29.12.2026, og knappen slår dem på.
 - **Siden «Smart»:** https://tobiasjondahl.no/hus/#smart
 - **Sikringsrunden:** https://tobiasjondahl.no/hus/#kurser/runde (test én kurs om gangen med telefonen)
 - **Bilder fra runden:** https://tobiasjondahl.no/hus/#bilder

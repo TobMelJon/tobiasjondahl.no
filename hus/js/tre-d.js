@@ -305,9 +305,9 @@ function utseendePanel() {
     varmelagene().length ? h('div', { class: 'bare-tlf' }, rad('tre_varmevalg', 'Varmekart', varmevalg(), st.varme, velgVarme)) : null,
     rad('tre_utseende', 'Utseende', NAVN, st.smart === 'lys' ? 'kveld' : st.utseende, (v) => { if (st.smart === 'lys') { st.smart = ''; husk('smart', ''); visSmart(true); visLag(); } st.utseende = v; husk('utseende', v); if (st.hus.settUtseende) st.hus.settUtseende(v); }),
     rad('tre_aarstid', 'Årstid', AAR, st.aarstid, (v) => { st.aarstid = v; husk('aarstid', v); if (st.hus.settAarstid) st.hus.settAarstid(v); }),
-    h('label', { class: 'tre-d-bryter' }, h('input', { type: 'checkbox', id: 'tre_mobler', checked: st.lag.mobler, onchange: (e) => { st.lag.mobler = e.target.checked; visLag(); SV.render(); } }), h('span', { text: flyttet() ? 'Møbler' : 'Eksempelmøbler' }), h('small', { text: flyttet() ? 'De du ikke har flyttet, er eksempler' : 'Bare for målestokk. Flytt dem i «Rediger plan»' })),
+    h('label', { class: 'tre-d-bryter' }, h('input', { type: 'checkbox', id: 'tre_mobler', checked: st.lag.mobler, onchange: (e) => { st.lag.mobler = e.target.checked; visLag(); SV.render(); } }), h('span', { text: flyttet() ? 'Møbler' : 'Eksempelmøbler' }), h('small', { text: flyttet() ? 'De du ikke har flyttet, er eksempler' : SV.tegner() ? 'Bare for målestokk. Flytt dem i «Rediger plan»' : 'Bare for målestokk' })),
     st.hus && st.hus.bildefil ? h('button', { type: 'button', id: 'tre_bilde', class: 'tre-d-bilde', disabled: st.lagrer, onclick: lagreBilde }, st.lagrer ? 'Lager bildet …' : 'Lagre bilde') : null,
-    rw(h('button', { type: 'button', class: 'tre-d-bilde bare-tlf', onclick: () => SV.redigerBygg() }, 'Høyder og tak')),
+    SV.tegner() ? rw(h('button', { type: 'button', class: 'tre-d-bilde bare-tlf', onclick: () => SV.redigerBygg() }, 'Høyder og tak')) : null,
     h('button', { type: 'button', class: 'tre-d-lukk', 'aria-label': 'Lukk', onclick: () => { st.panel = false; SV.render(); } }, '×'));
 }
 vert.addEventListener('pointerdown', lukkPanel);
@@ -371,7 +371,7 @@ SV.views['3d'] = () => {
   full(!borteFra); let lagRad; requestAnimationFrame(() => { if (lagRad && st.rull) lagRad.scrollLeft = st.rull; maalHoyde(); maalKant(); });
   return [
     h('h1', { class: 'tre-d-hode', text: 'Huset i 3D' }),
-    !etasjer.length ? h('div', { class: 'empty' }, h('h2', { text: 'Ingen rom har mål ennå' }), h('p', { text: 'Legg inn mål på rommene i plantegningen, så dukker de opp her.' })) : null,
+    !etasjer.length ? h('div', { class: 'empty' }, h('h2', { text: 'Ingen rom har mål ennå' }), h('p', { text: SV.tegner() ? 'Legg inn mål på rommene i plantegningen, så dukker de opp her.' : 'Modellen kommer når rommene har mål.' })) : null,
     borteFra ? h('div', { class: 'empty' }, h('h2', { text: st.tilstand === 'feil' ? '3D virker ikke i denne nettleseren' : 'Får ikke åpnet 3D-visningen' }),
       h('p', { text: st.tilstand === 'feil' ? 'Resten av appen virker som vanlig. Prøv en annen nettleser eller enhet.' : 'Den er ikke på plass ennå, eller nettet er borte. Resten av appen virker som vanlig.' }), btn('Prøv igjen', () => { st.tilstand = 'av'; SV.render(); })) : null,
     h('section', { hidden: borteFra },
@@ -386,6 +386,6 @@ SV.views['3d'] = () => {
             ), h('button', { type: 'button', id: 'tre_sok', title: 'Finn rom, ting eller sikring', class: 'btn mini lagknapp', disabled: !klar, 'aria-label': 'Finn i huset', 'aria-expanded': String(!!st.finn), onclick: () => { st.finn = !st.finn; st.panel = false; st.q = ''; SV.render(); document.getElementById('tre_finn')?.focus(); } }, IKON_SOK(), h('span', { text: 'Finn' })), maalKnapp('btn mini lagknapp i-mer'), smartBrikke(), varmeBrikke(), !st.panel && klar && !st.etasje && st.ferd === 'snu' && !st.smart && !st.varme && !st.kurs && !st.lag.sol && st.hus.rundtur && etasjer.length ? h('button', { type: 'button', class: 'tre-d-tur', onclick: visRundt }, h('i', { 'aria-hidden': 'true' }), 'Vis meg huset') : null),
         klar && st.finn && !st.tur ? finnPanel() : klar && st.panel && !st.tur ? utseendePanel() : valgtKort()),
       borte.length ? h('p', { class: 'small' }, h('b', { text: 'Ikke plassert: ' }), borte.map((r) => r.navn).join(', ') + '. Rom uten mål vises ikke i modellen.') : null),
-    h('div', { class: 'acts' }, h('a', { class: 'btn', href: '#plan' }, 'Til plantegningen'), rw(btn('Høyder og tak', () => SV.redigerBygg())))
+    h('div', { class: 'acts' }, h('a', { class: 'btn', href: '#plan' }, 'Til plantegningen'), SV.tegner() ? rw(btn('Høyder og tak', () => SV.redigerBygg())) : null)
   ];
 };

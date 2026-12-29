@@ -24,7 +24,16 @@ export function demoData() {
       bygg: {
         etasjer: [{ navn: K, gulv: 0, hoyde: 2.3 }, { navn: E1, gulv: 2.6, hoyde: 2.4 }, { navn: E2, gulv: 5.3, hoyde: 2.3 }],
         yttervegg: 0.25, innervegg: 0.1, tak: { form: 'sal', mone: 'x', vinkel: 30, utstikk: 0.5 }, malt: false
-      }
+      },
+      'foring-1': { slag: 'kabel', kursId: 'k3', etasje: K, punkter: [[3, 4.7], [4.2, 4.7], [4.2, 3.4]], ligger: 'tak', sikkerhet: 'sett', kilde: 'Sett i himlingen da taket var nede', dato: siden(400), bilder: [], notat: '', slutt: 'opp' },
+      'foring-2': { slag: 'kabel', kursId: 'k3', etasje: E1, punkter: [[4.2, 3.4], [4.25, 2.97]], ligger: 'vegg', sikkerhet: 'sett', kilde: 'Bryteren var ute', dato: siden(60), til: 'p15', start: 'ned' },
+      'foring-3': { slag: 'kabel', kursId: 'k3', etasje: E1, punkter: [[4.25, 2.97], [4.05, 2.97], [4.05, 5.75], [4, 5.75]], ligger: 'tak', sikkerhet: 'antatt', kilde: 'Korteste vei fra bryteren', fra: 'p15', til: 'p8' },
+      'foring-4': { slag: 'kabel', kursId: 'k2', etasje: E1, punkter: [[0.2, 0.25], [2.8, 0.28]], ligger: 'vegg', sikkerhet: 'antatt', kilde: 'Går trolig langs benken', til: 'p3', start: 'ned' },
+      'foring-5': { slag: 'kaldt vann', etasje: K, punkter: [[3.2, 1.4], [5.9, 1.4], [5.9, 0.4]], ligger: 'utenpå', sikkerhet: 'sett', kilde: 'Synlig på vaskerommet', dato: siden(60), slutt: 'opp' },
+      'foring-6': { slag: 'varmt vann', etasje: K, punkter: [[5.55, 0.68], [5.6, 0.2]], ligger: 'utenpå', sikkerhet: 'sett', kilde: 'Synlig på vaskerommet', dato: siden(60), fra: 'p13', slutt: 'opp' },
+      'foring-7': { slag: 'kaldt vann', etasje: E1, punkter: [[5.9, 0.4], [6.8, 0.4], [6.8, 1], [9.4, 1]], ligger: 'under gulvet', sikkerhet: 'antatt', kilde: 'Følger trolig veggen', start: 'ned' },
+      'foring-8': { slag: 'varmt vann', etasje: E1, punkter: [[5.6, 0.2], [7.1, 0.2], [7.1, 0.75], [9.4, 0.75]], ligger: 'under gulvet', sikkerhet: 'antatt', kilde: 'Følger trolig veggen', start: 'ned' },
+      'foring-9': { slag: 'avløp', etasje: E1, punkter: [[9.2, 4.4], [7, 4.4]], ligger: 'under gulvet', sikkerhet: 'sett', kilde: 'Sett gjennom luka i taket på hybelen', dato: siden(200), slutt: 'ned' }
     },
     skap: {
       hoved: { navn: 'Hovedskap', nett: 'TN 3×400 V', hovedsikring: 50, jfb: '63 A / 30 mA', plassering: 'Kjellergangen', notat: '', sort: 1 },
@@ -56,7 +65,7 @@ export function demoData() {
       p9: pkt('Gulvvarme', 'bad', 'Varme', 'k5', 0.5, 0.5, { watt: 900, bekreftet: false, pos: { x: 0.5, y: 0.5, z: 0 } }), p10: pkt('Speil med lys', 'bad', 'Lys', '', 0.9, 0.3, { pos: { x: 0.9, y: 0.3, z: 1.6 } }),
       p11: pkt('Vaskemaskin', 'vaskerom', 'Apparat', 'k4', 0.15, 0.15, { watt: 2200 }), p12: pkt('Tørketrommel', 'vaskerom', 'Apparat', 'k4', 0.4, 0.15, { watt: 2500 }),
       p13: pkt('Bereder 200 l', 'vaskerom', 'Vann', 'k7', 0.85, 0.15, { watt: 2000 }), p14: pkt('Sluk', 'vaskerom', 'Avløp', '', 0.5, 0.55, { pos: { x: 0.5, y: 0.55, z: 0 } }),
-      p15: pkt('Bryter', 'gang', 'Bryter', 'k3', 0.1, 0.85), p16: pkt('Stikk ved senga', 'sov1', 'Stikkontakt', 'k6', 0.08, 0.6, { bekreftet: false }), p17: pkt('Panelovn', 'sov2', 'Varme', 'k6', 0.5, 0.93, { watt: 800, bekreftet: false }),
+      p15: pkt('Bryter', 'gang', 'Bryter', 'k3', 0.1, 0.85, { styrer: ['p8'] }), p16: pkt('Stikk ved senga', 'sov1', 'Stikkontakt', 'k6', 0.08, 0.6, { bekreftet: false }), p17: pkt('Panelovn', 'sov2', 'Varme', 'k6', 0.5, 0.93, { watt: 800, bekreftet: false }),
       p18: { navn: 'Stikk bak skapet', romId: 'sov2', type: 'Stikkontakt', kursId: '', bekreftet: false, watt: null, notat: 'Kommer ikke til.' },
       t1: pkt('Støvsuger', 'bod', 'Annet', '', 0.2, 0.85, { notat: 'Henger på veggen.' }), t2: { navn: 'Esker på loftet', romId: 'kaldtloft', type: 'Annet', kursId: '', bekreftet: false, watt: null, notat: 'Julepynt, skiutstyr, telt' },
       p19: pkt('PC-plass', 'kontor', 'Stikkontakt', 'k8', 0.8, 0.12, { watt: 450, bekreftet: false }), p20: pkt('Taklys', 'kontor', 'Lys', 'k8', 0.5, 0.5, { bekreftet: false, watt: 30 }),

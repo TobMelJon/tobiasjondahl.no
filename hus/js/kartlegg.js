@@ -302,13 +302,14 @@ function vListe() {
   return [
     h('div', { class: 'vhead' }, h('div', null, h('h1', { text: 'Kartlegg huset' }), h('p', { class: 'lede', text: st.melding || 'Gå fra rom til rom og trykk inn hvor ting sitter. Det virker også der nettet er dårlig, så lenge appen er åpen.' })),
       h('div', { class: 'acts' }, n ? btn((f.ferdige || plassert(n.id).length ? 'Fortsett med ' : 'Start med ') + (n.navn || 'rommet uten navn'), () => SV.kartlegg(n.id), 'primary') : null)),
-    !f.alle ? h('div', { class: 'empty' }, h('h2', { text: 'Ingen rom ennå' }), h('p', { text: 'Legg inn rommene først.' }), rw(btn('Legg inn rom', () => SV.nyttRom(), 'primary')))
+    !f.alle ? SV.tomtForRom('Her står rommene når de er lagt inn.')
       : h('section', null, h('div', { class: 'sheet' }, h('div', { class: 'stat' }, h('p', null, h('b', { text: `${f.ferdige} av ${f.alle}` }), ' rom er ferdige'), SV.fremdrift(f.ferdige, f.alle)))),
     [...grupper].map(([e, rom]) => h('section', null, h('h2', { text: e }), h('div', { class: 'sheet' }, rom.map((r) => {
       const a = plassert(r.id).length, b = uplassert(r.id).length, har = kan(r);
-      return h('button', { type: 'button', class: 'rad', dataset: { rom: r.id }, onclick: () => (har ? SV.kartlegg(r.id) : ui.readOnly ? null : SV.redigerMal(r.id)) },
+      const kanAapnes = har || SV.tegner();
+      return h(kanAapnes ? 'button' : 'div', { type: kanAapnes ? 'button' : null, class: 'rad', dataset: { rom: r.id }, onclick: !kanAapnes ? null : () => (har ? SV.kartlegg(r.id) : ui.readOnly ? null : SV.redigerMal(r.id)) },
         h('span', { class: 'rad-main' }, h('b', { text: r.navn }), h('span', { class: 'meta', text: har ? (a + b ? `${a} av ${a + b} plassert` : 'Ingenting lagt inn ennå') : 'Rommet må ha mål før noe kan plasseres' })),
-        h('span', { class: 'rad-side' }, h('span', { class: 'chip ' + (!har ? 'warn' : r.kartlagt ? 'ok' : a ? 'accent' : ''), text: !har ? 'Sett mål' : r.kartlagt ? 'Ferdig' : a ? 'Påbegynt' : 'Ikke startet' })));
+        h('span', { class: 'rad-side' }, h('span', { class: 'chip ' + (!har ? 'warn' : r.kartlagt ? 'ok' : a ? 'accent' : ''), text: !har ? (kanAapnes ? 'Sett mål' : 'Uten mål') : r.kartlagt ? 'Ferdig' : a ? 'Påbegynt' : 'Ikke startet' })));
     }))))
   ];
 }
@@ -323,5 +324,5 @@ SV.setUt = (etasje) => {
 SV.kartlagtAntall = () => framdrift().ferdige;
 SV.kartleggKort = () => {
   const f = framdrift(); if (ui.readOnly || !f.alle) return null;
-  return h('a', { class: 'sheet kl-kort', href: '#kartlegg' }, h('span', { class: 'rad-main' }, h('b', { text: 'Kartlegg huset' }), h('span', { class: 'meta', text: f.ferdige === f.alle ? 'Alle rommene er ferdige' : `${f.ferdige} av ${f.alle} rom er ferdige. Gå rundt med telefonen og sett ut stikk, brytere og lys.` })), f.ferdige ? SV.fremdrift(f.ferdige, f.alle) : null);
+  return h('a', { class: 'sheet kl-kort', href: '#kartlegg' }, h('span', { class: 'rad-main' }, h('b', { text: 'Kartlegg huset' }), h('span', { class: 'meta', text: f.ferdige === f.alle ? 'Alle rommene er merket ferdige' : `${f.ferdige} av ${f.alle} rom er ferdige. Gå rundt med telefonen og sett ut stikk, brytere og lys.` })), f.ferdige ? SV.fremdrift(f.ferdige, f.alle) : null);
 };

@@ -415,14 +415,21 @@ function fremdrift(n, av) {
 }
 
 /* ---------- Oversikt ---------- */
+/* Hvor mye vi vet, rett fram og regnet av det som er lagt inn. Hver linje er en tekst og hvor den fører. */
+function hvaViVet() {
+  const og = l => (l.length > 1 ? l.slice(0, -1).join(', ') + ' og ' + l[l.length - 1] : l[0]), antall = (n, en, flere) => `${n} ${n === 1 ? en : flere}`;
+  const k = liste('kurser').filter(x => x.status !== 'planlagt'), b = k.filter(x => x.status === 'bekreftet').length, p = liste('punkter'), type = t => p.filter(x => x.type === t).length;
+  const ting = [[type('Stikkontakt'), 'stikk', 'stikk'], [type('Lys'), 'lys', 'lys'], [type('Bryter'), 'bryter', 'brytere']].filter(x => x[0]).map(x => antall(...x)), uten = p.filter(x => erEl(x.type) && !(x.kursId && S.kurser[x.kursId])).length;
+  const f = SV.foring.alle().filter(x => SV.foring.lag(x) !== 'nett'), sett = f.filter(x => x.sett).length, strom = f.filter(x => SV.foring.lag(x) === 'el').length, ror = f.length - strom;
+  return [[k.length ? `${antall(k.length, 'kurs', 'kurser')}, ${b || 'ingen'} bekreftet` : 'Ingen kurser er lagt inn', '#kurser'],
+    [ting.length ? og(ting) + ' er lagt inn' : 'Ingen stikk, lys eller brytere er lagt inn', '#plan'],
+    uten ? [antall(uten, 'elektrisk punkt har', 'elektriske punkter har') + ' ukjent kurs', '#rom'] : null,
+    [f.length ? `${og([strom ? antall(strom, 'ledning', 'ledninger') : '', ror ? antall(ror, 'rør', 'rør') : ''].filter(Boolean))} på planen: ${sett} sett, ${f.length - sett} antatt` : 'Vi vet ikke hvor rør og ledninger går', '#plan']].filter(Boolean);
+}
 function vOversikt() {
   const hus = S.meta.hus || {};
   const saker = liste('saker').filter(s => s.status !== 'løst').sort(sakSort);
-  const kurser = liste('kurser'), punkter = liste('punkter');
-  const elP = punkter.filter(p => erEl(p.type));
-  const medKurs = elP.filter(p => p.kursId && S.kurser[p.kursId]);
-  const montert = kurser.filter(k => k.status !== 'planlagt');
-  const bekr = montert.filter(k => k.status === 'bekreftet');
+  const kurser = liste('kurser');
   const tom = !liste('skap').length && !liste('rom').length && !liste('saker').length;
   const naa = oppgaver().filter(o => o.f && o.f.niva !== 'senere');
   const flagg = [];
@@ -439,10 +446,10 @@ function vOversikt() {
     return [SV.hjemBilde(), h('div', { class: 'empty' },
       h('h2', { text: 'Kom i gang' }),
       h('ol', null,
-        h('li', { text: 'Legg inn rommene. Bredde og dybde er nok til at de kan tegnes.' }),
+        h('li', { text: SV.tegner() ? 'Legg inn rommene. Bredde og dybde er nok til at de kan tegnes.' : 'Rommene kommer først. Vil du legge dem inn selv, slår du på «Tegne planen selv» i Innstillinger.' }),
         h('li', { text: 'Legg inn sikringsskapet og kursene slik de står i fortegnelsen i skapdøra.' }),
         h('li', { text: 'Gå rundt med telefonen og trykk inn stikk, brytere og lys.' })),
-      rw(h('div', { class: 'acts' }, btn('Legg inn rom', () => SV.nyttRom(), 'primary'), btn('Legg inn sikringsskap', () => redigerSkap()), btn('Ny sak', () => redigerSak())))), SV.nodinfo(), husfakta];
+      rw(h('div', { class: 'acts' }, SV.tegner() ? btn('Legg inn rom', () => SV.nyttRom(), 'primary') : null, btn('Legg inn sikringsskap', () => redigerSkap(), SV.tegner() ? '' : 'primary'), btn('Ny sak', () => redigerSak())))), SV.nodinfo(), husfakta];
   }
   /* det som haster mest, står først. Resten ett trykk unna. */
   const av = x => SV.runde.avFor(x).length > 0, haster = saker.filter(x => ['kritisk', 'høy'].includes(x.alvor) || av(x)).sort((a, b) => av(b) - av(a)), andre = saker.filter(x => !haster.includes(x)), hurtig = h('div', { class: 'hurtig', role: 'group', 'aria-label': 'Snarveier' }, saker.length ? btn('Loggfør', () => SV.loggforSak()) : null, btn('Ny sak', () => redigerSak()), liste('rom').length ? btn('Kartlegg', () => go('kartlegg')) : btn('Nytt rom', () => SV.nyttRom()));
@@ -452,16 +459,16 @@ function vOversikt() {
       rw(btn('Utført', () => registrerUtfort(o.id))))),
     ...flagg.map(([kid, t]) => h('button', { class: 'rad', type: 'button', onclick: () => kursArk(kid) }, h('span', { class: 'rad-main' }, h('b', { text: t })), h('span', { class: 'rad-side' }, h('span', { class: 'chip warn', text: 'El' })))), ...andre.map(x => SV.sakKort(x))];
   const maks = ui.altNaa ? rader.length : 4, neste = oppgaver().find(o => o.f && o.f.niva === 'senere');
-  const kartl = kurser.length || rader.length ? [montert.length && ui.readOnly ? [bekr.length, montert.length, 'kurser er bekreftet ved å slå av sikringen', '#kurser'] : null, elP.length && (ui.readOnly || medKurs.length < elP.length) ? [medKurs.length, elP.length, 'elektriske punkter har kjent kurs', '#rom'] : null].filter(Boolean) : [];
+  const vet = hvaViVet();
   /* ett måltall om gangen til noe er begynt, så ikke alt står på null */
-  const kKort = SV.kartleggKort(), rBegynt = SV.runde.begynt(), rKort = SV.runde.kort(), ett = kKort && rKort && !rBegynt && !SV.kartlagtAntall(), begynt = kartl.filter(x => x[0]);
+  const kKort = SV.kartleggKort(), rBegynt = SV.runde.begynt(), rKort = SV.runde.kort(), ett = kKort && rKort && !rBegynt && !SV.kartlagtAntall();
   return [SV.hjemBilde(), rw(hurtig), h('div', { class: 'hjem' },
     h('div', { class: 'hjem-spalte' },
       h('section', null, h('h2', { text: rader.length ? 'Bør gjøres nå' : 'Ingenting haster' }),
         rader.length ? h('div', { class: 'sheet' }, rader.slice(0, maks), rader.length > 4 ? h('div', { class: 'fot' }, btn(ui.altNaa ? 'Vis færre' : `Vis alle ${rader.length}`, () => { ui.altNaa = !ui.altNaa; render(); }, 'ghost')) : null) : null,
         neste ? h('p', { class: 'small dim' }, 'Neste vedlikehold: ', h('a', { class: 'neste-lenke', href: '#vedlikehold' }, `${neste.tittel}, ${fristTekst(neste.f)}`)) : null, paa('prosjekt') ? SV.prosjektForslag() : null),
       paa('prosjekt') ? SV.prosjektKort() : null,
-      kKort || rKort || begynt.length ? h('section', null, h('h2', { text: 'Hvor godt huset er kjent' }), kKort, ett ? h('p', { class: 'small dim' }, 'Eller begynn med ', h('a', { class: 'neste-lenke', href: '#kurser/runde' }, 'sikringsrunden'), '.') : rKort, begynt.length ? h('div', { class: 'sheet' }, begynt.map(([n, av, t2, mot]) => h('a', { class: 'stat', href: mot }, h('p', null, h('b', { text: `${n} av ${av}` }), ' ' + t2), fremdrift(n, av)))) : null) : null),
+      h('section', null, h('h2', { text: 'Hva vi vet om huset' }), h('div', { class: 'sheet vet' }, vet.map(([tekst, mot]) => h('a', { class: 'rad', href: mot }, h('span', { class: 'rad-main', text: tekst })))), kKort, ett ? h('p', { class: 'small dim' }, 'Eller begynn med ', h('a', { class: 'neste-lenke', href: '#kurser/runde' }, 'sikringsrunden'), '.') : rKort)),
     h('div', { class: 'hjem-spalte' }, SV.nodinfo(), SV.systemer(), husfakta))];
 }
 function sakRad(s, forste) {
@@ -559,13 +566,11 @@ function vRom() {
         h('p', { class: 'lede', text: 'Alt som er verdt å finne igjen: stikk, lys, faste apparater, kraner og sluk.' })),
       !rom.length ? null : h('div', { class: 'acts' },
         h('label', { class: 'inline' }, h('input', { type: 'checkbox', id: 'bareUkjent', checked: ui.bareUkjent, onchange: e => { ui.bareUkjent = e.target.checked; render(); } }), 'Bare uten kjent kurs'),
-        rw(btn('Nytt rom', () => SV.nyttRom())))),
+        SV.tegner() ? rw(btn('Nytt rom', () => SV.nyttRom())) : null)),
     ui.bareUkjent || ui.romSok ? null : SV.setUt(),
     rom.length > 8 ? h('input', { type: 'search', id: 'romSok', class: 'rom-sok', placeholder: 'Finn rom eller punkt', 'aria-label': 'Finn rom eller punkt', value: ui.romSok || '', oninput: e => { ui.romSok = e.target.value; romFilter($('view')); } }) : null,
     rom.length ? grupperEtasje(rom).map(([et, rs]) => { const l = rs.map(vRomArk).filter(Boolean); return l.length ? h('section', { class: 'romliste' }, h('h2', { class: 'etasje', text: et }), l) : null; }).concat(ui.bareUkjent && !liste('punkter').some(p => erEl(p.type) && !(p.kursId && S.kurser[p.kursId])) ? h('p', { class: 'lede', text: 'Alle elektriske punkter har kjent kurs.' }) : null) :
-      h('div', { class: 'empty' }, h('h2', { text: 'Ingen rom lagt inn' }),
-        h('p', { text: 'Legg inn ett rom om gangen, og punktene i rommet etter hvert som du finner dem.' }),
-        rw(btn('Legg inn rom', () => SV.nyttRom(), 'primary')))
+      SV.tomtForRom('Når rommene er lagt inn, står stikk, lys og kraner i hvert av dem her.')
   ];
 }
 /* Rommet i smått, med sin egen form. Et rom uten mål får en stiplet rute. */
@@ -1087,7 +1092,7 @@ function medHoyde(old, v) {
 }
 function redigerPunkt(id, preset) {
   const rom = romSortert();
-  if (!rom.length) { toast('Legg inn et rom først.'); SV.nyttRom(); return; }
+  if (!rom.length) { if (SV.tegner()) toast('Legg inn et rom først.'); SV.nyttRom(); return; }
   const old = id ? S.punkter[id] : {};
   const kursvalg = [['', 'Ukjent eller ikke aktuelt']];
   for (const s of skapSortert()) for (const k of kurserI(s.id)) kursvalg.push([k.id, `${s.navn}: ${kursTittel(k)}${k.status === 'planlagt' ? ' (planlagt)' : ''}`]);

@@ -14,7 +14,7 @@ const hus = (y, i, malt = false) => {
     apninger: { vestvindu: a('vindu', h, y + 1, h, y + 2.2), forside: a('dør', y + 1, D - h, y + 2, D - h), mellom: a('dør', y + 4 + i / 2, y + 2, y + 4 + i / 2, y + 2.9), ostvindu: a('vindu', B - h, y + 3, B - h, y + 4), bak: a('vindu', x2 + 1, h, x2 + 2, h) }, punkter: { p: { navn: 'Stikk', romId: 'v', type: 'Stikkontakt', kursId: '', bekreftet: false, watt: null, notat: '', pos: { x: 0.01, y: 0.5 } } } };
 };
 async function side(data, valg = PC, vei = 'plan') {
-  const s = await (await b.newContext(valg)).newPage(); vokt(s, feil); await s.goto(t.url + '?demo#oversikt'); await s.waitForSelector('body:not(.stengt)');
+  const s = await (await b.newContext(valg)).newPage(); vokt(s, feil); await s.goto(t.url + '?demo&tegne=paa#oversikt'); await s.waitForSelector('body:not(.stengt)');
   if (data) await s.evaluate((d) => { const { S, write } = window.SV; for (const c of ['rom', 'punkter', 'apninger', 'uteplasser', 'nett', 'kurser', 'skap', 'saker', 'nettmal', 'vedlikehold', 'dokumenter']) for (const id of Object.keys(S[c] || {})) if (!(d[c] || {})[id]) write(c, id, null); for (const [c, o] of Object.entries(d)) for (const [id, x] of Object.entries(o)) write(c, id, x); }, data);
   await s.waitForTimeout(100); await s.evaluate((v) => { location.hash = v; }, vei); await s.waitForSelector(vei.startsWith('plan') ? '.planark' : '.kl-rom-gulv'); return s;
 }
