@@ -30,6 +30,9 @@ position:relative;width:100%;height:100%;min-height:300px;overflow:hidden;border
 .h3d-prikk{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}.h3d-kort b{display:block;overflow:hidden;text-overflow:ellipsis}.h3d-kort span{display:block;font-size:12.5px;color:var(--i2);overflow:hidden;text-overflow:ellipsis}.h3d-kort em{font-style:normal;font-weight:600}.h3d .varsel{color:var(--v);font-weight:600}
 .h3d-melding{position:absolute;left:50%;top:calc(12px + var(--topp,0px));transform:translateX(-50%);margin:0;width:max-content;max-width:calc(100% - 24px);padding:7px 13px;border-radius:8px;background:var(--f);box-shadow:0 1px 3px rgba(0,0,0,.22);font-size:13.5px;text-align:center;pointer-events:none;text-wrap:balance}
 .h3d-om{position:absolute;left:12px;bottom:calc(12px + var(--bunn,0px));max-width:min(340px,calc(100% - 24px));border-radius:8px;background:var(--f);box-shadow:0 1px 3px rgba(0,0,0,.22);font-size:13px;z-index:3}
+/* målebånd */
+.h3d-maal{position:absolute;pointer-events:none;left:0;top:0;z-index:3;padding:4px 10px;border-radius:7px;background:var(--a);color:#fff;font:700 15px/1.3 inherit;font-family:inherit;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.3)}.h3d-maal[hidden]{display:none}.h3d[data-maal] .h3d-navn *{pointer-events:none}.h3d[data-maal] canvas{cursor:crosshair}
+.h3d[data-nettopp] :is(.h3d-om,.h3d-tilbake,.h3d-melding){pointer-events:none}
 .h3d-om summary{padding:9px 13px;cursor:pointer;color:var(--i2);font-weight:500;border-radius:8px;min-height:36px}.h3d-om summary:focus-visible,.h3d button:focus-visible{outline:2px solid var(--a);outline-offset:1px}
 .h3d-om-inn{padding:0 13px 11px;max-height:min(300px,45vh);overflow:auto}.h3d-om h3{margin:6px 0 3px;font:600 13px/1.3 inherit;font-size:13px}.h3d-om ul{margin:0;padding:0 0 0 17px}.h3d-om li{margin:3px 0;color:var(--i2)}
 .h3d-om li button{padding:3px 0;border:0;background:none;font:inherit;font-weight:600;color:var(--a);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
@@ -71,5 +74,7 @@ position:relative;width:100%;height:100%;min-height:300px;overflow:hidden;border
 .h3d-om[open]~.h3d-tilbake{z-index:1}
 .h3d-tomt{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(380px,calc(100% - 32px));padding:18px 22px;border-radius:10px;background:var(--f);box-shadow:0 2px 6px rgba(0,0,0,.12),0 14px 40px rgba(0,0,0,.2);text-align:center;pointer-events:none}
 .h3d-tomt h2{margin:0 0 6px;font:700 21px/1.2 var(--font-display,"Barlow Semi Condensed","Arial Narrow",system-ui,sans-serif)}.h3d-tomt p{margin:0;text-wrap:pretty}.h3d-tomt .svak{margin-top:9px;font-size:13px;color:var(--i2)}
+@media (max-width:374px){.h3d.medkort .h3d-om{display:none}}
+@media (max-width:480px){.h3d .h3d-om:not([open]) summary{width:44px;height:44px;min-height:0;box-sizing:border-box;padding:0;font-size:0;list-style:none;text-align:center}.h3d .h3d-om:not([open]) summary::-webkit-details-marker{display:none}.h3d .h3d-om:not([open]) summary::before{content:'i';font:italic 700 19px/44px Georgia,serif;color:var(--i)}}
 @media (max-width:480px){.h3d-rom b{font-size:14.5px}.h3d-rom.trang b{font-size:12px;line-height:16px}.h3d-rom span{font-size:11.5px}.h3d-om{max-width:calc(100% - 24px)}}
 @media (prefers-reduced-motion:reduce){.h3d-navn{transition:none}}`;

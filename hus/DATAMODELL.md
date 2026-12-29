@@ -18,7 +18,7 @@ Hver samling er et oppslag `{ id: rad }`. Tall lagres som tall. Ukjent er `null`
 | `meta/bygg` | **ny**, se under |
 | `skap` | navn, nett, hovedsikring, jfb, plassering, romId (rommet skapet står i, valgfritt), notat, sort |
 | `kurser` | skapId, nr, navn, ampere, kar, tverrsnitt, jord (ja, nei, ukjent), status (antatt, bekreftet, planlagt), notat, testet (dato, valgfritt), iRunden (valgfritt) |
-| `rom` | navn, etasje, del (Hoveddel, Utleiedel), notat, plan, kartlagt (dato når kartleggingsrunden er ferdig i rommet, ellers null), homey (liste med id-er, valgfritt), godNatt (om «God natt» i 3D skal slukke lysene der, valgfritt), mobler (møbler som er flyttet eller tatt bort, valgfritt, se `3d/README.md`) |
+| `rom` | navn, etasje, del (Hoveddel, Utleiedel), notat, plan, kartlagt (dato når kartleggingsrunden er ferdig i rommet, ellers null), homey (liste med id-er, valgfritt), godNatt (om «God natt» i 3D skal slukke lysene der, valgfritt), mobler (møbler som er flyttet eller tatt bort, valgfritt, se `3d/README.md`), veggtyper (valgfritt, se Bygget) |
 | `punkter` | navn, romId, type, kursId, bekreftet, watt, notat, pos, uteplassId, testet (dato, valgfritt), homey (id til enheten i Homey, valgfritt), montert (årstall, valgfritt), bak (valgfritt, se `pos` lenger nede) |
 | `apninger` | **ny**, dører og vinduer, se under |
 | `uteplasser` | **ny**, terrasser, carport og trapper ute, se under |
@@ -26,7 +26,7 @@ Hver samling er et oppslag `{ id: rad }`. Tall lagres som tall. Ukjent er `null`
 | `vedlikehold` | tittel, kategori, romId, antall, enhet, maaned, notat, historikk, engang, forslag, punktId (det jobben gjelder, valgfritt) |
 | `plan` | bilde å tegne etter, per etasje |
 | `nett` | navn, type, forelderId, kobling, romId, merke, status, notat, sort, pos, uteplassId, bak (valgfritt) |
-| `nettmal` | dato, tid, sted, romId, dbm, node, kanal, ping, tap, ned, opp, notat |
+| `nettmal` | dato, tid, sted, romId, dbm, node, kanal, ping, tap, ned, opp, notat, pos (hvor i rommet det ble målt, `{ x, y }` som andel 0–1, valgfritt), pingTil (`nettsiden` når pingen er målt av siden selv, ellers er den til ruteren) |
 | `dokumenter` | tittel, kategori, dato, romId, sakId, punktId, nettId, fil, filtype, storrelse, lenke, notat, prosjektId, fase (før, åpen, etter), flate (de tre siste er valgfrie) |
 
 Etasjene heter `Kjeller / sokkel`, `1. etasje`, `2. etasje`, `Loft`, `Ute` og `Ikke plassert`.
@@ -70,6 +70,8 @@ Et rom uten `plan` er ikke plassert. Det skal vises som «ikke plassert», aldri
 ```
 
 - `omriss`: ytterkanten av etasjen, altså utsiden av ytterveggen. Mangler den, regnes den ut fra rommene.
+- `veggtype` og `ytterveggtype`: valgfrie, `{ "1. etasje": "gips" }`. Det vanlige i etasjen: `gips`, `trepanel`, `flis`, `mur` eller `betong`. `dekketype`: `{ "2. etasje": "tre" }`, dekket under den etasjen, `tre` eller `betong`.
+- `rom/<id>.veggtyper`: `{ "<nabo-id>": "betong" }`, unntaket for veggen mellom to rom. Den ligger alltid på rommet med den id-en som kommer først i alfabetet, så veggen har ett svar. Brukes til å regne ut wifi, se `NETT.md`.
 - `fasade.type`: `mur`, `panel` (stående), `kledning` (liggende) eller `ukjent`.
 - `fasade[etasje].gavl`: valgfri `{ type, farge }` for trekanten under taket, når den har en annen kledning enn veggen under. Settes på øverste etasje.
 - `pipe.x`, `pipe.y` er øverste venstre hjørne, som for rom. `pipe.topp` er høyden over gulvet i nederste etasje. Pipa kan stå utenfor veggen.

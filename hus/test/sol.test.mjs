@@ -51,5 +51,5 @@ test('angre fra en annen side spør først og sier hva og hvor', async () => {
   await s.click('#dlg >> text=Avbryt'); assert.equal(await s.evaluate(() => !!window.SV.S.punkter.nytt1), true); await s.click('#angre'); await s.click('#dlg .btn:text-is("Angre")'); assert.equal(await s.evaluate(() => !!window.SV.S.punkter.nytt1), false); await s.context().close();
 });
 test('veien tilbake til hovedsiden står øverst på alle sidene', async () => {
-  for (const v of [MOBIL, PC]) { const s = await side(v, 'plan'); for (const h of ['plan', 'saker', 'sol']) { await s.evaluate((h) => { location.hash = h; }, h); const a = s.locator('.top a:has-text("Hovedsiden")'); assert.ok(await a.isVisible(), h); assert.equal(await a.getAttribute('href'), '/'); assert.ok((await a.boundingBox()).height >= 24); } await s.context().close(); }
+  for (const v of [MOBIL, PC]) { const s = await side(v, 'plan'); for (const h of ['plan', 'saker', 'sol']) { await s.evaluate((h) => { location.hash = h; }, h); const a = s.locator('.top a:has-text("Hovedsiden")'); assert.ok(await a.isVisible(), h); assert.equal(await a.getAttribute('href'), '/'); const k = await a.boundingBox(); assert.ok(k.height >= 44 && k.width > 110, JSON.stringify(k)); assert.equal(await s.locator('.top .brand').innerText().then((t) => t.split('\n')[0].trim()), 'Hovedsiden'); } await s.context().close(); }
 });

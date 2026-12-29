@@ -74,7 +74,7 @@ function status() {
   const rom = liste('rom').filter(r => r.etasje !== 'Ute'), plass = rom.filter(r => r.plan && typeof r.plan.b === 'number').length;
   const inn = SV.sol.innst(), t = SV.sol.solPaa(today(), inn), kl = m => SV.sol.kl(SV.sol.veggMin(m));
   const k = liste('kurser').filter(x => x.status !== 'planlagt'), saker = liste('saker').filter(x => x.status !== 'løst'), hoy = saker.filter(x => x.alvor === 'høy' || x.alvor === 'kritisk').length;
-  const mal = SV.nett.siste().filter(m => typeof m.ping === 'number').sort((a, b) => b.ping - a.ping)[0];
+  const mal = SV.nett.siste().filter(m => typeof m.ping === 'number' && !m.pingTil).sort((a, b) => b.ping - a.ping)[0];
   const ved = SV.oppgaver(), naa = ved.filter(o => o.f && o.f.niva !== 'senere').length, neste = ved.find(o => o.f && o.f.niva === 'senere');
   const dok = liste('dokumenter').length;
   return [

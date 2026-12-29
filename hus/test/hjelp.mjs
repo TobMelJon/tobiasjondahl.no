@@ -11,12 +11,12 @@ export const chromium = { launch: ({ args = [], ...o } = {}) => ekte.launch({ ..
 
 const TYPER = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 /** husk: svar som GitHub Pages, der nettleseren får beholde filene i ti minutter. endre(sti, innhold) kan bytte ut en fil.
-    styr.nede: ingen svar. styr.treg: svarer aldri. styr.henger: én sti som aldri får svar. styr.bytt: { '/hus/js/x.js': (tekst) => ny tekst } */
+    styr.svar(sti, req, res): svarer selv når den gir true. styr.nede: ingen svar. styr.treg: svarer aldri. styr.henger: én sti som aldri får svar. styr.bytt: { '/hus/js/x.js': (tekst) => ny tekst } */
 export async function tjener({ husk = false, endre = (sti, b) => b } = {}) {
   const styr = { nede: false, treg: false, henger: '', bytt: {} };
   const s = http.createServer(async (req, res) => {
     if (styr.nede) { req.socket.destroy(); return; } if (styr.treg) return;
-    let sti = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)); if (sti.endsWith('/')) sti += 'index.html'; if (sti === styr.henger) return;
+    let sti = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)); if (sti.endsWith('/')) sti += 'index.html'; if (sti === styr.henger) return; if (styr.svar && styr.svar(sti, req, res)) return;
     try { let b = endre(sti, await readFile(join(ROT, sti))); if (styr.bytt[sti]) b = styr.bytt[sti](String(b)); res.writeHead(200, { 'content-type': TYPER[extname(sti)] || 'application/octet-stream', 'cache-control': husk ? 'max-age=600' : 'no-store' }); res.end(b); }
     catch { res.writeHead(404); res.end('Finnes ikke'); }
   });
