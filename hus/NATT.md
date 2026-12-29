@@ -1,3 +1,3 @@
-- Ferdig: runde 1–57. Siste: Saker med en hånd (måling, notat, bilde, ett steg om gangen).
-- I arbeid: Hjem som sentralbord, så tom tilstand.
+- Ferdig: runde 1–58. Siste: Hjem som sentralbord på telefon.
+- I arbeid: tom tilstand, side for side.
 - Neste: finpuss av det gjennomgangen finner. Å følge med på: uten-nett-testen om ny utgave hang én gang uten kjent årsak.

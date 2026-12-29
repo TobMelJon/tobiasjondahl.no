@@ -43,6 +43,17 @@ function endreSteg(id) {
   ark('Neste steg', [t, h('p', { class: 'small dim', text: 'Skriver du en plan med 1. 2. 3., får du ett steg om gangen.' })], () => { const g = endreSak(id, (x) => { x.nesteSteg = t.value.trim(); }); SV.render(); if (g) toast('Neste steg er lagret.', g); return ''; }); t.focus();
 }
 
+/* ---------- på Hjem ---------- */
+const tilSak = (id) => SV.go('saker', () => { ui.sakId = id; SV.nullDraft(); });
+/* Én linje om hva saken gjelder, og én om hva som er neste. Kurser som skal stå av, står først. */
+SV.sakKort = (x) => { const { steg } = stegene(x.nesteSteg), av = SV.runde.avFor(x), n = steg[0] && steg[0].tekst;
+  return h('button', { type: 'button', class: 'rad hjem-sak' + (av.length ? ' av' : ''), 'data-sak': x.id, onclick: () => tilSak(x.id) }, h('span', { class: 'rad-main' }, av.length ? h('span', { class: 'flag crit', text: `${stor(av.join(' og '))} skal stå av` }) : null, h('b', { text: x.tittel || 'Uten tittel' }), h('span', { class: 'meta', text: n ? 'Neste: ' + n : 'Neste steg er ikke bestemt' })), av.length ? null : SV.sev(x.alvor)); };
+/* Loggfør i den eneste åpne saken, eller velg hvilken. Den du sist skrev i, står øverst. */
+SV.loggforSak = () => {
+  const l = liste('saker').filter((x) => x.status !== 'løst').sort((a, b) => String(b.oppdatert || '').localeCompare(String(a.oppdatert || '')) || SV.sakSort(a, b)); if (l.length === 1) { tilSak(l[0].id); return; }
+  const d = $('dlg'); d.replaceChildren(h('div', { class: 'form' }, h('header', { class: 'form-head' }, h('div', { class: 'grow' }, h('h2', { text: 'Hvilken sak?' })), btn('Lukk', () => d.close(), 'ghost')), h('div', { class: 'form-body' }, l.slice(0, 8).map((x) => h('button', { type: 'button', class: 'ark-rad', onclick: () => { d.close(); tilSak(x.id); } }, h('span', { class: 'ark-navn' }, h('b', { text: x.tittel || 'Uten tittel' }), h('span', { class: 'meta', text: `Sist endret ${fmtDato(x.oppdatert)}` }))))))); d.showModal();
+};
+
 /* ---------- siden ---------- */
 SV.sakside = (id) => {
   const x = S.saker[id], r = S.rom[x.romId], d = ui.draft, hyp = x.hypoteser || [], logg = (x.logg || []).map((y, i) => ({ ...y, i })).sort((a, b) => String(b.dato || '').localeCompare(String(a.dato || '')) || b.i - a.i), { foran, steg } = stegene(x.nesteSteg), lost = x.status === 'løst', bilde = () => SV.taBilde({ tittel: x.tittel || 'Sak', sakId: id, romId: x.romId || '' });

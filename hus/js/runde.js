@@ -152,6 +152,7 @@ function seOver(kid) {
 }
 
 SV.runde = {
+  avFor: (x) => (skalAv(x) ? SV.skapSortert().flatMap((y) => montert(y.id)).filter((k) => sakene(k).av && sakene(k).sikre.some((y) => y.id === x.id)).map(liten) : []),
   utenLast, skalAv: (k) => sakene(k).av, merke: (k) => { const m = sakMerke(k); return m ? h('span', { class: 'chip ' + m[0], text: m[1] }) : null; }, tekst: () => tell(alle()).tekst,
   side() {
     const [, id, hva] = ui.sub.split('/'), k = S.kurser[id]; if (ui.readOnly) return [h('div', { class: 'empty' }, h('h1', { text: 'Sikringsrunden' }), h('p', { text: 'Du kan bare lese her, så runden må tas av en som kan endre.' }), h('a', { class: 'btn', href: '#kurser' }, 'Til kursene'))];
@@ -162,6 +163,6 @@ SV.runde = {
   /* På El og Hjem */
   kort() {
     const l = alle(); if (ui.readOnly || !l.length) return null; const { n, av: ialt, tekst } = tell(l), r = les(), paa = S.kurser[r.paa], i = l.find((k) => begynt(k.id, r));
-    return h('a', { class: 'sheet kl-kort', id: 'runde_kort', href: '#' + vei(!paa && i ? i.id : '') }, h('span', { class: 'rad-main' }, h('b', { text: i || paa ? 'Fortsett sikringsrunden' : 'Sikringsrunden' }), h('span', { class: 'meta', text: paa ? (sakene({ ...paa, id: r.paa }).sikre.length ? `La ${liten(paa)} stå av, saken på den er ikke løst` : `Husk å slå på ${liten(paa)} igjen`) : i ? `Du holder på med ${liten(i)}. ${tekst}` : n === l.length ? `Alle ${n} kursene er testet` : n === ialt ? tekst : `${tekst}. Slå av én sikring om gangen og merk hva som dør.` })), SV.fremdrift(n, ialt));
+    return h('a', { class: 'sheet kl-kort', id: 'runde_kort', href: '#' + vei(!paa && i ? i.id : '') }, h('span', { class: 'rad-main' }, h('b', { text: i || paa ? 'Fortsett sikringsrunden' : 'Sikringsrunden' }), h('span', { class: 'meta', text: paa ? (sakene({ ...paa, id: r.paa }).sikre.length ? `La ${liten(paa)} stå av, saken på den er ikke løst` : `Husk å slå på ${liten(paa)} igjen`) : i ? `Du holder på med ${liten(i)}. ${tekst}` : n === l.length ? `Alle ${n} kursene er testet` : n ? tekst : `${tekst}. Slå av én sikring om gangen og merk hva som dør.` })), SV.fremdrift(n, ialt));
   }
 };

@@ -374,7 +374,7 @@ test('«Kveld» er mørk, slår av lys inne og låser, men låser aldri en dør 
 test('færre trykk: utført fra Hjem, varsel åpner kursen, ny sak gjetter system og sted', async () => {
   const s = await side(MOBIL); await s.goto(t.url + '?demo#oversikt'); await s.waitForSelector('.hjem .oppg');
   await s.locator('.hjem .oppg >> text=Utført').first().click(); await s.waitForSelector('dialog[open]'); await s.keyboard.press('Escape');
-  await s.locator('.hjem .rad', { hasText: 'hvis alt går samtidig' }).first().click(); await s.waitForSelector('.kursark'); await s.keyboard.press('Escape');
+  await s.click('.hjem >> text=/^Vis alle/'); await s.locator('.hjem .rad', { hasText: 'hvis alt går samtidig' }).first().click(); await s.waitForSelector('.kursark'); await s.keyboard.press('Escape');
   await s.goto(t.url + '?demo#saker'); await s.click('text=Ny sak'); const felt = () => s.evaluate(() => [document.getElementById('f_system').value, window.SV.S.rom[document.getElementById('f_romId').value]?.navn || '']);
   await s.fill('#f_tittel', 'Det drypper på badet'); assert.deepEqual(await felt(), ['VVS', 'Bad']);
   await s.fill('#f_tittel', 'Rart'); assert.deepEqual(await felt(), ['El', '']);
