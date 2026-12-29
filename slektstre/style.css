@@ -2025,3 +2025,16 @@ a.sti-steg:hover { color: var(--blekk); text-decoration: underline; }
     .fest, .hele { gap: 5px; padding: 0 10px 0 7px; }
     .zoom button { min-width: 38px; }
 }
+/* Fargeforklaringen er lukket til man spør etter den */
+.forklaring-knapp { display: none !important; }
+@media (max-width: 760px) {
+    .forklaring { right: auto; justify-content: flex-start; padding: 0; gap: 10px 18px; border-radius: 24px; font-size: 1rem; }
+    .forklaring li:not(.forklaring-knapp) { display: none; }
+    .forklaring .forklaring-knapp { display: block !important; }
+    .forklaring-knapp::before { content: none !important; }
+    .forklaring-knapp button { min-height: 44px; padding: 0 18px; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; pointer-events: auto; }
+    .forklaring.apen { right: 8px; padding: 0 18px 16px; border-radius: 18px; background: #fff; }
+    .forklaring.apen li:not(.forklaring-knapp) { display: flex; }
+    .forklaring.apen .forklaring-knapp { flex: 1 0 100%; } .forklaring.apen button { padding: 0; font-weight: 600; }
+    .forklaring.apen button::after { content: " ×"; }
+}

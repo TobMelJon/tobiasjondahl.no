@@ -649,6 +649,11 @@ function oppdaterUndertittel() {
 function oppdaterForklaring() {
   const liste = $('#forklaring');
   liste.replaceChildren();
+  // På telefon tar forklaringen mye av skjermen, så der åpnes den med en knapp
+  const knapp = h('button', { type: 'button', 'aria-expanded': String(liste.classList.contains('apen')), onclick: () => {
+    knapp.setAttribute('aria-expanded', String(liste.classList.toggle('apen')));
+  } }, 'Hva betyr fargene?');
+  liste.appendChild(h('li', { class: 'forklaring-knapp' }, knapp));
   const typer = new Set([...app.tre.rel.values()].map((r) => r.type));
   for (const [type, navn] of Object.entries(TYPENAVN)) {
     if (!typer.has(type)) continue;
