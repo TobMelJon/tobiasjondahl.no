@@ -584,6 +584,8 @@ function oppdaterUndertittel() {
     if (undertittel.childNodes.length) undertittel.append(' · ');
     undertittel.append(...deler);
   };
+  // Rådene om hva man kan trykke på, får ikke plass øverst på telefon
+  const rad = (tekst) => undertittel.append(h('span', { class: 'undertittel-rad' }, `${undertittel.childNodes.length ? ' · ' : ''}${tekst}`));
   const megId = app.slekt.byId.has(app.meg.personId) ? app.meg.personId : null;
   const rot = app.slekt.byId.get(app.treRot);
   if (app.visning === 'alle' && rot) {
@@ -596,7 +598,7 @@ function oppdaterUndertittel() {
     leggTil(`${blod} i blodslekt med ${app.treRot === megId ? 'deg' : rot.navn}`);
     if (koblet - blod) leggTil(`${koblet - blod} inngiftet og familiene deres`);
     if (alle - koblet) leggTil(`${alle - koblet} ikke koblet ennå (helt til høyre)`);
-    leggTil('trykk på noen for kort info');
+    rad('trykk på noen for kort info');
     return;
   }
   if (app.visning !== 'naer' && rot) {
@@ -611,19 +613,21 @@ function oppdaterUndertittel() {
       leggTil(`Hele slekta til ${hvem}: ${antall} i blodslekt`);
       leggTil('inngiftede vises i «Alle»');
     }
-    leggTil('trykk på noen for kort info');
+    rad('trykk på noen for kort info');
     return;
   }
   if (rot && app.treRot !== megId) {
     const r = megId ? relasjon(app.slekt, megId, app.treRot).tekst.replace(/\s*\(.*\)$/, '') : '';
     const navn = r && r.toLowerCase() !== rot.navn.toLowerCase() ? `${rot.navn} (${r.toLowerCase()})` : rot.navn;
     leggTil(`${app.festet ? 'Festet' : 'I midten'}: ${navn}`);
-    if (app.festet) leggTil('trykk på noen for kort info');
+    if (app.festet) rad('trykk på noen for kort info');
   } else if (app.festet) {
-    leggTil('Festet · trykk på noen for kort info');
+    leggTil('Festet');
+    rad('trykk på noen for kort info');
   } else {
     const antall = app.personer.length;
-    leggTil(`${antall} ${antall === 1 ? 'person' : 'personer'} · trykk på noen for å sette dem i midten, eller fest den i midten med nålen`);
+    leggTil(`${antall} ${antall === 1 ? 'person' : 'personer'}`);
+    rad('trykk på noen for å sette dem i midten, eller fest den i midten med nålen');
   }
   const u = app.utvidelser.get(app.treRot);
   if (u && (u.opp.size || u.ned.size) && app.visning === 'naer') {
