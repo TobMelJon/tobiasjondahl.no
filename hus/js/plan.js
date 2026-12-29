@@ -307,9 +307,9 @@ function rad(x, navn, under, fn, farge, tekst) {
 const merkeFarge = (c, x) => (c === 'nett' ? 'var(--ink)' : iVann(x.type) ? 'var(--k-vann)' : lagFor(x) === 'annet' ? 'var(--ink-2)' : SV.kursFarge(x.kursId));
 const tingRad = (c, x) => rad(x, x.navn || 'Uten navn', [c === 'nett' ? x.type : lagFor(x) === 'el' ? (S.kurser[x.kursId] ? SV.kursTittel(S.kurser[x.kursId]) : 'ukjent kurs') : x.type, SV.sted(x) ? '' : 'plassering ikke satt'].filter(Boolean).join(', '), () => velgTing(c, x.id), merkeFarge(c, x));
 function kursark() {
-  const k = S.kurser[st.kurs], ps = liste('punkter').filter(p => p.kursId === st.kurs).sort(SV.navnSort), rom = SV.romSortert().filter(r => ps.some(p => p.romId === r.id));
+  const k = { ...S.kurser[st.kurs], id: st.kurs }, sak = SV.runde.merke(k), ps = liste('punkter').filter(p => p.kursId === st.kurs).sort(SV.navnSort), rom = SV.romSortert().filter(r => ps.some(p => p.romId === r.id));
   return [arkHode(SV.kursTittel(k), h('p', { class: 'meta', text: [k.ampere ? k.ampere + ' A' : '', k.tverrsnitt ? nb(k.tverrsnitt) + ' mm²' : '', ps.length ? `${ps.length} ${ps.length === 1 ? 'punkt' : 'punkter'} i ${rom.length} rom` : 'ingen punkter lagt inn'].filter(Boolean).join(' · ') }), true),
-    k.notat ? h('div', { class: 'blk' }, h('p', { class: 'note', text: k.notat })) : null,
+    sak ? h('div', { class: 'blk acts' }, sak, h('a', { class: 'btn mini', href: '#kurser/runde/' + encodeURIComponent(k.id) }, 'Se saken')) : null, k.notat ? h('div', { class: 'blk' }, h('p', { class: 'note', text: k.notat })) : null,
     rom.map(r => h('div', { class: 'blk' }, h('h3', { text: `${r.navn || 'Rom uten navn'}, ${kortEtasje(r.etasje).toLowerCase()}` }), ps.filter(p => p.romId === r.id).map(p => tingRad('punkter', p)))),
     h('div', { class: 'blk' }, h('div', { class: 'acts' }, btn('Velg en annen', () => { st.kurs = ''; st.kursliste = true; st.ark = 'halv'; SV.render(); }, 'mini'), h('a', { class: 'btn mini ghost', href: '#kurser' }, 'Åpne sikringsskapet')))];
 }
@@ -317,7 +317,7 @@ function tingKort() {
   const { c, id } = st.ting, x = { id, ...S[c][id] }, k = S.kurser[x.kursId], z = x.pos && typeof x.pos.z === 'number' ? x.pos.z : null, bilder = liste('dokumenter').filter(d => d[c === 'nett' ? 'nettId' : 'punktId'] === id);
   const linje = (a, b) => (b ? h('p', { class: 'ark-fakta' }, h('span', { text: a }), h('b', { text: b })) : null);
   return h('div', { class: 'blk ting-kort' }, h('div', { class: 'ting-topp' }, h('i', { class: 'merke stor' + (merkeFarge(c, x) ? '' : ' uten'), style: merkeFarge(c, x) ? `background:${merkeFarge(c, x)}` : null }, SV.ikon(x)), h('div', { class: 'grow' }, h('b', { text: x.navn || 'Uten navn' }), h('span', { class: 'meta', text: x.type || 'Annet' })), ikKnapp('lukk', 'Lukk ' + (x.navn || 'punktet'), () => { st.ting = null; SV.render(); })),
-    c === 'punkter' && SV.erEl(x.type) ? linje('Kurs', k ? SV.kursTittel(k) + (x.bekreftet ? ', testet' + (x.testet ? ' ' + SV.fmtDato(x.testet) : '') : ', ikke testet') : 'Ukjent') : null, linje('Høyde over gulvet', z == null ? '' : nb2(z) + ' m'), linje('Effekt', x.watt ? nb(x.watt) + ' W' : ''), linje('Merke', x.merke), c === 'punkter' && SV.enhetPaa ? SV.enhetPaa(x) : null, SV.sted(x) || SV.hvor.erTing(x) ? null : h('p', { class: 'flag warn', text: 'Plasseringen er ikke satt.' }),
+    c === 'punkter' && SV.erEl(x.type) ? linje('Kurs', k ? SV.kursTittel(k) + (x.bekreftet ? ', testet' + (x.testet ? ' ' + SV.fmtDato(x.testet) : '') : ', ikke testet') : 'Ukjent') : null, k && c === 'punkter' && SV.runde.skalAv({ ...k, id: x.kursId }) ? h('p', { class: 'flag crit', text: 'Kursen skal stå av, det er en åpen sak på den.' }) : null, linje('Høyde over gulvet', z == null ? '' : nb2(z) + ' m'), linje('Effekt', x.watt ? nb(x.watt) + ' W' : ''), linje('Merke', x.merke), c === 'punkter' && SV.enhetPaa ? SV.enhetPaa(x) : null, SV.sted(x) || SV.hvor.erTing(x) ? null : h('p', { class: 'flag warn', text: 'Plasseringen er ikke satt.' }),
     SV.hvor.innhold(x).length > 1 ? h('ul', { class: 'hvor-liste' }, SV.hvor.innhold(x).map(t => h('li', { text: t }))) : x.notat ? h('p', { class: 'note', text: x.notat }) : null,
     SV.bildene(bilder),
     h('div', { class: 'acts' }, rw(btn('Rediger', () => (c === 'nett' ? SV.nett.rediger(id) : SV.redigerPunkt(id)), 'mini')), c === 'punkter' && !st.rediger && (SV.hvor.erTing(x) || !SV.sted(x)) && SV.hvor.kanSettes(x.romId) ? rw(btn(SV.sted(x) ? 'Flytt' : 'Sett i kartet', () => SV.hvor.flytt(id), 'mini')) : null, rw(btn('Ta bilde', () => SV.taBilde({ tittel: x.navn, romId: x.romId || '', [c === 'nett' ? 'nettId' : 'punktId']: id }), 'mini')), k && !st.rediger ? btn('Vis hele kursen', () => { st.kurs = x.kursId; st.valgt = st.ting = null; st.lag.el = true; SV.render(); visAlt(); }, 'mini') : null));
@@ -347,6 +347,7 @@ function velgRom(id, flyDit) {
 }
 function velgTing(c, id, flyDit = true) {
   const x = S[c][id], r = x && S.rom[x.romId]; if (!r) return;
+  if (st.kurs && x.kursId !== st.kurs) st.kurs = '';
   st.etasje = r.etasje; st.valgt = x.romId; st.ting = { c, id }; st.kursliste = false; if (st.ark === 'liten') st.ark = 'halv'; K && (K.arkNokkel = ''); SV.render();
   const p = SV.sted({ id, ...x }); if (flyDit) { if (p) { huskSted(); kam.rort = true; const v = vis({ x0: p.x - 1.6, y0: p.y - 1.3, x1: p.x + 1.6, y1: p.y + 1.3 }, 0, Math.max(smal() ? 72 : 100, ppm())); fly(v); } else flyTilRom(x.romId); }
 }
