@@ -40,14 +40,14 @@ function Tegner(lerret, N, M) {
        I skyen ligger den i flak på tvers av trådene, varm i kjernen og kald i kantene og mot høyre. I de andre formene ligger den i store, myke flak: mest fersken, rosa og lilla, med isblått og et drag av mint og gult ytterst som i skyen. Ikke hele skalaen på rad, da blir det en regnbue. Flakene vugger fram og tilbake, så blåfargen aldri glir helt ut.
        Den skifter langsomt med tiden, og pekeren virker som en ny vinkel mot lyset der den går. I formene dreier den fargene bare så vidt, så ordet «kontakt» ikke får en flekk som følger musen. */
     const FARGE = `
-        uniform float tid, sky; uniform vec2 str; uniform vec4 lys; // lys: pekeren x, y, hvor sterk den er, og skjermens høyde/bredde
+        uniform float tid, sky; uniform vec2 str; uniform vec4 lys; uniform vec3 fest; // lys: pekeren x, y, hvor sterk den er, og skjermens høyde/bredde. fest: hvor flakene ligger (x, y) og målestokken
         float trinn(float x){ float f=fract(x); return floor(x)+smoothstep(.2,.8,f); }
         vec2 tone(vec2 p, vec3 s){ // fargen, og hvor mye av den som synes
             vec2 q=p/str; float k=1.-abs(s.y*2.-1.);
             float flak=sin(s.x*9.+s.z*2.1+s.y*2.2-tid*.11)*.5+sin(s.x*21.-s.z*3.7-s.y*3.4+tid*.17)*.32+sin(s.x*4.3+s.z+tid*.07)*.5;
             float a=.3+.36*sqrt(k)+.15*trinn(flak*1.6)-.34*smoothstep(.55,1.,s.x+.12*sin(s.y*5.+s.z+tid*.13));
             vec2 d=(q-lys.xy)*vec2(1.,lys.w)*4.2;
-            float l=lys.z*exp(-dot(d,d)); vec2 r=p/min(str.x,str.y); r.x-=.17*step(str.x,str.y); // på høykant flyttes flakene, så ikke hele ordet blir blått
+            float l=lys.z*exp(-dot(d,d)); vec2 r=p*fest.z+fest.xy;
             float g=.5+.3*sin(r.x*3.8+r.y*3.-4.-.22*sin(tid*.13))+.24*sin(r.x*2.6-r.y*4.8+4.7+.18*sin(tid*.1+2.)); g=mix(.48,1.08,smoothstep(0.,1.12,g));
             return vec2(mix(g-l*.05,a+l*.3,sky),mix(1.08+.08*sin(r.x*5.-r.y*8.+tid*.1),1.,sky));
         }`, SKALA = DOGNET + `
@@ -174,10 +174,11 @@ function Tegner(lerret, N, M) {
 
     /* W og H er størrelsen på lerretet i piksler på siden, nf hvor mange tall som er skrevet til flater, og front hvor langt fra venstre det er tegnet (1 er alt).
        lag er [fra tråd, til tråd, sky, glod]: sky 1 er pastellene i skyen og 0 mørke tråder, glod er hvor mye farge. Et femte ledd er et eget lys { x, y, paa } i stedet for pekeren.
-       slor er inndelingen av skyen (se FORMER.baand), og hinne er styrken på hinnen mellom trådene i den. romlig er trekantene som skjuler det som ligger bak. */
+       slor er inndelingen av skyen (se FORMER.baand), og hinne er styrken på hinnen mellom trådene i den. romlig er trekantene som skjuler det som ligger bak.
+       fest er hvor fargeflakene ligger i formene: [x, y, målestokk], så flaket i punktet (px, py) på siden er (px, py) * målestokk + (x, y). Uten den følger flakene skjermen. */
     const tegn = o => {
         const D = window.DOGN, sett = P => gl.uniform3f(P.u('dogn'), D.skille, D.retning, D.mykt); // DØGN
-        const { W, H, tid, kvalitet, nf, front, romlig, lys, lag, slor, hinne } = o, B2 = lerret.width, H2 = lerret.height, tett = B2 / W;
+        const { W, H, tid, kvalitet, nf, front, romlig, lys, lag, slor, hinne, fest = [H >= W ? -.17 : 0, 0, 1 / Math.min(W, H)] } = o, B2 = lerret.width, H2 = lerret.height, tett = B2 / W;
         // Trådene tegnes for seg, og kan ha lavere oppløsning enn skjermen når det går tregt
         const b = Math.round(B2 * kvalitet), h = Math.round(H2 * kvalitet);
         gl.bindTexture(gl.TEXTURE_2D, bilde);
@@ -200,7 +201,7 @@ function Tegner(lerret, N, M) {
         gl.useProgram(traadP); gl.bindVertexArray(traadV); gl.bindBuffer(gl.ARRAY_BUFFER, traadB); gl.bufferSubData(gl.ARRAY_BUFFER, 0, hjorner);
         const perlemor = (P, sky, glod, l = lys) => {
             gl.uniform2f(P.u('str'), b, h); gl.uniform1f(P.u('tid'), tid); gl.uniform1f(P.u('sky'), sky); gl.uniform1f(P.u('glod'), glod); sett(P);
-            gl.uniform4f(P.u('lys'), l.x / W, l.y / H, l.paa, H / W);
+            gl.uniform4f(P.u('lys'), l.x / W, l.y / H, l.paa, H / W); gl.uniform3f(P.u('fest'), fest[0], fest[1], fest[2] * W / b);
         };
         gl.uniform1f(traadP.u('front'), front * b + 60);
         for (const [fra, til, sky, glod, l] of lag) { perlemor(traadP, sky, glod, l); gl.drawElements(gl.TRIANGLES, (til - fra) * (M - 1) * 6, gl.UNSIGNED_SHORT, fra * (M - 1) * 12); }

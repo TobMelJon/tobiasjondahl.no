@@ -8,7 +8,9 @@ const VINDUER = [[1600, 860], [1280, 720], [820, 1180], [390, 844]];
 const MAATER = {
     rullet: async s => { await s.goto(N.rot + '/'); await s.waitForSelector('.levende'); await s.evaluate(() => scrollTo(0, 1e6)); },
     'åpnet rett ned': async s => { await s.goto(N.rot + '/#kontakt'); },
-    'nytt vindu': async (s, W, H) => { await s.setViewportSize({ width: W + 210, height: H - 90 }); await s.goto(N.rot + '/#kontakt'); await s.waitForSelector('.levende'); await s.waitForTimeout(400); await s.setViewportSize({ width: W, height: H }); await s.evaluate(() => scrollTo(0, 1e6)); },
+    'nytt vindu': async (s, W, H) => { await s.setViewportSize({ width: W + 210, height: H - 90 }); await s.goto(N.rot + '/#kontakt'); await s.waitForSelector('.levende'); await s.waitForTimeout(400);
+        await s.evaluate(() => { window.endret = new Promise(r => addEventListener('resize', () => requestAnimationFrame(() => requestAnimationFrame(r)))); }); // målene tas først når siden har flyttet på alt
+        await s.setViewportSize({ width: W, height: H }); await s.evaluate(() => window.endret); await s.evaluate(() => scrollTo(0, 1e6)); },
 };
 // [navn, hva som klikkes, adressen]
 const LENKER = [['ordet', s => s.locator('.prosjekt:last-child .tittel'), '/kontakt/', [.3, .4]], ['Skriv til meg', s => s.getByText('Skriv til meg'), '/kontakt/'], ['Den gamle nettsiden', s => s.getByText('Den gamle nettsiden'), '/arkiv/'],
