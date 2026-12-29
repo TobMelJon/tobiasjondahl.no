@@ -1,3 +1,3 @@
 Ferdig: runde 1–16: etasjer, punkter, fem utseender, tre bevegelser, trapp, varm kveld, telefon fyller bredden, kart på høykant, start i stua, dører, Smart (lys, varme, strøm, åpent), eksempelmøbler, årstider, stillbilde (husbilde.js), startbilde fra bakken, huset delt opp i Varme, Strøm og Åpent, himmel og åser, SV.visI3D, rundturen, etasjene på rad på PC.
-I arbeid: ingenting. Siste runde: rommets kort viser sikringene, tingene og sakene der og har «Gå inn», «Finn» søker i rom, ting og sikringer, målebånd, og grovere tegning i to trinn når enheten henger etter. Før det: møbler kan flyttes med feltet rom.mobler.
-Neste: flere gjennomganger som bruker, og fart på en ekte telefon.
+I arbeid: ingenting. Siste runde: hver knapp er gått gjennom. 3D, Kart, Inne og Snitt er synlige knapper, tent kurs slås av med ett trykk på telefon, «Tak» gjør alltid noe, tomme lag sier fra, og «Valg» ruller bare nedover.
+Neste: «Strøm» og «Strøm nå» i varmekartet ligner på «Strømbruk» fra smarthuset, og bør samles sammen med Plan.
