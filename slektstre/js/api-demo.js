@@ -1,7 +1,7 @@
 // Demo-modus: samme grensesnitt som SupabaseApi, men alt lagres i nettleserens localStorage.
 // Reglene er de samme som i databasen (tilgang, gyldige koblinger, logg og sletting som kan angres).
 import { PERSONFELT, ENDRBARE_RELASJONSFELT } from './felt.js';
-import { DEMO_PERSONER, DEMO_RELASJONER } from './demo-data.js';
+import { DEMO_PERSONER, DEMO_RELASJONER, DEMO_TEGNINGER } from './demo-data.js';
 import { byggSlekt } from './relasjoner.js';
 import { fyllUt, fulltNavn } from './person.js';
 import { erDatokode } from './dato.js';
@@ -44,7 +44,7 @@ export class DemoApi {
     return {
       personer: kopi(DEMO_PERSONER),
       relasjoner: kopi(DEMO_RELASJONER),
-      bilder: [],
+      bilder: kopi(DEMO_TEGNINGER),
       invitasjoner: [],
       medlemmer: [{ brukerId: ADMIN, rolle: 'admin' }],
       brukere: {},

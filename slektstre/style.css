@@ -1963,8 +1963,17 @@ a.sti-steg:hover { color: var(--blekk); text-decoration: underline; }
 .note-opp { position: relative; margin: 0; padding: 0 6px; border: 0; background: none; color: var(--dempet); font: inherit; cursor: pointer; }
 .note-opp::after { content: ""; position: absolute; inset: -6px -8px; }
 .note-opp:hover { color: inherit; }
+.note:not([data-note])::before { content: "\2060"; } /* tallet blir ikke alene på neste linje */
 .note.funnet { border-radius: 4px; background: rgba(200, 150, 28, 0.35); }
 .note-liste li::marker { color: var(--dempet); font-variant-numeric: tabular-nums; }
+
+/* Fortellingene: veien dit fra personsiden og historiesiden. Selve sidene har fortellinger.css. */
+.side-innhold .fort-med { margin: 0; padding: 0; max-width: none; list-style: none; }
+.fort-med li + li { margin-top: 12px; }
+.fort-med a, .fort-inngang a { color: #2f5f98; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.fort-med a { font-family: var(--serif); font-size: 1.2rem; }
+.fort-med span { display: block; margin-top: 2px; max-width: 42rem; font-family: var(--sans); font-size: .95rem; line-height: 1.45; color: var(--dempet); }
+.fort-inngang { margin: 10px 0 0; }
 
 .tekst-bilde { position: relative; z-index: 1; float: right; clear: right; width: min(46%, 290px); margin: 5px 0 16px 26px; }
 .tekst-bilde.venstre { float: left; clear: left; width: min(40%, 250px); margin: 5px 26px 16px 0; } /* ved siden av faktaboksen */
@@ -2078,6 +2087,8 @@ a.sti-steg:hover { color: var(--blekk); text-decoration: underline; }
 @media (max-width: 760px) {
     .rediger-lenke { display: inline-block; margin-left: 4px; padding: 10px 8px; font-size: 1rem; }
     .note { font-size: 0.8em; }
+    .fort-med span { font-size: 1rem; }
+    .fort-med a, .fort-inngang a { display: inline-block; padding: 9px 0; }
     .note-tall::after { inset: -18px -14px; }
     .note-liste li { position: relative; padding-right: 32px; }
     .note-opp { position: absolute; top: 0; right: 0; }

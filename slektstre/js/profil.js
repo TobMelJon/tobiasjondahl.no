@@ -6,7 +6,9 @@ import { erDod, aarKort, iSted, stedUten } from './person.js';
 import { visDato, visDatoISetning, alderTekst } from './dato.js';
 import { finnAvvik } from './regler.js';
 import { delArtikkel, blokkNode, inlineNoder, tolkBlokker, escMd, nySamling } from './wiki.js';
-import { merkOrd, ordMedForklaring } from './ordliste.js';
+import { merkOrd } from './ordliste.js';
+import { noteTall, noteListe } from './noter.js';
+import { fortellingerOm, lenkeTilFortelling } from './fortellingsdata.js';
 import { visVedlegg, vedleggTittel, visTekstbilder, reserverTekstbilder } from './vedlegg.js';
 
 export function invitasjonsLenke(kode) {
@@ -283,7 +285,7 @@ export function visProfil(app, side, id, til = null) {
   const finnes = finnesFor(app);
   const { innledning, seksjoner: tekstSeksjoner, egenInnledning } = delArtikkel(p.historie);
   const samling = nySamling({
-    noteNode: (nr, noder) => ordMedForklaring(String(nr), noder, 'note-tall', { 'aria-label': `Note ${nr}` })
+    noteNode: noteTall
   });
   const tekstNode = (b) => {
     const el = blokkNode(b, finnes, samling);
@@ -367,6 +369,12 @@ export function visProfil(app, side, id, til = null) {
       kan ? h('p', { class: 'hint' }, 'Finnes personen allerede i treet? ',
         h('a', { href: `#/person/${id}/rediger?del=familie` }, 'Koble til en som finnes'), ' (også søsken).') : null) : null);
 
+  // Fortellingene personen er med i. Seksjonen kommer bare når det finnes noen.
+  const fortellingBoks = h('ul', { class: 'fort-med' });
+  const fortellinger = seksjon('fortellinger', 'Er med i fortellingen', fortellingBoks);
+  fortellinger.querySelector('.rediger-lenke')?.remove();
+  fortellinger.hidden = true;
+
   // Bilder og dokumenter: seksjonen og lenken i innholdslista dukker opp når vedleggene er hentet
   const vedleggBoks = h('div', { class: 'vedlegg-visning' });
   const galleri = seksjon('bilder', 'Bilder', vedleggBoks);
@@ -375,18 +383,8 @@ export function visProfil(app, side, id, til = null) {
 
   const hobbyer = String(p.hobbyer || '').split(/[,;\n]/).map((x) => x.trim()).filter(Boolean);
   if (hobbyer.length) seksjon('interesser', 'Hobbyer og interesser', h('ul', { class: 'merkelapper' }, hobbyer.map((x) => h('li', {}, x))));
-  // Fra noten i lista og tilbake til stedet i teksten
-  const tilTeksten = (nr) => h('button', { type: 'button', class: 'note-opp', 'aria-label': `Til note ${nr} i teksten`, title: 'Til stedet i teksten', onclick: () => {
-    const tall = [...kropp.querySelectorAll('.note-tall')].find((x) => x.textContent === String(nr));
-    if (!tall) return;
-    tall.scrollIntoView({ block: 'center' });
-    tall.focus({ preventScroll: true });
-    const note = tall.closest('.note');
-    note.classList.add('funnet');
-    setTimeout(() => note.classList.remove('funnet'), 2000);
-  } }, '↑');
   if (samling.noter.length) {
-    const noter = seksjon('noter', 'Noter', h('ol', { class: 'note-liste' }, samling.noter.map((n, i) => h('li', {}, inlineNoder(n.md, finnes), tilTeksten(i + 1)))));
+    const noter = seksjon('noter', 'Noter', noteListe(samling.noter, kropp, finnes));
     noter.querySelector('.rediger-lenke')?.remove();
   }
   if (p.kilder) seksjon('kilder', 'Kilder', h('div', { class: 'kilder' }, mdNoder(app, p.kilder)));
@@ -433,6 +431,16 @@ export function visProfil(app, side, id, til = null) {
     visVedlegg(app, p, vedleggBoks, liste);
     visSeksjon(galleri, 'bilder');
   }).catch(feilmelding);
+
+  app.hentFortellinger?.().then((alle) => {
+    const med = fortellingerOm(alle, id);
+    if (!med.length) return;
+    const tittel = med.length === 1 ? 'Er med i fortellingen' : 'Er med i fortellingene';
+    fortellinger.querySelector('h2 .overskrift-tekst').textContent = tittel;
+    innholdLenker.get('fortellinger').querySelector('button').textContent = tittel;
+    fortellingBoks.replaceChildren(...med.map((f) => h('li', {}, h('a', { href: lenkeTilFortelling(f) }, f.tittel), h('span', {}, f.ingress))));
+    visSeksjon(fortellinger, 'fortellinger');
+  });
 
   if (privat) {
     app.api.hentPrivat(id).then((x) => {

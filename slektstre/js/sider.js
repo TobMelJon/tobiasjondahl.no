@@ -6,6 +6,7 @@ import { FARGER } from './relasjoner.js';
 import { visHistorier as visMagasin, kortSlektskap } from './magasin.js';
 import { stederInnhold } from './steder.js';
 import { tidslinjeInnhold } from './tidslinje.js';
+import { inngang } from './fortellingsdata.js';
 
 const SIDER = [['historier', 'Historier'], ['steder', 'Steder'], ['tidslinje', 'Tidslinje']];
 const valgtSide = () => {
@@ -57,6 +58,7 @@ export function visHistorier(app, side) {
   const artikkel = side.firstElementChild;
   artikkel.querySelector('.wiki-topp').append(h('nav', { class: 'mag-meny', 'aria-label': 'Historier, steder og tidslinje' },
     SIDER.filter(([n]) => n !== valgt).map(([n, navn]) => h('a', { href: adresse(n) }, navn))));
+  inngang(app, side);
   artikkel.addEventListener('click', (e) => {
     const a = e.target.closest('a');
     if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
