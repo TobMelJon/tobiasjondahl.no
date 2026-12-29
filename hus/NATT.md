@@ -1,3 +1,3 @@
-- Ferdig: runde 1–28. Siste: ti steder med unødige trykk er rettet (Hjem, kurser, saker, Mer, Innstillinger).
-- I arbeid: farten på kartet med møblene på.
-- Neste: mange rom og lange navn i alle visninger. Å følge med på: uten-nett-testen om ny utgave hang én gang uten kjent årsak.
+- Ferdig: runde 1–29. Siste: små rom viser både navn og antall punkter, og Rom-siden har søk når huset har mange rom. Møblene på kartet er målt og er raske nok.
+- I arbeid: registrering av ti punkter på rad, gått på nytt.
+- Neste: tastatur og skjermleser på de nye sidene. Å følge med på: uten-nett-testen om ny utgave hang én gang uten kjent årsak.

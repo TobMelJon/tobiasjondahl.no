@@ -49,7 +49,8 @@ const stor = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : '';
 const liste = c => Object.entries(S[c]).map(([id, d]) => ({ id, ...d }));
 const erEl = t => { const x = TYPER.find(y => y[0] === t); return x ? x[1] === 1 : true; };
 const klar = () => ui.mode === 'klar';
-const navnSort = (a, b) => String(a.navn || '').localeCompare(String(b.navn || ''), 'nb');
+/* «Rom 3» før «Rom 12» */
+const rekke = new Intl.Collator('nb', { numeric: true }), navnSort = (a, b) => rekke.compare(String(a.navn || ''), String(b.navn || ''));
 
 function h(tag, attrs, ...kids) {
   const el = document.createElement(tag);
@@ -552,8 +553,20 @@ function vToggle(p, kid) {
 }
 
 /* ---------- Rom ---------- */
+/* Skjuler rommene som ikke passer. Treffer søket bare et punkt, står punktet under romnavnet. */
+function romFilter(rot) {
+  const t = String(ui.romSok || '').trim().toLowerCase(), har = x => String(x || '').toLowerCase().includes(t); let n = 0;
+  for (const a of rot.querySelectorAll('.romark')) {
+    const id = a.querySelector('.rom-hode').id.slice(4), pt = t && !har((S.rom[id] || {}).navn) ? liste('punkter').filter(p => p.romId === id && (har(p.navn) || har(p.type))) : [], vis = !t || pt.length || har((S.rom[id] || {}).navn);
+    a.hidden = !vis; if (vis) n++; const gml = a.querySelector('.rom-treff'); if (gml) gml.remove();
+    if (pt.length) a.querySelector('.ark-navn').append(h('span', { class: 'meta rom-treff', text: pt.slice(0, 3).map(p => p.navn || p.type).join(', ') + (pt.length > 3 ? ` og ${pt.length - 3} til` : '') }));
+  }
+  for (const l of rot.querySelectorAll('.romliste')) l.hidden = ![...l.querySelectorAll('.romark')].some(a => !a.hidden);
+  const f = rot.querySelector('#romSok'); if (f) { let m = $('romTomt'); if (!m) { m = h('p', { id: 'romTomt', class: 'dim', role: 'status' }); f.after(m); } m.textContent = n || !t ? '' : 'Ingen rom eller punkter passer.'; m.hidden = !!n || !t; }
+}
 function vRom() {
   const rom = romSortert();
+  if (ui.romSok) queueMicrotask(() => { if (ui.view === 'rom') romFilter($('view')); });
   return [
     h('div', { class: 'vhead' },
       h('div', null, h('h1', { text: 'Rom og punkter' }),
@@ -561,6 +574,7 @@ function vRom() {
       h('div', { class: 'acts' },
         h('label', { class: 'inline' }, h('input', { type: 'checkbox', id: 'bareUkjent', checked: ui.bareUkjent, onchange: e => { ui.bareUkjent = e.target.checked; render(); } }), 'Bare uten kjent kurs'),
         rw(btn('Nytt rom', () => SV.nyttRom())))),
+    rom.length > 8 ? h('input', { type: 'search', id: 'romSok', class: 'rom-sok', placeholder: 'Finn rom eller punkt', 'aria-label': 'Finn rom eller punkt', value: ui.romSok || '', oninput: e => { ui.romSok = e.target.value; romFilter($('view')); } }) : null,
     rom.length ? grupperEtasje(rom).map(([et, rs]) => { const l = rs.map(vRomArk).filter(Boolean); return l.length ? h('section', { class: 'romliste' }, h('h2', { class: 'etasje', text: et }), l) : null; }).concat(ui.bareUkjent && !liste('punkter').some(p => erEl(p.type) && !(p.kursId && S.kurser[p.kursId])) ? h('p', { class: 'lede', text: 'Alle elektriske punkter har kjent kurs.' }) : null) :
       h('div', { class: 'empty' }, h('h2', { text: 'Ingen rom lagt inn' }),
         h('p', { text: 'Legg inn ett rom om gangen, og punktene i rommet etter hvert som du finner dem.' }),
