@@ -68,7 +68,7 @@ function valg(etasje) {
   /* omrisset går utenpå ytterveggene, rommene er målt innvendig */
   const hvor = l.length && rom.length && SV.geo.innvendig(etasje) ? (l === om ? ' utvendig' : ' innvendig') : '';
   if (l.length && !rom.some(([, r]) => r.plan.malt)) for (const [i, n] of [[0, `Hele etasjen${hvor}, fra venstre til høyre`], [1, `Hele etasjen${hvor}, fra baksiden til forsiden`]]) { const v = l.map((p) => p[i]); ut.push(['hele' + i, n, Math.max(...v) - Math.min(...v)]); }
-  for (const [id, r] of rom.sort((a, b) => SV.navnSort(a[1], b[1]))) if (!r.plan.malt) vegger(r.plan).forEach((v, i) => { if (v.l >= 0.3) ut.push([id + '#' + i, `${r.navn}: ${sideNavn(v)}`, v.l]); });
+  for (const [id, r] of rom.sort((a, b) => SV.navnSort(a[1], b[1]))) if (!r.plan.malt) vegger(r.plan).forEach((v, i) => { if (v.l >= 0.3) ut.push([id + '#' + i, `${r.navn || 'Rom uten navn'}: ${sideNavn(v)}`, v.l]); });
   return ut;
 }
 SV.malestokk = (etasje, lukk) => {

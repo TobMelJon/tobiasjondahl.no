@@ -105,7 +105,7 @@ test('El og Rom: en sikring viser hva som henger på den, og veien til kartet', 
   await s.goto(t.url + '?demo#kurser'); await s.click('.skinne .sikring >> nth=1');
   await s.waitForSelector('.kursark >> text=Alt på samtidig'); await s.click('.kursark >> text=Vis i kartet');
   await s.waitForSelector('.p-punkt'); assert.equal(await s.evaluate(() => location.hash), '#plan'); assert.match(await s.title(), /^Plan/); assert.ok(await s.evaluate(() => window.SV.ui.plan.kurs));
-  await s.goto(t.url + '?demo#kurser'); await s.click('.kursrad >> nth=2'); await s.click('.kursark >> text=Slå av og test'); await s.waitForSelector('.kart-top >> text=Slå av denne sikringen'); await s.waitForSelector('.pt-toggle');
+  await s.goto(t.url + '?demo#kurser'); await s.click('.kursrad >> nth=2'); await s.click('.kursark >> text=Slå av og test'); await s.click('text=Jeg er klar'); await s.waitForSelector('.kart-top >> text=Slå av kurs 03'); await s.waitForSelector('.pt-toggle');
   await s.goto(t.url + '?demo#rom'); const hode = s.locator('.rom-hode', { hasText: 'Kjøkken' });
   assert.equal(await hode.getAttribute('aria-expanded'), 'false'); await hode.click(); assert.equal(await hode.getAttribute('aria-expanded'), 'true');
   await s.waitForSelector('.romark .rad.medmerke'); assert.deepEqual(feil, []); await c.close();
@@ -513,4 +513,14 @@ test('Bokstaver skrevet rett etter «Hvor er …» går ikke tapt, og å forlate
   const s = await side(MOBIL); await s.evaluate(() => { location.hash = 'oversikt'; }); await s.waitForSelector('.hjem-sok'); assert.equal(await s.evaluate(() => { document.querySelector('.hjem-sok').click(); return document.activeElement.id; }), 'plan_sok');
   await s.keyboard.type('ny stikkontakt i stua'); assert.equal(await s.inputValue('#plan_sok'), 'ny stikkontakt i stua'); await s.click('[role=option]:has-text("Ny stikkontakt")'); await s.waitForSelector('.btn:has-text("Bytt type")');
   await s.evaluate(() => { location.hash = 'oversikt'; }); await s.waitForSelector('.hjem-sok'); await s.click('.hjem-sok'); await s.keyboard.type('komf'); assert.equal(await s.inputValue('#plan_sok'), 'komf'); assert.equal(await s.locator('.btn:has-text("Bytt type")').count(), 0); await s.context().close();
+});
+
+test('Rom, kurs og punkt uten navn, etasje eller mål: hver side står, uten «undefined»', async () => {
+  const s = await side(MOBIL); await s.evaluate(() => { const { S } = window.SV; for (const k of Object.keys(S)) if (k !== 'meta') S[k] = {}; Object.assign(S, { meta: {}, rom: { a: { navn: 'Stue', etasje: '1. etasje' }, b: { etasje: '1. etasje', plan: { x: 0, y: 0, b: 3, d: 2 } }, c: {} }, skap: { h: {} }, kurser: { k: { skapId: 'h' } }, punkter: { p: { romId: 'a', type: 'Stikkontakt', kursId: 'k' }, r: { romId: 'b' } } }); });
+  for (const v of ['oversikt', 'plan', 'rom', 'kurser', 'husboka', 'lapper', 'lapper/smaa', 'lapper/skap', 'utskrift', 'kartlegg', 'kartlegg/b']) { await s.evaluate((x) => { location.hash = x; }, v); await s.waitForTimeout(80); const x = await s.evaluate(() => { const e = document.getElementById('view'); return e.innerText + [...e.querySelectorAll('[aria-label]')].map((a) => a.getAttribute('aria-label')).join(' '); }); assert.ok(x.length > 30 && !/undefined|NaN|kunne ikke vises/.test(x), v + ': ' + (/.{0,40}(undefined|NaN|kunne ikke vises)/.exec(x) || [''])[0]); }
+  await s.context().close();
+});
+
+test('Kartlegging: et trykk rett etter at rommet åpnes, går ikke tapt selv om nettleseren er sen med å tegne', async () => {
+  const s = await side(MOBIL); await s.evaluate(() => { window.requestAnimationFrame = (f) => setTimeout(() => f(performance.now()), 400); window.SV.hvor.flytt('p18'); }); await s.waitForSelector('.kl-flate'); const b = await s.locator('.kl-flate').boundingBox(); await s.mouse.click(b.x + b.width / 2, b.y + b.height / 2); await s.waitForFunction(() => window.SV.S.punkter.p18.pos, null, { timeout: 1500 }); await s.context().close();
 });

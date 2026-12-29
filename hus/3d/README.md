@@ -82,3 +82,5 @@ Avtalen står i `../DATAMODELL.md`. Dette kommer i tillegg:
 - Når det finnes `uteplasser`, regnes ikke rom i etasjen Ute som rom uten mål.
 - `settDogn(true/false)` viser «Et døgn»: egen klokke, sola etter dagens dato og lys etter planen i `dogn.js`. Krever at laget `sol` er på.
 - Bevegelsen `snitt` ligger i `snitt.js`. Skjermkortet klipper huset, og baksiden av vegger og dekker males i snittfargen. Flater som ikke er lukkede former, merkes med `userData.tynn`.
+- Fra andre sider: `SV.kanKursI3D(id)` sier om en kurs har punkter med plass i modellen, og `SV.visKursI3D(id)` åpner 3D med kursen tent.
+- Legges et rom inn i «Hvor står skapet?», brukes det som skapets plass. `skap.romId` går foran når det finnes.

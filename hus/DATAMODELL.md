@@ -16,13 +16,13 @@ Hver samling er et oppslag `{ id: rad }`. Tall lagres som tall. Ukjent er `null`
 | `meta/nod` | hovedkran, hovedbryter, slukkere, nettselskap, rorlegger, elektriker, forsikring |
 | `meta/sol` | lat, lon, forside (kompassgrader forsiden vender mot), hinder (8 høyder i grader: N NØ Ø SØ S SV V NV) |
 | `meta/bygg` | **ny**, se under |
-| `skap` | navn, nett, hovedsikring, jfb, plassering, notat, sort |
-| `kurser` | skapId, nr, navn, ampere, kar, tverrsnitt, jord (ja, nei, ukjent), status (antatt, bekreftet, planlagt), notat |
-| `rom` | navn, etasje, del (Hoveddel, Utleiedel), notat, plan, kartlagt (dato når kartleggingsrunden er ferdig i rommet, ellers null) |
-| `punkter` | navn, romId, type, kursId, bekreftet, watt, notat, pos, uteplassId |
+| `skap` | navn, nett, hovedsikring, jfb, plassering, romId (rommet skapet står i, valgfritt), notat, sort |
+| `kurser` | skapId, nr, navn, ampere, kar, tverrsnitt, jord (ja, nei, ukjent), status (antatt, bekreftet, planlagt), notat, testet (dato, valgfritt), iRunden (valgfritt) |
+| `rom` | navn, etasje, del (Hoveddel, Utleiedel), notat, plan, kartlagt (dato når kartleggingsrunden er ferdig i rommet, ellers null), homey (liste med id-er, valgfritt) |
+| `punkter` | navn, romId, type, kursId, bekreftet, watt, notat, pos, uteplassId, testet (dato, valgfritt), homey (id til enheten i Homey, valgfritt) |
 | `apninger` | **ny**, dører og vinduer, se under |
 | `uteplasser` | **ny**, terrasser, carport og trapper ute, se under |
-| `saker` | tittel, system, alvor, status, romId, symptom, nesteSteg, hypoteser, logg, opprettet, oppdatert |
+| `saker` | tittel, system, alvor, status, romId, symptom, nesteSteg, hypoteser, logg, opprettet, oppdatert, kursId (valgfritt), ikkeKurs (liste med kurser saken ikke gjelder, valgfritt) |
 | `vedlikehold` | tittel, kategori, romId, antall, enhet, maaned, notat, historikk, engang, forslag |
 | `plan` | bilde å tegne etter, per etasje |
 | `nett` | navn, type, forelderId, kobling, romId, merke, status, notat, sort, pos, uteplassId |

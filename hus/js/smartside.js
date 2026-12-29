@@ -1,6 +1,7 @@
 // Siden «Smart»: huset slik det er nå, og planen for det som kan bli smart. Gir også etasjekartet laget «Smart».
 // Tallene kommer fra smart.js. Er kilden eksempelet, står det over dem. Planen ligger i meta/smart.
 import * as smart from './smart.js';
+import { vEnheter } from './enheter.js';
 const SV = window.SV;
 const { S, ui, h, s, btn, rw, liste, clone, write, toast, nb } = SV;
 
@@ -66,6 +67,7 @@ function vNaa() {
     varsel.length ? h('p', { class: 'flag crit', role: 'alert', text: varsel.map((e) => e.navn + ': ' + (e.evner.alarm_water ? 'vann oppdaget' : 'røyk oppdaget')).join('. ') }) : null,
     l.length ? h('div', { class: 'sm-korter' }, maler ? kort('Strøm nå', watt(maler.evner.measure_power || 0)) : null, f.length ? kort('Inne', grad(f.reduce((a, e) => a + e.evner.measure_temperature, 0) / f.length), 'snitt av ' + f.length + (f.length === 1 ? ' føler' : ' følere')) : null,
       kort('Lys på', String(lys.length), lys.map((e) => e.navn).join(', ') || 'Alt er av', lys.length ? btn('Slå av alt lys', async () => { try { for (const e of lys) await smart.sett(e.id, 'onoff', false); } catch (x) { toast(x.message); } SV.render(); }, 'mini') : null), kort('Åpne dører og vinduer', String(apne.length), apne.map((e) => e.navn).join(', ') || 'Alt er lukket')) : h('div', { class: 'empty' }, h('h2', { text: 'Ingen enheter ennå' }), h('p', { text: sta.ok === null ? 'Henter enhetene fra Homey …' : 'Homey svarte uten noen enheter.' })),
+    vEnheter(l),
     vStrom(l, maler),
     h('p', null, h('button', { type: 'button', class: 'btn', onclick: () => { ui.plan.lag.smart = true; SV.go('plan'); } }, 'Vis i etasjekartet')),
     h('div', { class: 'sm-romliste' }, rom.map((r) => h('section', { class: 'sheet' }, h('header', { class: 'sheet-head' }, h('h2', { text: r.navn || 'Rom uten navn' })), l.filter((e) => e.rom === r.id).map(enhetsrad))), uten.length ? h('section', { class: 'sheet' }, h('header', { class: 'sheet-head' }, h('h2', { text: rom.length ? 'Hele huset' : 'Enheter' })), uten.map(enhetsrad)) : null)];

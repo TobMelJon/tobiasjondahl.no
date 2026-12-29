@@ -1,3 +1,3 @@
-- Ferdig: runde 1–47. Siste: fire funn fra det ekte huset, og ny topp uten nett.
-- I arbeid: nesten tomt hus på telefon.
+- Ferdig: runde 1–54. Siste: kurser som skal stå av etter en sak, er merket på El og i sikringsrunden.
+- I arbeid: gjennomgang av de nye sidene i mørk drakt og på brede skjermer.
 - Neste: finpuss av det gjennomgangen finner. Å følge med på: uten-nett-testen om ny utgave hang én gang uten kjent årsak.

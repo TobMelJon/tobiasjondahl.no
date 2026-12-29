@@ -68,7 +68,7 @@ function settFerdig(ja) {
   write('rom', st.rom, { ...clone(r), kartlagt: ja ? SV.today() : null });
   if (!ja) { SV.render(); return; }
   const n = neste(st.rom); byttRom(n ? n.id : '');
-  st.melding = `${r.navn} er ferdig.` + (n ? '' : ' Alle rommene med mål er ferdige.'); SV.render();
+  st.melding = `${r.navn || 'Rommet'} er ferdig.` + (n ? '' : ' Alle rommene med mål er ferdige.'); SV.render();
 }
 
 /* ---------- tegningen ---------- */
@@ -80,7 +80,7 @@ function tegn() {
   const r = S.rom[st.rom], b = flate.getBoundingClientRect(), fl = flater(r); if (!fl.length || b.width < 10) return;
   const x0 = Math.min(...fl.map((q) => q.plan.x)), y0 = Math.min(...fl.map((q) => q.plan.y)), p = { x: x0, y: y0, b: Math.max(...fl.map((q) => q.plan.x + q.plan.b)) - x0, d: Math.max(...fl.map((q) => q.plan.y + q.plan.d)) - y0 }, kant = 34, bunn = 26, W = b.width, H = b.height, k = Math.min((W - 2 * kant) / p.b, (H - 2 * kant - bunn) / p.d);
   sk = { k, x0: p.x, y0: p.y, ox: (W - p.b * k) / 2, oy: (H - bunn - p.d * k) / 2 };
-  flate.setAttribute('viewBox', `0 0 ${W} ${H}`); flate.setAttribute('aria-label', 'Tegning av ' + r.navn);
+  flate.setAttribute('viewBox', `0 0 ${W} ${H}`); flate.setAttribute('aria-label', 'Tegning av ' + (r.navn || 'rommet uten navn'));
   const vei = (q) => 'M' + hjorner(q).map(([x, y]) => paaSkjerm(x, y).map((v) => v.toFixed(1)).join(' ')).join('L') + 'Z', g = [];
   /* rommet tegnes som i etasjekartet, med veggene, dørene og vinduene det har */
   const M = SV.kart.M, etg = harPlan(r) ? liste('rom').filter((o) => o.etasje === r.etasje && harPlan(o)).map((o) => ({ r: o, ...o.plan })) : [];
@@ -165,7 +165,7 @@ function detaljer({ c, id }) {
   const tak = (r.plan && r.plan.hoyde) || (((S.meta.bygg || {}).etasjer || []).find((e) => e.navn === r.etasje) || {}).hoyde || 2.4, naa = z != null ? z : vanlig != null ? vanlig : cm(tak - 0.05);
   const bilder = liste('dokumenter').filter((d) => d[c === 'punkter' ? 'punktId' : 'nettId'] === id).length;
   const kurser = c === 'punkter' && SV.erEl(x.type) ? SV.skapSortert().flatMap((k) => SV.kurserI(k.id).map((q) => [q.id, SV.kursTittel(q)])) : [];
-  const settKurs = (v) => { endre({ kursId: v, bekreftet: false }); if (v) st.sisteKurs = [v, ...st.sisteKurs.filter((k) => k !== v)].slice(0, 4); st.melding = ''; SV.render(); };
+  const settKurs = (v) => { endre({ kursId: v, bekreftet: false, testet: undefined }); if (v) st.sisteKurs = [v, ...st.sisteKurs.filter((k) => k !== v)].slice(0, 4); st.melding = ''; SV.render(); };
   /* ett trykk for det som er mest sannsynlig: kursene du brukte sist, og de som finnes i rommet */
   const forslag = kurser.length && !x.kursId ? [...new Set([...st.sisteKurs, ...liste('punkter').filter((q) => q.romId === st.rom && q.kursId).map((q) => q.kursId)])].filter((k) => S.kurser[k]).slice(0, 4) : [];
   return [
@@ -204,11 +204,12 @@ function vRom(id) {
   if (st.rom !== id) { st.serie = null; nullstill(); st.rom = id; }
   if (ui.kommTil) { nullstill(); st.plasser = ui.kommTil; ui.kommTil = null; }
   for (const k of ['valgt', 'plasser']) if (st[k] && !(S[st[k].c][st[k].id] && S[st[k].c][st[k].id].romId === id)) st[k] = null;
-  requestAnimationFrame(tegn);
+  /* tegnes før neste trykk kan komme. Ventet den på neste bilde, gikk et raskt trykk tapt fordi målestokken manglet. */
+  queueMicrotask(tegn);
   const nx = neste(id);
   return h('div', { class: 'kl-rom' },
     h('header', { class: 'kl-topp' }, h('button', { type: 'button', class: 'btn ghost', 'aria-label': 'Til romlista', onclick: () => { nullstill(); st.rom = ''; byttRom(''); } }, 'Rom'),
-      h('div', null, h('h1', { text: r.navn }), h('p', { class: 'small dim', text: `${n} plassert${u ? `, ${u} igjen` : ''}${r.kartlagt ? ' · ferdig' : ''}` })), h('span', { class: 'sync', id: 'kl_sync', role: 'status' })),
+      h('div', null, h('h1', { text: r.navn || 'Rom uten navn' }), h('p', { class: 'small dim', text: `${n} plassert${u ? `, ${u} igjen` : ''}${r.kartlagt ? ' · ferdig' : ''}` })), h('span', { class: 'sync', id: 'kl_sync', role: 'status' })),
     h('div', { class: 'kl-kart' }, flate),
     h('div', { class: 'kl-panel' },
       h('div', { class: 'kl-innhold', 'aria-live': 'polite' }, st.plasser ? plasserPanel() : st.serie ? seriePanel() : st.sted ? velgType() : st.valgt ? detaljer(st.valgt) : hvile(r)),
@@ -223,7 +224,7 @@ function vListe() {
   for (const r of romListe()) { if (!grupper.has(r.etasje)) grupper.set(r.etasje, []); grupper.get(r.etasje).push(r); }
   return [
     h('div', { class: 'vhead' }, h('div', null, h('h1', { text: 'Kartlegg huset' }), h('p', { class: 'lede', text: st.melding || 'Gå fra rom til rom og trykk inn hvor ting sitter. Det virker også der nettet er dårlig, så lenge appen er åpen.' })),
-      h('div', { class: 'acts' }, n ? btn((f.ferdige || plassert(n.id).length ? 'Fortsett med ' : 'Start med ') + n.navn, () => SV.kartlegg(n.id), 'primary') : null)),
+      h('div', { class: 'acts' }, n ? btn((f.ferdige || plassert(n.id).length ? 'Fortsett med ' : 'Start med ') + (n.navn || 'rommet uten navn'), () => SV.kartlegg(n.id), 'primary') : null)),
     !f.alle ? h('div', { class: 'empty' }, h('h2', { text: 'Ingen rom ennå' }), h('p', { text: 'Legg inn rommene først.' }), rw(btn('Legg inn rom', () => SV.nyttRom(), 'primary')))
       : h('section', null, h('div', { class: 'sheet' }, h('div', { class: 'stat' }, h('p', null, h('b', { text: `${f.ferdige} av ${f.alle}` }), ' rom er ferdige'), SV.fremdrift(f.ferdige, f.alle)))),
     [...grupper].map(([e, rom]) => h('section', null, h('h2', { text: e }), h('div', { class: 'sheet' }, rom.map((r) => {

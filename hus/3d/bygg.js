@@ -400,7 +400,7 @@ export function byggTomt(hus, bakke, terreng, F, { forside, nord, mobil, natt })
   const mt = new Mesh(ta(topp.geometri(R)), ta(new MeshLambertMaterial({ map: bilde, alphaTest: 0.5 }))), mk = new Mesh(ta(kant.geometri()), ta(new MeshLambertMaterial({ color: F.tomtKant })));
   mt.receiveShadow = true; g.add(mt, mk);
   /* Der huset står, er det hull i bakken. I snittet synes hullet, og da ligger det jord i det. */
-  let grop = null; { const l = hus.etasjer.find(e => e.omriss.length); if (l) { const S = new Samler(), y0 = Math.min(bakke, l.gulv) - 0.14; for (const o of l.omriss) { S.felt(o.ytre, y0); S.kant([...o.ytre].reverse(), y0, Math.max(bakke, y0 + 0.1)); } grop = new Mesh(ta(S.geometri()), ta(new MeshLambertMaterial({ color: F.tomtKant }))); grop.receiveShadow = true; grop.visible = false; grop.raycast = () => {}; g.add(grop); } }
+  let grop = null; { const l = hus.etasjer.find(e => e.omriss.length); if (l) { const S = new Samler(), y0 = Math.min(bakke, l.gulv) - 0.14; for (const o of l.omriss) { S.felt(o.ytre, y0); S.kant([...o.ytre].reverse(), y0, Math.max(bakke, y0 + 0.1)); } grop = new Mesh(ta(S.geometri()), ta(new MeshLambertMaterial({ color: new Color(hus.terrengFarge && !F.fastTomt && !F.aar ? hus.terrengFarge : F.tomtBilde).multiplyScalar(natt || F.mork ? 0.36 : 0.74) }))); grop.receiveShadow = true; grop.visible = false; grop.raycast = () => {}; g.add(grop); } }
   /* skygge på bordet under plata */
   const Q = { x0: R.x0 - 4, x1: R.x1 + 4, y0: R.y0 - 4, y1: R.y1 + 4 }, bord = new Samler(); bord.felt([[Q.x0, Q.y0], [Q.x1, Q.y0], [Q.x1, Q.y1], [Q.x0, Q.y1]], bunn - 0.01);
   const a = document.createElement('canvas'), n = 256; a.width = a.height = n; const t = a.getContext('2d');
@@ -433,5 +433,5 @@ export function byggTomt(hus, bakke, terreng, F, { forside, nord, mobil, natt })
     hj.forEach((p, i) => { const q = hj[(i + 1) % 4], v = 0.012, dx = Math.sign(q[1] - p[1]) * v, dy = Math.sign(q[0] - p[0]) * v, f = [[p[0] - dx, p[1] - dy], [q[0] - dx, q[1] - dy], [q[0] + dx, q[1] + dy], [p[0] + dx, p[1] + dy]]; if (areal(f) < 0) f.reverse(); snor.kant(f, bakke + 0.6, bakke + 0.625); snor.felt(f, bakke + 0.625); });
     const m1 = new Mesh(ta(s.geometri()), ta(new MeshLambertMaterial({ color: F.stikke }))), m2 = new Mesh(ta(snor.geometri()), ta(new MeshLambertMaterial({ color: F.snor }))); m1.castShadow = true; m2.castShadow = true; g.add(m1, m2);
   }
-  return { grop, gruppe: g, ramme: R, rydd, vidde, skyer, mark, side: mk };
+  return { bakken: mt, grop, gruppe: g, ramme: R, rydd, vidde, skyer, mark, side: mk };
 }
