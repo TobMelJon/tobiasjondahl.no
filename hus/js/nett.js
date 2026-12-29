@@ -29,6 +29,7 @@ function rotter() { return liste('nett').filter(n => !n.forelderId || !S.nett[n.
 
 function vNett() {
   if (ui.sub === 'runde' && !ui.readOnly) return SV.malerunde();
+  SV.malerunde.stopp();
   const ms = siste();
   return [
     h('div', { class: 'vhead' },
@@ -65,7 +66,7 @@ function malRad(m) {
   const inn = [
     h('span', { class: 'rad-main' }, h('b', { text: m.sted || 'Ukjent sted' }), h('span', { class: 'meta', text: SV.fmtDato(m.dato) + (m.tid ? ' kl. ' + m.tid : '') })),
     celle('Signal', h('span', { class: 'bar plain' }, h('i', { class: sg.niva, style: `width:${bredde.toFixed(0)}%` })), h('small', { text: tall(m.dbm) ? `${m.dbm} dBm, ${sg.tekst}` : 'ikke målt' })),
-    celle('Ping til ruter', h('span', { class: 'chip ' + pingNiva(m.ping), text: tall(m.ping) ? nb(m.ping) + ' ms' : '–' })),
+    celle(m.pingTil ? 'Ping til nettsiden' : 'Ping til ruter', h('span', { class: 'chip ' + (m.pingTil ? '' : pingNiva(m.ping)), text: tall(m.ping) ? nb(m.ping) + ' ms' : '–' })),
     celle('Ned', h('span', { text: tall(m.ned) ? nb(m.ned) + '\u00a0Mbps' : '–' })),
     celle('Opp', h('span', { text: tall(m.opp) ? nb(m.opp) + '\u00a0Mbps' : '–' })),
     celle('Node', h('span', { class: 'mono', text: m.node || '–' }))];
@@ -100,7 +101,7 @@ function redigerMaling(id, forvalg) {
       { key: 'dato', label: 'Dato', type: 'date', required: true, half: true },
       { key: 'node', label: 'Node', half: true, placeholder: 'a1:b2' },
       { key: 'dbm', label: 'Signal (dBm)', type: 'number', half: true, hint: 'Negativt tall, for eksempel −54.' },
-      { key: 'ping', label: 'Ping til ruter (ms)', type: 'number', half: true },
+      { key: 'ping', label: old.pingTil ? 'Ping til nettsiden (ms)' : 'Ping til ruter (ms)', type: 'number', half: true },
       { key: 'ned', label: 'Ned (Mbps)', type: 'number', half: true },
       { key: 'opp', label: 'Opp (Mbps)', type: 'number', half: true },
       { key: 'notat', label: 'Notat', type: 'textarea', rows: 2 }],
@@ -160,7 +161,7 @@ SV.eksport.push(D => {
   };
   n.filter(x => !x.forelderId || !(D.nett || {})[x.forelderId]).sort((a, b) => (a.sort || 0) - (b.sort || 0)).forEach(x => gaa(x, 0));
   const m = Object.values(D.nettmal || {}).sort((a, b) => naar(b).localeCompare(naar(a))).slice(0, 30);
-  if (m.length) { L.push('Målinger (nyeste først):'); for (const x of m) L.push(`- ${naar(x).trim()}, ${x.sted}: ${[tall(x.dbm) ? x.dbm + ' dBm' : '', tall(x.ping) ? 'ping til ruter ' + nb(x.ping) + ' ms' : '', tall(x.ned) ? nb(x.ned) + ' Mbps ned' : '', tall(x.opp) ? nb(x.opp) + ' Mbps opp' : '', x.node ? 'node ' + x.node : ''].filter(Boolean).join(', ')}.${x.notat ? ' ' + x.notat : ''}`); }
+  if (m.length) { L.push('Målinger (nyeste først):'); for (const x of m) L.push(`- ${naar(x).trim()}, ${x.sted}: ${[tall(x.dbm) ? x.dbm + ' dBm' : '', tall(x.ping) ? (x.pingTil ? 'ping til nettsiden ' : 'ping til ruter ') + nb(x.ping) + ' ms' : '', tall(x.ned) ? nb(x.ned) + ' Mbps ned' : '', tall(x.opp) ? nb(x.opp) + ' Mbps opp' : '', x.node ? 'node ' + x.node : ''].filter(Boolean).join(', ')}.${x.notat ? ' ' + x.notat : ''}`); }
   return L;
 });
 })();
