@@ -203,7 +203,7 @@ export function byggHus(hus, F, mobil) {
     if (under) for (const o of under.omriss) { B.plate.feltMedHull(o.ytre, e.gulv - 0.012, 1, hull); B.dekke.kant(o.ytre, bunn, e.gulv - 0.012); B.dekke.feltMedHull(o.ytre, bunn, -1, hull); }
     for (const h of hull) B.dekke.kant([...h].reverse(), bunn - 0.04, e.gulv + 0.006);
     const flater = [...e.omriss, ...(under ? under.omriss : [])].flatMap(o => o.ytre), r = { x0: Math.min(...flater.map(q => q[0])), y0: Math.min(...flater.map(q => q[1])), x1: Math.max(...flater.map(q => q[0])), y1: Math.max(...flater.map(q => q[1])) };
-    const ao = ta(skyggebilde(r, t => { for (const v of e.vegger) { const f = [v.a, v.b, v.yb, v.ya]; t.uskarp(f, 1.1, 0.34); t.uskarp(f, 0.3, 0.22); } }, mobil ? 640 : 1024));
+    ut.uvRamme = r; const ao = ta(skyggebilde(r, t => { for (const v of e.vegger) { const f = [v.a, v.b, v.yb, v.ya]; t.uskarp(f, 1.1, 0.34); t.uskarp(f, 0.3, 0.22); } }, mobil ? 640 : 1024));
     const ao1 = ta(ao.clone()); ao1.channel = 1;
     const fa = e.fasade, M = { ytter: stoff(fa.type, fa.farge || F.ytter), smaa: matr('#ffffff', { vertexColors: true }), indre: matr(F.indre), snitt: matr(F.snitt, { userData: { slag: 'snitt' } }), plate: matr(F.plate, { map: ao }), dekke: matr(F.dekke), glass: matr(F.glass, { transparent: true, opacity: 0.42, side: DoubleSide, depthWrite: false }) };
     ut.ytter = legg(g, B.ytter, M.ytter, { navn: 'vegg' }); legg(g, B.indre, M.indre, { navn: 'vegg' }); legg(g, B.snitt, M.snitt, { mottar: false }); 

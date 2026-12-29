@@ -88,9 +88,13 @@ Huset ses nå fra bakken, i øyehøyde og litt på skrå. Dra nedover for å se 
 
 [Kurs 3 tent](https://tobiasjondahl.no/hus/?kurs=3#3d), [i snittet](https://tobiasjondahl.no/hus/?kurs=3&ferd=snitt#3d): velg en kurs, så vokser en lysende tråd fra sikringsskapet til hvert punkt. Tråden er stiplet fordi veien er antatt: opp til taket, langs veggene og ned til punktet. Det står i visningen. Veggene og taket blir gjennomsiktige med streker, så tråden og punktene synes gjennom hele huset, og hvert punkt har navn. Tallet i adressen er kursnummeret. Ligger alle punktene i én etasje, åpnes den. Er bare rommet kjent, står punktet i rommet som en hul prikk, og med «Sett dem på plass» trykker du i rommet der hvert punkt er, ett om gangen. Det kan angres. Vet vi ikke hvilket rom skapet står i, sier visningen det, med en knapp til skapene.
 
+## Varmekart på gulvene
+
+[Strøm](https://tobiasjondahl.no/hus/?varmekart=strom#3d), [Punkter](https://tobiasjondahl.no/hus/?varmekart=punkter#3d), [i kartet](https://tobiasjondahl.no/hus/?varmekart=punkter&ferd=kart#3d), [i snittet](https://tobiasjondahl.no/hus/?varmekart=strom&ferd=snitt#3d): samme celler, lag og farger som varmekartet på Plan, lagt på gulvene i 3D. Velges i «Varmekart», på telefon under «Valg». Mangler laget data, blir gulvene som før, og en linje sier hva som må legges inn. Velges Smart eller en kurs, slås varmekartet av.
+
 ## Solkart
 
-[Solkart i juni](https://tobiasjondahl.no/hus/?solkart=juni#3d), [i mars](https://tobiasjondahl.no/hus/?solkart=mars#3d): tomta og terrassen farges etter hvor mange timer sol de får den dagen, med timene skrevet på terrassen. Slå på «Sol», og velg I dag, Mars, Juni eller Des. Regnet av solbanen, retningen på huset, hindringene i dataene og skyggen fra huset selv. Trær og naboer er ikke med, og det står.
+[Solkart i juni](https://tobiasjondahl.no/hus/?solkart=juni#3d), [i mars](https://tobiasjondahl.no/hus/?solkart=mars#3d): tomta og terrassen farges etter hvor mange timer sol de får den dagen, med timene skrevet på terrassen. Trykk «Solkart», så vises dagen i dag. Velg Mars, Juni eller Des. for resten av året. Regnet av solbanen, retningen på huset, hindringene i dataene og skyggen fra huset selv. Trær og naboer er ikke med, og det står.
 
 ## Rundtur
 
