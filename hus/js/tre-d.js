@@ -67,9 +67,9 @@ if (new URLSearchParams(location.search).get('mobler') === '1') st.lag.mobler = 
 /* Kart og gange viser én etasje. Er hele huset valgt, begynner vi i 1. etasje, eller den øverste. */
 function settFerd(v) { st.ferd = v; if (!st.hus || !st.hus.settFerd) return; if (v === 'snitt') { st.etasje = null; } else if (v !== 'snu' && !st.etasje) { const l = etasjene(); st.etasje = l.includes('1. etasje') ? '1. etasje' : l[0] || null; st.hus.settEtasje(st.etasje); } if (v !== 'snu') st.lag.spreng = false; visLag(); st.ferd = st.hus.settFerd(v); visLag(); }
 const valg = (id, navn, l, verdi, klar, velg) => h('label', { class: 'tre-d-kurs ' + id }, h('span', { text: navn }), h('select', { id, 'aria-label': navn, disabled: !klar, value: verdi, onchange: (e) => { const v = e.target.value; e.target.blur(); velg(v); SV.render(); } }, l.map(([v, t]) => h('option', { value: v }, t))));
-/* skapet står beskrevet med ord. Rommet ordene nevner, brukes. */
-const skapene = () => Object.fromEntries(Object.entries(S.skap || {}).map(([id, s]) => [id, { ...s, romId: s.romId || (SV.hvor && SV.hvor.romI && SV.hvor.romI(s.plassering)) || '' }]));
-const data = () => ({ meta: S.meta, rom: S.rom, punkter: S.punkter, kurser: S.kurser, skap: skapene(), nett: S.nett, nettmal: S.nettmal, saker: S.saker, apninger: S.apninger, uteplasser: S.uteplasser });
+/* Skapet står beskrevet med ord. Rommet ordene nevner, brukes. 3D trenger bare rom, navn og sted, så de følger med kursen. */
+const kursene = () => Object.fromEntries(Object.entries(S.kurser || {}).map(([id, k]) => { const s = (S.skap || {})[k.skapId]; return [id, s ? { ...k, skap: { navn: s.navn, pos: s.pos, romId: s.romId || SV.hvor?.romI?.(s.plassering || '') || '' } } : k]; }));
+const data = () => ({ meta: S.meta, rom: S.rom, punkter: S.punkter, kurser: kursene(), nett: S.nett, nettmal: S.nettmal, saker: S.saker, apninger: S.apninger, uteplasser: S.uteplasser });
 const harPlan = (r) => r.plan && ['x', 'y', 'b', 'd'].every((k) => typeof r.plan[k] === 'number');
 
 /* Modulen lastes etter at siden er åpnet, og da gjelder verken vanlig oppdatering eller Ctrl+Shift+R for den: nettleseren

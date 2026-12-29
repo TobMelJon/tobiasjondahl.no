@@ -630,7 +630,7 @@ export function lagHus3d(element, { data, onVelg, onEtasje, onLys, rein, vinkel 
   }
   /* Sikringsskapet: i rommet det er sagt at det står i, inntil nærmeste vegg når stedet ikke er målt */
   function skapsted(kurs) {
-    const k = (D.kurser || {})[kurs], s = k && (D.skap || {})[k.skapId], r = s && H.rom.find(q => q.id === s.romId && q.form); if (!r || etasjeTil(r) < 0) return null; const i = etasjeTil(r), y = H.etasjer[i].gulv + 1.5;
+    const s = ((D.kurser || {})[kurs] || {}).skap, r = s && H.rom.find(q => q.id === s.romId && q.form); if (!r || etasjeTil(r) < 0) return null; const i = etasjeTil(r), y = H.etasjer[i].gulv + 1.5;
     const m = [r.midt.x, r.midt.y]; let best = null; if (s.pos && tall(s.pos.x) && tall(s.pos.y)) return { x: r.plan.x + s.pos.x, z: r.plan.y + s.pos.y, y, i, navn: s.navn, rom: r };
     r.form.forEach((a, j) => { const c = r.form[(j + 1) % r.form.length], dx = c[0] - a[0], dy = c[1] - a[1], L = Math.hypot(dx, dy); if (L < 0.8) return; const t = Math.max(0.2, Math.min(0.8, ((m[0] - a[0]) * dx + (m[1] - a[1]) * dy) / L / L)), q = [a[0] + dx * t, a[1] + dy * t], d = Math.hypot(q[0] - m[0], q[1] - m[1]); if (!best || d < best.d) best = { d, q }; });
     const q = best ? best.q : m, d = best ? best.d || 1 : 1; return { x: q[0] + (m[0] - q[0]) / d * 0.08, z: q[1] + (m[1] - q[1]) / d * 0.08, y, i, navn: s.navn, rom: r };
