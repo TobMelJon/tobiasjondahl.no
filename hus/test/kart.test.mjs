@@ -514,3 +514,9 @@ test('Bokstaver skrevet rett etter «Hvor er …» går ikke tapt, og å forlate
   await s.keyboard.type('ny stikkontakt i stua'); assert.equal(await s.inputValue('#plan_sok'), 'ny stikkontakt i stua'); await s.click('[role=option]:has-text("Ny stikkontakt")'); await s.waitForSelector('.btn:has-text("Bytt type")');
   await s.evaluate(() => { location.hash = 'oversikt'; }); await s.waitForSelector('.hjem-sok'); await s.click('.hjem-sok'); await s.keyboard.type('komf'); assert.equal(await s.inputValue('#plan_sok'), 'komf'); assert.equal(await s.locator('.btn:has-text("Bytt type")').count(), 0); await s.context().close();
 });
+
+test('Rom, kurs og punkt uten navn, etasje eller mål: hver side står, uten «undefined»', async () => {
+  const s = await side(MOBIL); await s.evaluate(() => { const { S } = window.SV; for (const k of Object.keys(S)) if (k !== 'meta') S[k] = {}; Object.assign(S, { meta: {}, rom: { a: { navn: 'Stue', etasje: '1. etasje' }, b: { etasje: '1. etasje', plan: { x: 0, y: 0, b: 3, d: 2 } }, c: {} }, skap: { h: {} }, kurser: { k: { skapId: 'h' } }, punkter: { p: { romId: 'a', type: 'Stikkontakt', kursId: 'k' }, r: { romId: 'b' } } }); });
+  for (const v of ['oversikt', 'plan', 'rom', 'kurser', 'husboka', 'lapper', 'lapper/smaa', 'lapper/skap', 'utskrift', 'kartlegg', 'kartlegg/b']) { await s.evaluate((x) => { location.hash = x; }, v); await s.waitForTimeout(80); const x = await s.evaluate(() => { const e = document.getElementById('view'); return e.innerText + [...e.querySelectorAll('[aria-label]')].map((a) => a.getAttribute('aria-label')).join(' '); }); assert.ok(x.length > 30 && !/undefined|NaN|kunne ikke vises/.test(x), v + ': ' + (/.{0,40}(undefined|NaN|kunne ikke vises)/.exec(x) || [''])[0]); }
+  await s.context().close();
+});
