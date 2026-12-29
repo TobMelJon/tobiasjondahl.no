@@ -77,8 +77,9 @@ function boka() {
 SV.views.husboka = () => {
   const kan = DELER.filter(([k]) => finnes[k]());
   if (!kan.length) return [h('div', { class: 'vhead' }, h('h1', { text: 'Husboka' })), h('div', { class: 'empty' }, h('h2', { text: 'Ingenting å skrive i boka ennå' }), h('p', { text: 'Husboka lages av det du legger inn. Begynn med rommene.' }), h('a', { class: 'btn primary', href: '#rom' }, 'Til rommene'))];
-  const l = boka();
+  const l = boka(), mangler = DELER.filter(([k]) => !finnes[k]());
   return [h('div', { class: 'vhead' }, h('div', null, h('h1', { text: 'Husboka' }), h('p', { class: 'lede', text: 'Alt om huset i ett dokument. Velg hva som skal med.' })), h('div', { class: 'acts' }, btn('Skriv ut eller lagre PDF', () => SV.skrivUt(), 'primary'))),
     h('div', { class: 'chips bok-valg', role: 'group', 'aria-label': 'Med i boka' }, kan.map(([k, t]) => h('button', { type: 'button', class: 'btn mini' + (med(k) ? ' paa' : ''), id: 'bok_v_' + k, 'aria-pressed': String(med(k)), onclick: () => { if (!av.delete(k)) av.add(k); try { localStorage.setItem(NOKKEL, JSON.stringify([...av])); } catch { /* huskes ikke */ } SV.render(); } }, t))),
+    mangler.length ? h('p', { class: 'small dim bok-mangler' }, `Kommer med når det er lagt inn: ${mangler.map(([, t]) => t.toLowerCase()).join(', ')}. `, finnes.nod() ? null : SV.rw(btn('Fyll ut «Hvis noe skjer»', () => SV.redigerNod(), 'mini'))) : null,
     h('div', { class: 'bok' }, l)];
 };
