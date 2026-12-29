@@ -25,9 +25,9 @@ let klokke = () => new Date(), steder = null;
 const mellom = (t, a, b) => (a <= b ? t >= a && t < b : t >= a || t < b), rund = (x, n) => Math.round(x * 10 ** n) / 10 ** n;
 const bolge = (d, minutter, fase = 0) => Math.sin((d.getTime() / 60000 / minutter) * 2 * Math.PI + fase);
 /* Hele eksempelet regnes ut fra klokka. Da er det likt i alle vinduer, og ingenting lagres. */
-function eksempelVerdier(d) {
+function eksempelVerdier(d, uten) {
   const t = d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600, hjemme = mellom(t, 16, 23.2) || mellom(t, 6.5, 8), kveld = mellom(t, 16, 23.2), ut = {};
-  const e = (id, v) => { ut['eks-' + id] = { ...v, ...(satt['eks-' + id] || {}) }; return ut['eks-' + id]; }, inne = 21.2 + 0.7 * Math.sin((t - 11) / 24 * 2 * Math.PI);
+  const e = (id, v) => { ut['eks-' + id] = { ...v, ...(!uten && satt['eks-' + id] || {}) }; return ut['eks-' + id]; }, inne = 21.2 + 0.7 * Math.sin((t - 11) / 24 * 2 * Math.PI);
   const varme = (id, mal, na, watt) => { const v = e(id, { onoff: true, target_temperature: mal, measure_temperature: rund(na, 1), measure_power: 0 }); v.measure_power = v.onoff && v.target_temperature > v.measure_temperature - 0.4 ? Math.round(watt * (0.75 + 0.25 * bolge(d, 7))) : 0; return v; };
   const lys = e('stue-lys', { onoff: kveld, dim: t >= 21 ? 0.35 : 0.8 }); e('kjokken-lys', { onoff: mellom(t, 16, 19.5) || mellom(t, 6.5, 7.8) }); e('kontor-lys', { onoff: mellom(t, 19, 21.5) }); e('ute-lys', { onoff: mellom(t, 16, 7.5) });
   const tv = e('stue-tv', { onoff: true, measure_power: 0 }); tv.measure_power = tv.onoff ? (mellom(t, 19, 23) ? Math.round(118 + 14 * bolge(d, 3)) : 1) : 0;
@@ -105,6 +105,13 @@ export function enheter() {
   if (kilde() === 'eksempel') return eksempelEnheter();
   if (!homeyListe) { const s = les(SIST); homeyListe = s && Array.isArray(s.enheter) ? s.enheter : []; if (s && !tilstand.tid) tilstand.tid = s.tid || 0; }
   return medSted(homeyListe).map(e => ({ ...e, evner: { ...e.evner } }));
+}
+/* Strømmen i dag, time for time: [{ time, kwh, hel }], siste er timen vi er i. null når kilden ikke har historikk: Homey gir oss bare det som er nå. */
+let dagen = null;
+export function forbruk() {
+  if (kilde() !== 'eksempel') return null; const naa = klokke(), STEG = 5, n = Math.floor((naa.getHours() * 60 + naa.getMinutes()) / STEG), nr = naa.toDateString() + n; if (dagen && dagen.nr === nr) return dagen.l.map(x => ({ ...x }));
+  const l = []; for (let i = 0; i <= n; i++) { const t = Math.floor(i * STEG / 60); if (!l[t]) l[t] = { time: t, kwh: 0, hel: t < naa.getHours() }; if (i < n) l[t].kwh += eksempelVerdier(new Date(naa.getFullYear(), naa.getMonth(), naa.getDate(), 0, i * STEG), true)['eks-maler'].measure_power * STEG / 60000; }
+  for (const x of l) x.kwh = rund(x.kwh, 2); dagen = { nr, l }; return l.map(x => ({ ...x }));
 }
 const lyttere = new Set(), statusLyttere = new Set(); let ur = 0, forrige = null;
 function meld(foer, etter) {

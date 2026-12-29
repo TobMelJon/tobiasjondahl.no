@@ -1,3 +1,3 @@
-- Ferdig: runde 1–41. Siste: Bilder fra runden (#bilder).
-- I arbeid: strømmen i dag på Smart.
-- Neste: finpuss av det nye i mørk modus og på nettbrett. Å følge med på: uten-nett-testen om ny utgave hang én gang uten kjent årsak.
+- Ferdig: runde 1–42. Hele lista er tatt. Siste: strømmen i dag på Smart.
+- I arbeid: gjennomgang av de nye sidene i mørk modus, på nettbrett og med lesetilgang.
+- Neste: finpuss av det gjennomgangen finner. Å følge med på: uten-nett-testen om ny utgave hang én gang uten kjent årsak.

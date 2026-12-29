@@ -37,3 +37,8 @@ test('Homey: leser, kobler til rom, styrer, tåler brudd, og glemmer alt', async
   svar = () => { throw new TypeError(); }; await assert.rejects(S.sett('a', 'onoff', false)); assert.equal(paa('a').evner.onoff, true); S._test.slag(); await new Promise((r) => setTimeout(r, 30)); assert.equal(S.status().ok, false); assert.equal(S.enheter().length, 2);
   assert.ok(![...lager].some(([k, v]) => k !== 'hus-homey' && v.includes('hemmelig'))); stopp(); S.glemHomey(); assert.equal(S.kilde(), 'eksempel'); assert.equal(lager.size, 0);
 });
+test('strømmen i dag: timene stemmer med måleren, trykk på en bryter endrer ikke fortiden, og Homey får ingen oppdiktede timer', async () => {
+  S.glemHomey(); tid(20, 30); const f = S.forbruk(); assert.equal(f.length, 21); assert.deepEqual([f[19].hel, f[20].hel], [true, false]); assert.ok(f.every((x) => x.kwh > 0 && x.kwh < 12)); assert.ok(f[2].kwh > f[12].kwh + 4, 'elbilen lader om natta');
+  await S.sett('eks-lader', 'onoff', true); assert.deepEqual(S.forbruk(), f); tid(21); assert.deepEqual(S.forbruk().slice(0, 20), f.slice(0, 20)); tid(0, 0); assert.deepEqual(S.forbruk(), [{ time: 0, kwh: 0, hel: false }]);
+  assert.equal(S.brukHomey('192.168.1.20', 'n'), true); assert.equal(S.forbruk(), null); S.glemHomey();
+});
