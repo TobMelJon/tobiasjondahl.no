@@ -9,7 +9,7 @@ Repoet er offentlig. Ekte opplysninger om huset hører bare hjemme i databasen, 
 - `supabase/hus.sql`: tabeller, tilgang, logg og angring. Kan kjøres flere ganger. Første eier legges inn nederst.
 - `js/lager.js` og `js/flett.js`: kø, fletting og spørsmål når to har endret det samme. `js/api-demo.js` og `js/api-supabase.js` har samme grensesnitt.
 - `sw.js`: åpner appen uten nett. Nett først, bare `/hus/`, bare appens egne filer. **Nye filer må inn i lista der.** Skal den fjernes, må `sw.js` byttes ut med en som avregistrerer seg selv, ikke bare slettes.
-- `js/angre.js`: angre og gjør om på alle sidene. Hvert trykk er ett steg, og angringen er en vanlig endring gjennom laget.
+- `js/angre.js`: angre og gjør om på alle sidene. Hvert trykk er ett steg, og angringen er en vanlig endring gjennom laget. Pilene gjelder det siste som ble gjort, i ti minutter, og spør først når det ble gjort på en annen side.
 - `js/plan.js`: etasjekartet: kamera, søk, ark, lag og redigering. `js/kart.js` tegner vegger, dører, vinduer, gulv og mål. `js/symboler.js` har symbolene og kursfargene.
 - `js/kopi.js`: en kopi av radene per bruker, så huset kan vises uten nett. Slettes ved utlogging og når tilgangen er borte.
 - `js/import.js`: hent inn en kopi. Ingenting lagres før du har sett hva som kommer.

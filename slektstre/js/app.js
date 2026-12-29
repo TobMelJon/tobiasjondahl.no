@@ -691,12 +691,17 @@ function oppdaterForklaring() {
     knapp.setAttribute('aria-expanded', String(liste.classList.toggle('apen')));
   } }, 'Hva betyr fargene?');
   liste.appendChild(h('li', { class: 'forklaring-knapp' }, knapp));
-  const typer = new Set([...app.tre.rel.values()].map((r) => r.type));
+  const typer = new Set([...app.tre.rel].filter(([id]) => !app.tre.grenTil || !app.tre.grenTil.has(id)).map(([, r]) => r.type));
   for (const [type, navn] of Object.entries(TYPENAVN)) {
-    if (!typer.has(type)) continue;
+    if (!typer.has(type) || (app.tre.grener.length && (type === 'far' || type === 'mor'))) continue; // der står grenene
     // Gull er den i midten: meg, eller den som er satt i midten
     const li = h('li', {}, type === 'rot' && app.tre.rotId !== app.tre.megId ? 'I midten' : navn);
     li.style.setProperty('--farge', FARGER[type]);
+    liste.appendChild(li);
+  }
+  for (const g of app.tre.grener) {
+    const li = h('li', {}, g.navn);
+    li.style.setProperty('--farge', g.farge);
     liste.appendChild(li);
   }
   const brukerMerke = h('li', { class: 'har-bruker' }, 'Har egen bruker');
@@ -706,7 +711,7 @@ function oppdaterForklaring() {
   if (klasser.has('ikke-bio')) liste.appendChild(h('li', { class: 'strek strek-ikke-bio' }, 'Adoptiv, ste eller foster'));
   if (klasser.has('usikker')) liste.appendChild(h('li', { class: 'strek strek-usikker' }, 'Usikker'));
   if (klasser.has('tidligere')) liste.appendChild(h('li', { class: 'strek strek-tidligere' }, 'Tidligere partner'));
-  if ((app.tre.linjer || []).some((l) => l.sti.style.getPropertyValue('--gf'))) {
+  if (!app.tre.grener.length && (app.tre.linjer || []).some((l) => l.sti.style.getPropertyValue('--gf'))) {
     liste.appendChild(h('li', { class: 'strek strek-farger' }, 'Egen linjefarge for hvert foreldrepar'));
   }
 }

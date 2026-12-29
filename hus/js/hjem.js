@@ -58,15 +58,21 @@ function bilde(p, smal) {
   return s('svg', { viewBox: '0 0 1040 380', preserveAspectRatio: 'xMidYMax slice', role: 'group', 'aria-label': 'Illustrasjon av huset med sola der den står nå' }, g.filter(Boolean));
 }
 
-function solTekst(p, t) {
+function solTekst(p, t, inn) {
   if (!t.opp) return '';
   const n = Date.now(), kl = m => SV.sol.kl(SV.sol.veggMin(m));
+  if (SV.sol.skjermet(inn)) {
+    const H = SV.sol.solPaa(today(), inn), naa = H.perioder.find(q => n >= q[0] && n < q[1]), neste = H.perioder.find(q => q[0] > n);
+    if (naa) return 'Sola er på huset til ' + kl(naa[1]);
+    if (neste) return 'Sola når huset ' + kl(neste[0]);
+    return H.ned ? 'Sola forsvant ' + kl(H.ned) : 'Sola når ikke fram til huset i dag';
+  }
   if (n < t.opp) return 'Sola står opp ' + kl(t.opp);
   return n < t.ned ? 'Sola er oppe til ' + kl(t.ned) : 'Sola gikk ned ' + kl(t.ned);
 }
 function status() {
   const rom = liste('rom').filter(r => r.etasje !== 'Ute'), plass = rom.filter(r => r.plan && typeof r.plan.b === 'number').length;
-  const inn = SV.sol.innst(), t = SV.sol.tider(today(), inn.lat, inn.lon), kl = m => SV.sol.kl(SV.sol.veggMin(m));
+  const inn = SV.sol.innst(), t = SV.sol.solPaa(today(), inn), kl = m => SV.sol.kl(SV.sol.veggMin(m));
   const k = liste('kurser').filter(x => x.status !== 'planlagt'), saker = liste('saker').filter(x => x.status !== 'løst'), hoy = saker.filter(x => x.alvor === 'høy' || x.alvor === 'kritisk').length;
   const mal = SV.nett.siste().filter(m => typeof m.ping === 'number').sort((a, b) => b.ping - a.ping)[0];
   const ved = SV.oppgaver(), naa = ved.filter(o => o.f && o.f.niva !== 'senere').length, neste = ved.find(o => o.f && o.f.niva === 'senere');
@@ -76,7 +82,7 @@ function status() {
     ['vedlikehold', 'Vedlikehold', naa ? `${naa} bør gjøres nå` : neste ? `Neste: ${neste.tittel}, ${SV.fristTekst(neste.f)}` : 'Ingen frister satt', naa ? 'warn' : ''],
     ['kurser', 'El', k.length ? (SV.runde.tekst() || 'Kurser lagt inn').replace(' testet', ' kurser testet') : 'Ingen kurser lagt inn'],
     ['nett', 'Nett', mal ? `Høyeste ping ${nb(mal.ping)} ms (${mal.sted})` : liste('nett').length ? `${liste('nett').length} enheter` : 'Ikke kartlagt'],
-    ['sol', 'Sol', t.opp ? `${kl(t.opp)}–${kl(t.ned)}, ${SV.sol.varighet(t.lengde).replace(/ /g, '\u00a0')}` : '–'],
+    ['sol', 'Sol', t.opp ? `${kl(t.opp)}–${kl(t.ned)}, ${SV.sol.varighet(t.lengde).replace(/ /g, '\u00a0')}` : t.himmel.opp ? 'Når ikke fram til huset i dag' : '–'],
     ['plan', 'Plantegning', rom.length ? `${plass} av ${rom.length} rom plassert` : 'Ingen rom ennå'],
     ['dokumenter', 'Dokumenter', dok ? `${dok} lagt inn` : 'Ingen ennå'],
     ['rom', 'Rom og punkter', `${liste('rom').length} rom, ${liste('punkter').length} punkter`]
@@ -87,7 +93,7 @@ SV.hjemBilde = () => {
   const dato = new Intl.DateTimeFormat('nb-NO', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Oslo' }).format(Date.now());
   const eget = SV.husbilde && SV.husbilde(p.alt < -1), him = himmelFor(p.alt);
   return h('div', { class: 'hjem-topp' }, h('section', { class: 'hero' + (p.alt < 3 ? ' mork' : '') + (eget ? ' eget' + (SV.husbildeBakke() ? ' bakke' : '') : ''), style: eget ? `background:linear-gradient(${him[0]},${him[1]})` : null }, eget ? h('img', { src: eget, alt: 'Huset slik det er tegnet inn', width: 1080, height: 460 }) : bilde(p, window.innerWidth < 760),
-    h('div', { class: 'hero-tekst' }, h('h1', { text: (S.meta.hus || {}).navn || 'Huset' }), h('p', { text: SV.stor(dato) + '. ' + solTekst(p, t) + '.' })), h('a', { class: 'hero-lenke', href: '#3d', 'aria-label': 'Se huset i 3D' }, h('span', { class: 'btn hero-3d', 'aria-hidden': 'true' }, 'Se huset i 3D'))),
+    h('div', { class: 'hero-tekst' }, h('h1', { text: (S.meta.hus || {}).navn || 'Huset' }), h('p', { text: SV.stor(dato) + '. ' + solTekst(p, t, inn) + '.' })), h('a', { class: 'hero-lenke', href: '#3d', 'aria-label': 'Se huset i 3D' }, h('span', { class: 'btn hero-3d', 'aria-hidden': 'true' }, 'Se huset i 3D'))),
   liste('rom').length ? h('button', { type: 'button', class: 'hjem-sok', onclick: () => SV.tilSok() }, s('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true', class: 'ik' }, s('path', { d: 'M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14M16 16l5 5' })), SV.paa('hvor') ? 'Hvor er …' : 'Søk i huset') : null, hasteRad());
 };
 SV.systemer = () => h('section', null, h('h2', { text: 'Status' }), h('nav', { class: 'sheet systemer', 'aria-label': 'Alt om huset' }, status().map(([v, navn, tekst, niva]) => h('a', { href: '#' + v, class: [niva, ['saker', 'kurser', 'plan', 'rom'].includes(v) ? 'pa-bunn' : ''].filter(Boolean).join(' ') || null }, h('b', { text: navn }), h('span', { text: tekst })))));

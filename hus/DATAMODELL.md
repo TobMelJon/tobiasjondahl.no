@@ -14,7 +14,7 @@ Hver samling er et oppslag `{ id: rad }`. Tall lagres som tall. Ukjent er `null`
 | --- | --- |
 | `meta/hus` | navn, farge, fakta |
 | `meta/nod` | hovedkran, hovedbryter, slukkere, nettselskap, rorlegger, elektriker, forsikring |
-| `meta/sol` | lat, lon, forside (kompassgrader forsiden vender mot), hinder (8 høyder i grader: N NØ Ø SØ S SV V NV) |
+| `meta/sol` | lat, lon, forside (kompassgrader forsiden vender mot), hinder (8 høyder i grader: N NØ Ø SØ S SV V NV), horisont (fjellene rundt, valgfritt: lat og lon den er regnet for, v med høyder i grader jevnt fordelt fra nord og med klokka, topper med navn, az og v, og kilde) |
 | `meta/bygg` | **ny**, se under |
 | `skap` | navn, nett, hovedsikring, jfb, plassering, romId (rommet skapet står i, valgfritt), notat, sort |
 | `kurser` | skapId, nr, navn, ampere, kar, tverrsnitt, jord (ja, nei, ukjent), status (antatt, bekreftet, planlagt), notat, testet (dato, valgfritt), iRunden (valgfritt) |
