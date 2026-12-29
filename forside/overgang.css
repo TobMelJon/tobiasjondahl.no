@@ -1,0 +1,8 @@
+/* Når nettleseren kan det, glir sidene over i hverandre. Et ord som er trykket på (#staar), blir stående til den nye siden er på plass.
+   Gjelder bare mellom sider som begge har denne filen. Andre nettlesere bytter side som vanlig. */
+@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }
+#staar { view-transition-name: ordet; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .45s; }
+::view-transition-group(ordet) { animation: none; }
+::view-transition-old(ordet) { animation: ordet-ut .4s .3s cubic-bezier(.4, 0, .6, 1) both; }
+@keyframes ordet-ut { to { opacity: 0; } }

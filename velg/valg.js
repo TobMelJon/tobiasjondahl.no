@@ -70,6 +70,7 @@ export const VALG = [
     ['hvor', 'Hvor er det?', 'Søk etter støvsugeren, og kartet viser hvor den står.', '/hus/#plan', B + 'nytt-hvor.webp'],
     ['kveld', 'Kveld', 'Det du vil sjekke før du legger deg.', '/hus/#smart/kveld', B + 'nytt-kveld.webp'],
     ['husboka', 'Husboka', 'Hele huset samlet i ett hefte du kan skrive ut.', '/hus/#husboka', B + 'nytt-husboka.webp'],
+    ['lapper', 'QR-lapper', 'Lapper til sikringsskapet og rommene. Mobilen åpner riktig side.', '/hus/#lapper', B + 'nytt-lapper.webp'],
     ['dogn', 'Et døgn i 3D', 'Dra i tiden, og se sola gå og lysene komme på.', '/hus/?smart=dogn#3d', B + 'nytt-dogn.webp'],
     ['utskrift', 'Skriv ut plan', 'Ryddig tegning på A4 eller A3, med mål.', '/hus/#utskrift', B + 'nytt-utskrift.webp']] },
 ];
