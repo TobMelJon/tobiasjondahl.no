@@ -9,15 +9,16 @@ SV.usorterteBilder = () => usortert().length;
 const flere = (n) => (n === 1 ? '1 bilde' : n + ' bilder');
 
 async function last(filer) {
-  if (!filer.length || st.laster) return; let n = 0, venter = 0; st.laster = [0, filer.length]; SV.render();
+  if (!filer.length || st.laster) return; let n = 0; const svar = []; st.laster = [0, filer.length]; SV.render();
   try {
     for (const f of filer) {
-      st.laster[0]++; SV.scheduleRender(); const r = await SV.lastOpp(f, { ko: true }); if (!r) continue; n++; if (r.venter) venter++;
+      st.laster[0]++; SV.scheduleRender(); const r = await SV.lastOpp(f, { ko: true, tatt: (r) => {
       const t = new Date(f.lastModified || Date.now()), d = t > new Date() ? new Date() : t, dato = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
       SV.write('dokumenter', nyId(), { tittel: 'Bilde ' + String(d.getHours()).padStart(2, '0') + '.' + String(d.getMinutes()).padStart(2, '0'), kategori: 'Bilde', dato, romId: '', sakId: '', fil: r.id, filtype: r.contentType, storrelse: r.sizeBytes, lenke: '', notat: '' });
+      } }); if (r) { n++; svar.push(r); }
     }
   } finally { st.laster = null; }
-  if (n) toast(venter ? `${flere(n)} er husket, og sendes når nettet er tilbake.` : n < filer.length ? `${n} av ${filer.length} bilder er lagret.` : `${flere(n)} er lagret.`); SV.render();
+  if (n) toast(svar.some((x) => x.venter) ? SV.sendtTekst(svar) : n < filer.length ? `${n} av ${filer.length} bilder er lagret.` : `${flere(n)} er lagret.`); SV.render();
 }
 function velgere() {
   const inp = (id, kamera) => h('input', { type: 'file', id, accept: 'image/*', hidden: true, multiple: !kamera, capture: kamera ? 'environment' : null, onchange: (e) => { const l = [...e.target.files]; e.target.value = ''; last(l); } }), a = inp('bilder_kamera', true), b = inp('bilder_fil', false);
@@ -47,7 +48,7 @@ SV.views.bilder = () => {
   const status = st.laster ? h('p', { class: 'small', role: 'status', text: `Lagrer bilde ${st.laster[0]} av ${st.laster[1]} …` }) : null;
   if (!l.length) return [topp, status, st.laster ? null : h('div', { class: 'empty' }, h('h2', { text: 'Ingen bilder venter' }), h('p', { text: 'Gå rundt og ta bilde av skapdøra, merkeplatene og rør som vanligvis er skjult. Si hvor de hører til når du setter deg ned, så ligger de på rommet neste gang du lurer.' }))];
   const dager = new Map(); for (const d of l) { const k = d.dato || ''; if (!dager.has(k)) dager.set(k, []); dager.get(k).push(d); }
-  const rute = (d) => { const u = SV.filUrl(d.fil), paa = st.valgt.has(d.id), navn = d.tittel || 'Bilde'; return h('button', { type: 'button', class: 'bi' + (paa ? ' valgt' : ''), id: 'bi_' + d.id, 'aria-pressed': String(paa), 'aria-label': navn, disabled: SV.ui.readOnly, onclick: () => { if (!st.valgt.delete(d.id)) st.valgt.add(d.id); SV.render(); } }, u ? h('img', { src: u, alt: '', loading: 'lazy' }) : h('span', { text: u === null ? 'Mangler' : 'Henter …' })); };
+  const rute = (d) => { const u = SV.filUrl(d.fil), paa = st.valgt.has(d.id), navn = d.tittel || 'Bilde'; return h('button', { type: 'button', class: 'bi' + (paa ? ' valgt' : ''), id: 'bi_' + d.id, 'aria-pressed': String(paa), 'aria-label': navn, disabled: SV.ui.readOnly, onclick: () => { if (!st.valgt.delete(d.id)) st.valgt.add(d.id); SV.render(); } }, u ? h('img', { src: u, alt: '', loading: 'lazy' }) : h('span', { text: u === null ? 'Mangler' : 'Henter …' }), SV.filMerke(d.fil)); };
   return [topp, status, h('p', { class: 'small dim', text: `${flere(l.length)} uten rom. Trykk på dem som hører sammen.` }),
     [...dager].map(([k, x]) => { const alle = x.every((d) => st.valgt.has(d.id)); return h('section', { class: 'bi-dag' }, h('div', { class: 'vhead' }, h('h2', { text: k ? fmtDato(k) : 'Uten dato' }), rw(x.length > 1 ? btn(alle ? 'Velg ingen' : 'Velg alle', () => { for (const d of x) if (alle) st.valgt.delete(d.id); else st.valgt.add(d.id); SV.render(); }, 'mini') : null)), h('div', { class: 'bi-ruter' }, x.map(rute))); }), panel()];
 };

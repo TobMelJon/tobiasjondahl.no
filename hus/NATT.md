@@ -1,3 +1,3 @@
-- Ferdig: runde 1–63. Siste: Vann og avløp med alder og neste kontroll.
-- I arbeid: ingenting halvferdig.
+- Ferdig: runde 1–64. Siste: bilder legges på telefonen før de sendes, og er merket til de er oppe.
+- I arbeid: Hjem første gang, for andre i huset.
 - Neste: finpuss av det gjennomgangen finner. Å følge med på: uten-nett-testen om ny utgave hang én gang uten kjent årsak.

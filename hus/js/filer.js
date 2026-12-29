@@ -8,7 +8,7 @@ const adresser = new Map();   // id → { url | null, til }
 export function brukFiler(a, brukerId = '') {
   api = a; bruker = brukerId; if (a) sendFiler(); venter = new Set();
   for (const x of adresser.values()) if (x.url && x.url.startsWith('blob:')) URL.revokeObjectURL(x.url);
-  adresser.clear();
+  adresser.clear(); ikkeSendt.clear(); lovet = 0; if (a) lesKo();
 }
 
 /** Adressen til en fil. undefined mens den hentes, null når filen ikke finnes her. */
@@ -62,23 +62,37 @@ function lager(modus, fn) {
 const iKo = async (b) => (await lager('readonly', (s) => s.getAllKeys()).catch(() => [])).filter((k) => String(k).startsWith(b + '/'));
 export const venterFiler = async () => (await iKo(bruker)).length;
 export async function glemFiler(b) { for (const k of await iKo(b)) await lager('readwrite', (s) => s.delete(k)).catch(() => {}); }
+/* Hva som ikke er sendt ennå, så bildet kan merkes til det er trygt oppe: id → 'sender' | 'nett' | 'feil' */
+const ikkeSendt = new Map(), svarer = new Map(); let lovet = 0;
+const sett = (id, s) => { if (s) ikkeSendt.set(id, s); else ikkeSendt.delete(id); if (s !== 'sender' && svarer.has(id)) { svarer.get(id)(); svarer.delete(id); } SV.scheduleRender(); };
+SV.usendt = () => [...ikkeSendt.values()];
+SV.filMerke = (id) => { const s = ikkeSendt.get(id); return s ? SV.h('span', { class: 'fil-merke' + (s === 'sender' ? '' : ' venter'), text: s === 'sender' ? 'Sender …' : s === 'nett' ? 'Venter på nett' : 'Ikke sendt ennå' }) : null; };
+async function lesKo() { const b = bruker, l = await iKo(b); if (b !== bruker) return; for (const k of l) { const id = k.slice(b.length + 1); if (!ikkeSendt.has(id)) ikkeSendt.set(id, 'sender'); } if (l.length) SV.scheduleRender(); }
+/* Et forsøk som bare henger, skal ikke stoppe de andre */
+const innen = (p, ms) => { let t; return Promise.race([p, new Promise((_, feil) => { t = setTimeout(() => feil(Object.assign(new Error('Det tok for lang tid.'), { kode: 'nett' })), ms); })]).finally(() => clearTimeout(t)); };
 /** Sender det som ligger i køen. Prøver igjen av seg selv så lenge noe ligger der. */
 export function sendFiler() {
   if (sender || !api) return;
-  const a = api, b = bruker;
+  const a = api, b = bruker, provd = new Set(); let igjen = 0;
   sender = (async () => {
-    for (const k of await iKo(b)) {
-      const f = await lager('readonly', (s) => s.get(k)); if (!f || a !== api) return false;
-      try { await a.lastOpp(k.slice(b.length + 1), f.blob, f.type); }
-      catch (e) { if (e.kode === 'nett' || e.kode === 'innlogging') return true; if (!/exist/i.test(e.message)) { SV.toast('Et bilde ble ikke lagret: ' + e.message); return true; } }
-      await lager('readwrite', (s) => s.delete(k));
+    for (;;) {
+      const k = (await iKo(b)).find((x) => !provd.has(x)); if (!k) return; provd.add(k);
+      const id = k.slice(b.length + 1), f = await lager('readonly', (s) => s.get(k)); if (a !== api) return; if (!f) continue;
+      const for_ = ikkeSendt.get(id); sett(id, 'sender');
+      try { await innen(a.lastOpp(id, f.blob, f.type), 120000); }
+      catch (e) {
+        if (a !== api) return;
+        if (!/exist/i.test(e.message)) { igjen = igjen || 20000; const nett = e.kode === 'nett'; sett(id, nett ? 'nett' : 'feil'); if (nett) { for (const x of ikkeSendt.keys()) sett(x, 'nett'); return; } if (e.kode === 'innlogging') return; if (for_ !== 'feil') SV.toast('Et bilde er ikke sendt ennå, men ligger trygt på telefonen: ' + e.message); igjen = 60000; continue; }
+      }
+      await lager('readwrite', (s) => s.delete(k)); if (a !== api) return; sett(id, '');
+      if (!ikkeSendt.size && lovet) { SV.toast(lovet === 1 ? 'Bildet er sendt og trygt lagret.' : 'Alle bildene er sendt og trygt lagret.'); lovet = 0; }
     }
-    return false;
-  })().catch(() => true).then((igjen) => { sender = null; if (a !== api) { if (api) sendFiler(); } else if (igjen) setTimeout(sendFiler, 20000); });
+  })().catch(() => { igjen = igjen || 20000; }).then(() => { sender = null; if (a !== api) { if (api) sendFiler(); } else if (igjen) setTimeout(sendFiler, igjen); });
 }
 
-/** Laster opp én fil. Gir { id, contentType, sizeBytes }, eller null med beskjed til brukeren. ko: husk den hvis nettet er borte. */
-SV.lastOpp = async (fil, { ko = false } = {}) => {
+/** Laster opp én fil. Gir { id, contentType, sizeBytes }, eller null med beskjed til brukeren.
+    ko: legg den på telefonen først og send etterpå, så den ikke blir borte om nettet eller appen forsvinner. tatt(svar) kalles med en gang den ligger trygt, så raden kan skrives. */
+SV.lastOpp = async (fil, { ko = false, tatt = () => {} } = {}) => {
   const ext = ((/\.([a-z0-9]+)$/i.exec(fil.name || '') || [])[1] || '').toLowerCase();
   if (/heic|heif/i.test(ext + ' ' + fil.type)) { SV.toast('HEIC-bilder går ikke. Ta et skjermbilde av det, eller lagre det som JPEG først.'); return null; }
   const kjent = SV.FILTYPER[ext] || (Object.values(SV.FILTYPER).includes(fil.type) ? fil.type : null);
@@ -86,8 +100,14 @@ SV.lastOpp = async (fil, { ko = false } = {}) => {
   const { blob, type } = await klargjor(fil, kjent);
   if (blob.size > MAKS) { SV.toast('Filen er for stor. Grensen er 32 MB.'); return null; }
   const id = crypto.randomUUID() + '.' + (type === 'image/jpeg' ? 'jpg' : Object.keys(SV.FILTYPER).find((k) => SV.FILTYPER[k] === type));
+  const svar = { id, contentType: type, sizeBytes: blob.size };
+  if (ko) {
+    let lagt = false; try { await lager('readwrite', (s) => s.put({ blob, type }, noklet(id))); lagt = true; } catch { /* nettleseren vil ikke huske det, så da sendes det rett opp */ }
+    if (lagt) { sett(id, 'sender'); tatt(svar); const ferdig = new Promise((ok) => { svarer.set(id, ok); setTimeout(ok, 1500); }); sendFiler(); await ferdig; svarer.delete(id); const s = ikkeSendt.get(id); if (s) lovet++; return s ? { ...svar, venter: s } : svar; }
+  }
   try { await api.lastOpp(id, blob, type); } catch (e) {
-    if (ko && e.kode === 'nett') try { await lager('readwrite', (s) => s.put({ blob, type }, noklet(id))); setTimeout(sendFiler, 5000); return { id, contentType: type, sizeBytes: blob.size, venter: true }; } catch { /* nettleseren vil ikke huske det */ }
     SV.toast(e.kode === 'nett' ? 'Fikk ikke lastet opp filen. Sjekk nettet og prøv igjen.' : e.message); return null; }
-  return { id, contentType: type, sizeBytes: blob.size };
+  tatt(svar); return svar;
 };
+/* Bare for prøvene, i eksempelhuset */
+SV.apiProve = () => (SV.ui.demo ? api : null);
