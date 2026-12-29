@@ -21,6 +21,7 @@ const SLAG = [
 const AAR = /(?<![\d.,–-])(1[3-9]\d\d|20\d\d)(?![\d]|\s?(kr|kroner|daler|mål|meter)\b)/;
 const PER_TIAAR = 3;
 const LANG = 1500; // tegn. Kortere enn dette er åpningen som regel bare en opplysning
+const KORT = 90; // er åpningen kortere, får den følge av setningen etter
 const STERK = 4.5; // så tungt må et ord være for å telle uten åpning eller overskrift
 
 // Livsdata står i tallene under tiåret og er ikke et høydepunkt i seg selv
@@ -39,6 +40,14 @@ const finnNavn = (p, t) => Math.min(...navnene(p).map((n) => { const i = t.index
 function omSegSelv(p, t) {
   const i = Math.min(finnNavn(p, t), t.match(HANHUN)?.index ?? Infinity);
   return i < Infinity && !ANDRE.test(t.slice(0, i));
+}
+// «Det skjedde i 1831», «I 1801 hadde de fire sønner»: den som ikke har lest setningen før, vet ikke hva det handler om
+const PEKER_TILBAKE = /^[«"]?(da det|det|den|de|dei|dette|disse|slik|der|dit|dermed|derfor|deretter|dagen etter|året etter|likevel|også|men|og|så)(?!\p{L})/iu;
+function staarAlene(p, t) {
+  if (PEKER_TILBAKE.test(t)) return false;
+  // «de» og «dei» er greit når noen er nevnt først
+  const de = t.match(/(?<!\p{L})(de|dei|dem|begge)(?!\p{L})(?! (?!tre |fire |hadde |fikk |bodde |begge )\p{L}+e(?!\p{L}))/u);
+  return !de || finnNavn(p, t) < de.index || HANHUN.test(t.slice(0, de.index)) || / og /.test(t.slice(0, de.index));
 }
 /** «I 1903 utvandret han» → «I 1903 utvandret Ola», når setningen skal stå alene */
 function medNavn(p, t) {
@@ -61,10 +70,16 @@ export function hendelserI(p, iAar = new Date().getFullYear()) {
   };
 
   const forst = innledning.length ? { anker: '', blokker: innledning } : seksjoner[0];
-  const apning = forst && (p.historie || '').length > LANG ? setninger(tekstAv(forst.blokker)).slice(0, 3).find((t) => finn(t) !== null) : null;
-  if (apning && !LIVSDATA.test(apning) && slagAv(apning)?.[0] !== 'bryllup') {
+  const lengde = (p.historie || '').length;
+  const forste = forst && lengde > LANG ? setninger(tekstAv(forst.blokker)).slice(0, 4) : [];
+  const nr = forste.findIndex((t) => finn(t) !== null && !LIVSDATA.test(t) && slagAv(t)?.[0] !== 'bryllup' && staarAlene(p, t));
+  const apning = forste[nr];
+  if (apning) {
     const s = slagAv(apning);
-    leggTil({ aar: finn(apning), slag: s ? s[0] : 'annet', tittel: utdrag(medNavn(p, apning), 190), anker: forst.anker }, forst.blokker, 12 + (s ? s[1] / 5 : 0));
+    const neste = apning.length < KORT && forste[nr + 1] && !LIVSDATA.test(forste[nr + 1]) ? forste[nr + 1] : '';
+    // De lengste historiene med bilde vinner når tiåret har mange
+    leggTil({ aar: finn(apning), slag: s ? s[0] : 'annet', tittel: utdrag(medNavn(p, apning), 190), tekst: utdrag(neste, 150), anker: forst.anker }, forst.blokker,
+      12 + Math.min(lengde / 4000, 2) + (/\{\{bilde:/.test(p.historie) || p.bilde ? 1.5 : 0));
   }
 
   for (const [tittel, anker, blokker] of [['', '', innledning], ...seksjoner.map((s) => [s.ren, s.anker, s.blokker])]) {
@@ -80,7 +95,7 @@ export function hendelserI(p, iAar = new Date().getFullYear()) {
       const s = slagAv(t);
       if (!s || finn(t) === null || LIVSDATA.test(t)) return false;
       if (s[0] === 'bryllup') return blokker.some((b) => b.type === 'bilde' && slagAv(renTekst(b.tekst || '').join(' '))?.[0] === 'bryllup'); // med når det er et bilde fra dagen
-      return s[1] >= STERK && omSegSelv(p, t);
+      return s[1] >= STERK && omSegSelv(p, t) && staarAlene(p, t);
     });
     if (!setning || setning === apning) continue;
     const s = slagAv(setning);

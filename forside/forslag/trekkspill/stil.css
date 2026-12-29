@@ -1,0 +1,16 @@
+.lest { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.lest::after { content: none; }
+#ord { list-style: none; padding: 88px var(--marg) 80px; }
+#ord b { display: block; font: 400 min(15vw, 9rem)/.95 "Tittel", system-ui, sans-serif; }
+#ord li { margin-bottom: 1.2em; }
+.venter #ord { visibility: hidden; }
+
+.levende body { overflow: hidden; height: 100vh; height: 100svh; }
+.levende #ord { padding: 0; }
+.levende #ord a { position: absolute; z-index: 1; display: block; }
+.levende #ord b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.levende #ord span { position: fixed; left: var(--x); right: var(--marg); top: var(--y); max-width: 26em; font-size: clamp(17px, 1.45vw, 23px); line-height: 1.25; text-wrap: balance; opacity: 0; transition: opacity .15s; pointer-events: none; }
+.levende #ord .paa span { opacity: 1; transition: opacity .5s .45s; }
+@media (prefers-reduced-motion: reduce) { .levende #ord span { transition: none !important; } }
+/* Ordet som har fokus, blir tungt og bredt, så en ramme rundt hele flaten trengs ikke */
+.levende #ord a:focus-visible { outline: none; }
