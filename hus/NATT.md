@@ -1,3 +1,3 @@
-- Ferdig: runde 1–52. Siste: sikringsrunden tar hensyn til åpne el-saker og overspenningsvern.
-- I arbeid: sikringsrunden, «Noe annet døde her» på to trykk og rom uten punkter samlet.
+- Ferdig: runde 1–53. Siste: «Noe annet døde her» på to trykk, og rom uten punkter samlet i sikringsrunden.
+- I arbeid: gjennomgang av de nye sidene i mørk drakt og på brede skjermer.
 - Neste: finpuss av det gjennomgangen finner. Å følge med på: uten-nett-testen om ny utgave hang én gang uten kjent årsak.

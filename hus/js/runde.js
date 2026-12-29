@@ -81,12 +81,31 @@ function bryter(p, kid, v) {
   const a = S.kurser[p.kursId], fra = p.kursId === kid ? 'Skal være på denne' : a ? 'Står på ' + liten(a) : p.type || 'Punkt';
   return h('button', { type: 'button', class: 'pt-toggle', id: 'rp_' + p.id, 'data-v': v || null, onclick: () => { st.apne[kid + '/' + (S.rom[p.romId] ? p.romId : '')] = true; sett(kid, p.id, v === 'dod' ? 'virker' : v ? '' : 'dod'); SV.render(); } }, h('i', { 'aria-hidden': 'true' }), h('span', null, h('b', { text: navn(p) }), h('small', { text: v ? TEKST[v] : fra })));
 }
+/* Vanlige navn etter hva slags rom det er. Forslagene er bare knapper. Ingenting legges inn før noen trykker. */
+const A = 'Apparat', S1 = 'Stikkontakt', V = 'Varme', L = 'Lys', VANLIGE = [
+  [/kjøkken/i, [['Taklys', L], ['Benkestikk', S1], ['Kjøleskap', A], ['Fryser', A], ['Oppvaskmaskin', A], ['Ventilator', A], ['Komfyr', A], ['Lys under skap', L]]],
+  [/bad|dusj|\bwc\b|toalett/i, [['Taklys', L], ['Gulvvarme', V], ['Speillys', L], ['Vifte', A], ['Stikk ved speilet', S1], ['Vaskemaskin', A]]],
+  [/vask/i, [['Taklys', L], ['Vaskemaskin', A], ['Tørketrommel', A], ['Gulvvarme', V], ['Varmtvannsbereder', A], ['Stikkontakt', S1]]],
+  [/stue|tv/i, [['Taklys', L], ['TV', A], ['Stikk ved TV', S1], ['Vegglys', L], ['Panelovn', V], ['Varmepumpe', V]]],
+  [/sov|gjest|barne/i, [['Taklys', L], ['Stikk ved senga', S1], ['Vegglys', L], ['Panelovn', V]]],
+  [/kontor|arbeid/i, [['Taklys', L], ['Stikk ved pulten', S1], ['PC', A], ['Panelovn', V]]],
+  [/gang|entr|trapp|hall/i, [['Taklys', L], ['Stikkontakt', S1], ['Gulvvarme', V], ['Utelys', L]]],
+  [/garasje|carport|uthus/i, [['Taklys', L], ['Stikkontakt', S1], ['Portåpner', A], ['Elbillader', A], ['Utelys', L]]],
+  [/terrasse|veranda|balkong|hage|ute/i, [['Utelys', L], ['Utestikk', S1], ['Varmelampe', V]]],
+  [/bod|loft|kjeller|teknisk/i, [['Taklys', L], ['Stikkontakt', S1], ['Fryser', A], ['Varmtvannsbereder', A]]]
+], ELLERS = [['Taklys', L], ['Stikkontakt', S1], ['Panelovn', V]];
+function vanlige(r, l) {
+  const lav = (v) => String(v || '').toLowerCase(), har = new Set(l.map((p) => lav(p.navn))), sist = (les().sist || {})[r.id], f = (VANLIGE.find(([re]) => re.test(r.navn || '')) || [0, ELLERS])[1].filter(([n]) => !har.has(lav(n)));
+  /* det samme som sist i rommet kommer først */
+  return [...(sist && EL.includes(sist) ? [[sist, sist]] : []), ...f.filter(([n]) => n !== sist)].slice(0, 9);
+}
 function rommet(r, l, kid, sv, apent) {
   const id = r ? r.id : '', dode = l.filter((p) => sv[p.id] === 'dod').length, n = r ? r.navn || 'Rom uten navn' : 'Uten rom', plass = l.filter((p) => st.nye.has(p.id) && !p.pos && SV.hvor.kanSettes(p.romId));
-  const legg = (t) => { const f = liste('punkter').filter((p) => p.romId === id && p.type === t).length, ny = nyId(); if (!write('punkter', ny, { navn: f ? `${t} ${f + 1}` : t, romId: id, type: t, notat: '', kursId: '', bekreftet: false, watt: null })) return; st.nye.add(ny); st.ny = ''; sett(kid, ny, 'dod'); SV.render(); };
+  const legg = (nv, t = nv) => { const tatt = new Set(liste('punkter').filter((p) => p.romId === id).map((p) => p.navn)), ny = nyId(); let nn = nv; for (let j = 2; tatt.has(nn); j++) nn = `${nv} ${j}`; if (!write('punkter', ny, { navn: nn, romId: id, type: t, notat: '', kursId: '', bekreftet: false, watt: null })) return; st.nye.add(ny); st.ny = ''; endre((x) => { x.sist = { ...x.sist, [id]: t }; }); sett(kid, ny, 'dod'); SV.render(); };
+  const nytt = r && (st.ny === id || (!l.length && st.ny !== '-' + id)), forslag = nytt ? vanlige(r, l) : [];
   return h('div', { class: 'kart-rom' }, h('button', { type: 'button', class: 'runde-rom', id: 'rr_' + id, 'aria-expanded': String(apent), onclick: () => { st.apne[kid + '/' + id] = !apent; SV.render(); } }, h('h3', { text: n }), h('span', { class: 'meta', text: dode ? `${dode} ${dode === 1 ? 'død' : 'døde'}` : l.length ? `${l.length} ${l.length === 1 ? 'punkt' : 'punkter'}` : 'Ingen punkter' })),
-    apent ? [h('div', { class: 'toggles' }, l.map((p) => bryter(p, kid, sv[p.id])), r && st.ny !== id ? h('button', { type: 'button', class: 'pt-add', id: 'rn_' + id, onclick: () => { st.ny = id; SV.render(); } }, '+ Noe annet døde her') : null),
-      r && st.ny === id ? h('div', { class: 'runde-ny', role: 'group', 'aria-label': 'Hva døde i ' + n }, EL.map((t) => btn(t, () => legg(t))), btn('Avbryt', () => { st.ny = ''; SV.render(); }, 'ghost')) : null,
+    apent ? [h('div', { class: 'toggles' }, l.map((p) => bryter(p, kid, sv[p.id])), r && !nytt ? h('button', { type: 'button', class: 'pt-add', id: 'rn_' + id, onclick: () => { st.ny = id; SV.render(); } }, '+ Noe annet døde her') : null),
+      nytt ? h('div', { class: 'runde-ny', role: 'group', 'aria-label': 'Hva døde i ' + n }, h('p', { class: 'small dim', text: 'Hva døde her?' }), forslag.map(([nv, t]) => btn(nv, () => legg(nv, t))), EL.filter((t) => !forslag.some(([nv]) => nv === t)).map((t) => btn(t, () => legg(t), 'ghost')), l.length ? btn('Avbryt', () => { st.ny = ''; SV.render(); }, 'ghost') : null) : null,
       plass.map((p) => h('p', { class: 'small dim runde-plass' }, `${navn(p)} er lagt inn. `, btn('Sett den på kartet', () => SV.hvor.flytt(p.id), 'mini ghost')))] : null);
 }
 function utenfor(k) {
@@ -97,10 +116,14 @@ function kurs(kid) {
   const k = { ...S.kurser[kid], id: kid }, sv = svarFor(kid), l = punkter(), rom = SV.romSortert(), har = (r) => l.some((p) => p.romId === r.id && p.kursId === kid), forst2 = rom.filter(har), resten = rom.filter((r) => !har(r));
   const i = (id) => l.filter((p) => (S.rom[p.romId] ? p.romId : '') === id).sort((a, b) => (b.kursId === kid) - (a.kursId === kid) || SV.navnSort(a, b)), apent = (id, p) => { const v = st.apne[kid + '/' + id]; return v == null ? rom.length <= 4 || p.some((x) => x.kursId === kid || sv[x.id]) : v; };
   const vis = (r) => { const p = i(r.id); return rommet(r, p, kid, sv, apent(r.id, p)); }, lose = i(''), dode = l.filter((p) => sv[p.id] === 'dod').length, kald = l.filter((p) => p.kursId === kid && /kjøl|frys/i.test(p.navn || ''));
+  /* Rom uten punkter samles nederst. Et rom blir liggende der til siden åpnes på nytt, så det ikke flytter seg under fingeren. */
+  const tomt = (r) => i(r.id).every((p) => st.nye.has(p.id)), samle = resten.filter(tomt).length > 3 && resten.some((r) => !tomt(r)) || (forst2.length && resten.filter(tomt).length > 3), tomme = samle ? [...forst2, ...resten].filter(tomt) : [], fylte = resten.filter((r) => !tomme.includes(r)), helt = tomme.filter((r) => !i(r.id).length).length, dodeT = tomme.reduce((m, r) => m + i(r.id).filter((p) => sv[p.id] === 'dod').length, 0);
+  const etasjer = (rs) => SV.grupperEtasje(rs).map(([et, x]) => h('section', null, h('h2', { class: 'etasje', text: et }), x.map(vis)));
   return [h('section', { class: 'kart-top' }, h('p', { class: 'eyebrow', text: [(S.skap[k.skapId] || {}).navn || 'Sikringsskap', `${teller(alle())} av ${alle().length} testet`].join(' · ') }), h('h1', { text: 'Slå av ' + liten(k) }), h('p', { class: 'runde-navn', text: [SV.kursKort(k) === k.navn ? '' : k.navn, SV.sikringTekst(k)].filter(Boolean).join(', ') }),
     h('p', { class: 'lede', text: 'Gå rundt og trykk på det som ble mørkt eller sluttet å virke. Ett trykk er død, ett til er virker ennå. Er du usikker, la det stå.' }), testet(k) ? h('p', { class: 'small dim', text: `Testet${k.testet ? ' ' + SV.fmtDato(k.testet) : ''}. Du kan teste den på nytt.` }) : null, kald.length ? h('p', { class: 'flag warn', text: `${kald.map(navn).join(' og ')} står på denne. Ta den raskt.` }) : null, k.iRunden && kjenneruten(k) ? h('p', { class: 'small dim' }, 'Tatt med i runden for hånd. ', btn('Ta den ut', () => { const d = clone(S.kurser[kid]); delete d.iRunden; write('kurser', kid, d); SV.render(); }, 'mini ghost')) : null),
     saksboks(k),
-    forst2.length ? h('section', null, h('h2', { class: 'etasje', text: 'Her skal kursen gå' }), forst2.map(vis)) : null, SV.grupperEtasje(resten).map(([et, rs]) => h('section', null, h('h2', { class: 'etasje', text: et }), rs.map(vis))),
+    forst2.some((r) => !tomme.includes(r)) ? h('section', null, h('h2', { class: 'etasje', text: 'Her skal kursen gå' }), forst2.filter((r) => !tomme.includes(r)).map(vis)) : null, etasjer(fylte),
+    tomme.length ? h('details', { class: 'runde-tomme', open: !!st.tomme, ontoggle: (e) => { st.tomme = e.target.open; } }, h('summary', null, helt ? `${helt} rom uten punkter` : 'Andre rom', dodeT ? h('span', { class: 'meta', text: ` ${dodeT} ${dodeT === 1 ? 'død' : 'døde'}` }) : null), etasjer(tomme)) : null,
     lose.length ? h('section', null, h('h2', { class: 'etasje', text: 'Uten rom' }), rommet(null, lose, kid, sv, apent('', lose))) : null, rom.length ? null : h('div', { class: 'empty' }, h('h2', { text: 'Ingen rom ennå' }), h('p', { text: 'Legg inn rommene, så kan du merke det som dør.' }), btn('Nytt rom', () => SV.nyttRom(), 'primary')),
     h('div', { class: 'acts' }, btn('Avbryt og ta en annen kurs', () => { endre((r) => { if (begynt(kid, r)) r.paa = kid; }); til(''); }, 'ghost')),
     h('div', { class: 'kart-bunn' }, h('span', { role: 'status', text: dode ? `${dode} ${dode === 1 ? 'død' : 'døde'}` : 'Ingen døde ennå' }), btn('Ferdig med ' + liten(k), () => til(kid, '/ferdig'), 'primary'))];
