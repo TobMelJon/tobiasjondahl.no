@@ -39,6 +39,10 @@ export const VALG = [
     ['blaakopi', 'Blåkopi', 'Hvite streker på blått.', '/hus/?kart=blaakopi#plan', B + 'kart-blaakopi.webp'],
     ['akvarell', 'Akvarell', 'Malte rom med ujevne kanter.', '/hus/?kart=akvarell#plan', B + 'kart-akvarell.webp'],
     ['natt', 'Natt', 'Rom med lys på gløder. Trenger Homey, uten er det bare mørkt.', '/hus/?kart=natt#plan', B + 'kart-natt.webp']] },
+  { id: 'punkt', del: 'Huset', navn: 'Slik legger du inn stikkontakter og lys', valg: [
+    ['rom', 'Rommet stort', 'Trykk på et rom og «Sett ut punkter». Så trykker du der tingen er.', '/hus/?punkt=rom#plan', B + 'punkt-rom.webp'],
+    ['kart', 'Rett i kartet', 'Samme måte, men du ser hele etasjen.', '/hus/?punkt=kart#plan', B + 'punkt-kart.webp'],
+    ['liste', 'Som en liste', 'Tell opp hva som finnes, og sett det på plass senere.', '/hus/?punkt=liste#plan', B + 'punkt-liste.webp']] },
   { id: 'mobler', del: 'Huset', navn: 'Møbler på kartet', valg: [
     ['uten', 'Uten møbler', 'Lettest å lese punktene.', '/hus/#plan', B + 'kart-arkitekt.webp'],
     ['med', 'Med møbler', 'Eksempler, lagt der det er plass.', '/hus/?mobler=1#plan', B + 'kart-mobler.webp']] },
