@@ -469,3 +469,13 @@ test('Lapper: hver kode har en adresse som åpner riktig sted, lapper kan tas bo
   const skap = await s.evaluate(() => Object.keys(window.SV.S.skap)[0]); await til('lapp/skap/' + skap); assert.equal(await s.evaluate(() => location.hash), '#kurser');
   await s.evaluate(() => { location.hash = 'lapp/rom/finnesikke'; }); await s.waitForSelector('text=Lappen passer ikke lenger'); await s.context().close();
 });
+
+test('Bilder fra runden: mange på en gang, sorteres på rom og punkt, og det kan angres', async () => {
+  const s = await side(MOBIL); await s.evaluate(() => { location.hash = 'bilder'; }); await s.waitForSelector('#bilder_fil', { state: 'attached' }); const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+  await s.setInputFiles('#bilder_fil', [1, 2, 3, 4].map((n) => ({ name: n + '.png', mimeType: 'image/png', buffer: png }))); await s.waitForFunction(() => document.querySelectorAll('.bi').length === 4);
+  const bilder = () => s.evaluate(() => Object.values(window.SV.S.dokumenter).filter((d) => d.fil).map((d) => [d.romId, d.punktId || '', d.tittel])); assert.equal(await s.locator('.bi-panel').count(), 0);
+  await s.locator('.bi').nth(0).click(); await s.locator('.bi').nth(1).click(); assert.ok(await s.locator('#bi_legg').isDisabled()); await s.selectOption('#bi_rom', 'stue'); const p = await s.evaluate(() => Object.entries(window.SV.S.punkter).find(([, q]) => q.romId === 'stue')); await s.selectOption('#bi_punkt', p[0]); await s.click('#bi_legg');
+  assert.equal(await s.locator('.bi').count(), 2); assert.deepEqual((await bilder()).filter((x) => x[0]), [['stue', p[0], p[1].navn], ['stue', p[0], p[1].navn]]);
+  await s.click('#toast button'); await s.waitForFunction(() => document.querySelectorAll('.bi').length === 4); assert.ok((await bilder()).every((x) => !x[0] && !x[1] && /^Bilde \d\d\.\d\d$/.test(x[2])));
+  await s.locator('.bi-dag .btn:has-text("Velg alle")').click(); await s.selectOption('#bi_rom', '-'); await s.click('#bi_legg'); assert.equal(await s.locator('.bi').count(), 0); assert.equal((await bilder()).length, 4); await s.context().close();
+});
