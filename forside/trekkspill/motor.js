@@ -111,6 +111,6 @@ function Motor({ lerret, N, maal, ord }) {
     addEventListener('resize', () => { nyeMaal(); m.vekk(); }); addEventListener('scroll', vekk, { passive: true });
     document.addEventListener('visibilitychange', () => { forrige = 0; m.vekk(); }); rolig.addEventListener('change', m.vekk);
     T.vekk = vekk;
-    m.start = () => { nyeMaal(); document.fonts.ready.then(() => { nyeMaal(); m.vekk(); }); m.vekk(); };
+    m.start = () => { const klar = document.fonts.check('16px "Google Sans Flex"'); nyeMaal(); if (!klar) document.fonts.ready.then(() => { nyeMaal(); m.vekk(); }); m.vekk(); };
     return m;
 }

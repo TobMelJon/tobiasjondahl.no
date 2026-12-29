@@ -120,7 +120,7 @@ function last(kursId) {
     lastNr = SV.dataNr; lastene = new Map();
     for (const p of Object.values(S.punkter)) {
       if (!p.kursId) continue; let l = lastene.get(p.kursId); if (!l) lastene.set(p.kursId, l = { w: 0, a: 0, n: 0, navn: [] });
-      l.n++; l.navn.push(p.navn || 'uten navn'); if (typeof p.watt === 'number' && p.watt > 0) { l.w += p.watt; l.a = l.w / 230; }
+      l.n++; l.navn.push(p.navn || p.type || 'uten navn'); if (typeof p.watt === 'number' && p.watt > 0) { l.w += p.watt; l.a = l.w / 230; }
     }
   }
   return lastene.get(kursId) || { w: 0, a: 0, n: 0, navn: [] };
@@ -1236,7 +1236,7 @@ $('tabs').addEventListener('click', e => {
 });
 const SV = window.SV = {
   S, ui, $, h, s, btn, rw, toast, openForm, write, remove, render, scheduleRender, go, liste, clone, nyId, today, fmtDato, nb, stor,
-  slettKnapp, navnSort, kursKort, kursTittel, kursArk, erEl, ETASJER, romSortert, stedValg, skapSortert, kurserI, sakSort, oppgaver, fristTekst, statusTekst, parseIso, leggTil, MND, MND_KORT, registrerUtfort, intervallTekst, utfortListe, sistUtfort,
+  slettKnapp, navnSort, kursKort, kursTittel, kursArk, rute: ruteFraHash, erEl, ETASJER, romSortert, stedValg, skapSortert, kurserI, sakSort, oppgaver, fristTekst, statusTekst, parseIso, leggTil, MND, MND_KORT, registrerUtfort, intervallTekst, utfortListe, sistUtfort,
   redigerRom, redigerPunkt, redigerSak, fremdrift, views: {}, forlat: {}, eksport: [], nb2, dataNr: 0, aktiv: '', hoydefelt, medHoyde,
   COLLS, klar, utenNettTekst, renderChrome, ruteFraHash, settRad, kobleTil, tomAlt, bilde, lastNed, jsonKopi, taUt, lager: null, angre: () => {}
 };

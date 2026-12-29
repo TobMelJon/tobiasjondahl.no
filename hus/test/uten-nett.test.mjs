@@ -52,6 +52,11 @@ test('en ny utgave brukes med en gang, og er den som åpnes uten nett etterpå',
     let ny = false; for (let i = 0; i < 60 && !ny; i++) { ny = await s.evaluate(async () => (await (await (await caches.open('hus-skall-1')).match('js/hjem.js')).text()).includes('NY_UTGAVE')); if (!ny) await s.waitForTimeout(100); } assert.ok(ny, 'mellomlageret fikk ny utgave'); t.styr.nede = true; await s.reload(); await apen(s); assert.equal(await s.evaluate(() => window.NY_UTGAVE), 2);
   } finally { t.styr.nede = false; t.styr.bytt = {}; await c.close(); }
 });
+test('den nye toppen virker uten nett for den som bruker den, og hentes ikke av andre', async () => {
+  const { c, s } = await medSw(), topp = () => s.evaluate(async () => (await (await caches.open('hus-skall-1')).keys()).filter((r) => r.url.includes('/forside/')).length); await s.reload(); await apen(s); assert.equal(await topp(), 0);
+  try { await s.goto(t.url + '?demo&topp=ny'); await s.waitForSelector('.tn'); await s.evaluate(() => document.fonts.ready); await s.waitForFunction(async () => (await (await caches.open('hus-skall-1')).keys()).filter((r) => r.url.includes('/forside/')).length >= 3); t.styr.nede = true; await s.reload(); await apen(s); await s.waitForSelector('.tn'); assert.equal(await s.evaluate(() => getComputedStyle(document.querySelector('.tn')).height), '52px'); }
+  finally { t.styr.nede = false; await c.close(); }
+});
 test('dør nettet etter at siden er hentet, ventes det bare én gang', async () => {
   const { c, s } = await medSw(); t.styr.bytt['/hus/index.html'] = (x) => { t.styr.treg = true; return x; };
   try { const t0 = Date.now(); s.reload({ waitUntil: 'commit' }).catch(() => {}); await s.waitForTimeout(300); await apen(s); const tid = Date.now() - t0; assert.ok(tid < 9000, `åpnet først etter ${tid} ms`); }
