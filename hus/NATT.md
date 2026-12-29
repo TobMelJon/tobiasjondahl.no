@@ -1,3 +1,3 @@
-- Ferdig: runde 1–33. Siste: håndverkerarket er prøvd med seks bilder, og utskriften venter til bildene er kommet.
+- Ferdig: runde 1–36. Siste: tegnemåtene Akvarell og Natt, «Hvor er det?» i søket, og årshjulet i Vedlikehold.
 - I arbeid: ingenting halvferdig.
-- Neste: bare rettelser, eller ønsker fra kontrolløren. Å følge med på: uten-nett-testen om ny utgave hang én gang uten kjent årsak.
+- Neste: nettbrett (768 og 1024) og liggende telefon i alle visninger. Å følge med på: uten-nett-testen om ny utgave hang én gang uten kjent årsak.

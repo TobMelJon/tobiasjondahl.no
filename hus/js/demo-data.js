@@ -58,6 +58,7 @@ export function demoData() {
       p13: pkt('Bereder 200 l', 'vaskerom', 'Vann', 'k7', 0.85, 0.15, { watt: 2000 }), p14: pkt('Sluk', 'vaskerom', 'Avløp', '', 0.5, 0.55, { pos: { x: 0.5, y: 0.55, z: 0 } }),
       p15: pkt('Bryter', 'gang', 'Bryter', 'k3', 0.1, 0.85), p16: pkt('Stikk ved senga', 'sov1', 'Stikkontakt', 'k6', 0.08, 0.6, { bekreftet: false }), p17: pkt('Panelovn', 'sov2', 'Varme', 'k6', 0.5, 0.93, { watt: 800, bekreftet: false }),
       p18: { navn: 'Stikk bak skapet', romId: 'sov2', type: 'Stikkontakt', kursId: '', bekreftet: false, watt: null, notat: 'Kommer ikke til.' },
+      t1: pkt('Støvsuger', 'bod', 'Annet', '', 0.2, 0.85, { notat: 'Henger på veggen.' }), t2: { navn: 'Esker på loftet', romId: 'kaldtloft', type: 'Annet', kursId: '', bekreftet: false, watt: null, notat: 'Julepynt, skiutstyr, telt' },
       p19: pkt('PC-plass', 'kontor', 'Stikkontakt', 'k8', 0.8, 0.12, { watt: 450, bekreftet: false }), p20: pkt('Taklys', 'kontor', 'Lys', 'k8', 0.5, 0.5, { bekreftet: false, watt: 30 }),
       p21: pkt('Kokeplate', 'hybel', 'Apparat', 'h2', 0.15, 0.1, { watt: 3000, bekreftet: false }), p22: pkt('Stikk ved senga', 'hybel', 'Stikkontakt', 'h1', 0.9, 0.7, { bekreftet: false }), p23: pkt('Utestikk', 'terrasse', 'Stikkontakt', 'k3', 0.3, 0.07)
     },
