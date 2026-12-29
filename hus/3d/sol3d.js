@@ -38,6 +38,8 @@ export function solPos(ms, lat, lon) {
   return { az: norm(Math.atan2(Math.sin(ha), Math.cos(ha) * Math.sin(f) - Math.tan(d) * Math.cos(f)) / RAD + 180), alt };
 }
 const rundt = (az, v) => { const i = norm(az) / 360 * v.length, a = Math.floor(i) % v.length, t = i - Math.floor(i); return v[a] * (1 - t) + v[(a + 1) % v.length] * t; };
+/* Er det fjellet (høydekartet) som skygger, og ikke en hindring som er skrevet inn? */
+export const bakFjell = (p, inn) => !!inn.horisont && rundt(p.az, inn.horisont) >= Math.max(0, rundt(p.az, inn.hinder));
 export const synlig = (p, inn) => p.alt > Math.max(-0.5, rundt(p.az, inn.hinder), inn.horisont ? rundt(p.az, inn.horisont) : 0);
 const klokke = new Intl.DateTimeFormat('nb-NO', { timeZone: 'Europe/Oslo', hourCycle: 'h23', hour: '2-digit', minute: '2-digit' });
 export const kl = ms => klokke.format(ms).replace('.', ':');

@@ -32,6 +32,7 @@ Repoet er offentlig. Ekte opplysninger om huset hører bare hjemme i databasen, 
 - `js/aarshjul.js`: årshjulet i Vedlikehold.
 - `js/mobler.js`: laget «Eksempelmøbler» på kartet. Plassene kommer fra `3d/mobler.js`, symbolene tegnes her.
 - Skjulte deler står i listen `AV` øverst i `js/kjerne.js` (`SV.paa('navn')`). Se «Skjult» i `VALG.md`.
+- `js/samlet.js`: flere ting på samme sted, med liste, høyde, over og under.
 - `js/nettkart.js`: kartet på Nett, med målinger, anslag og koblinger.
 - `js/varmekart.js`: varmekartet på Plan. Hva hvert lag viser, cellene og forklaringen.
 - `js/valg.js`: tegnemåte, farger og måten punkter legges inn på. Se `VALG.md`.
@@ -52,3 +53,5 @@ Krever Node, Playwright med Chromium og en lokal Postgres. Ingen av testene snak
     node hus/test/uten-nett.test.mjs
     node hus/test/varmekart.test.mjs
     node hus/test/nettkart.test.mjs
+    node hus/test/apninger.test.mjs
+    node hus/test/samlet.test.mjs

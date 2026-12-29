@@ -18,7 +18,7 @@ const erTing = (p) => p.type === 'Annet';
 /* Det som ligger på stedet, ett og ett, når notatet er en liste */
 const innhold = (p) => (SV.paa('hvor') && erTing(p) && /[,;\n]/.test(p.notat || '') ? p.notat.split(/[,;\n]+/).map((x) => x.trim()).filter((x) => x && x.length < 40) : []);
 
-function flytt(id) { const p = S.punkter[id]; if (p && kanSettes(p.romId)) SV.go('kartlegg/' + encodeURIComponent(p.romId), () => { ui.kommTil = { c: 'punkter', id }; }); }
+function flytt(id, c = 'punkter') { const p = S[c][id]; if (p && kanSettes(p.romId)) SV.go('kartlegg/' + encodeURIComponent(p.romId), () => { ui.kommTil = { c, id }; }); }
 const kanSettes = (romId) => { const r = S.rom[romId]; return !!r && (SV.geo.harPlan(r) || SV.ute.uten(r)); };
 function skjema(navn = '', romId = '') {
   const rom = SV.romSortert(); if (!rom.length) { SV.toast('Legg inn et rom først.'); SV.nyttRom(); return; }

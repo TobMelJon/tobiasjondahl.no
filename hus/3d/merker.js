@@ -70,9 +70,9 @@ export class Merker {
     const lag = (depthFunc, svak) => new ShaderMaterial({
       transparent: true, depthWrite: false, depthFunc, uniforms: { kart: { value: this.bilde }, flate: { value: this.flate }, svak },
       vertexShader: `attribute vec3 sted; attribute vec2 rute; attribute vec2 vis; attribute vec2 flytt; uniform vec2 flate; varying vec2 u; varying float a;
-        void main(){ a = vis.y; u = (rute + vec2(position.x + .5, .5 - position.y)) / ${N}.; u.y = 1. - u.y;
+        void main(){ a = vis.y > 1.5 ? vis.y - 2. : vis.y; u = (rute + vec2(position.x + .5, .5 - position.y)) / ${N}.; u.y = 1. - u.y;
           vec4 p = modelViewMatrix * vec4(sted, 1.); p.xyz *= 1. - min(.12 / -p.z, .1);
-          gl_Position = projectionMatrix * p; gl_Position.xy += (position.xy * vis.x + flytt) / flate * 2. * gl_Position.w; if (a < .01) gl_Position = vec4(2., 2., 2., 1.); }`,
+          gl_Position = projectionMatrix * p; gl_Position.xy += (position.xy * vis.x + flytt) / flate * 2. * gl_Position.w; if (vis.y > 1.5) gl_Position.z = -.99 * gl_Position.w; if (a < .01) gl_Position = vec4(2., 2., 2., 1.); }`,
       fragmentShader: 'uniform sampler2D kart; uniform float svak; varying vec2 u; varying float a; void main(){ vec4 f = texture2D(kart, u); gl_FragColor = vec4(f.rgb, f.a * a * svak); if (gl_FragColor.a < .01) discard; }'
     });
     this.svak = { value: 0.35 };
@@ -88,7 +88,7 @@ export class Merker {
     }
     return i;
   }
-  /* liste: { slag, type, …, x, y, z (verden), alfa, skala, glod, rad (merkebredder til siden), dy (skjermpunkter ned) } */
+  /* liste: { slag, type, …, x, y, z (verden), alfa, skala, glod, rad (merkebredder til siden), dy (skjermpunkter ned), foran (dekkes ikke av vegger) } */
   sett(liste, F) {
     if (F !== this.F) { this.F = F; this.plass.clear(); this.g.clearRect(0, 0, N * C, N * C); }
     this.liste = liste; this.klynger = []; const n = Math.ceil(liste.length * 2.5);
@@ -107,7 +107,7 @@ export class Merker {
     const alt = () => {
       j = 0; this.fullt = false; const synlig = this.liste.filter(m => !m.iKlynge && m.alfa !== 0);
       for (const m of [...synlig, ...klynger]) if (m.glod) legg(m, m.y + (m.loft || 0), this.rute({ slag: 'glod' }), 3, 0.95);
-      for (const m of [...synlig, ...klynger]) legg(m, m.y + (m.loft || 0), this.rute(m), m.skala || 1, m.alfa == null ? 1 : m.alfa);
+      for (const m of [...synlig, ...klynger]) legg(m, m.y + (m.loft || 0), this.rute(m), m.skala || 1, (m.alfa == null ? 1 : m.alfa) + (m.foran ? 2 : 0));
     };
     alt(); if (this.fullt) alt();
     this.geo.instanceCount = j; for (const m of this.mesh) m.visible = j > 0;

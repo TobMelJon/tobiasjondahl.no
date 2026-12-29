@@ -13,7 +13,9 @@ Fem ting å fylle ut først, i denne rekkefølgen. Trykkene er talt på telefon 
 - Ferdig: runde 1–70, og 29.12.2026: nye standarder (Leire, rett i kartet, møbler på) og det som ble valgt bort, er skjult (`SV.AV`).
 - Ferdig 29.12.2026: varmekart på Plan (`js/varmekart.js`). Ikke lagt på Hjem: siden ville blitt tyngre, og i et hus uten data ville det stått tomt der.
 - Ferdig 29.12.2026: kart over dekningen på Nett (`js/nettkart.js`).
-- I arbeid: flere ting på samme sted i kartet. Så flytting av møbler, når 3D har sendt formatet.
+- Ferdig 29.12.2026: dører og vinduer i «Rediger plan» kan trykkes på, og lista og kartet lyser opp det samme.
+- Ferdig 29.12.2026: flere ting på samme sted blir ett merke med antall, med liste, høyde, over og under (`js/samlet.js`). «Bak» venter på svar om et eget felt.
+- Neste: flytte møbler i «Rediger plan» (`rom.mobler`).
 
 ## Ustabile tester
 
