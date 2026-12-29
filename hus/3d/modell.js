@@ -380,7 +380,7 @@ export function lesHus(data) {
     /* uteplassene viser det som er ute, så et rom som heter Ute, mangler ikke */
     if (!form && r.etasje === UTE && harUte) continue;
     if (!form || !kjent) { uplassert.push({ id: r.id, navn: r.navn || 'Rom uten navn', etasje: r.etasje || '' }); continue; }
-    plassert.push({ id: r.id, navn: r.navn || 'Rom uten navn', etasje: r.etasje, del: r.del || '', form, plan: r.plan, malt: r.plan.malt === true, hoyde: mellom(r.plan.hoyde, 1, 9) ? r.plan.hoyde : null, areal: Math.abs(areal(form)), midt: midte(form) });
+    plassert.push({ id: r.id, navn: r.navn || 'Rom uten navn', etasje: r.etasje, del: r.del || '', form, plan: r.plan, mobler: r.mobler, malt: r.plan.malt === true, hoyde: mellom(r.plan.hoyde, 1, 9) ? r.plan.hoyde : null, areal: Math.abs(areal(form)), midt: midte(form) });
   }
 
   const etasjer = []; let anslattHoyde = false, anslattGulv = false;

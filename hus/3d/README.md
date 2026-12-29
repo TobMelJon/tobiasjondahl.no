@@ -87,3 +87,30 @@ Avtalen står i `../DATAMODELL.md`. Dette kommer i tillegg:
 - Legges et rom inn i «Hvor står skapet?», brukes det som skapets plass. `skap.romId` går foran når det finnes.
 - `data.bak` er bilder fra før veggen ble lukket: `[{ id, romId, flate }]`. De blir et kamera på flaten når etasjen er åpen eller man står i rommet. Trykket kommer i `onBilder(ider, flate, romId)`. Se `bakvegg.js`.
 - `hus.settUt(ids)` spør etter stedet til punktene ett og ett. Trykket kommer i `onPlass(id, { x, y })`, og siden lagrer det i `pos` som kartet gjør. Står man inne, følger `z` med for det som henger på veggen. `z: null` betyr vanlig høyde, og da fjernes feltet.
+
+## Flyttede møbler: `rom.mobler`
+
+Valgfritt felt på rommet. Mangler det, plasseres eksempelmøblene helt som før.
+
+```js
+rom.mobler = [
+  { id: 'seng', x: 0.5, y: 0.31, vinkel: 0 },
+  { id: 'kommode', borte: true }
+]
+```
+
+- `id`: møbelet i dette rommet. Det er navnet, og `-2`, `-3` om rommet skulle få flere like. Den er den samme uansett hva som er flyttet eller borte. Bytter rommet navn til en annen slags rom, gjelder ikke de gamle id-ene.
+- `x` og `y`: midten av møbelet, 0 til 1 av `plan.b` og `plan.d`, som i `pos`.
+- `vinkel`: grader med klokka på kartet. 0 har ryggen mot øvre kant og forsiden ned, 90 har forsiden mot venstre. Mangler den, er den 0.
+- `borte: true`: møbelet vises ikke. `x` og `y` trengs ikke da.
+- Ukjente id-er, tall utenfor 0 til 1 og annet ugyldig hoppes over. Står en id flere ganger, gjelder den siste.
+
+Slik virker det:
+
+- Resten av møblene blir stående der de ville stått uten feltet. De viker bare når et flyttet møbel står oppå plassen deres. Finnes det ikke ledig plass, vises de ikke.
+- Et flyttet møbel holdes inne i rommet, på det nærmeste stedet det får plass. Passer det ikke med den vinkelen, prøves en mindre utgave og så en kvart omdreining. Ingenting skrives tilbake til dataene.
+- Dører, vinduer, trapper og andre flyttede møbler stopper det ikke. Der bestemmer den som flytter.
+
+`moblerEtasje(H, e)` gir for hvert møbel `{ id, navn, rom, gulv, flate, sted, deler, x, y, vinkel, flyttet }`. `x`, `y` og `vinkel` er skrevet som i feltet, så de kan lagres rett tilbake. `flate` er de fire hjørnene i meter.
+
+Test: `node hus/3d/mobler.test.mjs`.
