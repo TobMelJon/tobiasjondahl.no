@@ -1,5 +1,6 @@
 /* Sikringsrunden (#kurser/runde): slå av én kurs, gå rundt og trykk på det som døde. Svarene ligger på enheten til kursen er ferdig,
    så runden tåler at telefonen låses, at appen lukkes og at nettet dør. De leses på nytt før hver endring, så to faner ikke skriver over hverandre. */
+import { sakene, elsaker, gjelder, utenLast, kjenneruten } from './kurssak.js';
 const SV = window.SV, { S, ui, h, btn, toast, liste, clone, write, nyId, today } = SV;
 const NOKKEL = () => 'hus.runde' + (ui.demo ? '.demo' : ''), st = { ny: '', nye: new Set(), apne: {}, flytt: new Set(), vist: '' };
 const EL = ['Stikkontakt', 'Lys', 'Bryter', 'Varme', 'Apparat'], KLAR = 12 * 3600e3;
@@ -8,14 +9,21 @@ const les = () => { let t = minne; try { t = localStorage.getItem(NOKKEL()) || '
 const endre = (fn) => { const r = les(); fn(r); minne = JSON.stringify(r); try { localStorage.setItem(NOKKEL(), minne); } catch { /* se les() */ } };
 addEventListener('storage', (e) => { if (e.key === NOKKEL() && ui.view === 'kurser') SV.scheduleRender(); });
 
-const testet = (k) => k.status === 'bekreftet', kurser = (skapId) => SV.kurserI(skapId).filter((k) => k.status !== 'planlagt');
-const skapene = () => SV.skapSortert().map((x) => ({ x, l: kurser(x.id) })).filter((x) => x.l.length), alle = () => skapene().flatMap((x) => x.l);
+const testet = (k) => k.status === 'bekreftet', montert = (skapId) => SV.kurserI(skapId).filter((k) => k.status !== 'planlagt'), kurser = (skapId) => montert(skapId).filter((k) => !utenLast(k));
+const skapene = () => SV.skapSortert().map((x) => ({ x, l: kurser(x.id), u: montert(x.id).filter(utenLast) })).filter((x) => x.l.length || x.u.length), alle = () => skapene().flatMap((x) => x.l);
 const punkter = () => liste('punkter').filter((p) => SV.erEl(p.type));
 /* Svarene til en ferdig kurs gjelder igjen bare hvis lagringen er angret */
 const svarFor = (kid, r = les()) => (r.lagret[kid] && testet(S.kurser[kid] || {}) ? {} : r.svar[kid] || {});
 const begynt = (kid, r) => Object.keys(svarFor(kid, r)).some((id) => S.punkter[id]);
 const vei = (kid, mer = '') => 'kurser/runde' + (kid ? '/' + encodeURIComponent(kid) + mer : ''), til = (kid, mer) => { st.ny = ''; SV.go(vei(kid, mer)); };
-const neste = (skapId) => { const r = les(), l = (skapId ? kurser(skapId) : alle()).filter((k) => !testet(k)); return l.find((k) => begynt(k.id, r)) || l[0] || null; };
+/* En kurs med en åpen sak foreslås aldri. Kan en sak gjelde den, kommer den sist. */
+const neste = (skapId) => { const r = les(), l = (skapId ? kurser(skapId) : alle()).filter((k) => !testet(k)).map((k) => ({ k, s: sakene(k) })).filter((x) => !x.s.sikre.length).sort((a, b) => !!a.s.mulige.length - !!b.s.mulige.length).map((x) => x.k); return l.find((k) => begynt(k.id, r)) || l[0] || null; };
+const apneSak = (id) => SV.go('saker', () => { ui.sakId = id; });
+const saksrad = (x, under) => h('li', null, h('button', { type: 'button', class: 'runde-sak', onclick: () => apneSak(x.id) }, h('b', { text: x.tittel || 'Uten tittel' }), h('span', { class: 'meta', text: under })), x.nesteSteg ? h('p', { class: 'small' }, h('b', { text: 'Neste steg: ' }), x.nesteSteg) : null);
+const saksboks = (k) => { const { sikre, mulige } = sakene(k), del = (l, t, m, cls) => (l.length ? h('section', { class: 'runde-stopp ' + cls }, h('h2', { text: t }), h('p', { class: 'small', text: m }), h('ul', null, l.map((x) => saksrad(x, `Sak, ${x.alvor || 'lav'}`)))) : null);
+  return [del(sikre, sikre.length === 1 ? 'Åpen sak på denne kursen' : 'Åpne saker på denne kursen', 'Står den av, la den stå av til saken er avklart.', 'crit'), del(mulige, 'Kan gjelde denne kursen', 'Saken er i et rom kursen går til, eller nevner det samme. Se på den før du slår av eller på.', 'mulig')]; };
+/* Alle åpne el-saker, også dem som ikke er knyttet til noen kurs */
+const alleSaker = () => { const l = elsaker(), ks = SV.skapSortert().flatMap((x) => montert(x.id)); return l.length ? h('section', { class: 'runde-stopp crit' }, h('h2', { text: l.length === 1 ? 'Åpen sak på el' : 'Åpne saker på el' }), h('ul', null, l.map((x) => { const s = ks.filter((k) => gjelder(x, k) === 'sikker'), m = ks.filter((k) => gjelder(x, k) === 'mulig'); return saksrad(x, s.length ? 'Gjelder ' + s.map(liten).join(', ') : m.length ? 'Kan gjelde ' + m.map(liten).join(', ') : 'Ikke knyttet til en kurs. Les den før du begynner.'); }))) : null; };
 const liten = (k) => { const t = SV.kursKort(k); return t.startsWith('Kurs ') ? 'k' + t.slice(1) : t; }, navn = (p) => p.navn || p.type || 'Uten navn', romnavn = (p) => (S.rom[p.romId] || {}).navn || 'Uten rom';
 const sett = (kid, pid, v) => endre((r) => { if (r.lagret[kid] && testet(S.kurser[kid] || {})) r.svar[kid] = {}; delete r.lagret[kid]; const o = r.svar[kid] = r.svar[kid] || {}; if (v) o[pid] = v; else delete o[pid]; });
 
@@ -42,7 +50,7 @@ function ferdig(kid) {
 const finnes = (re) => [...liste('nett').filter((n) => re.test(n.type + ' ' + n.navn)), ...liste('punkter').filter((p) => re.test(p.navn || ''))].map((x) => `${x.navn || x.type}${S.rom[x.romId] ? ' (' + romnavn(x) + ')' : ''}`).slice(0, 5).join(', ');
 function forst() {
   const pc = finnes(/\b(pc|server|nas|homey)\b/i), kald = finnes(/kjøl|frys/i), p = (t, m, l) => h('li', null, h('b', { text: t }), h('span', { text: m }), l ? h('span', { class: 'meta', text: 'Lagt inn: ' + l + '.' }) : null);
-  return [h('div', { class: 'vhead' }, h('div', null, h('h1', { text: 'Før du begynner' }), h('p', { class: 'lede', text: 'Du slår av én sikring om gangen og ser hva som dør.' }))),
+  return [h('div', { class: 'vhead' }, h('div', null, h('h1', { text: 'Før du begynner' }), h('p', { class: 'lede', text: 'Du slår av én sikring om gangen og ser hva som dør.' }))), alleSaker(),
     h('ul', { class: 'sheet runde-for' }, p('Slå av PC og server på vanlig måte', 'De kan ta skade av at strømmen bare blir borte.', pc), p('Kjøl og frys skal ikke stå av lenge', 'Hold dørene igjen, ta den kursen raskt, og sjekk at de går etterpå.', kald), p('Si fra til dem som er i huset', 'Lys, varme og nett kan bli borte uten varsel.'), p('Ta med lys', 'Nettet kan også dø. Runden er lagret på telefonen og fortsetter uten nett.')),
     h('p', { class: 'runde-stopp' }, h('b', { text: 'Bare av og på med sikringer i ditt eget skap. ' }), 'Alt bak dekselet og alt fast anlegg er for elektriker. Et punkt som er dødt her, er ikke trygt å åpne. Går en sikring ikke på igjen, la den stå av og ring elektriker.'),
     h('div', { class: 'kart-bunn' }, h('a', { class: 'btn', href: '#kurser' }, 'Ikke nå'), btn('Jeg er klar', () => { endre((r) => { r.klar = Date.now(); }); SV.render(); window.scrollTo(0, 0); }, 'primary'))];
@@ -51,13 +59,20 @@ function forst() {
 /* ---------- skapene ---------- */
 const teller = (l) => l.filter(testet).length;
 function oversikt() {
-  const r = les(), sk = skapene(), l = alle(), paa = S.kurser[r.paa];
-  if (!l.length) return [h('div', { class: 'vhead' }, h('h1', { text: 'Sikringsrunden' })), h('div', { class: 'empty' }, h('h2', { text: 'Ingen kurser å teste ennå' }), h('p', { text: 'Legg inn skapet og kursene slik de står i skapdøra.' }), h('a', { class: 'btn primary', href: '#kurser' }, 'Til kursene'))];
-  const n = paa ? neste(paa.skapId) || neste() : null, start = (k) => btn((begynt(k.id, r) ? 'Fortsett med ' : 'Test ') + liten(k), () => til(k.id), paa ? '' : 'primary');
+  const r = les(), sk = skapene(), l = alle(), paa = S.kurser[r.paa] && { ...S.kurser[r.paa], id: r.paa };
+  if (!skapene().length) return [h('div', { class: 'vhead' }, h('h1', { text: 'Sikringsrunden' })), h('div', { class: 'empty' }, h('h2', { text: 'Ingen kurser å teste ennå' }), h('p', { text: 'Legg inn skapet og kursene slik de står i skapdøra.' }), h('a', { class: 'btn primary', href: '#kurser' }, 'Til kursene'))];
+  const n = paa ? neste(paa.skapId) || neste() : null, ferdig0 = () => endre((x) => { delete x.paa; }), sak = paa ? sakene(paa) : null, videre = (t) => btn(n ? `${t}. Test ${liten(n)}` : t, () => { ferdig0(); if (n) til(n.id); else SV.render(); }, 'primary'), pause = (t) => (n ? btn(t + '. Ta pause', () => { ferdig0(); SV.render(); }) : null);
+  /* Med en åpen sak på kursen skal den ikke slås på herfra */
+  const paaKort = !paa ? null : sak.sikre.length ? h('section', { class: 'sheet runde-paa sak', role: 'status' }, h('h2', { text: `La ${liten(paa)} stå av` }), h('p', { text: 'Det er en åpen sak på den. Den bør stå av til saken er avklart.' }), h('ul', null, sak.sikre.map((x) => saksrad(x, `Sak, ${x.alvor || 'lav'}`))), h('div', { class: 'acts' }, videre('Den står av'), btn('Åpne saken', () => apneSak(sak.sikre[0].id)), pause('Den står av')))
+    : sak.mulige.length ? h('section', { class: 'sheet runde-paa sak', role: 'status' }, h('h2', { text: `Se på saken før du slår på ${liten(paa)}` }), h('ul', null, sak.mulige.map((x) => saksrad(x, 'Kan gjelde denne kursen'))), h('div', { class: 'acts' }, btn('Åpne saken', () => apneSak(sak.mulige[0].id), 'primary'), btn('Saken gjelder ikke denne, den er på', () => { ferdig0(); SV.render(); }), btn('Den står av', () => { ferdig0(); SV.render(); })))
+      : h('section', { class: 'sheet runde-paa', role: 'status' }, h('h2', { text: `Slå på ${liten(paa)} igjen` }), h('p', { text: 'Sjekk at kjøl, frys og varme går som før.' }), h('div', { class: 'acts' }, videre('Den er på'), pause('Den er på')));
+  const merke = (k) => (sakene(k).sikre.length ? [' crit', 'Åpen sak'] : begynt(k.id, r) ? [' accent', 'Påbegynt'] : testet(k) ? [' ok', 'Testet'] : ['', 'Ikke testet']);
+  const start = (k) => btn((begynt(k.id, r) ? 'Fortsett med ' : 'Test ') + liten(k), () => til(k.id), paa ? '' : 'primary');
   return [h('div', { class: 'vhead' }, h('div', null, h('h1', { text: 'Sikringsrunden' }), h('p', { class: 'lede', text: `${teller(l)} av ${l.length} testet` })), h('div', { class: 'acts' }, h('a', { class: 'btn', href: '#kurser' }, 'Til skapet'))), SV.fremdrift(teller(l), l.length),
-    paa ? h('section', { class: 'sheet runde-paa', role: 'status' }, h('h2', { text: `Slå på ${liten(paa)} igjen` }), h('p', { text: 'Sjekk at kjøl, frys og varme går som før.' }), h('div', { class: 'acts' }, btn(n ? `Den er på. Test ${liten(n)}` : 'Den er på', () => { endre((x) => { delete x.paa; }); if (n) til(n.id); else SV.render(); }, 'primary'), n ? btn('Den er på. Ta pause', () => { endre((x) => { delete x.paa; }); SV.render(); }) : null)) : null,
-    sk.map(({ x, l: ks }) => { const f = neste(x.id); return h('section', { class: 'sheet' }, h('header', { class: 'sheet-head' }, h('div', { class: 'grow' }, h('h2', { text: x.navn || 'Skap uten navn' }), h('p', { class: 'meta', text: f ? `${teller(ks)} av ${ks.length} testet` : 'Alle kursene er testet' })), f ? start(f) : null),
-      ks.map((k) => h('button', { type: 'button', class: 'rad kursrad', id: 'runde_' + k.id, onclick: () => til(k.id) }, h('i', { class: 'merke', style: `background:${SV.kursFarge(k.id)}`, text: SV.kursNr(k) }), h('span', { class: 'rad-main' }, h('b', { text: k.navn || 'Uten navn' }), testet(k) && k.testet ? h('span', { class: 'meta', text: SV.fmtDato(k.testet) }) : null), h('span', { class: 'chip' + (begynt(k.id, r) ? ' accent' : testet(k) ? ' ok' : ''), text: begynt(k.id, r) ? 'Påbegynt' : testet(k) ? 'Testet' : 'Ikke testet' })))); })];
+    paaKort,
+    alleSaker(),
+    sk.map(({ x, l: ks, u }) => { const f = neste(x.id); return h('section', { class: 'sheet' }, h('header', { class: 'sheet-head' }, h('div', { class: 'grow' }, h('h2', { text: x.navn || 'Skap uten navn' }), h('p', { class: 'meta', text: teller(ks) < ks.length ? `${teller(ks)} av ${ks.length} testet${f ? '' : '. Resten har åpne saker'}` : ks.length ? 'Alle kursene er testet' : 'Ingen kurser å teste' })), f ? start(f) : null),
+      [...ks, ...u].map((k) => h('button', { type: 'button', class: 'rad kursrad', id: 'runde_' + k.id, onclick: () => til(k.id) }, h('i', { class: 'merke', style: `background:${SV.kursFarge(k.id)}`, text: SV.kursNr(k) }), h('span', { class: 'rad-main' }, h('b', { text: k.navn || 'Uten navn' }), testet(k) && k.testet ? h('span', { class: 'meta', text: SV.fmtDato(k.testet) }) : null), h('span', { class: 'chip' + (u.includes(k) ? '' : merke(k)[0]), text: u.includes(k) ? 'Ikke med' : merke(k)[1] })))); })];
 }
 
 /* ---------- én kurs ---------- */
@@ -74,21 +89,27 @@ function rommet(r, l, kid, sv, apent) {
       r && st.ny === id ? h('div', { class: 'runde-ny', role: 'group', 'aria-label': 'Hva døde i ' + n }, EL.map((t) => btn(t, () => legg(t))), btn('Avbryt', () => { st.ny = ''; SV.render(); }, 'ghost')) : null,
       plass.map((p) => h('p', { class: 'small dim runde-plass' }, `${navn(p)} er lagt inn. `, btn('Sett den på kartet', () => SV.hvor.flytt(p.id), 'mini ghost')))] : null);
 }
+function utenfor(k) {
+  return [h('div', { class: 'vhead' }, h('div', null, h('h1', { text: SV.kursTittel(k) }))), h('section', { class: 'runde-stopp mulig' }, h('h2', { text: 'Ikke med i runden' }), h('p', { text: utenLast(k) })), saksboks(k),
+    h('div', { class: 'acts' }, h('a', { class: 'btn primary', href: '#kurser/runde' }, 'Til runden'), btn('Ta den med likevel', () => { const g = write('kurser', k.id, { ...clone(S.kurser[k.id]), iRunden: true }); SV.render(); if (g) toast(`${SV.kursKort(k)} er med i runden.`, g); }))];
+}
 function kurs(kid) {
-  const k = S.kurser[kid], sv = svarFor(kid), l = punkter(), rom = SV.romSortert(), har = (r) => l.some((p) => p.romId === r.id && p.kursId === kid), forst2 = rom.filter(har), resten = rom.filter((r) => !har(r));
+  const k = { ...S.kurser[kid], id: kid }, sv = svarFor(kid), l = punkter(), rom = SV.romSortert(), har = (r) => l.some((p) => p.romId === r.id && p.kursId === kid), forst2 = rom.filter(har), resten = rom.filter((r) => !har(r));
   const i = (id) => l.filter((p) => (S.rom[p.romId] ? p.romId : '') === id).sort((a, b) => (b.kursId === kid) - (a.kursId === kid) || SV.navnSort(a, b)), apent = (id, p) => { const v = st.apne[kid + '/' + id]; return v == null ? rom.length <= 4 || p.some((x) => x.kursId === kid || sv[x.id]) : v; };
   const vis = (r) => { const p = i(r.id); return rommet(r, p, kid, sv, apent(r.id, p)); }, lose = i(''), dode = l.filter((p) => sv[p.id] === 'dod').length, kald = l.filter((p) => p.kursId === kid && /kjøl|frys/i.test(p.navn || ''));
   return [h('section', { class: 'kart-top' }, h('p', { class: 'eyebrow', text: [(S.skap[k.skapId] || {}).navn || 'Sikringsskap', `${teller(alle())} av ${alle().length} testet`].join(' · ') }), h('h1', { text: 'Slå av ' + liten(k) }), h('p', { class: 'runde-navn', text: [SV.kursKort(k) === k.navn ? '' : k.navn, SV.sikringTekst(k)].filter(Boolean).join(', ') }),
-    h('p', { class: 'lede', text: 'Gå rundt og trykk på det som ble mørkt eller sluttet å virke. Ett trykk er død, ett til er virker ennå. Er du usikker, la det stå.' }), testet(k) ? h('p', { class: 'small dim', text: `Testet${k.testet ? ' ' + SV.fmtDato(k.testet) : ''}. Du kan teste den på nytt.` }) : null, kald.length ? h('p', { class: 'flag warn', text: `${kald.map(navn).join(' og ')} står på denne. Ta den raskt.` }) : null),
+    h('p', { class: 'lede', text: 'Gå rundt og trykk på det som ble mørkt eller sluttet å virke. Ett trykk er død, ett til er virker ennå. Er du usikker, la det stå.' }), testet(k) ? h('p', { class: 'small dim', text: `Testet${k.testet ? ' ' + SV.fmtDato(k.testet) : ''}. Du kan teste den på nytt.` }) : null, kald.length ? h('p', { class: 'flag warn', text: `${kald.map(navn).join(' og ')} står på denne. Ta den raskt.` }) : null, k.iRunden && kjenneruten(k) ? h('p', { class: 'small dim' }, 'Tatt med i runden for hånd. ', btn('Ta den ut', () => { const d = clone(S.kurser[kid]); delete d.iRunden; write('kurser', kid, d); SV.render(); }, 'mini ghost')) : null),
+    saksboks(k),
     forst2.length ? h('section', null, h('h2', { class: 'etasje', text: 'Her skal kursen gå' }), forst2.map(vis)) : null, SV.grupperEtasje(resten).map(([et, rs]) => h('section', null, h('h2', { class: 'etasje', text: et }), rs.map(vis))),
     lose.length ? h('section', null, h('h2', { class: 'etasje', text: 'Uten rom' }), rommet(null, lose, kid, sv, apent('', lose))) : null, rom.length ? null : h('div', { class: 'empty' }, h('h2', { text: 'Ingen rom ennå' }), h('p', { text: 'Legg inn rommene, så kan du merke det som dør.' }), btn('Nytt rom', () => SV.nyttRom(), 'primary')),
     h('div', { class: 'acts' }, btn('Avbryt og ta en annen kurs', () => { endre((r) => { if (begynt(kid, r)) r.paa = kid; }); til(''); }, 'ghost')),
     h('div', { class: 'kart-bunn' }, h('span', { role: 'status', text: dode ? `${dode} ${dode === 1 ? 'død' : 'døde'}` : 'Ingen døde ennå' }), btn('Ferdig med ' + liten(k), () => til(kid, '/ferdig'), 'primary'))];
 }
 function seOver(kid) {
-  const k = S.kurser[kid], u = utfall(kid), kn = liten(k), antall = u.ok.length + u.nye.length + u.feil.length + [...u.skap.values()].flat().length; st.vist = avtrykk(u);
+  const k = { ...S.kurser[kid], id: kid }, u = utfall(kid), kn = liten(k), antall = u.ok.length + u.nye.length + u.feil.length + [...u.skap.values()].flat().length; st.vist = avtrykk(u);
   const del = (tittel, l, tekst, cls) => (l.length ? h('section', { class: 'sheet runde-del ' + (cls || '') }, h('h2', { text: tittel }), h('ul', null, l.map((p) => h('li', null, h('b', { text: navn(p) }), h('span', { class: 'meta', text: tekst(p) }))))) : null);
-  return [h('div', { class: 'vhead' }, h('div', null, h('h1', { text: 'Se over ' + kn }), h('p', { class: 'lede', text: antall ? 'Ingenting er endret ennå.' : 'Du har ikke merket noe som dødt. Lagrer du nå, står kursen som testet uten at noe ble borte.' }))),
+  return [h('div', { class: 'vhead' }, h('div', null, h('h1', { text: 'Se over ' + kn }), h('p', { class: 'dim', text: antall ? 'Ingenting er endret ennå.' : 'Du har ikke merket noe som dødt. Lagrer du nå, står kursen som testet uten at noe ble borte.' }))),
+    saksboks(k),
     del('Var på feil kurs, flyttes hit', u.feil, (p) => `${romnavn(p)}. Sto på ${liten(S.kurser[p.kursId])}${p.bekreftet ? ', som testet' : ''}`, 'obs'),
     del(`Virker ennå, tas av ${kn}`, u.bort, (p) => `${romnavn(p)}. Får ukjent kurs`, 'obs'),
     [...u.skap].map(([id, l]) => { const s = (S.skap[id] || {}).navn || 'et annet skap', f = st.flytt.has(id), sett2 = (v) => () => { if (v) st.flytt.add(id); else st.flytt.delete(id); SV.render(); }; return h('section', { class: 'sheet runde-del obs' }, h('h2', { text: `Døde også, men hører til ${s}` }), h('p', { class: 'small', text: `Får ${s} strømmen sin gjennom ${kn}, er det riktig slik det står.` }), h('ul', null, l.map((p) => h('li', null, h('b', { text: navn(p) }), h('span', { class: 'meta', text: `${romnavn(p)}. ${SV.kursKort(S.kurser[p.kursId])}` })))), h('div', { class: 'segment', role: 'group', 'aria-label': 'Punktene i ' + s }, h('button', { type: 'button', id: 'rs_n' + id, 'aria-pressed': String(!f), onclick: sett2(false) }, 'La dem stå'), h('button', { type: 'button', id: 'rs_f' + id, 'aria-pressed': String(f), onclick: sett2(true) }, 'Flytt til ' + kn))); }),
@@ -97,15 +118,16 @@ function seOver(kid) {
 }
 
 SV.runde = {
+  utenLast, tall: () => [teller(alle()), alle().length],
   side() {
     const [, id, hva] = ui.sub.split('/'), k = S.kurser[id]; if (ui.readOnly) return [h('div', { class: 'empty' }, h('h1', { text: 'Sikringsrunden' }), h('p', { text: 'Du kan bare lese her, så runden må tas av en som kan endre.' }), h('a', { class: 'btn', href: '#kurser' }, 'Til kursene'))];
     if (id && !k) return [h('div', { class: 'empty' }, h('h1', { text: 'Kursen finnes ikke lenger' }), h('a', { class: 'btn primary', href: '#kurser/runde' }, 'Til runden'))];
     const r = les(); if (alle().length && !r.paa && !(Date.now() - (r.klar || 0) < KLAR)) return forst();
-    return !k ? oversikt() : hva === 'ferdig' ? seOver(id) : kurs(id);
+    return !k ? oversikt() : utenLast({ ...k, id }) ? utenfor({ ...k, id }) : hva === 'ferdig' ? seOver(id) : kurs(id);
   },
   /* På El og Hjem */
   kort() {
     const l = alle(); if (ui.readOnly || !l.length) return null; const n = teller(l), r = les(), paa = S.kurser[r.paa], i = l.find((k) => begynt(k.id, r));
-    return h('a', { class: 'sheet kl-kort', id: 'runde_kort', href: '#' + vei(!paa && i ? i.id : '') }, h('span', { class: 'rad-main' }, h('b', { text: i || paa ? 'Fortsett sikringsrunden' : 'Sikringsrunden' }), h('span', { class: 'meta', text: paa ? `Husk å slå på ${liten(paa)} igjen` : i ? `Du holder på med ${liten(i)}. ${n} av ${l.length} testet` : n === l.length ? `Alle ${n} kursene er testet` : `${n} av ${l.length} testet. Slå av én sikring om gangen og merk hva som dør.` })), SV.fremdrift(n, l.length));
+    return h('a', { class: 'sheet kl-kort', id: 'runde_kort', href: '#' + vei(!paa && i ? i.id : '') }, h('span', { class: 'rad-main' }, h('b', { text: i || paa ? 'Fortsett sikringsrunden' : 'Sikringsrunden' }), h('span', { class: 'meta', text: paa ? (sakene({ ...paa, id: r.paa }).sikre.length ? `La ${liten(paa)} stå av, det er en åpen sak på den` : `Husk å slå på ${liten(paa)} igjen`) : i ? `Du holder på med ${liten(i)}. ${n} av ${l.length} testet` : n === l.length ? `Alle ${n} kursene er testet` : `${n} av ${l.length} testet. Slå av én sikring om gangen og merk hva som dør.` })), SV.fremdrift(n, l.length));
   }
 };
