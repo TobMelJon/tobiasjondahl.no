@@ -22,21 +22,24 @@ const AV = /(?:stå|står|ligge|være|hold(?:e|es)?|la|bli)\s+(?:\p{L}+\s+){0,2}
 export const skalAv = (x) => AV.test(lav(teksten(x)));
 export const elsaker = () => liste('saker').filter((x) => x.status !== 'løst' && (x.system === 'El' || S.kurser[x.kursId] || (/kurs|sikring/i.test(teksten(x)) && skalAv(x)))).sort((a, b) => skalAv(b) - skalAv(a) || SV.sakSort(a, b));
 
-/* 'sikker', 'mulig' eller '' */
+/* Nevner saken kursen uttrykkelig, med nummer eller som «kursen til hagelampene»? */
+function uttalt(x, k) {
+  const t = teksten(x), l = lav(t), nr = String(k.nr == null ? '' : k.nr).trim().toLowerCase(), skap = liste('skap').filter((y) => y.navn && ordet(y.navn).test(l)), etter = etterKurs(t), navngitt = (n) => { const o = stammer(n); return o.join('').length > 2 && etter.some((e) => o.every((y, i) => e[i] === y)); };
+  if (nr && (/^\d+$/.test(nr) ? numrene(t).has(Number(nr)) : new RegExp('(?:kurs|sikring)\\p{L}*\\s+(?:nr\\.?\\s*)?' + nr.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\p{L}\\p{N}])', 'u').test(l)) && (!skap.length || skap.some((y) => y.id === k.skapId))) return true;
+  return navngitt(k.navn) || liste('punkter').some((p) => p.kursId === k.id && navngitt(p.navn));
+}
+const avvistFor = (x, k) => [].concat(x.ikkeKurs || []).includes(k.id), noenUttalt = (x) => liste('kurser').some((k) => !avvistFor(x, k) && uttalt(x, k));
+/* 'sikker', 'mulig' eller ''. Er en annen kurs uttrykkelig nevnt, er et løsere treff bare mulig. */
 export function gjelder(x, k) {
   if (S.kurser[x.kursId]) return x.kursId === k.id ? 'sikker' : '';
-  if ([].concat(x.ikkeKurs || []).includes(k.id)) return '';
-  const t = teksten(x), l = lav(t), ordene = stammer(t), etter = etterKurs(t), navngitt = (n) => { const o = stammer(n); return o.join('').length > 2 && etter.some((e) => o.every((y, i) => e[i] === y)); }, nr = String(k.nr == null ? '' : k.nr).trim().toLowerCase(), skap = liste('skap').filter((y) => y.navn && ordet(y.navn).test(l));
-  if (nr && (/^\d+$/.test(nr) ? numrene(t).has(Number(nr)) : new RegExp('(?:kurs|sikring)\\p{L}*\\s+(?:nr\\.?\\s*)?' + nr.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\p{L}\\p{N}])', 'u').test(l)) && (!skap.length || skap.some((y) => y.id === k.skapId))) return 'sikker';
-  const rom = (n) => liste('rom').some((r) => lav(r.navn).trim() === lav(n).trim()), pkt = liste('punkter').filter((p) => p.kursId === k.id), navnet = lav(k.navn).trim();
-  const nevnt = (n) => ordet(n).test(l) || rekke(ordene, stammer(n));
-  if (navngitt(k.navn) || pkt.some((p) => navngitt(p.navn))) return 'sikker';
-  if (navnet.length > 3 && !GENERELT.test(navnet) && !rom(navnet) && nevnt(navnet)) return 'sikker';
-  if (pkt.some((p) => { const n = lav(p.navn).trim(); return n.length > 3 && !GENERELT.test(n) && !rom(n) && (!S.rom[x.romId] || p.romId === x.romId) && nevnt(n); })) return 'sikker';
+  if (avvistFor(x, k)) return ''; if (uttalt(x, k)) return 'sikker';
+  const t = teksten(x), l = lav(t), ordene = stammer(t), rom = (n) => liste('rom').some((r) => lav(r.navn).trim() === lav(n).trim()), pkt = liste('punkter').filter((p) => p.kursId === k.id), navnet = lav(k.navn).trim(), nevnt = (n) => ordet(n).test(l) || rekke(ordene, stammer(n));
+  const sikkert = (navnet.length > 3 && !GENERELT.test(navnet) && !rom(navnet) && nevnt(navnet)) || pkt.some((p) => { const n = lav(p.navn).trim(); return n.length > 3 && !GENERELT.test(n) && !rom(n) && (!S.rom[x.romId] || p.romId === x.romId) && nevnt(n); });
+  if (sikkert) return noenUttalt(x) ? 'mulig' : 'sikker';
   return S.rom[x.romId] && (pkt.some((p) => p.romId === x.romId) || SV.hvor.romI(k.navn) === x.romId) || (navnet.length > 3 && nevnt(navnet)) ? 'mulig' : '';
 }
-/* Sier saken at kursen skal stå av, regnes den som sikker også når treffet bare er mulig. Den som vet bedre, svarer at saken ikke gjelder kursen. */
-export function sakene(k) { const ut = { sikre: [], mulige: [], av: false }; for (const x of elsaker()) { const g = gjelder(x, k), av = g && skalAv(x); if (g) ut[g === 'sikker' || av ? 'sikre' : 'mulige'].push(x); if (av) ut.av = true; } return ut; }
+/* Sier saken at kursen skal stå av uten å nevne hvilken, regnes også et mulig treff som sikkert. Den som vet bedre, svarer at saken ikke gjelder kursen. */
+export function sakene(k) { const ut = { sikre: [], mulige: [], av: false }; for (const x of elsaker()) { const g = gjelder(x, k), av = g && skalAv(x) && (g === 'sikker' || !noenUttalt(x)); if (g) ut[g === 'sikker' || av ? 'sikre' : 'mulige'].push(x); if (av) ut.av = true; } return ut; }
 export const sakMerke = (k) => { const s = sakene(k); return s.av ? ['crit', 'Skal stå av'] : s.sikre.length ? ['crit', 'Åpen sak'] : s.mulige.length ? ['warn', 'Mulig sak'] : null; };
 export const avvist = (k) => elsaker().filter((x) => !S.kurser[x.kursId] && [].concat(x.ikkeKurs || []).includes(k.id));
 
