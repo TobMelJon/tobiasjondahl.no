@@ -1,6 +1,6 @@
 // På telefon: når noen leser, går toppfeltet og «Tilbake til treet» bort når de ruller nedover, og kommer fram når de ruller litt opp.
 // Utseendet og bevegelsen står i style.css (.topp-over og .topp-borte).
-const LESER = '.modus-les, .historier, .magasin';
+const LESER = '.modus-les, .historier, .magasin, .fort';
 const NED = 28;
 const OPP = 14;
 

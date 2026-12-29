@@ -50,7 +50,7 @@ export function valg(id, alternativer, verdi, attrs = {}) {
 function personVelger(app, id, utelat, tom = '— Velg person —') {
   const personer = app.personer.filter((x) => !utelat.has(x.id))
     .sort((a, b) => (a.ukjent - b.ukjent) || a.navn.localeCompare(b.navn, 'no'));
-  return h('select', { id },
+  return h('select', { id, 'aria-label': tom.replace(/^— | —$/g, '') },
     h('option', { value: '' }, tom),
     personer.map((x) => h('option', { value: x.id }, navnMedAar(x))));
 }

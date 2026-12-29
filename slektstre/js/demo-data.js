@@ -99,3 +99,15 @@ export const DEMO_RELASJONER = [
   ...barn('farfarsfar', 'ukjentforelder'),
   ...barn('oldefarsbror', 'ukjentforelder')
 ];
+
+// Tegninger i ../demo/, brukt i fortellingene i demo-fortellinger.js
+const tegning = (id, personId, ogsa, tekst) => ({
+  id, personId, ogsa, tekst, type: 'bilde', sti: `demo/${id}.svg`, dato: null, kilde: 'Tegning til eksempelet', lenke: null, privat: false, opprettet: '2026-12-29T00:00:00.000Z'
+});
+
+export const DEMO_TEGNINGER = [
+  tegning('bussen', 'farfar', ['farmor'], 'Melkebussen på fjellet'),
+  tegning('disken', 'mormorsmor', ['mormor', 'mormorssoster'], 'Disken i landhandelen'),
+  tegning('baaten', 'oldefarsbror', ['farfarsfar'], 'Båten til Amerika'),
+  tegning('fela', 'mormorsfar', ['morfar', 'mormor'], 'Fela på loftet')
+];

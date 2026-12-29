@@ -772,7 +772,7 @@ button.galleri-bilde:hover img { transform: scale(1.04); }
 }
 .brikke-bilde img { width: 100%; height: 100%; object-fit: cover; }
 .brikke-navn { display: block; font-size: 0.92rem; font-weight: 600; line-height: 1.2; }
-.brikke-rel { display: block; font-size: 0.75rem; color: var(--farge); }
+.brikke-rel { display: block; font-size: 0.75rem; color: var(--farge); color: color-mix(in srgb, var(--farge) 82%, #000); }
 
 .legg-til { margin-top: 20px; padding-top: 4px; border-top: 1px dashed var(--strek); }
 .legg-til-knapper { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -1349,7 +1349,17 @@ a.sti-steg:hover { color: var(--blekk); text-decoration: underline; }
 
 .wiki-kropp { display: flow-root; margin-top: 18px; }
 .ingress { margin: 0 0 16px; font-family: var(--serif); font-size: 1.14rem; line-height: 1.7; }
+.veien { margin: -4px 0 18px; font-size: 1rem; }
+.veien summary { width: fit-content; padding: 4px 0; color: #2f5f98; cursor: pointer; }
+.veien ol { display: flex; flex-wrap: wrap; gap: 10px 0; margin: 8px 0 0; padding: 0; list-style: none; }
+.veien li { position: relative; padding-right: 30px; line-height: 1.35; }
+.veien li:not(:last-child)::after { content: "→"; position: absolute; top: 0; right: 9px; color: var(--dempet); }
+@media print { .veien { display: none; } }
+.veien-ord { display: block; color: var(--dempet); font-size: .875rem; }
 .wiki-lenke { color: #2f5f98; text-decoration: none; }
+/* Inne i teksten skal lenkene synes også for dem som ikke ser forskjell på blått og svart */
+:is(.ingress, .wiki-tekst, .fort-tekst) .wiki-lenke { text-decoration: underline; text-decoration-color: rgba(47, 95, 152, .4); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+:is(.ingress, .wiki-tekst, .fort-tekst) .wiki-lenke:hover { text-decoration-color: currentColor; }
 .wiki-lenke:hover { text-decoration: underline; }
 
 .infoboks {
@@ -1383,7 +1393,8 @@ a.sti-steg:hover { color: var(--blekk); text-decoration: underline; }
 .infoboks th, .infoboks td { padding: 6px 10px; border-top: 1px solid var(--strek); text-align: left; vertical-align: top; }
 .infoboks th { width: 36%; font-weight: 600; }
 .infoboks td { padding-left: 0; }
-.infoboks-person + .infoboks-person { margin-top: 2px; }
+.infoboks-person .wiki-lenke { display: inline-block; padding-bottom: 3px; }
+.infoboks-person + .infoboks-person { margin-top: 3px; }
 .infoboks-detalj { font-size: 0.8rem; color: var(--dempet); }
 .wiki-bruker { color: var(--dempet); }
 .wiki-bruker.aktiv { color: #2e6b44; }
@@ -1400,7 +1411,7 @@ a.sti-steg:hover { color: var(--blekk); text-decoration: underline; }
 }
 .wiki-innhold-tittel { margin: 0 0 4px; font-weight: 700; text-align: center; }
 .wiki-innhold ol { margin: 0; padding-left: 22px; }
-.wiki-innhold li { padding: 1px 0; }
+.wiki-innhold li { padding: 3px 0; }
 .lenke-knapp { padding: 0; border: 0; background: none; font: inherit; color: #2f5f98; text-align: left; cursor: pointer; }
 .lenke-knapp:hover { text-decoration: underline; }
 
@@ -1425,7 +1436,11 @@ a.sti-steg:hover { color: var(--blekk); text-decoration: underline; }
     .wiki-stripe { margin: 0 -18px; padding: 8px 18px; }
     .wiki-topp h1 { font-size: 1.9rem; }
     .wiki-kropp { display: flex; flex-direction: column; }
-    .wiki-kropp .ingress { order: -1; }
+    .wiki-kropp .ingress, .ingress + .veien { order: -1; }
+    .veien summary { padding: 11px 0; }
+    .veien li a { display: inline-block; padding: 10px 0 2px; }
+    .veien li strong { display: inline-block; padding-top: 10px; }
+    .veien li:not(:last-child)::after { top: 10px; }
     .infoboks { float: none; width: auto; margin: 0 0 18px; }
     .infoboks .profil-bilde { width: 140px; height: 140px; font-size: 2.6rem; }
     .wiki-innhold { align-self: flex-start; }
@@ -1963,8 +1978,17 @@ a.sti-steg:hover { color: var(--blekk); text-decoration: underline; }
 .note-opp { position: relative; margin: 0; padding: 0 6px; border: 0; background: none; color: var(--dempet); font: inherit; cursor: pointer; }
 .note-opp::after { content: ""; position: absolute; inset: -6px -8px; }
 .note-opp:hover { color: inherit; }
+.note:not([data-note])::before { content: "\2060"; } /* tallet blir ikke alene på neste linje */
 .note.funnet { border-radius: 4px; background: rgba(200, 150, 28, 0.35); }
 .note-liste li::marker { color: var(--dempet); font-variant-numeric: tabular-nums; }
+
+/* Fortellingene: veien dit fra personsiden og historiesiden. Selve sidene har fortellinger.css. */
+.side-innhold .fort-med { margin: 0; padding: 0; max-width: none; list-style: none; }
+.fort-med li + li { margin-top: 12px; }
+.fort-med a, .fort-inngang a { color: #2f5f98; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.fort-med a { font-family: var(--serif); font-size: 1.2rem; }
+.fort-med span { display: block; margin-top: 2px; max-width: 42rem; font-family: var(--sans); font-size: .95rem; line-height: 1.45; color: var(--dempet); }
+.fort-inngang { margin: 10px 0 0; }
 
 .tekst-bilde { position: relative; z-index: 1; float: right; clear: right; width: min(46%, 290px); margin: 5px 0 16px 26px; }
 .tekst-bilde.venstre { float: left; clear: left; width: min(40%, 250px); margin: 5px 26px 16px 0; } /* ved siden av faktaboksen */
@@ -2078,6 +2102,8 @@ a.sti-steg:hover { color: var(--blekk); text-decoration: underline; }
 @media (max-width: 760px) {
     .rediger-lenke { display: inline-block; margin-left: 4px; padding: 10px 8px; font-size: 1rem; }
     .note { font-size: 0.8em; }
+    .fort-med span { font-size: 1rem; }
+    .fort-med a, .fort-inngang a { display: inline-block; padding: 9px 0; }
     .note-tall::after { inset: -18px -14px; }
     .note-liste li { position: relative; padding-right: 32px; }
     .note-opp { position: absolute; top: 0; right: 0; }

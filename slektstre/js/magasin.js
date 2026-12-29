@@ -78,7 +78,7 @@ function samle(app) {
     const r = app.relasjonTilMeg(x.id);
     const meg = x.id === app.meg.personId;
     Object.assign(x, {
-      person: p, type: r.type, farge: FARGER[meg ? 'rot' : r.type] || FARGER.ukjent, hvem: meg ? 'Deg' : r.type === 'ukjent' ? '' : stor(kortSlektskap(r.tekst)),
+      person: p, type: r.type, farge: FARGER[meg ? 'rot' : r.type] || FARGER.ukjent, hvem: meg ? 'Deg' : r.type === 'ukjent' || r.fjern ? '' : stor(kortSlektskap(r.tekst)),
       avstand: meg ? 9998 : r.vei ? r.vei.length : 9999, naer: !!r.vei && r.vei.length <= NAER && r.vei.slice(1).every((s) => s.steg !== 'p'),
       aar: aarstall(p), aarTekst: aarKort(p), steder: steder(p)
     });

@@ -1,0 +1,71 @@
+/* Fortellingene (#/fortellinger). Skrift og farger kommer fra stilen som ellers er i bruk. Hentes av js/fortellinger.js. */
+.fort { --t: var(--tittel, var(--serif)); --spalte: 35rem; }
+.side-wiki .side-innhold.wiki.fort { margin-inline: auto; padding-bottom: 80px; }
+.side-innhold.fort h1 { margin: 0; padding: 0; border: 0; font-family: var(--t); font-size: clamp(2.5rem, 6.4vw, 4.6rem); font-weight: 500; line-height: 1.02; letter-spacing: -.015em; text-wrap: balance; overflow-wrap: anywhere; }
+.side-innhold.fort h2 { margin: 0 0 16px; padding: 0; border: 0; font-family: var(--t); font-size: 1.7rem; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--blekk); }
+.fort strong { font-family: var(--t); font-weight: 500; line-height: 1.08; text-wrap: balance; overflow-wrap: anywhere; }
+.fort-ingress { font-family: var(--serif); line-height: 1.5; text-wrap: pretty; }
+.fort-om { color: var(--dempet); font-size: .98rem; }
+.fort-bilde { display: block; margin: 0; overflow: hidden; background: var(--papir-mork); }
+.fort-bilde img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.fort-bilde .tekst-bilde-knapp { height: 100%; }
+.fort a:is(.fort-apning, .fort-neste, .fort-fortsett), :is(.fort-utvalg, .fort-alle) a { color: inherit; text-decoration: none; }
+:is(.fort-apning, .fort-neste, .fort-fortsett):hover strong, :is(.fort-utvalg, .fort-alle) a:hover strong { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+.fort :is(a, button, input):focus-visible { outline: 3px solid var(--gull); outline-offset: 4px; }
+
+/* Oversikten */
+.fort-oversikt .fort-hode { padding: 40px 0 26px; }
+.fort-fortsett { position: relative; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 18px; margin-bottom: 28px; padding: 12px 0 14px; border-top: 1px solid var(--strek); border-bottom: 1px solid var(--strek); }
+.fort-fortsett span { color: var(--dempet); } .fort-fortsett strong { flex: 1 1 auto; font-size: 1.25rem; }
+.fort-fortsett i { position: absolute; left: 0; bottom: -2px; height: 3px; background: var(--blekk); }
+.fort-apning { display: block; }
+.fort-bilde.stort { aspect-ratio: 16 / 9; }
+.fort-apning-tekst { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 10px 44px; margin-top: 20px; }
+.fort-apning strong { font-size: clamp(2.1rem, 4.6vw, 3.5rem); }
+.fort-apning .fort-ingress { font-size: 1.22rem; }
+.fort-utvalg { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 40px 44px; margin-top: 64px; padding-top: 28px; border-top: 1px solid var(--strek); }
+.fort-utvalg a { display: grid; align-content: start; gap: 9px; }
+.fort-utvalg a:first-child { grid-row: 1 / span 2; }
+.fort-utvalg strong { font-size: 1.7rem; } .fort-utvalg .fort-ingress { font-size: 1.12rem; }
+.fort-bilde.bredt { aspect-ratio: 3 / 2; margin-bottom: 8px; }
+.fort-del { margin-top: 64px; }
+.fort-alle { margin: 18px 0 0; padding: 0; list-style: none; }
+.fort-alle li { border-top: 1px solid var(--strek); }
+.fort-alle a { display: grid; grid-template-columns: 2.2em minmax(0, 1fr) auto; gap: 0 12px; align-items: baseline; padding: 15px 0 17px; }
+.fort-nr, .fort-tid { color: var(--dempet); font-variant-numeric: tabular-nums; }
+.fort-rad { display: grid; gap: 4px; max-width: 42rem; } .fort-rad strong { font-size: 1.3rem; } .fort-rad span { color: var(--dempet); line-height: 1.45; text-wrap: pretty; }
+
+/* Én fortelling */
+.fort:not(.fort-oversikt) .fort-hode { max-width: 50rem; margin: 0 auto; padding: 56px 0 34px; text-align: center; }
+.fort-hode .fort-ingress { max-width: 32rem; margin: 20px auto 0; font-size: 1.32rem; line-height: 1.45; }
+.fort-hode .fort-om { margin: 16px 0 0; }
+.fort-bilde.forside { aspect-ratio: 16 / 9; max-height: 74vh; width: 100%; }
+.fort-bildetekst { margin: 10px 0 0; color: var(--dempet); font-size: .95rem; line-height: 1.45; }
+.fort > .fort-tekst { max-width: var(--spalte); margin: 44px auto 0; }
+.side-innhold.fort .fort-tekst :is(p, li) { font-family: var(--serif); font-size: 1.2rem; line-height: 1.65; }
+.fort-tekst > * { max-width: none; scroll-margin-top: 84px; }
+.fort-tekst > p { margin: 0 0 1.05em; hanging-punctuation: first; }
+.side-innhold.fort .fort-tekst > h2 { margin: 1.9em 0 .5em; }
+.side-innhold.fort .fort-tekst > blockquote { margin: 1.7em 0; padding: 0; border: 0; } .side-innhold.fort .fort-tekst > blockquote p { margin: 0; font-size: 1.55rem; line-height: 1.35; font-style: italic; text-indent: 0; }
+.fort-tekst .tekst-bilde { margin-bottom: 22px; }
+.fort-noter, .fort-folk { max-width: var(--spalte); margin-inline: auto; }
+.fort-noter h2, .fort-folk h2 { font-size: 1.35rem !important; }
+.fort-neste { display: grid; gap: 10px; max-width: 50rem; margin: 84px auto 0; padding-top: 28px; border-top: 1px solid var(--strek); text-align: center; justify-items: center; }
+.fort-neste strong { font-size: clamp(2rem, 4.6vw, 3.2rem); } .fort-neste .fort-ingress { max-width: 32rem; font-size: 1.15rem; }
+.fort-neste .fort-bilde { width: 100%; margin-top: 14px; aspect-ratio: 16 / 9; }
+/* Brede bilder går litt utenfor spalten når det er plass */
+@media (min-width: 1000px) { .side-innhold.fort .fort-tekst .tekst-bilde.bred { width: auto; max-width: none; margin-inline: -7rem; } .fort-tekst .tekst-bilde:not(.bred) { margin-right: -7rem; } }
+
+@media (max-width: 760px) {
+    .fort-oversikt .fort-hode { padding: 22px 0 18px; }
+    .fort-apning .fort-bilde, .fort-bilde.forside { width: auto; margin-inline: -18px; aspect-ratio: 4 / 3; }
+    .fort-apning-tekst, .fort-utvalg { grid-template-columns: minmax(0, 1fr); }
+    .fort-utvalg { gap: 34px; margin-top: 48px; } .fort-utvalg a:first-child { grid-row: auto; }
+    .fort-om { font-size: 1rem; }
+    .fort-fortsett strong { flex-basis: 100%; order: -1; }
+    .fort-alle a { grid-template-columns: 1.8em minmax(0, 1fr); } .fort-tid { grid-column: 2; margin-top: 4px; } .fort-rad span { font-size: 1.02rem; }
+    .fort:not(.fort-oversikt) .fort-hode { padding: 30px 0 24px; text-align: left; } .fort-hode .fort-ingress { margin-inline: 0; font-size: 1.24rem; }
+    .fort > .fort-tekst { margin-top: 28px; }
+    .fort-neste { margin-top: 60px; text-align: left; justify-items: start; }
+}
+@media print { .fort-neste, .fort-fortsett { display: none !important; } }
