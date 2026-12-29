@@ -16,4 +16,4 @@ Siden «Smart» lagrer det Tobias merker, i raden `meta/smart`: `{ valg: { '<rom
 
 ## Kobling til Homey
 
-Valgfritt felt `homey` på et punkt eller rom, med id-en til enheten i Homey. Det ligger i JSON og krever ingen endring i databasen. Siden virker uten. Feltet leses av `js/smart.js`, men ingenting skriver det ennå.
+Valgfritt felt `homey` på et punkt (én id) eller et rom (en liste med id-er), med id-en til enheten i Homey. Det ligger i JSON og krever ingen endring i databasen. Siden virker uten. Feltet leses av `js/smart.js` og skrives av `js/enheter.js`. Adressen og nøkkelen til Homey lagres aldri der.

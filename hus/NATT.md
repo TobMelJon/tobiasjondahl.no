@@ -1,3 +1,3 @@
-- Ferdig: runde 1–49. Siste: Sikringsrunden (#kurser/runde).
-- I arbeid: koble Homey-enheter til punkter.
+- Ferdig: runde 1–50. Siste: Homey-enheter koblet til punkter og rom (#smart).
+- I arbeid: kursen i 3D og rommet til skapet.
 - Neste: finpuss av det gjennomgangen finner. Å følge med på: uten-nett-testen om ny utgave hang én gang uten kjent årsak.
