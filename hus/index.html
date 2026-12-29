@@ -56,6 +56,7 @@
     <link rel="modulepreload" href="js/kurssak.js">
     <link rel="modulepreload" href="js/sak.js">
     <link rel="modulepreload" href="js/prosjekt.js">
+    <link rel="modulepreload" href="js/vann.js">
     <link rel="modulepreload" href="js/innlogging.js">
     <script>
     for (const [rel, href] of new URLSearchParams(location.search).has('demo') ? [['modulepreload', 'js/api-demo.js'], ['modulepreload', 'js/demo-data.js']] : [['modulepreload', 'js/api-supabase.js'], ['preload', '../slektstre/vendor/supabase.js']]) {
@@ -89,6 +90,7 @@
       <a href="#prosjekt" data-gruppe="Arbeid" class="ekstra"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l9-9M11 5l8 8M13 3l8 8-3 3-8-8z"/></svg>Prosjekter</a>
       <a href="#kartlegg" data-gruppe="Huset" class="ekstra"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21c4-5 6-8 6-11a6 6 0 0 0-12 0c0 3 2 6 6 11zM12 8a2 2 0 1 0 0 4a2 2 0 1 0 0-4"/></svg>Kartlegg</a>
       <a href="#sol" data-gruppe="Huset" class="ekstra"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg>Sol</a>
+      <a href="#vann" data-gruppe="Anlegg" class="ekstra"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11zM9 14a3 3 0 0 0 3 3"/></svg>Vann</a>
       <a href="#ai" data-gruppe="Appen" class="ekstra"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4zM8 9h8M8 12h5"/></svg>For AI</a>
       <a href="#innstillinger" data-gruppe="Appen" class="ekstra"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M15 5v4M4 17h3M11 17h9M9 15v4"/></svg>Innstillinger</a>
       <button type="button" id="mer2" aria-haspopup="dialog">Mer</button>
