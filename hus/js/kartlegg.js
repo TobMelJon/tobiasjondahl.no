@@ -223,7 +223,7 @@ function vRom(id) {
 /* ---------- romlista ---------- */
 function vListe() {
   st.rom = '';
-  const f = framdrift(), n = neste(''), grupper = new Map();
+  const f = framdrift(), n = (!ui.readOnly && nesteRest('')) || neste(''), grupper = new Map();
   for (const r of romListe()) { if (!grupper.has(r.etasje)) grupper.set(r.etasje, []); grupper.get(r.etasje).push(r); }
   return [
     h('div', { class: 'vhead' }, h('div', null, h('h1', { text: 'Kartlegg huset' }), h('p', { class: 'lede', text: st.melding || 'Gå fra rom til rom og trykk inn hvor ting sitter. Det virker også der nettet er dårlig, så lenge appen er åpen.' })),
