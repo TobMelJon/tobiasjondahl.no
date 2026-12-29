@@ -1,3 +1,3 @@
-- Ferdig: runde 1–61. Siste: saker har egen adresse, og en plan som vurderes, leses ikke som bestemt.
-- I arbeid: prosjekt (bilder før veggen lukkes).
+- Ferdig: runde 1–62. Siste: prosjekt med bilder før veggen lukkes, huskeliste og før og etter.
+- I arbeid: bereder, sluk og kraner med alder og neste kontroll.
 - Neste: finpuss av det gjennomgangen finner. Å følge med på: uten-nett-testen om ny utgave hang én gang uten kjent årsak.

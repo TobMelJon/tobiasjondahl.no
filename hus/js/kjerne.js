@@ -3,7 +3,7 @@
 
 /* ---------- konstanter ---------- */
 const COLLS = ['meta', 'skap', 'kurser', 'rom', 'punkter', 'apninger', 'uteplasser', 'saker', 'vedlikehold', 'plan', 'nett', 'nettmal', 'dokumenter'];
-const VIEWS = ['oversikt', 'plan', 'sol', 'kurser', 'nett', 'rom', 'saker', 'vedlikehold', 'maling', 'dokumenter', 'ai', 'innstillinger', '3d', 'kartlegg', 'smart', 'utskrift', 'handverker', 'husboka', 'lapper', 'lapp', 'bilder'];
+const VIEWS = ['oversikt', 'plan', 'sol', 'kurser', 'nett', 'rom', 'saker', 'vedlikehold', 'maling', 'dokumenter', 'ai', 'innstillinger', '3d', 'kartlegg', 'smart', 'utskrift', 'handverker', 'husboka', 'lapper', 'lapp', 'bilder', 'prosjekt'];
 const KATEGORIER = ['Utvendig', 'Tak', 'El og brann', 'Vann og avløp', 'Varme og ventilasjon', 'Innvendig', 'Hage og uteområde', 'Annet'];
 const MND = ['januar', 'februar', 'mars', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'desember'];
 const MND_KORT = ['jan', 'feb', 'mar', 'apr', 'mai', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'des'];
@@ -448,6 +448,7 @@ function vOversikt() {
       h('section', null, h('h2', { text: rader.length ? 'Bør gjøres nå' : 'Ingenting haster' }),
         rader.length ? h('div', { class: 'sheet' }, rader.slice(0, maks), rader.length > 4 ? h('div', { class: 'fot' }, btn(ui.altNaa ? 'Vis færre' : `Vis alle ${rader.length}`, () => { ui.altNaa = !ui.altNaa; render(); }, 'ghost')) : null) : null,
         neste ? h('p', { class: 'small dim' }, 'Neste vedlikehold: ', h('a', { class: 'neste-lenke', href: '#vedlikehold' }, `${neste.tittel}, ${fristTekst(neste.f)}`)) : null),
+      SV.prosjektKort(),
       SV.kartleggKort() || SV.runde.kort() || kartl.length ? h('section', null, h('h2', { text: 'Hvor godt huset er kjent' }), SV.kartleggKort(), SV.runde.kort(), kartl.length ? h('div', { class: 'sheet' }, kartl.map(([n, av, t2, mot]) => h('a', { class: 'stat', href: mot }, h('p', null, h('b', { text: `${n} av ${av}` }), ' ' + t2), fremdrift(n, av)))) : null) : null),
     h('div', { class: 'hjem-spalte' }, SV.nodinfo(), SV.systemer(), husfakta))];
 }

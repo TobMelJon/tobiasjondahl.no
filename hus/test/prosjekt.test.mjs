@@ -1,0 +1,29 @@
+/* Prosjekt: ombygging med bilder før veggen lukkes. Alt er oppdiktet. Kjøres med: node --test hus/test/prosjekt.test.mjs */
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { tjener, chromium, MOBIL, vokt } from './hjelp.mjs';
+
+let t, b; const feil = [], png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'), fil = (n) => ({ name: n + '.png', mimeType: 'image/png', buffer: png });
+before(async () => { t = await tjener(); b = await chromium.launch(); });
+after(async () => { await b.close(); t.stopp(); assert.deepEqual(feil, []); });
+async function side(vei = 'prosjekt') { const c = await b.newContext(MOBIL), s = await c.newPage(); s.setDefaultTimeout(6000); vokt(s, feil); await s.goto(t.url + '?demo#' + vei); return { c, s, dok: () => s.evaluate(() => Object.values(window.SV.S.dokumenter).filter((d) => d.prosjektId)), pr: () => s.evaluate(() => Object.entries(window.SV.S.meta).filter(([k]) => k.startsWith('prosjekt-'))) }; }
+async function nytt(s) { await s.click('.empty >> text=Nytt prosjekt'); await s.fill('#pr_navn', 'Nytt kjøkken'); await s.click('#dlg .btn:text-is("Kjøkken")'); await s.click('#dlg button[type=submit]'); await s.waitForSelector('h1:text-is("Nytt kjøkken")'); }
+const ta = async (s, hvor, ...navn) => { const [v] = await Promise.all([s.waitForEvent('filechooser'), s.click(hvor)]); await v.setFiles(navn.map(fil)); };
+
+test('fra tomt til bilde bak veggen: flate, mål på bildet, og det samme på rommet etterpå', async () => {
+  const { c, s, dok, pr } = await side(); await nytt(s); const [[id, p]] = await pr(); assert.equal(p.status, 'pågår'); assert.equal(p.romIder.length, 1); assert.equal(await s.evaluate(() => location.hash), '#prosjekt/' + id.slice(9));
+  await s.click('.pr-flater >> text=Høyre vegg'); await ta(s, '.pr-lukkes >> text=Ta bilde: høyre vegg', 'a'); await s.waitForSelector('.pr-flate h4:text-is("Høyre vegg")'); const [d] = await dok(); assert.deepEqual([d.fase, d.flate, d.prosjektId, d.romId], ['åpen', 'Høyre vegg', id, p.romIder[0]]); await s.waitForSelector('text=1 bilde mangler mål');
+  await s.click('.pr-bilde button'); await s.fill('#pr_bak', 'Kabel til komfyren, 42 cm fra hjørnet'); await s.click('#dlg button[type=submit]'); await s.waitForSelector('figcaption:text-is("Kabel til komfyren, 42 cm fra hjørnet")'); assert.equal(await s.locator('text=mangler mål').count(), 0);
+  await s.click('text=Ark til håndverker: Kjøkken'); await s.click('text=← Kjøkken'); await s.waitForSelector('.ark-kropp h3:text-is("Bak veggene")', { state: 'attached' }); assert.ok(await s.locator('.ark-kropp >> text=42 cm fra hjørnet').count());
+  await s.evaluate(() => { location.hash = 'oversikt'; }); await s.waitForSelector('.hjem >> text=Ta bilder før veggen lukkes'); assert.match(await s.evaluate(() => window.SV.eksport.map((f) => f(window.SV.S)).flat().join('\n')), /Bak veggen, høyre vegg: Kabel til komfyren/); await c.close();
+});
+test('flere bilder på en gang, og huskelista per fag: hak av, del og angre', async () => {
+  const { c, s, dok, pr } = await side(); await nytt(s); await ta(s, '.pr-to >> text=Bilde >> nth=0', 'a', 'b', 'c'); await s.waitForSelector('text=3 bilder er lagret'); assert.equal((await dok()).filter((d) => d.fase === 'før').length, 3);
+  await s.click('.sak-bunn >> text=Husk dette'); await s.fill('#pr_husk', 'Eget uttak til ovnen'); await s.click('text=Lagre, og skriv en til'); await s.click('#dlg .btn:text-is("Rørlegger")'); await s.fill('#pr_husk', 'Kran til oppvaskmaskinen'); await s.click('#dlg button[type=submit]'); assert.equal(await s.locator('.pr-liste').count(), 2);
+  await s.evaluate(() => { navigator.share = async (x) => { window.delt = x.text; }; }); await s.click('.pr-liste >> nth=0 >> text=Del'); assert.equal(await s.evaluate(() => window.delt), 'Nytt kjøkken: elektriker\nRom: Kjøkken\n- Eget uttak til ovnen');
+  await s.click('.pr-liste >> nth=0 >> input'); await s.waitForSelector('.pr-liste >> nth=0 >> text=Alt er gjort'); await s.click('.pr-liste >> nth=1 >> text=Fjern'); await s.waitForFunction(() => document.querySelectorAll('.pr-liste').length === 1); await s.click('#toast >> text=Angre'); await s.waitForFunction(() => document.querySelectorAll('.pr-liste').length === 2); assert.equal((await pr())[0][1].liste.length, 2); await c.close();
+});
+test('slettet prosjekt lar bildene ligge, en leser ser ingen knapper, og uten prosjekt er Hjem som før', async () => {
+  const { c, s, dok, pr } = await side(); await nytt(s); await ta(s, '.pr-lukkes >> text=Ta bilde', 'a'); await s.waitForSelector('.pr-flate'); await s.evaluate(() => { window.SV.ui.readOnly = true; window.SV.render(); }); assert.deepEqual(await s.locator('#view button').evaluateAll((l) => l.map((x) => x.textContent.trim()).filter((x) => x && !/^Ark til/.test(x))), []);
+  await s.evaluate(() => { window.SV.ui.readOnly = false; window.SV.render(); }); await s.click('text=Slett prosjektet'); await s.click('text=Trykk igjen for å slette'); await s.waitForSelector('text=Bygger du om?'); assert.equal((await pr()).length, 0); assert.equal((await dok()).length, 1); await s.evaluate(() => { location.hash = 'oversikt'; }); await s.waitForSelector('.hurtig'); assert.equal(await s.locator('.hjem h2:text-is("Prosjekt")').count(), 0); await c.close();
+});
