@@ -12,7 +12,7 @@ const er = () => smart.kilde() === 'eksempel';
 let stopp = null, koblet = -1, venter = 0;
 function foelg(paa) {
   if (koblet !== SV.dataNr) { koblet = SV.dataNr; smart.koble({ rom: S.rom, punkter: S.punkter }); }
-  if (paa && !stopp) stopp = smart.lytt(() => { if (venter) return; venter = setTimeout(() => { venter = 0; SV.smartNr = (SV.smartNr || 0) + 1; if (ui.view === 'smart' || (ui.view === 'plan' && (ui.plan.lag.smart || SV.nattStand))) SV.scheduleRender(); }, 60); });
+  if (paa && !stopp) stopp = smart.lytt(() => { if (venter) return; venter = setTimeout(() => { venter = 0; SV.smartNr = (SV.smartNr || 0) + 1; if (ui.view === 'smart' || (ui.view === 'plan' && (ui.plan.lag.smart || SV.nattStand || SV.varme.smart()))) SV.scheduleRender(); }, 60); });
   else if (!paa && stopp) { stopp(); stopp = null; }
 }
 smart.lyttStatus(() => { if (ui.view === 'smart') SV.scheduleRender(); });
@@ -24,6 +24,8 @@ SV.smartLag = (paa) => {
   return ut;
 };
 SV.smartEksempel = er;
+/* Varmekartets «Strøm nå»: apparatene som melder watt i et rom. I et ekte hus bare når Homey er koblet til. Måleren for hele huset er ikke med. */
+SV.smartStrom = { kan: () => !er() || ui.demo, les: () => smart.enheter().filter((e) => e.type !== 'strømmåler' && !e.borte && e.rom && e.evner.measure_power > 0).map((e) => ({ id: e.id, punkt: e.punkt, rom: e.rom, watt: e.evner.measure_power })) };
 const erLys = (e) => e.type === 'lys' || e.type === 'dimmer';
 /* Kald blå til varm rød, med nøytral midt i. 21 grader er midten. */
 SV.smartFarge = (t) => (t < 16 ? '#3f7fd0' : t < 19 ? '#6fb1e0' : t < 21 ? '#8ccfb0' : t < 23 ? '#f0c95c' : t < 25 ? '#ee9a48' : '#d9583c');
@@ -166,7 +168,7 @@ SV.views.smart = () => {
   /* #smart/kveld og #smart/drom kan lagres som egne snarveier */
   st.fane = ['kveld', 'drom'].includes(ui.sub) ? ui.sub : 'naa'; document.documentElement.classList.toggle('kveld', st.fane === 'kveld');
   foelg(st.fane !== 'drom');
-  return [h('div', { class: 'vhead' }, h('div', null, h('h1', { text: 'Smart' })), h('div', { class: 'segment', role: 'group', 'aria-label': 'Del av siden' }, [['naa', 'Nå'], ['kveld', 'Kveld'], ['drom', 'Drømmen']].map(([k, t]) => h('button', { type: 'button', id: 'smf_' + k, 'aria-pressed': String(st.fane === k), onclick: () => SV.go(k === 'naa' ? 'smart' : 'smart/' + k) }, t)))), ...(st.fane === 'naa' ? vNaa() : st.fane === 'kveld' ? [h('div', { class: 'kv' }, vKveld())] : vDrom())];
+  return [h('div', { class: 'vhead' }, h('div', null, h('h1', { text: 'Smart' })), h('div', { class: 'segment', role: 'group', 'aria-label': 'Del av siden' }, [['naa', 'Nå'], ['kveld', 'Kveld'], ['drom', 'Drømmen']].filter(([k]) => k !== 'kveld' || SV.paa('kveld')).map(([k, t]) => h('button', { type: 'button', id: 'smf_' + k, 'aria-pressed': String(st.fane === k), onclick: () => SV.go(k === 'naa' ? 'smart' : 'smart/' + k) }, t)))), ...(st.fane === 'naa' ? vNaa() : st.fane === 'kveld' ? [h('div', { class: 'kv' }, vKveld())] : vDrom())];
 };
 SV.forlat.smart = () => { foelg(false); document.documentElement.classList.remove('kveld'); };
 

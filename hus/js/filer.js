@@ -13,6 +13,7 @@ export function brukFiler(a, brukerId = '') {
 
 /** Adressen til en fil. undefined mens den hentes, null når filen ikke finnes her. */
 SV.filUrl = (id) => {
+  if (!id) return '';
   const a = adresser.get(id);
   if (a && a.til > Date.now()) return a.url;
   venter.add(id);

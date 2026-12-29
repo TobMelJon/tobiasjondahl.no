@@ -4,13 +4,14 @@
 'use strict';
 const VALG = {
   kart: { navn: 'Tegnemåte i kartet', l: [['arkitekt', 'Arkitekt', 'Mørke vegger, rolige gulv og dørslag.'], ['illustrert', 'Illustrert', 'Tregulv, fliser og skygge langs veggene.'], ['flat', 'Fargekart', 'Fargen viser hva rommet brukes til.'], ['blaakopi', 'Blåkopi', 'Hvite streker på blått, som gamle byggetegninger.'], ['akvarell', 'Akvarell', 'Myke farger og ujevn strek, som malt for hånd.'], ['natt', 'Natt', 'Mørkt kart. Rom med lys på gløder.']] },
-  farge: { navn: 'Farger i appen', l: [['blaa', 'Blå', 'Kjølig og nøytral.'], ['skog', 'Skog', 'Grønn og dempet.'], ['leire', 'Leire', 'Varm, med teglrødt.']] },
-  punkt: { navn: 'Å legge inn punkter', l: [['rom', 'Rom for rom', 'Rommet fyller skjermen. Best når du går rundt i huset.'], ['kart', 'Rett i kartet', 'Trykk på stedet uten å forlate kartet.'], ['liste', 'Rask liste', 'Tell opp det som finnes nå, og sett det på plass senere.']] }
+  farge: { navn: 'Farger i appen', l: [['leire', 'Leire', 'Varm, med teglrødt.'], ['blaa', 'Blå', 'Kjølig og nøytral.'], ['skog', 'Skog', 'Grønn og dempet.']] },
+  punkt: { navn: 'Å legge inn punkter', l: [['kart', 'Rett i kartet', 'Trykk på stedet uten å forlate kartet.'], ['rom', 'Rom for rom', 'Rommet fyller skjermen. Best når du går rundt i huset.'], ['liste', 'Rask liste', 'Tell opp det som finnes nå, og sett det på plass senere.']] }
 };
 const rot = document.documentElement, q = new URLSearchParams(location.search), naa = {}; let fraLenke = false;
-const finnes = (k, v) => VALG[k].l.some(x => x[0] === v), husk = (k, v) => { try { localStorage.setItem('hus.valg.' + k, v); } catch { /* da gjelder valget til siden lukkes */ } };
+/* Det første i hver liste er det appen starter med. Nøkkelen heter hus.valg2 siden 29.12.2026, så alle enheter fikk de nye standardene én gang. */
+const finnes = (k, v) => VALG[k].l.some(x => x[0] === v), husk = (k, v) => { try { localStorage.setItem('hus.valg2.' + k, v); } catch { /* da gjelder valget til siden lukkes */ } };
 for (const k of Object.keys(VALG)) {
-  let v = q.get(k); if (finnes(k, v)) { husk(k, v); q.delete(k); fraLenke = true; } else { try { v = localStorage.getItem('hus.valg.' + k); } catch { v = ''; } if (!finnes(k, v)) v = VALG[k].l[0][0]; }
+  let v = q.get(k); if (finnes(k, v)) { husk(k, v); q.delete(k); fraLenke = true; } else { try { v = localStorage.getItem('hus.valg2.' + k); } catch { v = ''; } if (!finnes(k, v)) v = VALG[k].l[0][0]; }
   naa[k] = v; rot.dataset[k] = v;
 }
 /* valget er husket, så det tas ut av adressen. Ellers ville lenken vunnet over et nytt valg neste gang siden lastes. */
