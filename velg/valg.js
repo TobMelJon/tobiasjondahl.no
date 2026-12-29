@@ -17,16 +17,12 @@ export const VALG = [
     ['nordlys', 'Nordlys', 'Grønt, blått og lilla på kjølig papir.', '/forside/forslag/klanger/?klang=nordlys', F + 'nordlys.webp'],
     ['glod', 'Glød', 'Rødt, oransje og gult.', '/forside/forslag/klanger/?klang=glod', F + 'glod.webp'],
     ['natt', 'Natt', 'Lysende tråder på nesten svart.', '/forside/forslag/klanger/?klang=natt', F + 'natt.webp']] },
-  { id: 'om', del: 'Forsiden', navn: 'En del om deg', valg: [
-    ['avtrykk', 'Fingeravtrykk (i dag)', 'Trådene tegner et fingeravtrykk.', '/#om', F + 'om-avtrykk.webp'],
-    ['navn', 'Navnet', 'Trådene skriver «Tobias» for hånd.', '/?om=2#om', F + 'om-navn.webp'],
-    ['knop', 'Knopen', 'To tau av tråder møtes i en knop.', '/?om=3#om', F + 'om-knop.webp']] },
   { id: 'topp', del: 'Forsiden', navn: 'Toppen på alle sidene', valg: [
     ['egen', 'I dag', 'Hver del har sin egen topp.', '/slektstre/', B + 'topp-idag.webp'],
     ['felles', 'Samme topp overalt', 'Navnet ditt øverst på alle sidene, og ett trykk til de andre delene.', '/slektstre/?topp=felles', F + 'felles-topp.webp'],
     ['ny', 'Linjen fra forsiden', 'Navnet til venstre og alle tre delene til høyre, med verktøyene under.', '/slektstre/?topp=ny', F + 'ny-topp.webp']] },
   { id: 'slutt', del: 'Forsiden', navn: 'Slutten av forsiden', valg: [
-    ['kontakt', 'Kontakt (i dag)', 'Trådene skriver «kontakt», og ordet er lenken.', '/#kontakt', F + 'slutt-kontakt.webp'],
+    ['skyen', 'Skyen (i dag)', 'Trådene blir til skyen fra toppen igjen, og «Kontakt» er vanlig tekst.', '/#kontakt', B + 'slutt-skyen.webp'],
     ['strek', 'Strek', 'Trådene blir til en strek under et svart «Kontakt». Rull helt ned for å se det.', '/forside/forslag/forrige/', B + 'slutt-naa.webp'],
     ['hei', 'Hei', 'Trådene skriver «hei» over Kontakt. Rull helt ned for å se det.', '/forside/forslag/forrige/?slutt=hei', F + 'hei.webp']] },
   { id: 'slektstil', del: 'Slektstre', navn: 'Utseendet i Slektstre', valg: [
