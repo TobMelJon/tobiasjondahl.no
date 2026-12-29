@@ -8,6 +8,7 @@ import { finnAvvik } from './regler.js';
 import { delArtikkel, blokkNode, inlineNoder, tolkBlokker, escMd, nySamling } from './wiki.js';
 import { merkOrd } from './ordliste.js';
 import { delingsadresse } from './lager.js';
+import { hoppTilDel } from './hopp.js';
 import { noteTall, noteListe } from './noter.js';
 import { fortellingerOm, lenkeTilFortelling } from './fortellingsdata.js';
 import { visVedlegg, vedleggTittel, visTekstbilder, reserverTekstbilder } from './vedlegg.js';
@@ -282,6 +283,8 @@ function redigerLenke(app, p, del) {
     h('a', { href: `#/person/${p.id}/rediger?del=${encodeURIComponent(del)}`, 'aria-label': `Rediger ${del === 'innledning' ? 'innledningen' : 'denne delen'}` }, 'rediger'));
 }
 
+const LANG_LISTE = 6; // så mange deler må siden ha før innholdslista foldes sammen
+
 /** `til`: ankeret til seksjonen siden skal åpne på, f.eks. «tekst-oppvekst» */
 export function visProfil(app, side, id, til = null) {
   const p = app.slekt.byId.get(id);
@@ -421,12 +424,31 @@ export function visProfil(app, side, id, til = null) {
     h('ol', {}, seksjoner.map(({ anker, tittel, el }) => {
       const li = h('li', {}, h('button', {
         type: 'button', class: 'lenke-knapp',
-        onclick: () => el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        onclick: () => {
+          visInnhold(false);
+          hoppTilDel(side, el.querySelector('h2'));
+        }
       }, tittel));
       if (el.hidden) li.hidden = true;
       innholdLenker.set(anker, li);
       return li;
     })));
+
+  // På telefon er en lang innholdsliste foldet sammen, og kan hentes fram fra stripa øverst hvor som helst i teksten
+  const apne = h('button', { type: 'button', class: 'innhold-apne', 'aria-expanded': 'false', 'aria-controls': 'innholdListe', onclick: () => visInnhold(!innhold.classList.contains('apen')) }, 'Innhold');
+  const visInnhold = (paa) => {
+    innhold.classList.toggle('apen', paa);
+    apne.setAttribute('aria-expanded', String(paa));
+  };
+  if (seksjoner.length > LANG_LISTE) {
+    innhold.classList.add('foldet');
+    innhold.querySelector('ol').id = 'innholdListe';
+    innhold.prepend(apne);
+    artikkel.querySelector('.wiki-stripe').append(h('button', { type: 'button', class: 'innhold-hent', onclick: () => {
+      visInnhold(true);
+      hoppTilDel(side, apne);
+    } }, 'Innhold'));
+  }
 
   // Seksjoner som hentes etterpå: vis seksjonen og lenken i innholdslista
   const visSeksjon = (el, anker) => {
@@ -482,7 +504,7 @@ export function visProfil(app, side, id, til = null) {
   side.replaceChildren(artikkel);
   reserverTekstbilder(samling.bilder);
   const mal = til && seksjoner.find((x) => x.anker === til);
-  if (mal) mal.el.scrollIntoView({ block: 'start' });
+  if (mal) hoppTilDel(side, mal.el.querySelector('h2'));
 }
 
 export function visInvitasjon(boks, navn, kode) {

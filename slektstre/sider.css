@@ -60,14 +60,7 @@
 @media print { .mag-meny, .tid-kart, .sted-flere { display: none !important; } .tid-tiaar section { break-inside: avoid; } }
 
 /* Personsiden i de nye stilene (js/lesing.js) */
-.innhold-apne { display: none; }
 .les-videre { clear: both; margin-top: 56px; padding-top: 20px; border-top: 1px solid currentColor; }
 .les-videre h2 { margin: 0 0 14px; }
-@media (max-width: 760px) {
-    .innhold-apne { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 48px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; text-align: left; cursor: pointer; }
-    .innhold-apne::after { content: ""; width: 9px; height: 9px; margin: 0 6px 4px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
-    .innhold-apne[aria-expanded="true"]::after { margin-bottom: -4px; transform: rotate(225deg); }
-    .modus-les .wiki-innhold.foldet { padding-block: 0; border-block: 1px solid currentColor; }
-    .modus-les .foldet .wiki-innhold-tittel, .modus-les .foldet:not(.apen) ol { display: none; }
-}
-@media print { .les-videre, .innhold-apne { display: none; } }
+@media (max-width: 760px) { .modus-les .wiki-innhold.foldet { border-block: 1px solid currentColor; } }
+@media print { .les-videre { display: none; } }

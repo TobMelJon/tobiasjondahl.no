@@ -11,7 +11,7 @@ const TYPER = [['Stikkontakt', 'punkter'], ['Bryter', 'punkter'], ['Lys', 'punkt
 const FORST = 7, VANLIG = { Stikkontakt: 0.3, Bryter: 1.1 };   // det samme som 3D-visningen bruker når høyden ikke er satt
 const { tegnFor, ikon } = SV;
 
-const st = ui.runde = { rom: '', sted: null, valgt: null, plasser: null, flere: false, sisteKurs: [], melding: '', serie: null };
+const st = ui.runde = { rom: '', sted: null, valgt: null, plasser: null, flere: false, sisteKurs: [], melding: '', serie: null, rest: false };
 const nullstill = () => Object.assign(st, { sted: null, valgt: null, plasser: null, flere: false, melding: '' });
 
 /* ---------- rommene ---------- */
@@ -27,6 +27,8 @@ function neste(fra) {
   const l = romListe().filter(kan), i = l.findIndex((r) => r.id === fra);
   return [...l.slice(i + 1), ...l.slice(0, Math.max(i, 0))].find((r) => !r.kartlagt) || null;
 }
+/* Neste rom som har punkter uten plass, i samme rekkefølge som lista */
+function nesteRest(fra) { const l = romListe().filter(kan), i = l.findIndex((r) => r.id === fra); return [...l.slice(i + 1), ...l.slice(0, Math.max(i, 0))].find((r) => uplassert(r.id).length) || null; }
 const adresse = (id) => 'kartlegg' + (id ? '/' + encodeURIComponent(id) : '');
 SV.kartlegg = (id) => SV.go(adresse(id));
 /* Fra rom til rom uten nye steg i historikken, så «tilbake» på telefonen alltid går til lista */
@@ -59,7 +61,7 @@ function plasser(x, sted, videre) {
   const l = uplassert(st.rom), i = l.findIndex((y) => y.id === x.id), nav = S[x.c][x.id] && S[x.c][x.id].navn;
   sett(x, sted);
   const n = videre ? [...l.slice(i + 1), ...l.slice(0, Math.max(i, 0))][0] : null;
-  nullstill(); st.melding = `${nav} er plassert.`;
+  nullstill(); st.melding = `${nav} er plassert.`; if (videre) st.rest = true;
   if (n) st.plasser = { c: n.c, id: n.id, videre: true }; else st.valgt = { c: x.c, id: x.id };
   SV.render();
 }
@@ -190,7 +192,7 @@ function seriePanel() {
 }
 function plasserPanel() {
   const x = S[st.plasser.c][st.plasser.id], l = uplassert(st.rom), i = l.findIndex((y) => y.id === st.plasser.id);
-  return [h('div', { class: 'kl-hode' }, h('p', null, 'Trykk der ', h('b', { text: x.navn }), ' er.', st.melding ? h('span', { class: 'dim', text: ' ' + st.melding }) : null), btn('Avbryt', () => { nullstill(); SV.render(); }, 'ghost mini')),
+  return [h('div', { class: 'kl-hode' }, h('p', null, 'Trykk der ', h('b', { text: x.navn }), ' er.', st.melding ? h('span', { class: 'dim', text: ' ' + st.melding }) : null), btn(st.plasser.videre ? 'Noe annet' : 'Avbryt', () => { nullstill(); SV.render(); }, 'ghost mini')),
     st.plasser.videre && l.length > 1 ? h('div', { class: 'acts' }, h('span', { class: 'small dim', text: `${l.length} igjen i lista` }), btn('Hopp over', () => { const n = l[(i + 1) % l.length]; st.plasser = { c: n.c, id: n.id, videre: true }; st.melding = ''; SV.render(); }, 'mini')) : null];
 }
 function hvile(r) {
@@ -201,12 +203,13 @@ function hvile(r) {
 const stegKnapp = (vei, id, navn, d) => h('button', { type: 'button', class: 'btn', id, 'aria-label': navn, title: navn, disabled: !(vei === 'bak' ? SV.steg.harBak() : SV.steg.harFram()), onclick: () => steg(vei) }, s('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true', class: 'ik' }, s('path', { d })));
 function vRom(id) {
   const r = S.rom[id], n = plassert(id).length, u = uplassert(id).length;
-  if (st.rom !== id) { st.serie = null; nullstill(); st.rom = id; }
+  /* ligger det punkter uten plass her, står det første klart, så det er ett trykk per punkt fra du kommer inn */
+  if (st.rom !== id) { st.serie = null; nullstill(); st.rom = id; const f = !ui.readOnly && uplassert(id)[0]; if (f) st.plasser = { c: f.c, id: f.id, videre: true }; }
   if (ui.kommTil) { nullstill(); st.plasser = ui.kommTil; ui.kommTil = null; }
   for (const k of ['valgt', 'plasser']) if (st[k] && !(S[st[k].c][st[k].id] && S[st[k].c][st[k].id].romId === id)) st[k] = null;
   /* tegnes før neste trykk kan komme. Ventet den på neste bilde, gikk et raskt trykk tapt fordi målestokken manglet. */
   queueMicrotask(tegn);
-  const nx = neste(id);
+  const nx = neste(id), rest = st.rest && !u && !st.serie && !st.sted && !ui.readOnly && nesteRest(id);
   return h('div', { class: 'kl-rom' },
     h('header', { class: 'kl-topp' }, h('button', { type: 'button', class: 'btn ghost', 'aria-label': 'Til romlista', onclick: () => { nullstill(); st.rom = ''; byttRom(''); } }, 'Rom'),
       h('div', null, h('h1', { text: r.navn || 'Rom uten navn' }), h('p', { class: 'small dim', text: `${n} plassert${u ? `, ${u} igjen` : ''}${r.kartlagt ? ' · ferdig' : ''}` })), h('span', { class: 'sync', id: 'kl_sync', role: 'status' })),
@@ -214,7 +217,7 @@ function vRom(id) {
     h('div', { class: 'kl-panel' },
       h('div', { class: 'kl-innhold', 'aria-live': 'polite' }, st.plasser ? plasserPanel() : st.serie ? seriePanel() : st.sted ? velgType() : st.valgt ? detaljer(st.valgt) : hvile(r)),
       h('div', { class: 'kl-bunn' }, rw(h('div', { class: 'kl-steg' }, stegKnapp('bak', 'kl_angre', 'Angre', 'M8 5L4 9l4 4M4 9h10a6 6 0 0 1 0 12h-3'), stegKnapp('fram', 'kl_gjorom', 'Gjør om', 'M16 5l4 4-4 4M20 9H10a6 6 0 0 0 0 12h3'))),
-        rw(btn(r.kartlagt ? 'Ikke ferdig' : erUte(r) ? r.navn + ' er ferdig' : 'Rommet er ferdig', () => settFerdig(!r.kartlagt), r.kartlagt ? '' : 'primary')), h('button', { type: 'button', class: 'btn', disabled: !nx, onclick: () => byttRom(nx.id) }, 'Neste rom'))));
+        rw(btn(r.kartlagt ? 'Ikke ferdig' : rest ? 'Ferdig' : erUte(r) ? r.navn + ' er ferdig' : 'Rommet er ferdig', () => settFerdig(!r.kartlagt), r.kartlagt || rest ? '' : 'primary')), rest ? btn(`Neste: ${rest.navn || 'uten navn'}`, () => byttRom(rest.id), 'primary kl-rest') : h('button', { type: 'button', class: 'btn', disabled: !nx, onclick: () => byttRom(nx.id) }, 'Neste rom'))));
 }
 
 /* ---------- romlista ---------- */
@@ -236,7 +239,7 @@ function vListe() {
   ];
 }
 SV.views.kartlegg = () => { const r = ui.sub && S.rom[ui.sub]; return kan(r) ? vRom(ui.sub) : vListe(); };
-SV.forlat.kartlegg = () => { st.serie = null; nullstill(); st.rom = ''; };
+SV.forlat.kartlegg = () => { st.serie = null; st.rest = false; nullstill(); st.rom = ''; };
 /* Punkter som er lagt inn uten plass i kartet: hva man får igjen for å sette dem ut, og én knapp til rommet med flest */
 SV.setUt = (etasje) => {
   if (ui.readOnly) return null; const l = liste('rom').filter((r) => (!etasje || r.etasje === etasje) && kan(r)).map((r) => ({ r, n: uplassert(r.id).length })).filter((x) => x.n).sort((a, b) => b.n - a.n); if (!l.length) return null; const n = l.reduce((m, x) => m + x.n, 0), pk = l.reduce((m, x) => m + uplassert(x.r.id).filter((y) => y.c === 'punkter').length, 0), en = n - pk, { r } = l[0], hva = [pk ? `${pk} ${pk === 1 ? 'punkt' : 'punkter'}` : '', en ? `${en} ${en === 1 ? 'nettenhet' : 'nettenheter'}` : ''].filter(Boolean).join(' og ');

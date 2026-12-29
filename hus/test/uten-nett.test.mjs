@@ -148,6 +148,7 @@ test('et svar som ikke er fra databasen, kaster ikke endringen: påloggingsside,
   await x.c.route('**/rest/v1/rpc/hus_skriv', (r) => { if (r.request().method() === 'POST' && slag < svar.length) { nr++; return r.fulfill({ headers: { 'access-control-allow-origin': '*' }, ...svar[slag] }); } return r.fallback(); });
   await x.s.evaluate(() => window.SV.write('rom', 'fs1', { navn: 'Skrevet på fremmed nett', etasje: '1. etasje' }));
   for (; slag < svar.length; slag++) { const for_ = nr; await x.s.evaluate(() => window.SV.lager.prov()); for (let i = 0; i < 40 && nr === for_; i++) await x.s.waitForTimeout(50); await x.s.waitForTimeout(150); assert.ok(nr > for_, 'prøvde ' + slag); assert.equal(await x.s.evaluate(() => (window.SV.S.rom.fs1 || {}).navn), 'Skrevet på fremmed nett', 'svar ' + slag); assert.equal(await x.s.evaluate(() => window.SV.lager.ko.length), 1); }
+  assert.equal(await x.s.textContent('#sync'), 'Ikke sendt ennå');
   for (let i = 0; i < 60 && !iBasen('fs1'); i++) { await x.s.evaluate(() => window.SV.lager.prov()); await x.s.waitForTimeout(100); } assert.equal(iBasen('fs1').navn, 'Skrevet på fremmed nett'); await x.c.close();
 });
 test('en fil lagt til i Dokumenter uten at den kommer opp, ligger på enheten og sendes neste gang', async () => {
