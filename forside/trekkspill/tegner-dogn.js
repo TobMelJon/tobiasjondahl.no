@@ -25,7 +25,9 @@ function Tegner(lerret, N, M) {
     // DØGN: fargene om natten, og hvor natten er. natt er 0 om dagen og 1 om natten, og blekket skifter brått midt i skumringen så det alltid synes.
     const NATT = { blekk: [247, 239, 216], skygge: [58, 46, 66], perle: [[150, 205, 250], [150, 232, 220], [255, 226, 176], [255, 186, 120], [255, 146, 140], [240, 136, 190], [190, 152, 246]] };
     const DOGNET = `uniform vec3 dogn; float nattHer(vec2 u){ return smoothstep(-dogn.z,dogn.z,(u.x+(u.y-.5)*.16-dogn.x)*dogn.y); } float skarp(float n){ return smoothstep(.46,.54,n); }`;
-    const DYP = 'mix(c*c*vec3(.86,.8,.84),c*vec3(.58,.42,.5)+vec3(.2,.06,.2),sky)', LYS = 'c'; // farge på lyst og på mørkt
+    // Formene om dagen: de samme myke fargene som i skyen, bare så mye dypere at de står på papiret
+    const DYPE = [[108, 146, 190], [118, 164, 160], [200, 168, 104], [214, 156, 86], [222, 134, 98], [212, 112, 138], [164, 120, 182]];
+    const DYP = 'mix(dypt(t.x),c*vec3(.58,.42,.5)+vec3(.2,.06,.2),sky)', LYS = 'c'; // farge på lyst og på mørkt
     let tapt = false, feltB = 0, feltH = 0;
     let hinneP, hinneV, hinneB, hinneF, hinneT, forT, skumP, skumF, skumT, hinneAntall = 0, hinneStr = 0, delInn, inndeling;
     let traadP, fyllP, flateP, dybdeP, dybdeV, dybdeB, dybdeF, dybdeT, traadB, fyllB, traadV, fyllV, kantB, flate, bilde;
@@ -35,8 +37,8 @@ function Tegner(lerret, N, M) {
     const flater = new Float32Array(200000);
 
     /* Perlemor. Fargen er et tall t som går rundt i skalaen til en tynn hinne: is, mint, lys gul, gul, oransje, rosa, lilla og is igjen.
-       I skyen ligger den i flak på tvers av trådene, varm i kjernen og kald i kantene og mot høyre. I de andre formene er trådene mørke, og lyset treffer dem i flak som glir sakte over, kalde i kanten og varme i midten.
-       Den skifter langsomt med tiden, og pekeren virker som en ny vinkel mot lyset der den går. */
+       I skyen ligger den i flak på tvers av trådene, varm i kjernen og kald i kantene og mot høyre. I de andre formene ligger den i store, myke flak: mest fersken, rosa og lilla, med isblått og et drag av mint og gult ytterst som i skyen. Ikke hele skalaen på rad, da blir det en regnbue. Flakene vugger fram og tilbake, så blåfargen aldri glir helt ut.
+       Den skifter langsomt med tiden, og pekeren virker som en ny vinkel mot lyset der den går. I formene dreier den fargene bare så vidt, så ordet «kontakt» ikke får en flekk som følger musen. */
     const FARGE = `
         uniform float tid, sky; uniform vec2 str; uniform vec4 lys; // lys: pekeren x, y, hvor sterk den er, og skjermens høyde/bredde
         float trinn(float x){ float f=fract(x); return floor(x)+smoothstep(.2,.8,f); }
@@ -45,9 +47,14 @@ function Tegner(lerret, N, M) {
             float flak=sin(s.x*9.+s.z*2.1+s.y*2.2-tid*.11)*.5+sin(s.x*21.-s.z*3.7-s.y*3.4+tid*.17)*.32+sin(s.x*4.3+s.z+tid*.07)*.5;
             float a=.3+.36*sqrt(k)+.15*trinn(flak*1.6)-.34*smoothstep(.55,1.,s.x+.12*sin(s.y*5.+s.z+tid*.13));
             vec2 d=(q-lys.xy)*vec2(1.,lys.w)*4.2;
-            float l=lys.z*exp(-dot(d,d)), g=.5+.34*sin(q.x*8.+q.y*5.-tid*.16)+.26*sin(q.x*5.-q.y*11.+tid*.11+1.)+l*.7;
-            return vec2(mix(1.02-.5*smoothstep(.3,1.05,g),a+l*.3,sky),mix(smoothstep(.3,.8,g),1.,sky));
+            float l=lys.z*exp(-dot(d,d)); vec2 r=p/min(str.x,str.y); r.x-=.2*step(str.x,str.y); // på høykant flyttes flakene, så ikke hele ordet blir blått
+            float g=.5+.3*sin(r.x*3.8+r.y*3.-4.-.6*sin(tid*.13))+.24*sin(r.x*2.6-r.y*4.8+4.7+.5*sin(tid*.1+2.)); g=mix(.48,1.08,smoothstep(0.,1.12,g));
+            return vec2(mix(g-l*.05,a+l*.3,sky),mix(1.08+.08*sin(r.x*5.-r.y*8.+tid*.1),1.,sky));
         }`, SKALA = DOGNET + `
+        vec3 dypt(float t){
+            const vec3 F[7]=vec3[7](${DYPE.map(vec3)});
+            t=fract(t)*7.; int i=int(t); return mix(F[i],F[(i+1)%7],smoothstep(0.,1.,t-float(i)));
+        }
         vec3 perle(float t, float n){
             const vec3 F[7]=vec3[7](${KLANG.perle.map(vec3)});
             const vec3 G[7]=vec3[7](${NATT.perle.map(vec3)});
@@ -62,7 +69,7 @@ function Tegner(lerret, N, M) {
             void main(){ float d=clamp(f.y+.5-abs(f.x),0.,1.)*f.z*smoothstep(0.,60.,front-g.x);
                 if(g.z>0.) d*=1.-g.z*smoothstep(.004,.011,g.y-texture(dybde,gl_FragCoord.xy/str).r); // bak en flate
                 float n=skarp(nattHer(gl_FragCoord.xy/str)); vec3 c=perle(t.x,n), dyp=${DYP};
-                ut=vec4(mix(mix(blekk,${vec3(NATT.blekk)},n),mix(dyp,c,n),glod*t.y)*d,d); d*=f.w; c=mix(c,dyp,n); fore=vec4(c*d,d); }`);
+                ut=vec4(mix(mix(blekk,${vec3(NATT.blekk)},n),mix(dyp,c,n),min(1.,glod*t.y))*d,d); d*=f.w; c=mix(c,dyp,n); fore=vec4(c*d,d); }`);
         // Hinnen mellom trådene: tett og skarp nederst i hvert slør, og tynnere oppover
         hinneP = program(FARGE + `
             layout(location=0) in vec4 a; layout(location=1) in vec4 b; layout(location=2) in vec3 s; out float t, d;

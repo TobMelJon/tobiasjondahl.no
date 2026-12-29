@@ -319,7 +319,6 @@ function renderChrome() {
     if (a.getAttribute('href') === '#' + (ui.view === 'maling' ? 'kurser' : ui.view)) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   }
   if (SV.steg) SV.steg.vis();
-  $('husNavn').textContent = (S.meta.hus && S.meta.hus.navn) || 'Huset';
   const n = liste('saker').filter(s => s.status !== 'løst').length;
   const b = $('sakAntall'); b.textContent = n ? String(n) : ''; b.hidden = !n;
   const vn = oppgaver().filter(o => o.f && o.f.niva !== 'senere').length;

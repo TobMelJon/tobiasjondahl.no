@@ -13,8 +13,10 @@ Den lokale adressen er `https://192-168-1-20.homey.homeylocal.com`, altså IP-ad
 
 ## Dette må Tobias gjøre selv
 
-1. Finn IP-adressen til Homey. Gi den gjerne fast adresse i ruteren.
-2. Åpne webappen til Homey: Innstillinger, API-nøkler, Ny. Nøkkelen vises bare én gang.
+Stegene står også i appen, under Innstillinger, «Homey Pro».
+
+1. Åpne my.homey.app, «Settings», «General», «System Information», og finn IP-adressen. Gi den gjerne fast adresse i ruteren.
+2. Gå til «Settings», «API Keys», «New API Key». Nøkkelen vises bare én gang.
 3. Velg bare disse rettighetene. De tre på første linje brukes i dag. Resten er til strøm og flyter senere.
    - `homey.device.readonly`, `homey.device.control`, `homey.zone.readonly`
    - `homey.energy.readonly`, `homey.flow.readonly`, `homey.flow.start`
