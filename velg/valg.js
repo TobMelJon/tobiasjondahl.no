@@ -1,0 +1,56 @@
+// Alt som kan velges, i rekkefølgen det vises. Nytt forslag: legg til en linje her og et bilde på 960×600 i bilder/.
+// flere: true betyr at man kan velge mer enn ett.
+const F = '/forside/forslag/bilder/', B = 'bilder/';
+export const VALG = [
+  { id: 'forside', del: 'Forsiden', navn: 'Slektstre og Huset på forsiden', valg: [
+    ['naa', 'I dag', 'Du ruller, og trådene blir til ett prosjekt om gangen.', '/', F + 'naa.webp'],
+    ['en-skjerm', 'På én skjerm', 'Tre store ord. Det du peker på, blir tungt.', '/forside/forslag/en-skjerm/', F + 'en-skjerm.webp'],
+    ['side-om-side', 'Side om side', 'Treet og huset på samme strek.', '/forside/forslag/side-om-side/', F + 'side-om-side.webp'],
+    ['merkelapper', 'Merkelapper', 'Som i dag, med lapper som går rett inn i husappen.', '/forside/forslag/merkelapper/', F + 'merkelapper.webp']] },
+  { id: 'klang', del: 'Forsiden', navn: 'Farge på trådene', valg: [
+    ['perlemor', 'Perlemor', 'Fargene i dag.', '/', F + 'naa.webp'],
+    ['nordlys', 'Nordlys', 'Grønt, blått og lilla på kjølig papir.', '/forside/forslag/klanger/?klang=nordlys', F + 'nordlys.webp'],
+    ['glod', 'Glød', 'Rødt, oransje og gult.', '/forside/forslag/klanger/?klang=glod', F + 'glod.webp'],
+    ['natt', 'Natt', 'Lysende tråder på nesten svart.', '/forside/forslag/klanger/?klang=natt', F + 'natt.webp']] },
+  { id: 'om', del: 'Forsiden', navn: 'En del om deg', valg: [
+    ['uten', 'Uten Om', 'Som i dag.', '/', F + 'naa.webp'],
+    ['med', 'Med Om', 'Mellom Huset og Kontakt. Du skriver teksten.', '/forside/forslag/om/', F + 'om.webp']] },
+  { id: 'slektstil', del: 'Slektstre', navn: 'Utseendet i Slektstre', valg: [
+    ['naa', 'I dag', 'Runde bilder og hvite kort.', '/slektstre/', B + 'slekt-naa.webp'],
+    ['ny', 'Som forsiden', 'Store bokstaver og tynne tråder.', '/slektstre/?stil=ny', F + 'slektstre.webp'],
+    ['bok', 'Slektsbok', 'Bokskrift, stor første bokstav, bilder i margen.', '/slektstre/?stil=bok', F + 'slektstre-bok.webp']] },
+  { id: 'historier', del: 'Slektstre', navn: 'Siden med historiene', valg: [
+    ['naa', 'I dag', 'En liste du kan søke i.', '/slektstre/#/historier', B + 'historier-naa.webp'],
+    ['magasin', 'Magasin', 'Dagens historie stort, så resten.', '/slektstre/?historier=magasin#/historier', F + 'slektstre-magasin.webp']] },
+  { id: 'sider', del: 'Slektstre', navn: 'Nye sider i Slektstre', flere: true, valg: [
+    ['steder', 'Steder', 'Hvor slekten bodde, og når.', '/slektstre/?side=steder', F + 'slektstre-steder.webp'],
+    ['tidslinje', 'Tidslinje', 'Slekten tiår for tiår.', '/slektstre/?side=tidslinje', F + 'slektstre-tidslinje.webp']] },
+  { id: 'husapp', del: 'Huset', navn: 'Hele husappen', valg: [
+    ['naa', 'I dag', 'Rolig og ryddig, med alt i menyen.', '/hus/', B + 'app-naa.webp'],
+    ['1', 'Trådene', 'Kursene som tråder ut i rommene.', '/hus/forslag/1/', B + 'app-1.webp'],
+    ['2', 'Arkitektens ark', 'Hele huset på ett tegneark.', '/hus/forslag/2/', B + 'app-2.webp'],
+    ['3', 'Rom for rom', 'Huset i kveldslys. Trykk på en etasje.', '/hus/forslag/3/', B + 'app-3.webp'],
+    ['4', 'Instrumentet', 'Mørkt og tett, med strømmen som varme.', '/hus/forslag/4/', B + 'app-4.webp']] },
+  { id: 'kart', del: 'Huset', navn: 'Etasjekartet', valg: [
+    ['arkitekt', 'Arkitekt', 'Mørke vegger og rolige gulv.', '/hus/?kart=arkitekt#plan', B + 'kart-arkitekt.webp'],
+    ['illustrert', 'Illustrert', 'Tregulv, fliser og skygge.', '/hus/?kart=illustrert#plan', B + 'kart-illustrert.webp'],
+    ['flat', 'Fargekart', 'Fargen viser hva rommet brukes til.', '/hus/?kart=flat#plan', B + 'kart-flat.webp'],
+    ['blaakopi', 'Blåkopi', 'Hvite streker på blått.', '/hus/?kart=blaakopi#plan', B + 'kart-blaakopi.webp']] },
+  { id: 'mobler', del: 'Huset', navn: 'Møbler på kartet', valg: [
+    ['uten', 'Uten møbler', 'Lettest å lese punktene.', '/hus/#plan', B + 'kart-arkitekt.webp'],
+    ['med', 'Med møbler', 'Eksempler, lagt der det er plass.', '/hus/?mobler=1#plan', B + 'kart-mobler.webp']] },
+  { id: 'farge', del: 'Huset', navn: 'Farger i husappen', valg: [
+    ['blaa', 'Blå', 'Kjølig grå og blå.', '/hus/?farge=blaa', B + 'farge-blaa.webp'],
+    ['skog', 'Skog', 'Grønn og dempet.', '/hus/?farge=skog', B + 'farge-skog.webp'],
+    ['leire', 'Leire', 'Varm bunn og teglrødt.', '/hus/?farge=leire', B + 'farge-leire.webp']] },
+  { id: 'utseende', del: 'Huset', navn: 'Huset i 3D', valg: [
+    ['naturtro', 'Naturtro', 'Fargene på huset, i dagslys.', '/hus/?utseende=naturtro#3d', B + 'tred-naturtro.webp'],
+    ['kveld', 'Kveld', 'Det lyser i vinduene.', '/hus/?utseende=kveld#3d', B + 'tred-kveld.webp'],
+    ['papp', 'Modell', 'Hvit arkitektmodell.', '/hus/?utseende=papp#3d', B + 'tred-papp.webp'],
+    ['strek', 'Strek', 'Svarte streker på papir.', '/hus/?utseende=strek#3d', B + 'tred-strek.webp'],
+    ['blakopi', 'Blåkopi', 'Lyse streker på blått.', '/hus/?utseende=blakopi#3d', B + 'tred-blakopi.webp']] },
+  { id: 'ferd', del: 'Huset', navn: 'Slik starter 3D', valg: [
+    ['snu', 'Utenfra', 'Dra for å snu huset.', '/hus/?ferd=snu#3d', B + 'ferd-snu.webp'],
+    ['kart', 'Ovenfra', 'Flatt, én etasje om gangen.', '/hus/?ferd=kart#3d', B + 'ferd-kart.webp'],
+    ['gaa', 'Inne', 'Gå rundt i øyehøyde.', '/hus/?ferd=gaa#3d', B + 'ferd-gaa.webp']] },
+];
