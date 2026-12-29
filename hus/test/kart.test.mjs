@@ -520,3 +520,7 @@ test('Rom, kurs og punkt uten navn, etasje eller mål: hver side står, uten «u
   for (const v of ['oversikt', 'plan', 'rom', 'kurser', 'husboka', 'lapper', 'lapper/smaa', 'lapper/skap', 'utskrift', 'kartlegg', 'kartlegg/b']) { await s.evaluate((x) => { location.hash = x; }, v); await s.waitForTimeout(80); const x = await s.evaluate(() => { const e = document.getElementById('view'); return e.innerText + [...e.querySelectorAll('[aria-label]')].map((a) => a.getAttribute('aria-label')).join(' '); }); assert.ok(x.length > 30 && !/undefined|NaN|kunne ikke vises/.test(x), v + ': ' + (/.{0,40}(undefined|NaN|kunne ikke vises)/.exec(x) || [''])[0]); }
   await s.context().close();
 });
+
+test('Kartlegging: et trykk rett etter at rommet åpnes, går ikke tapt selv om nettleseren er sen med å tegne', async () => {
+  const s = await side(MOBIL); await s.evaluate(() => { window.requestAnimationFrame = (f) => setTimeout(() => f(performance.now()), 400); window.SV.hvor.flytt('p18'); }); await s.waitForSelector('.kl-flate'); const b = await s.locator('.kl-flate').boundingBox(); await s.mouse.click(b.x + b.width / 2, b.y + b.height / 2); await s.waitForFunction(() => window.SV.S.punkter.p18.pos, null, { timeout: 1500 }); await s.context().close();
+});

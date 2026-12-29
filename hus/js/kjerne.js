@@ -1148,6 +1148,7 @@ function redigerSak(id) {
       { key: 'alvor', label: 'Alvor', type: 'select', half: true, options: ALVOR.map(a => [a, stor(a)]) },
       id ? { key: 'status', label: 'Status', type: 'select', half: true, options: SAKSTATUS.map(a => [a, stor(a)]) } : null,
       { key: 'romId', label: 'Sted', type: 'select', half: true, options: [['', 'Hele huset eller ukjent'], ...romSortert().map(r => [r.id, r.navn])] },
+      liste('kurser').length ? { key: 'kursId', label: 'Kurs', type: 'select', half: true, options: [['', 'Ingen eller ukjent'], ...skapSortert().flatMap(k => kurserI(k.id).map(x => [x.id, kursTittel(x) + (liste('skap').length > 1 ? ', ' + (k.navn || 'skap') : '')]))] } : null,
       { key: 'symptom', label: 'Symptom', type: 'textarea', rows: 4, hint: 'Hva skjer, når skjer det, og hva har du lagt merke til?' },
       { key: 'nesteSteg', label: 'Neste steg', type: 'textarea', rows: 2 }].filter(Boolean),
     onSave: v => {

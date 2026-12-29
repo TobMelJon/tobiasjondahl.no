@@ -1,3 +1,3 @@
-- Ferdig: runde 1–50. Siste: Homey-enheter koblet til punkter og rom (#smart).
-- I arbeid: kursen i 3D og rommet til skapet.
+- Ferdig: runde 1–52. Siste: sikringsrunden tar hensyn til åpne el-saker og overspenningsvern.
+- I arbeid: sikringsrunden, «Noe annet døde her» på to trykk og rom uten punkter samlet.
 - Neste: finpuss av det gjennomgangen finner. Å følge med på: uten-nett-testen om ny utgave hang én gang uten kjent årsak.

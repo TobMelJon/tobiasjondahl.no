@@ -10,6 +10,10 @@ Siden virker uten disse. Radene er JSON, så ingen tabell må endres. Feltene er
 
 `punkter/<id>.testet` og `kurser/<id>.testet`: dagen det ble testet, som `2026-12-29`. Skrives av `js/runde.js` og vises bare når raden også er bekreftet. Mangler den, står det «testet» uten dato. Svarene underveis ligger bare på enheten, i localStorage `hus.runde`.
 
+`saker/<id>.kursId`: kursen saken gjelder. Valgfritt. Mangler den, leses kursen ut av teksten i saken («kurs 7»), navnene på punktene eller rommet. Med en åpen el-sak på kursen ber runden aldri om at den slås på.
+
+`kurser/<id>.iRunden`: `true` når en kurs som ellers holdes utenfor (overspenningsvern, reserve), skal telles likevel.
+
 ## Rommet til sikringsskapet
 
 `skap/<id>.romId`: rommet skapet står i. Valgfritt. Mangler det, leses rommet ut av `plassering` som før. 3D bruker det til tråden fra skapet.
