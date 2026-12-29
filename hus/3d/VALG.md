@@ -73,4 +73,4 @@ Huset ses nå fra bakken, i øyehøyde og litt på skrå. Dra nedover for å se 
 
 ## Rundtur
 
-[Vis meg huset](https://tobiasjondahl.no/hus/?tur=1#3d): fra bakken, rundt hjørnet, taket av, ned gjennom etasjene og inn i stua og kjøkkenet på omtrent et halvt minutt. Knappen står også i startbildet. Trykk i huset for å stoppe der du er. Er bevegelse slått av på enheten, blir det stillbilder du blar i. Den virker også i Kveld og med Eksempelmøbler på.
+[Vis meg huset](https://tobiasjondahl.no/hus/?tur=1#3d): fra bakken, rundt hjørnet, taket av, ned gjennom etasjene, inn i stua og kjøkkenet og ut igjen til kveldslys, på omtrent et halvt minutt. Den er finest med Eksempelmøbler på: [med møbler](https://tobiasjondahl.no/hus/?tur=1&mobler=1#3d). Knappen står også i startbildet. Trykk i huset for å stoppe der du er. Er bevegelse slått av på enheten, blir det stillbilder du blar i. Den virker også i Kveld og med Eksempelmøbler på.
