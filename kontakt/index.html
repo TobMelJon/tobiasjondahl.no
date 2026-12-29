@@ -21,7 +21,10 @@
     <meta name="twitter:card" content="summary_large_image">
     <link rel="preload" href="../forside/skrift/google-sans-flex.woff2" as="font" type="font/woff2" crossorigin>
     <!-- Teksten venter til tegningen er klar, så den ikke blinker først. Kommer ikke skriptene, vises den likevel. -->
-    <script>(k => { k.add('venter'); setTimeout(() => k.remove('venter'), 4000); })(document.documentElement.classList)</script>
+    <script>(k => { k.add('venter'); setTimeout(() => k.remove('venter'), 4000);
+        // Fra ordet nederst på forsiden: vis ingenting før ordet er tegnet her også, så det ikke blinker
+        try { if (sessionStorage.fraOrdet) { k.add('holdt'); setTimeout(() => k.remove('holdt'), 1200); } } catch { /* privat modus */ } })(document.documentElement.classList)</script>
+    <style>.holdt body { visibility: hidden; }</style>
     <link rel="stylesheet" href="../forside/stil.css">
     <link rel="stylesheet" href="stil.css">
     <link rel="stylesheet" href="../forside/overgang.css">
@@ -76,6 +79,7 @@
 <script src="../forside/bokstaver.js"></script>
 <script src="../forside/skrift.js"></script>
 <script src="../forside/former.js"></script>
+<script src="../forside/skriv.js"></script>
 <script src="/forside/trekkspill/dogn.js"></script>
 <script src="/forside/trekkspill/tegner-dogn.js"></script>
 <script src="side.js"></script>
