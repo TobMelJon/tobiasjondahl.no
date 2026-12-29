@@ -4,7 +4,9 @@ Alle er samme modell, bygget av de samme dataene. Lenkene virker i appen. Valget
 
 ## Utseende
 
-Utseende, årstid og eksempelmøbler velges i panelet «Utseende …» i verktøylinja.
+Utseende, årstid og eksempelmøbler velges i panelet «Utseende …» i verktøylinja. På telefon heter det «Valg», og der ligger også lagene, Smart og «Høyder og tak». Raden nederst har bare bevegelse, kurs, «Solkart» og «Valg».
+
+«God natt», «Et døgn» og bildene bak veggen er skjult når `SV.AV` (hus/js/kjerne.js) inneholder `natt`, `dogn` og `prosjekt`. Lenkene åpner da vanlig 3D. `?vis=alt` viser alt igjen. Koden er beholdt.
 
 ![De fem utseendene på eksempelhuset](bilder/valg-utseende.webp)
 
