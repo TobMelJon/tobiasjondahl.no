@@ -2105,3 +2105,13 @@ a.sti-steg:hover { color: var(--blekk); text-decoration: underline; }
     .innlogging .hint { font-size: 1rem; }
     .innlogging .lenkeknapp { min-height: 44px; font-size: 1.05rem; }
 }
+/* Når man leser, ligger toppfeltet og «Tilbake til treet» over siden og går bort når man ruller nedover (js/toppfelt.js) */
+@media screen and (max-width: 760px) {
+    .topp-over .side.side-wiki { top: 0; scroll-padding-top: var(--topp-hoyde, 110px); }
+    .topp-over .side-wiki .side-innhold.wiki { min-height: calc(100% - var(--topp-hoyde, 110px)); margin-top: var(--topp-hoyde, 110px); }
+    .topp-over .side-wiki .wiki-stripe { top: var(--topp-hoyde, 110px); }
+    .topp-over :is(.topp, .wiki-stripe) { transition: transform 0.22s ease-out; }
+    .topp-borte .topp { transform: translateY(-100%); }
+    .topp-borte .side-wiki .wiki-stripe { transform: translateY(calc(-100% - var(--topp-hoyde, 110px))); }
+}
+@media (prefers-reduced-motion: reduce) { .topp-over :is(.topp, .wiki-stripe) { transition: none; } }

@@ -926,8 +926,8 @@ path.p-mur[d]{fill:none}
 @media (max-width:760px){.kart:not(.red) .kart-knapper{top:8px;right:10px}.kart:not(.red) .kart-zoom{flex-direction:row;height:42px;border-radius:21px;overflow:hidden}.kart:not(.red) .kart-zoom .kart-ik{width:44px;height:40px}.kart:not(.red) .kart-sok{flex:0 1 calc(100% - 98px);margin-right:98px}
   .kart-nede{top:98px;left:4px}.kart-kompass svg{width:40px;height:40px}}
 /* blåkopi: merkene uten fast plass har mørk kursfarge på mørk bunn, så streken lysnes */
-:root[data-kart=blaakopi] :is(.p-punkt.ukjent,.p-punkt.los,.p-nett.los){--ms:color-mix(in srgb,var(--mf) 30%,#fff)}
-:root[data-kart=blaakopi] :is(.p-punkt.ukjent circle,.los.p-punkt circle,.los.p-nett rect){stroke:var(--ms)}:root[data-kart=blaakopi] :is(.p-punkt.ukjent .p-ik,.los .p-ik){stroke:var(--ms)}
+:root:is([data-kart=blaakopi],[data-kart=natt]) :is(.p-punkt.ukjent,.p-punkt.los,.p-nett.los){--ms:color-mix(in srgb,var(--mf) 30%,#fff)}
+:root:is([data-kart=blaakopi],[data-kart=natt]) :is(.p-punkt.ukjent circle,.los.p-punkt circle,.los.p-nett rect){stroke:var(--ms)}:root:is([data-kart=blaakopi],[data-kart=natt]) :is(.p-punkt.ukjent .p-ik,.los .p-ik){stroke:var(--ms)}
 
 /* ---------- innloggingen ser ut som forsiden ---------- */
 @font-face{font-family:"Tittel";src:url("/forside/skrift/tittel.woff2") format("woff2");font-display:swap}
@@ -949,7 +949,7 @@ body.stengt:has(.inn) .top{display:none}
 @media (min-width:900px){.sm-romliste{display:block;columns:2;column-gap:14px}.sm-romliste .sheet{break-inside:avoid;margin:0 0 14px}}
 /* merkene skal synes på gulvet: lys ring der gulvet er mørkt, og mørk gul der gulvet er lyst også i mørk visning */
 :root:is([data-kart=illustrert],[data-kart=flat]) .planark{--warn:#8a5200}
-:root[data-kart=blaakopi] .p-punkt:not(.ukjent,.los) circle:not(.p-puls){stroke:#dcebfb;stroke-width:1.6}
+:root:is([data-kart=blaakopi],[data-kart=natt]) .p-punkt:not(.ukjent,.los) circle:not(.p-puls){stroke:#dcebfb;stroke-width:1.6}
 @media (prefers-color-scheme:dark){:root:is([data-kart=arkitekt],:not([data-kart])):not([data-theme=light]) .p-punkt:not(.ukjent,.los) circle:not(.p-puls){stroke:#d6dde6;stroke-width:1.4}}
 :root[data-theme=dark]:is([data-kart=arkitekt],:not([data-kart])) .p-punkt:not(.ukjent,.los) circle:not(.p-puls){stroke:#d6dde6;stroke-width:1.4}
 .dok-navn{min-height:36px}
@@ -966,7 +966,7 @@ body.stengt:has(.inn) .top{display:none}
 .p-mobel{pointer-events:none}.p-mobel path{fill:var(--mob,var(--surface));fill-opacity:.72;stroke:var(--mobs,var(--ink-2));stroke-width:1.1;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
 .p-mobel .inni{fill:none;stroke-width:.8;stroke-opacity:.75}.p-mobel.svak{opacity:.4}.langt .p-mobel .inni{stroke-opacity:.45}
 :root[data-kart=illustrert]{--mob:#f6ead6;--mobs:#4a3420}:root[data-kart=illustrert] .p-mobel path:not(.inni){fill-opacity:.92}
-:root[data-kart=blaakopi] .p-mobel path{fill-opacity:.35}
+:root:is([data-kart=blaakopi],[data-kart=natt]) .p-mobel path{fill-opacity:.35}
 .treff-ny{padding:0 16px 14px}
 /* rammen rundt kartet er for tastatur, ikke for fingre */
 .planark:focus:not(:focus-visible),.planark :focus:not(:focus-visible){outline:none}
@@ -981,7 +981,7 @@ body.stengt:has(.inn) .top{display:none}
 .visark{--k-papir:#fff;--k-vegg:#26303c;--k-bord:#fbf6ec;--k-flis:#eaf3f6;--k-rolig:#f6f6f4;--k-dekke:#eee7da;--k-strek:#7d6a4a;--k-flisstrek:#4b8296;--k-blad:#26303c;--k-glass:#3f8fc4;--k-ute:#e7decd;--k-utekant:#a08b66;--surface:#fff;--surface-2:#f3f5f7;--ink:#14202b;--ink-2:#465564;--ink-3:#5b6976;--mob:#fff;--mobs:#465564}
 .planark.visark{position:static;height:auto;width:100%;max-width:1100px;max-height:none;cursor:default;touch-action:auto;box-shadow:0 2px 14px rgba(10,20,30,.16);-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .visark .p-mobel path{vector-effect:none;stroke-width:calc(1.8px*var(--u))}.va-av{flex-wrap:wrap}.visark .p-uteflate,.visark .p-rom{cursor:default}.visark .p-maal:not(.ytre){paint-order:stroke;stroke:var(--surface);stroke-opacity:.8;stroke-width:calc(2.6px*var(--u));stroke-linejoin:round}
-.va-papir{fill:var(--k-papir)}.va-felt{fill:var(--surface)}.va-ramme{fill:none;stroke:var(--k-vegg);stroke-width:.5}.va-strek{fill:none;stroke:var(--k-vegg);stroke-width:.3}.va-t{fill:var(--ink)}.va-t.stor{font-weight:700}.va-t.fet{font-weight:600}.va-t.svak{fill:var(--ink-3)}.va-ring{fill:none;stroke:var(--k-vegg);stroke-width:.3}.va-nord{fill:#b0251d}:root[data-kart=blaakopi] .va-nord{fill:#ffa69d}
+.va-papir{fill:var(--k-papir)}.va-felt{fill:var(--surface)}.va-ramme{fill:none;stroke:var(--k-vegg);stroke-width:.5}.va-strek{fill:none;stroke:var(--k-vegg);stroke-width:.3}.va-t{fill:var(--ink)}.va-t.stor{font-weight:700}.va-t.fet{font-weight:600}.va-t.svak{fill:var(--ink-3)}.va-ring{fill:none;stroke:var(--k-vegg);stroke-width:.3}.va-nord{fill:#b0251d}:root:is([data-kart=blaakopi],[data-kart=natt]) .va-nord{fill:#ffa69d}
 @media screen{#papir{position:fixed;inset:0;visibility:hidden;overflow:hidden}}
 @media print{:root.skriver,:root.skriver body{margin:0;padding:0;background:#fff;height:auto}:root.skriver body>:not(#papir){display:none!important}#papir .visark{display:block;width:var(--w);height:calc(var(--hh) - .3mm);max-width:none;box-shadow:none;break-after:page;break-inside:avoid}#papir .visark:last-child{break-after:auto}}
 /* ---------- ark til håndverker: alltid lyst, også når appen er mørk ---------- */
@@ -1004,4 +1004,16 @@ body.stengt:has(.inn) .top{display:none}
 .rom-sok{width:100%;max-width:460px;min-height:44px;padding:0 14px;border:1px solid var(--line-strong);border-radius:22px;background:var(--surface);color:var(--ink);font:inherit;font-size:16px}.romark[hidden],.romliste[hidden]{display:none!important}
 /* Illustrert: møblene får stoff, tre og porselen, så de skilles fra gulvet og fra hverandre */
 :root[data-kart=illustrert] .p-mobel[data-mobel="sofa"],:root[data-kart=illustrert] .p-mobel[data-mobel="seng"]{--mob:#b8c6cb}:root[data-kart=illustrert] .p-mobel[data-mobel="spisebord"],:root[data-kart=illustrert] .p-mobel[data-mobel="pult"],:root[data-kart=illustrert] .p-mobel[data-mobel="tv-benk"],:root[data-kart=illustrert] .p-mobel[data-mobel="hylle"],:root[data-kart=illustrert] .p-mobel[data-mobel="klesskap"]{--mob:#96653f;--mobs:#3a2413}:root[data-kart=illustrert] .p-mobel[data-mobel="servant"],:root[data-kart=illustrert] .p-mobel[data-mobel="benk"],:root[data-kart=illustrert] .p-mobel[data-mobel="toalett"],:root[data-kart=illustrert] .p-mobel[data-mobel="dusj"],:root[data-kart=illustrert] .p-mobel[data-mobel="vaskemaskiner"]{--mob:#fbfcfc}:root[data-kart=illustrert] .p-mobel[data-mobel="kjøkkenbenk"]{--mob:#ece7df}:root[data-kart=illustrert] .p-mobel[data-mobel="plante"]{--mob:#8db27c;--mobs:#2f4d27}
-:root[data-kart=blaakopi] .kart-sok input::placeholder{color:#c3d8f3;opacity:1}
+:root:is([data-kart=blaakopi],[data-kart=natt]) .kart-sok input::placeholder{color:#c3d8f3;opacity:1}
+/* akvarell: papir, tynn maling og blyant */
+:root[data-kart=akvarell] .planark,.prove[data-kart=akvarell]{--k-papir:#fbf6ec;--k-rute:#f3ecdd;--k-vegg:#6b5f58;--k-bord:#f7ead2;--k-flis:#e4f0f1;--k-rolig:#f1ece4;--k-dekke:#e4ead2;--k-strek:#a5825a;--k-flisstrek:#7aa3ab;--k-blad:#6b5f58;--k-glass:#7fb4d6;--k-ute:#d9e4c0;--k-utekant:#8aa069;--k-dam:#fff;--ink:#2b2521;--ink-2:#463c36;--ink-3:#5f534b;--surface:#fffdf7;--warn:#8a5200;--mob:#fffaf0;--mobs:#6b5f58}
+:root[data-kart=akvarell] .planark{background:var(--k-papir)}:root[data-kart=akvarell] .p-monster{opacity:.4}
+.b-opphold{--akv:#f0b65a}.b-kjokken{--akv:#e98a5f}.b-vat{--akv:#5fb0c4}.b-sov{--akv:#9a8bcf}.b-arbeid{--akv:#79b27c}.b-gang{--akv:#b9aaa0}.b-bod{--akv:#a89878}.b-utleie{--akv:#dc87a5}.b-ute{--akv:#9dbb6c}
+.p-akv,.p-akvflekk,.p-blyant,.p-glod{pointer-events:none}.p-akv{fill:var(--akv);fill-opacity:.36;stroke:var(--akv);stroke-opacity:.55;stroke-width:2.2;stroke-linejoin:round}.p-akv.to{fill-opacity:.2;stroke-opacity:.16;stroke-width:4}.p-blyant{fill:none;stroke:#4a403a;stroke-opacity:.55;stroke-width:1}
+.prove[data-kart=akvarell] .p-rom{fill:color-mix(in srgb,var(--akv) 45%,#fffaf0)}
+/* natt: mørkt hus, og lys der det er på */
+:root[data-kart=natt] .kart-flate,.prove[data-kart=natt]{--k-papir:#0c1017;--k-rute:#131924;--k-vegg:#5b6678;--k-bord:#1a212d;--k-flis:#18232f;--k-rolig:#171d28;--k-dekke:#141c22;--k-strek:#8c9bb3;--k-flisstrek:#8c9bb3;--k-blad:#7c899d;--k-glass:#6f9cc4;--k-ute:#141d1c;--k-utekant:#4b6157;--surface:#161c27;--surface-2:#1e2633;--ink:#eef2f8;--ink-2:#c5cedb;--ink-3:#a3afc0;--line:#2c3646;--line-strong:#4a576b;--accent:#ffc46b;--accent-ink:#241703;--accent-soft:#3a2e1a;--warn:#ffcf6b;--warn-soft:#3a3220;--crit:#ffa69d;--crit-soft:#4a2a2a;--ok:#86e3b1;--ok-soft:#1d3f33;color:var(--ink)}
+:root[data-kart=natt] .planark{background:var(--k-papir)}:root[data-kart=natt] .p-rom:not(.ghost){stroke:#7c899d;stroke-opacity:.3;stroke-width:1}.prove[data-kart=natt] .b-opphold{fill:#b97a34}
+/* kveld: linjene om eksempelet skal ikke være det lyseste på siden */
+:root.kveld .banner,:root.kveld .sm-merke{background:transparent;border-color:var(--line);color:var(--ink-3)}:root.kveld :is(.banner,.sm-merke) :is(a,b){color:var(--ink-2)}.kv-temp .ute b{color:#9db6cf}
+:root[data-kart=natt] .p-tekst text{stroke:#1a1208;stroke-opacity:.85}.va-valg .segment{max-width:100%;overflow-x:auto}@media (max-width:480px){#va_kart_arkitekt,#va_kart_arkitekt ~ button{padding-inline:9px}.va-valg .segment:has(#va_kart_arkitekt){display:grid;grid-template-columns:repeat(3,1fr)}}
