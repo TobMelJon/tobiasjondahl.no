@@ -1,3 +1,3 @@
-- Ferdig: runde 1–26. Siste: «Skriv ut plan», «Ark til håndverker» og «Kveld» under Smart.
-- I arbeid: gjennomgang med nesten tomt hus, lange navn og mange rom.
-- Neste: farten på kartet med møblene på. Å følge med på: uten-nett-testen om ny utgave hang én gang uten kjent årsak.
+- Ferdig: runde 1–28. Siste: ti steder med unødige trykk er rettet (Hjem, kurser, saker, Mer, Innstillinger).
+- I arbeid: farten på kartet med møblene på.
+- Neste: mange rom og lange navn i alle visninger. Å følge med på: uten-nett-testen om ny utgave hang én gang uten kjent årsak.

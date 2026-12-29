@@ -370,3 +370,16 @@ test('«Kveld» er mørk, slår av lys inne og låser, men låser aldri en dør 
   assert.ok(await dor(false)); await s.evaluate(() => window.SV.render()); await s.click('#kv_natt'); await s.waitForTimeout(150); assert.deepEqual(await sm('les'), { lys: false, ute: true, las: true });
   await s.click('#smf_naa'); await s.waitForSelector('text=Strøm nå'); assert.equal(await s.evaluate(() => document.documentElement.classList.contains('kveld')), false); await s.context().close();
 });
+
+test('færre trykk: utført fra Hjem, varsel åpner kursen, ny sak gjetter system og sted', async () => {
+  const s = await side(MOBIL); await s.goto(t.url + '?demo#oversikt'); await s.waitForSelector('.hjem .oppg');
+  await s.locator('.hjem .oppg >> text=Utført').first().click(); await s.waitForSelector('dialog[open]'); await s.keyboard.press('Escape');
+  await s.locator('.hjem .rad', { hasText: 'hvis alt går samtidig' }).first().click(); await s.waitForSelector('.kursark'); await s.keyboard.press('Escape');
+  await s.goto(t.url + '?demo#saker'); await s.click('text=Ny sak'); const felt = () => s.evaluate(() => [document.getElementById('f_system').value, window.SV.S.rom[document.getElementById('f_romId').value]?.navn || '']);
+  await s.fill('#f_tittel', 'Det drypper på badet'); assert.deepEqual(await felt(), ['VVS', 'Bad']);
+  await s.fill('#f_tittel', 'Rart'); assert.deepEqual(await felt(), ['El', '']);
+  /* det du velger selv, blir stående */
+  await s.selectOption('#f_system', 'Bygg'); await s.fill('#f_tittel', 'Det drypper på badet'); assert.deepEqual(await felt(), ['Bygg', 'Bad']);
+  await s.keyboard.press('Escape'); await s.goto(t.url + '?demo#innstillinger'); await s.click('.hopp-rad >> text=Siste endringer'); await s.waitForTimeout(700);
+  const y = await s.evaluate(() => [...document.querySelectorAll('#view h2')].find((x) => x.textContent === 'Siste endringer').getBoundingClientRect().top); assert.ok(y > 44 && y < 844, 'overskriften er ikke synlig: ' + y); await s.context().close();
+});

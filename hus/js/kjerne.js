@@ -402,9 +402,9 @@ function vOversikt() {
   const flagg = [];
   for (const k of kurser) {
     const l = last(k.id);
-    if (k.ampere && l.a > k.ampere) flagg.push(`${kursTittel(k)}: ${fmtA(l.a)} hvis alt går samtidig, sikringen er på ${k.ampere} A.`);
-    if (kabelSjekk(k)) flagg.push(`${kursTittel(k)}: ${k.ampere} A på ${nb(k.tverrsnitt)} mm² bør sjekkes.`);
-    if (k.jord === 'nei') flagg.push(`${kursTittel(k)} er ujordet.`);
+    if (k.ampere && l.a > k.ampere) flagg.push([k.id, `${kursTittel(k)}: ${fmtA(l.a)} hvis alt går samtidig, sikringen er på ${k.ampere} A.`]);
+    if (kabelSjekk(k)) flagg.push([k.id, `${kursTittel(k)}: ${k.ampere} A på ${nb(k.tverrsnitt)} mm² bør sjekkes.`]);
+    if (k.jord === 'nei') flagg.push([k.id, `${kursTittel(k)} er ujordet.`]);
   }
   const husfakta = h('section', null,
     h('div', { class: 'vhead' }, h('h2', { text: 'Husfakta' }), rw(btn('Rediger husfakta', redigerHus, 'mini'))),
@@ -421,17 +421,17 @@ function vOversikt() {
   /* det som haster mest, står først. Resten ett trykk unna. */
   const haster = saker.filter(x => ['kritisk', 'høy'].includes(x.alvor)), andre = saker.filter(x => !haster.includes(x));
   const rader = [...haster.map(x => sakRad(x)),
-    ...naa.map(o => h('button', { class: 'rad', type: 'button', onclick: () => go('vedlikehold') },
-      h('span', { class: 'rad-main' }, h('b', { text: o.tittel || 'Uten tittel' }), h('span', { class: 'meta', text: 'Frist ' + fristTekst(o.f) + (o.kategori ? ' · ' + o.kategori : '') })),
-      h('span', { class: 'rad-side' }, h('span', { class: 'chip ' + (o.f.niva === 'forfalt' ? 'crit' : 'warn'), text: statusTekst(o.f) })))),
-    ...flagg.map(t => h('button', { class: 'rad', type: 'button', onclick: () => go('kurser') }, h('span', { class: 'rad-main' }, h('b', { text: t })), h('span', { class: 'rad-side' }, h('span', { class: 'chip warn', text: 'El' })))), ...andre.map(x => sakRad(x))];
+    ...naa.map(o => h('div', { class: 'oppg' }, h('button', { class: 'rad-main oppg-navn', type: 'button', onclick: () => go('vedlikehold') },
+      h('span', { class: 'kurs-navn' }, h('b', { text: o.tittel || 'Uten tittel' }), h('span', { class: 'chip ' + (o.f.niva === 'forfalt' ? 'crit' : 'warn'), text: statusTekst(o.f) })), h('span', { class: 'meta', text: 'Frist ' + fristTekst(o.f) + (o.kategori ? ' · ' + o.kategori : '') })),
+      rw(btn('Utført', () => registrerUtfort(o.id))))),
+    ...flagg.map(([kid, t]) => h('button', { class: 'rad', type: 'button', onclick: () => kursArk(kid) }, h('span', { class: 'rad-main' }, h('b', { text: t })), h('span', { class: 'rad-side' }, h('span', { class: 'chip warn', text: 'El' })))), ...andre.map(x => sakRad(x))];
   const maks = ui.altNaa ? rader.length : 5, neste = oppgaver().find(o => o.f && o.f.niva === 'senere');
   const kartl = kurser.length || rader.length ? [montert.length ? [bekr.length, montert.length, 'kurser er bekreftet ved å slå av sikringen', '#kurser'] : null, elP.length ? [medKurs.length, elP.length, 'elektriske punkter har kjent kurs', '#rom'] : null].filter(Boolean) : [];
   return [SV.hjemBilde(), h('div', { class: 'hjem' },
     h('div', { class: 'hjem-spalte' },
       h('section', null, h('div', { class: 'vhead' }, h('h2', { text: rader.length ? 'Bør gjøres nå' : 'Ingenting haster' }), rw(btn('Ny sak', () => redigerSak(), 'mini'))),
         rader.length ? h('div', { class: 'sheet' }, rader.slice(0, maks), rader.length > 5 ? h('div', { class: 'fot' }, btn(ui.altNaa ? 'Vis færre' : `Vis alle ${rader.length}`, () => { ui.altNaa = !ui.altNaa; render(); }, 'ghost')) : null) : null,
-        neste ? h('p', { class: 'small dim', text: `Neste vedlikehold: ${neste.tittel}, ${fristTekst(neste.f)}.` }) : null),
+        neste ? h('p', { class: 'small dim' }, 'Neste vedlikehold: ', h('a', { class: 'neste-lenke', href: '#vedlikehold' }, `${neste.tittel}, ${fristTekst(neste.f)}`)) : null),
       SV.kartleggKort() || kartl.length ? h('section', null, h('h2', { text: 'Hvor godt huset er kjent' }), SV.kartleggKort(), kartl.length ? h('div', { class: 'sheet' }, kartl.map(([n, av, t2, mot]) => h('a', { class: 'stat', href: mot }, h('p', null, h('b', { text: `${n} av ${av}` }), ' ' + t2), fremdrift(n, av)))) : null) : null),
     h('div', { class: 'hjem-spalte' }, SV.nodinfo(), SV.systemer(), husfakta))];
 }
@@ -512,8 +512,11 @@ function vKartlegg(kid) {
   const k = S.kurser[kid];
   const pts = liste('punkter').filter(p => erEl(p.type));
   const mine = pts.filter(p => p.kursId === kid).length;
-  const rom = romSortert();
+  /* rommene kursen sto i da du begynte, først. Rekkefølgen ligger fast, så ingenting flytter seg mens du trykker. */
+  if (!vKartlegg.start || vKartlegg.start.kid !== kid) vKartlegg.start = { kid, rom: new Set(pts.filter(p => p.kursId === kid).map(p => p.romId)) };
+  const rom = romSortert(), mineRom = rom.filter(r => vKartlegg.start.rom.has(r.id));
   const ferdig = () => {
+    vKartlegg.start = null;
     if (S.kurser[kid] && S.kurser[kid].status !== 'bekreftet') { write('kurser', kid, { ...clone(S.kurser[kid]), status: 'bekreftet' }); toast(kursKort(k) + ' er merket som bekreftet.'); }
     ui.kartlegg = null; render(); window.scrollTo(0, 0);
   };
@@ -523,10 +526,9 @@ function vKartlegg(kid) {
       h('h1', null, h('span', { class: 'tape big', text: nrTekst(k) }), ' ', k.navn || 'Uten navn'),
       h('p', { class: 'lede', text: 'Slå av denne sikringen. Gå gjennom huset og trykk på alt som er dødt. Trykk en gang til for å angre.' }),
       h('div', { class: 'acts' },
-        rw(btn(k.status === 'bekreftet' ? 'Ferdig' : 'Ferdig, kursen er kartlagt', ferdig, 'primary')),
-        btn('Lukk uten å bekrefte', () => { ui.kartlegg = null; render(); window.scrollTo(0, 0); }),
-        h('span', { class: 'dim small', text: `${mine} ${mine === 1 ? 'punkt' : 'punkter'} på kursen` }))),
-    rom.length ? grupperEtasje(rom).map(([et, rs]) => h('section', null,
+        btn('Lukk uten å bekrefte', () => { vKartlegg.start = null; ui.kartlegg = null; render(); window.scrollTo(0, 0); }),
+        ui.readOnly ? h('span', { class: 'dim small', text: `${mine} ${mine === 1 ? 'punkt' : 'punkter'} på kursen` }) : null)),
+    rom.length ? [...(mineRom.length ? [['Her er kursen fra før', mineRom]] : []), ...grupperEtasje(rom.filter(r => !mineRom.includes(r)))].map(([et, rs]) => h('section', null,
       h('h2', { class: 'etasje', text: et }),
       rs.map(r => h('div', { class: 'kart-rom' },
         h('h3', { text: r.navn + (r.del === 'Utleiedel' && !/utleie/i.test(r.navn || '') ? ' (utleiedel)' : '') }),
@@ -534,7 +536,9 @@ function vKartlegg(kid) {
           pts.filter(p => p.romId === r.id).sort(navnSort).map(p => vToggle(p, kid)),
           rw(h('button', { class: 'pt-add', type: 'button', onclick: () => redigerPunkt(null, { romId: r.id, kursId: kid, bekreftet: true }) }, '+ Punkt'))))))) :
       h('div', { class: 'empty' }, h('h2', { text: 'Ingen rom ennå' }), h('p', { text: 'Legg inn rommene først, så kan du merke punktene etter hvert som du går runden.' })),
-    rw(h('div', null, btn('Nytt rom', () => SV.nyttRom())))
+    rw(h('div', null, btn('Nytt rom', () => SV.nyttRom()))),
+    /* 5: knappen er med nederst på skjermen hele runden */
+    rw(h('div', { class: 'kart-bunn' }, h('span', { text: `${mine} ${mine === 1 ? 'punkt' : 'punkter'} på ${kursKort(k)}` }), btn(k.status === 'bekreftet' ? 'Ferdig' : 'Ferdig, bekreft', ferdig, 'primary')))
   ];
 }
 function vToggle(p, kid) {
@@ -648,21 +652,9 @@ function vSak(id) {
         rw(h('div', { class: 'acts' },
           h('label', { class: 'inline' }, 'Status',
             h('select', { id: 'sak_status', value: s.status || 'åpen', onchange: e => { const v = e.target.value; endreSak(id, x => { x.status = v; }); render(); } }, SAKSTATUS.map(x => h('option', { value: x }, stor(x))))),
-          btn('Rediger', () => redigerSak(id)), btn('Ark til håndverker', () => SV.tilHandverker('sak', id))))),
+          btn('Rediger', () => redigerSak(id)), btn('Ta bilde', () => SV.taBilde({ tittel: s.tittel || 'Sak', sakId: id, romId: s.romId || '' })), btn('Ark til håndverker', () => SV.tilHandverker('sak', id))))),
       h('div', { class: 'blk' }, h('h3', { text: 'Symptom' }), h('p', { class: 'pre', text: s.symptom || 'Ikke beskrevet.' })),
       h('div', { class: 'blk' }, h('h3', { text: 'Neste steg' }), h('p', { class: 'pre', text: s.nesteSteg || 'Ikke bestemt.' }))),
-    h('section', null,
-      h('h2', { text: 'Hypoteser' }),
-      h('div', { class: 'sheet' },
-        hyp.length ? hyp.map((x, i) => h('div', { class: 'hyp', dataset: { s: x.status || 'åpen' }, style: i === 0 ? 'border-top:0' : null },
-          ui.readOnly ? h('span', { class: 'chip', text: stor(x.status || 'åpen') }) :
-            h('button', { type: 'button', class: 'btn mini hypst', title: 'Bytt status', onclick: () => endreSak(id, y => { const z = (x.id != null && y.hypoteser.find(q => q.id === x.id)) || y.hypoteser[i]; z.status = HYPSTATUS[(HYPSTATUS.indexOf(z.status || 'åpen') + 1) % HYPSTATUS.length]; }) }, stor(x.status || 'åpen')),
-          h('p', { text: x.tekst }),
-          rw(slettKnapp(() => endreSak(id, y => { taUt(y.hypoteser, x, i); }), 'Fjern', 'mini')))) :
-          h('p', { class: 'sheet-empty', style: 'border-top:0', text: 'Ingen hypoteser ennå. Skriv ned hva du tror kan være årsaken, så kan du krysse dem av etter hvert.' }),
-        rw(h('form', { class: 'addrow', onsubmit: e => { e.preventDefault(); leggHyp(); } },
-          h('input', { type: 'text', id: 'hyp_ny', placeholder: 'Mulig årsak', value: d.hyp, autocomplete: 'off', oninput: e => { d.hyp = e.target.value; } }),
-          h('button', { type: 'submit', class: 'btn' }, 'Legg til'))))),
     h('section', null,
       h('h2', { text: 'Logg' }),
       h('div', { class: 'sheet' },
@@ -677,6 +669,18 @@ function vSak(id) {
           h('div', { class: 'rad-main' }, h('span', { class: 'meta', text: x.type || 'Notat' }), h('p', { class: 'pre', text: x.tekst })),
           rw(slettKnapp(() => endreSak(id, y => { taUt(y.logg, x, x.i); }), 'Fjern', 'mini')))) :
           h('p', { class: 'sheet-empty', text: 'Ingenting loggført ennå.' }))),
+    h('section', null,
+      h('h2', { text: 'Hypoteser' }),
+      h('div', { class: 'sheet' },
+        hyp.length ? hyp.map((x, i) => h('div', { class: 'hyp', dataset: { s: x.status || 'åpen' }, style: i === 0 ? 'border-top:0' : null },
+          ui.readOnly ? h('span', { class: 'chip', text: stor(x.status || 'åpen') }) :
+            h('button', { type: 'button', class: 'btn mini hypst', title: 'Bytt status', onclick: () => endreSak(id, y => { const z = (x.id != null && y.hypoteser.find(q => q.id === x.id)) || y.hypoteser[i]; z.status = HYPSTATUS[(HYPSTATUS.indexOf(z.status || 'åpen') + 1) % HYPSTATUS.length]; }) }, stor(x.status || 'åpen')),
+          h('p', { text: x.tekst }),
+          rw(slettKnapp(() => endreSak(id, y => { taUt(y.hypoteser, x, i); }), 'Fjern', 'mini')))) :
+          h('p', { class: 'sheet-empty', style: 'border-top:0', text: 'Ingen hypoteser ennå. Skriv ned hva du tror kan være årsaken, så kan du krysse dem av etter hvert.' }),
+        rw(h('form', { class: 'addrow', onsubmit: e => { e.preventDefault(); leggHyp(); } },
+          h('input', { type: 'text', id: 'hyp_ny', placeholder: 'Mulig årsak', value: d.hyp, autocomplete: 'off', oninput: e => { d.hyp = e.target.value; } }),
+          h('button', { type: 'submit', class: 'btn' }, 'Legg til'))))),
     (() => { const dok = liste('dokumenter').filter(x => x.sakId === id); return dok.length || !ui.readOnly ? h('section', null, h('div', { class: 'vhead' }, h('h2', { text: 'Bilder og dokumenter' }), rw(btn('Ta bilde', () => SV.taBilde({ tittel: s.tittel || 'Sak', sakId: id, romId: s.romId || '' }), 'mini'))),
       dok.length ? h('div', { class: 'sheet blk' }, SV.bildene(dok)) : h('p', { class: 'small dim', text: 'Et bilde av det du ser, er til hjelp når du skal vise saken til en fagperson.' })) : null; })(),
     rw(h('div', null, slettKnapp(() => { const g = remove('saker', id); ui.sakId = null; render(); toast('Saken er slettet.', g); }, 'Slett saken')))
@@ -1207,6 +1211,17 @@ function redigerSak(id) {
       if (!id) { ui.sakId = nid; nullDraft(); if (ui.view !== 'saker') go('saker'); }
     }
   });
+  if (id) return;
+  /* system og sted følger det du skriver, til du velger selv */
+  const valgt = {}; for (const k of ['system', 'romId']) $('f_' + k).addEventListener('change', () => { valgt[k] = true; });
+  $('f_tittel').addEventListener('input', e => { const g = gjettSak(e.target.value); for (const k of ['system', 'romId']) if (!valgt[k]) $('f_' + k).value = g[k]; });
+}
+const SAKORD = [['Nett', /wifi|wi-fi|internett|ruter|nettverk|fiber/], ['Smarthus', /homey|smart|føler|automat/], ['Fukt', /fukt|mugg|råte|kondens/], ['VVS', /lekk|drypp|avløp|sluk|kran|vann|toalett|dusj|rør(?!lig)|tett/], ['El', /sikring|kurs|strøm|jordfeil|stikk|lys|bryter|varmekabel|kortslut/], ['Bygg', /vindu|dør|tak|gulv|vegg|sprekk|trapp|terrasse|panel/]];
+function gjettSak(tekst) {
+  const t = String(tekst || '').toLowerCase(), ord = t.split(/[^\p{L}\p{N}]+/u), treff = SAKORD.find(([, r]) => r.test(t));
+  /* «badet» og «på badet» er Bad. Det lengste navnet vinner, så «gang oppe» slår «gang». */
+  const rom = liste('rom').filter(r => { const n = String(r.navn || '').trim().toLowerCase(); return n.length > 1 && (n.includes(' ') ? t.includes(n) : ord.some(o => o === n || (o.startsWith(n) && /^(et|en|a|ene|met)$/.test(o.slice(n.length))))); }).sort((a, b) => b.navn.length - a.navn.length)[0];
+  return { system: treff ? treff[0] : 'El', romId: rom ? rom.id : '' };
 }
 
 /* ---------- oppstart ---------- */
@@ -1216,7 +1231,8 @@ $('dlg').addEventListener('close', () => { if ($('dlg').open) return; const f = 
 const visMer = () => {
   /* de samme lenkene som øverst, i grupper, så alt i huset er ett trykk unna */
   const grupper = new Map(); for (const a of document.querySelectorAll('#tabs a[data-gruppe]')) { const g = a.dataset.gruppe; if (!g) continue; const b = a.cloneNode(true); b.querySelectorAll('[id]').forEach(x => x.removeAttribute('id')); b.addEventListener('click', () => $('dlg').close()); if (!grupper.has(g)) grupper.set(g, []); grupper.get(g).push(b); }
-  $('dlg').replaceChildren(h('div', { class: 'form' }, h('header', { class: 'form-head' }, h('h2', { text: 'Alt om huset' }), btn('Lukk', () => $('dlg').close(), 'ghost')), h('nav', { class: 'mer-liste', 'aria-label': 'Alle visninger' }, [...grupper].map(([g, l]) => h('section', null, h('h3', { text: g }), h('div', null, l))))));
+  $('dlg').replaceChildren(h('div', { class: 'form' }, h('header', { class: 'form-head' }, h('h2', { text: 'Alt om huset' }), btn('Lukk', () => $('dlg').close(), 'ghost')), h('nav', { class: 'mer-liste', 'aria-label': 'Alle visninger' }, [...grupper].map(([g, l]) => h('section', null, h('h3', { text: g }), h('div', null, l))),
+    h('section', null, h('h3', { text: 'Rett til' }), h('div', { class: 'mer-rett' }, [['Skriv ut plan', '#utskrift'], ['Kveld', '#smart/kveld']].map(([t, href]) => h('a', { href, onclick: () => $('dlg').close() }, t)))))));
   $('dlg').showModal();
 };
 $('mer').addEventListener('click', visMer); $('mer2').addEventListener('click', visMer);
