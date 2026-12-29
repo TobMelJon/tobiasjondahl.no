@@ -1,6 +1,6 @@
 /* Eksempelmøbler. De er ikke fra dataene, og er bare der for å gi rommene målestokk. Av til noen slår dem på.
    Hvert rom møbleres etter navnet. Møblene legges langs veggene der det er plass, klar av dører, trapper og hverandre. */
-import { inni, naermest } from './modell.js';
+import { areal as flateareal, inni, naermest } from './modell.js';
 import { trappehull } from './ute.js';
 
 const TRE = '#b48d5e', HVIT = '#eceae4', MORK = '#4a4f58', STOFF = '#8796a5', LYS = '#d9cdb9', GRONN = '#6d8b66';
@@ -43,7 +43,7 @@ const treffer = (p, q) => ![...akser(p), ...akser(q)].some(([x, y]) => { const f
 /* Firkant fra et sted med retning langs (dx, dy) og ut (nx, ny) */
 const firkant = (o, u0, u1, n0, n1) => [[u0, n0], [u1, n0], [u1, n1], [u0, n1]].map(([u, n]) => [o.x + o.dx * u + o.nx * n, o.y + o.dy * u + o.ny * n]);
 
-/* Møblene i en etasje: [{ navn, rom, gulv, flate, sted, deler }] */
+/* Møblene i en etasje: [{ id, navn, rom, gulv, flate, sted, deler, x, y, vinkel, flyttet }]. x, y og vinkel er skrevet som i rom.mobler. */
 export function moblerEtasje(H, e) {
   const sperr = [], glass = [];
   for (const v of e.vegger) for (const o of v.apn) {
@@ -53,10 +53,11 @@ export function moblerEtasje(H, e) {
   for (const u of H.uteplasser) if (u.inne && u.fra && u.til) { const t = trappehull(u); sperr.push(t); const L = Math.hypot(u.til[0] - u.fra[0], u.til[1] - u.fra[1]) || 1, dx = (u.til[0] - u.fra[0]) / L, dy = (u.til[1] - u.fra[1]) / L; for (const [p, f] of [[u.fra, -1], [u.til, 1]]) sperr.push([[-0.5, 0], [0.5, 0], [0.5, 1], [-0.5, 1]].map(([s, n]) => [p[0] - dy * s + dx * f * n, p[1] + dx * s + dy * f * n])); }
   const ut = [];
   for (const r of e.rom) {
-    const slag = SLAG.find(q => q[0].test(r.navn || '')); if (!slag) continue; const tatt = [], lagt = {}, form = r.form, areal = r.areal || 0; let senter = form.reduce((a, q) => [a[0] + q[0] / form.length, a[1] + q[1] / form.length], [0, 0]);
+    const slag = SLAG.find(q => q[0].test(r.navn || '')); if (!slag) continue; const form = r.form; let senter = form.reduce((a, q) => [a[0] + q[0] / form.length, a[1] + q[1] / form.length], [0, 0]);
     const inne = f => f.every((a, i) => { const b = f[(i + 1) % f.length]; for (let k = 0; k < 6; k++) { const p = [a[0] + (b[0] - a[0]) * k / 6, a[1] + (b[1] - a[1]) * k / 6]; if (!inni(form, ...p) && naermest(form, ...p).d > 0.03) return false; } return true; });
-    for (const t of slag[1](areal)) {
-      if (t.ellers && lagt[t.navn]) continue; let best = null, bv = -Infinity;
+    /* Beste plass for t blant det som alt er lagt */
+    const finn = (t, tatt, lagt) => {
+      let best = null, bv = -Infinity;
       const prov = (o, poeng, fri) => { const f = firkant(o, 0, t.b, 0, t.d); if (poeng <= bv) return; const g = fri ? firkant(o, -fri, t.b + fri, -fri, t.d + fri) : firkant(o, 0, t.b, 0, t.d + t.foran); if (!inne(fri ? g : f) || sperr.some(q => treffer(q, f)) || tatt.some(q => treffer(q, g)) || (!t.lav && glass.some(q => treffer(q, f)))) return; if (t.fritt && lagt.sofa && lagt['tv-benk'] && treffer(f, firkant(lagt.sofa.o, 0.3, lagt.sofa.b - 0.3, 0, 5))) { poeng -= 4; if (poeng <= bv) return; } bv = poeng; best = { o, f }; };
       form.forEach((a, i) => {
         const b = form[(i + 1) % form.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 0.3) return; const dx = (b[0] - a[0]) / L, dy = (b[1] - a[1]) / L; let nx = -dy, ny = dx; if (!inni(form, (a[0] + b[0]) / 2 + nx * 0.05, (a[1] + b[1]) / 2 + ny * 0.05)) { nx = -nx; ny = -ny; }
@@ -66,11 +67,57 @@ export function moblerEtasje(H, e) {
           const s = t.mot && lagt[t.mot]; if (s) { const c = [o.x + dx * t.b / 2, o.y + dy * t.b / 2], q = [c[0] - s.o.x, c[1] - s.o.y], side = q[0] * s.o.dx + q[1] * s.o.dy - s.b / 2, fram = q[0] * s.o.nx + q[1] * s.o.ny; p = -Math.abs(side) * 2 + (nx * s.o.nx + ny * s.o.ny < -0.7 && fram > 2 ? 5 : 0) - Math.abs(fram - 3.4) * 0.2; }
           prov(o, p); }
       });
-      if (!best) continue; tatt.push(t.foran ? firkant(best.o, 0, t.b, 0, t.d + t.foran * 0.8) : best.f); lagt[t.navn] = { o: best.o, b: t.b }; ut.push({ navn: t.navn, rom: r, gulv: e.gulv, flate: best.f, sted: best.o, deler: t.deler });
-    }
+      return best && { ...best, t };
+    };
+    const alle = medId(slag[1](r.areal || 0)), opptatt = q => q.t.foran ? firkant(q.o, 0, q.t.b, 0, q.t.d + q.t.foran * 0.8) : q.f, legg = (q, tatt, lagt) => { tatt.push(opptatt(q)); lagt[q.t.navn] = { o: q.o, b: q.t.b }; return q; };
+    const tatt = [], lagt = {}; let l = [];
+    for (const t of alle) { if (t.ellers && lagt[t.navn]) continue; const q = finn(t, tatt, lagt); if (q) l.push(legg(q, tatt, lagt)); }
+    const egne = lesEgne(r.mobler, alle);
+    if (egne.size) l = medEgne(l, egne, alle, r, inne, finn, legg);
+    const snu = haand(form); for (const { o, f, t, flyttet } of l) ut.push({ id: t.id, navn: t.navn, rom: r, gulv: e.gulv, flate: f, sted: o, deler: t.deler, ...somFelt(o, t, r.plan, snu), flyttet: !!flyttet });
   }
   return ut;
 }
+
+/* ---------- det som er flyttet: rom.mobler ---------- */
+/* Id-en er navnet, og -2, -3 for flere like. Et mindre alternativ (ellers) er det samme møbelet, og har samme id. */
+function medId(l) { const n = {}; return l.map(t => { if (!t.ellers || !n[t.navn]) n[t.navn] = (n[t.navn] || 0) + 1; return { ...t, id: t.navn + (n[t.navn] > 1 ? '-' + n[t.navn] : '') }; }); }
+const tall = v => typeof v === 'number' && Number.isFinite(v), andel = v => tall(v) && v >= 0 && v <= 1;
+function lesEgne(l, alle) {
+  const ut = new Map(); if (!Array.isArray(l)) return ut;
+  for (const q of l) { if (!q || typeof q !== 'object' || !alle.some(t => t.id === q.id)) continue; if (q.borte === true) ut.set(q.id, { borte: true }); else if (andel(q.x) && andel(q.y) && (q.vinkel == null || tall(q.vinkel))) ut.set(q.id, { x: q.x, y: q.y, vinkel: q.vinkel || 0 }); }
+  return ut;
+}
+/* Langs veggen går samme vei rundt i hele rommet, så møbelet ikke speilvendes når det flyttes */
+const haand = form => (flateareal(form) < 0 ? 1 : -1);
+const grader = v => ((v % 360) + 360) % 360, rund = (v, n) => Math.round(v * n) / n;
+/* Stedet for et møbel med midten i (x, y). 0 grader: forsiden mot nedre kant av kartet. Vinkelen øker med klokka. */
+function stedAv(t, x, y, vinkel, snu) { const v = grader(vinkel) * Math.PI / 180, nx = -Math.sin(v), ny = Math.cos(v), dx = -ny * snu, dy = nx * snu; return { x: x - dx * t.b / 2 - nx * t.d / 2, y: y - dy * t.b / 2 - ny * t.d / 2, dx, dy, nx, ny }; }
+function somFelt(o, t, p) { const x = o.x + o.dx * t.b / 2 + o.nx * t.d / 2, y = o.y + o.dy * t.b / 2 + o.ny * t.d / 2; return { x: rund((x - p.x) / p.b, 1e4), y: rund((y - p.y) / p.d, 1e4), vinkel: rund(grader(Math.atan2(-o.nx, o.ny) * 180 / Math.PI), 10) % 360 }; }
+/* Nærmeste sted der hele møbelet er inne i rommet */
+function innenfor(t, m, r, inne, snu) {
+  const X = r.form.map(q => q[0]), Y = r.form.map(q => q[1]), [x0, x1, y0, y1] = [Math.min(...X), Math.max(...X), Math.min(...Y), Math.max(...Y)], x = r.plan.x + m.x * r.plan.b, y = r.plan.y + m.y * r.plan.d;
+  const lag = (a, b) => { const o = stedAv(t, a, b, m.vinkel, snu), f = firkant(o, 0, t.b, 0, t.d); return inne(f) ? { o, f, t, flyttet: true } : null; }, rett = lag(x, y); if (rett) return rett;
+  const f = firkant(stedAv(t, 0, 0, m.vinkel, snu), 0, t.b, 0, t.d), hx = Math.max(...f.map(q => q[0])), hy = Math.max(...f.map(q => q[1])), a0 = x0 + hx, a1 = x1 - hx, b0 = y0 + hy, b1 = y1 - hy; if (a1 < a0 - 0.03 || b1 < b0 - 0.03) return null;
+  const k = (v, a, b) => (b < a ? (a + b) / 2 : Math.max(a, Math.min(b, v))), kant = lag(k(x, a0, a1), k(y, b0, b1)); if (kant) return kant;
+  const l = []; for (let a = a0; a <= a1 + 1e-6; a += 0.1) for (let b = b0; b <= b1 + 1e-6; b += 0.1) l.push([Math.hypot(a - x, b - y), a, b]);
+  l.sort((a, b) => a[0] - b[0]); for (const [, a, b] of l) { const q = lag(a, b); if (q) return q; } return null;
+}
+/* l er rommet slik det ville stått uten feltet. Resten blir stående der det var, og viker bare når et flyttet møbel står i veien. */
+function medEgne(l, egne, alle, r, inne, finn, legg) {
+  const snu = haand(r.form), flyttet = [], rest = [];
+  for (const [id, m] of egne) {
+    if (m.borte) continue; const var_ = l.find(q => q.t.id === id), typer = [...(var_ ? [var_.t] : []), ...alle.filter(t => t.id === id && !(var_ && t === var_.t))]; let q = null;
+    for (const v of [0, 90, 180, 270]) { for (const t of typer) if ((q = innenfor(t, { ...m, vinkel: m.vinkel + v }, r, inne, snu))) break; if (q) break; }
+    if (q) flyttet.push(q);
+  }
+  const har = new Set(flyttet.map(q => q.t.id)), tatt = [], lagt = {}, vik = [];
+  for (const q of flyttet) { tatt.push(q.f); lagt[q.t.navn] = { o: q.o, b: q.t.b }; }
+  for (const q of l) { if (har.has(q.t.id) || (egne.get(q.t.id) || {}).borte) continue; if (flyttet.some(w => treffer(w.f, q.f))) vik.push(q); else rest.push(legg(q, tatt, lagt)); }
+  for (const { t } of vik) for (const u of [t, ...alle.filter(a => a.id === t.id && a !== t)]) { const q = finn(u, tatt, lagt); if (q) { rest.push(legg(q, tatt, lagt)); break; } }
+  const ordne = q => alle.findIndex(t => t.id === q.t.id); return [...flyttet, ...rest].sort((a, b) => ordne(a) - ordne(b));
+}
+
 /* Legger klossene i én samler per farge */
 export function tegnMobler(l, samler) {
   for (const t of l) for (const [u0, u1, n0, n1, h0, h1, farge] of t.deler) {
