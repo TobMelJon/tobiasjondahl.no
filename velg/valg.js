@@ -63,11 +63,14 @@ export const VALG = [
   { id: 'ferd', del: 'Huset', navn: 'Slik starter 3D', valg: [
     ['snu', 'Utenfra', 'Dra for å snu huset.', '/hus/?ferd=snu#3d', B + 'ferd-snu.webp'],
     ['kart', 'Ovenfra', 'Flatt, én etasje om gangen.', '/hus/?ferd=kart#3d', B + 'ferd-kart.webp'],
-    ['gaa', 'Inne', 'Gå rundt i øyehøyde.', '/hus/?ferd=gaa#3d', B + 'ferd-gaa.webp']] },
+    ['gaa', 'Inne', 'Gå rundt i øyehøyde.', '/hus/?ferd=gaa#3d', B + 'ferd-gaa.webp'],
+    ['snitt', 'Snitt', 'Huset kuttet opp, med begge etasjene synlige.', '/hus/?ferd=snitt&mobler=1#3d', B + 'ferd-snitt.webp']] },
   { id: 'nytt', del: 'Huset', navn: 'Nytt i husappen: hva vil du beholde?', flere: true, valg: [
     ['aarshjul', 'Årshjul', 'Året rundt med alt vedlikeholdet på plass.', '/hus/#vedlikehold', B + 'nytt-aarshjul.webp'],
     ['hvor', 'Hvor er det?', 'Søk etter støvsugeren, og kartet viser hvor den står.', '/hus/#plan', B + 'nytt-hvor.webp'],
     ['kveld', 'Kveld', 'Det du vil sjekke før du legger deg.', '/hus/#smart/kveld', B + 'nytt-kveld.webp'],
+    ['husboka', 'Husboka', 'Hele huset samlet i ett hefte du kan skrive ut.', '/hus/#husboka', B + 'nytt-husboka.webp'],
+    ['lapper', 'QR-lapper', 'Lapper til sikringsskapet og rommene. Mobilen åpner riktig side.', '/hus/#lapper', B + 'nytt-lapper.webp'],
     ['dogn', 'Et døgn i 3D', 'Dra i tiden, og se sola gå og lysene komme på.', '/hus/?smart=dogn#3d', B + 'nytt-dogn.webp'],
     ['utskrift', 'Skriv ut plan', 'Ryddig tegning på A4 eller A3, med mål.', '/hus/#utskrift', B + 'nytt-utskrift.webp']] },
 ];

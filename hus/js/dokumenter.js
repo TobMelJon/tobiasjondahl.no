@@ -64,6 +64,7 @@ function vDokumenter() {
     h('div', { class: 'vhead' },
       h('div', null, h('h1', { text: 'Dokumenter' }), h('p', { class: 'lede', text: 'Kvitteringer, samsvarserklæringer, bilder av åpne vegger og alt annet du kommer til å lete etter om fem år.' })),
       rw(h('div', { class: 'acts' }, inp, btn('Legg til lenke', () => rediger()), btn('Last opp', () => inp.click(), 'primary')))),
+    SV.usorterteBilder && SV.usorterteBilder() ? h('p', { class: 'small' }, h('a', { href: '#bilder' }, 'Sorter bilder uten rom (' + SV.usorterteBilder() + ')')) : null,
     h('section', null,
       alle.length > 4 ? h('div', { class: 'plan-verktoy' },
         h('input', { type: 'text', id: 'dok_sok', placeholder: 'Søk i dokumentene', 'aria-label': 'Søk', value: st.sok, oninput: e => { st.sok = e.target.value; tegnListe(); } }),
@@ -116,6 +117,7 @@ SV.taBilde = (mal, { kamera = false, ferdig } = {}) => {
   } });
   inp.click();
 };
+SV.visBilde = visBilde;
 SV.views.dokumenter = vDokumenter;
 SV.eksport.push(D => {
   const d = Object.values(D.dokumenter || {}); if (!d.length) return [];
