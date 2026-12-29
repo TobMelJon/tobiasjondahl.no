@@ -48,5 +48,6 @@ Gjelder knappen «Sett ut punkter» på et rom.
 - **Husboka:** https://tobiasjondahl.no/hus/#husboka
 - **Lapper med QR-kode:** https://tobiasjondahl.no/hus/#lapper
 - **Bilder fra runden:** https://tobiasjondahl.no/hus/#bilder
+- **Strømmen i dag:** https://tobiasjondahl.no/hus/#smart
 - **Hvor er det:** søkefeltet i https://tobiasjondahl.no/hus/#plan
 - **Årshjul:** https://tobiasjondahl.no/hus/#vedlikehold
