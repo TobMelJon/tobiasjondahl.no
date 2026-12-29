@@ -48,7 +48,7 @@ const LAG = {
     lag: () => {
       const inn = SV.sol.innst(), rom = new Map(), t = inn.forside == null ? null : solTimer(inn);
       if (t) for (const [id, min] of t) rom.set(id, { fast: klem(min / 480), tekst: min ? timer(min) : 'ingen sol', lang: min ? `${timer(min)} med sol på vinduene` : 'ingen sol på vinduene' });
-      return { rom, merker: ['0', '4 timer', '8 timer'], tekst: 'Så lenge sola treffer et vindu i rommet i dag, om det er klart.', tom: inn.forside == null ? 'Husets retning er ikke lagt inn ennå.' : 'Ingen vinduer er lagt inn ennå.', til: inn.forside == null ? ['Sett retningen', () => SV.go('sol')] : ['Tegn vinduer', () => SV.planRediger()] };
+      return { rom, merker: ['0', '4 timer', '8 timer'], tekst: 'Så lenge sola treffer et vindu i rommet i dag, om det er klart.', tom: inn.forside == null ? 'Husets retning er ikke lagt inn ennå.' : 'Ingen vinduer er lagt inn ennå.', til: inn.forside == null ? ['Sett retningen', () => SV.go('sol')] : SV.tegner() ? ['Tegn vinduer', () => SV.planRediger()] : null };
     } },
   saker: { navn: 'Saker og frister', farger: ['#35101f', '#a92362', '#ff6fa8', '#ffc6dc'],
     lag: () => {
@@ -152,7 +152,7 @@ const rad = () => [knapp(), formknapp(), ...Object.keys(LAG).filter(finnes).map(
 /* Viser mønsteret du bytter til */
 const formknapp = () => h('button', { type: 'button', class: 'lagknapp varmeform', id: 'varme_form', 'aria-label': st.form === 'ruter' ? 'Bytt til sekskanter' : 'Bytt til ruter', title: st.form === 'ruter' ? 'Sekskanter' : 'Ruter', onclick: () => { st.form = st.form === 'ruter' ? 'seks' : 'ruter'; husk(); SV.render(); } }, ikon(st.form === 'ruter' ? 'M12 3l7.800 4.500v9L12 21l-7.800-4.500v-9z' : 'M4 4h6.500v6.500H4zM13.500 4H20v6.500h-6.500zM4 13.500h6.500V20H4zM13.500 13.500H20V20h-6.500z'));
 function forklaring() {
-  const d = data(); if (!d.rom.size) return h('div', { class: 'varme-tekst tom', role: 'status' }, h('p', { text: d.tom }), rw(btn(d.til[0], d.til[1], 'primary mini')));
+  const d = data(); if (!d.rom.size) return h('div', { class: 'varme-tekst tom', role: 'status' }, h('p', { text: d.tom }), d.til ? rw(btn(d.til[0], d.til[1], 'primary mini')) : null);
   const spredt = [...d.rom.entries()].some(([id, r]) => r.jevn > 0 && S.rom[id].etasje === ui.plan.etasje), her = [...d.rom.keys()].some(id => S.rom[id].etasje === ui.plan.etasje);
   return h('div', { class: 'varme-tekst', role: 'group', 'aria-label': 'Hva fargene betyr' }, h('div', { class: 'varme-skala', 'aria-hidden': 'true' }, h('i', { style: `background:linear-gradient(90deg,${LAG[st.lag].farger.join()})` }), h('div', null, d.merker.map(t => h('span', { text: t })))),
     h('p', null, her ? d.tekst : `Ingenting i denne etasjen. ${d.tekst}`, spredt ? ' Uten fast plass er de spredt jevnt i rommet.' : '', d.mer ? [' ', rw(h('button', { type: 'button', class: 'lenkeknapp', onclick: d.til[1] }, d.til[0]))] : null));

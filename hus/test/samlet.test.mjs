@@ -6,7 +6,7 @@ let t, b; before(async () => { t = await tjener(); b = await chromium.launch(); 
 const POS = { stikk: [0.75, 0.8], ovn: [0.75, 0.805], mikro: [0.752, 0.8] };
 async function apne(m, hash = 'plan') {
   const s = await (await b.newContext({ ...m, reducedMotion: 'reduce' })).newPage(); s.feil = []; s.on('pageerror', (e) => s.feil.push(e.message)); s.on('console', (x) => { if (x.type() === 'error') s.feil.push(x.text()); });
-  await s.goto(t.url + '?demo#plan'); await s.waitForSelector('.p-gruppe');
+  await s.goto(t.url + '?demo&tegne=paa#plan'); await s.waitForSelector('.p-gruppe');
   await s.evaluate((P) => { const ny = (id, navn, type, z) => SV.write('punkter', id, { navn, type, romId: 'kjokken', kursId: '', bekreftet: false, watt: null, notat: '', pos: { x: P[id][0], y: P[id][1], ...(z == null ? {} : { z }) } });
     ny('stikk', 'Stikk bak ovnen', 'Stikkontakt'); ny('ovn', 'Stekeovn', 'Apparat', 0.9); ny('mikro', 'Mikro', 'Apparat', 1.4); Object.assign(SV.ui.plan, { etasje: '1. etasje', ark: 'liten' }); SV.render(); }, POS);
   if (hash !== 'plan') { await s.evaluate((x) => { location.hash = x; }, hash); await s.waitForSelector('.kl-panel'); }

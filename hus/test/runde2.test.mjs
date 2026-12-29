@@ -13,7 +13,7 @@ const SAMLINGER = ['meta', 'skap', 'kurser', 'rom', 'punkter', 'apninger', 'utep
 async function side(valg = PC, vei = 'oversikt', modul = null) {
   const c = await b.newContext(valg), s = await c.newPage(); vokt(s, feil);
   if (modul) await c.route('**/hus/3d/hus3d.js*', (r) => (modul === 'nett' ? r.abort() : r.fulfill({ contentType: 'text/javascript', body: modul })));
-  await s.goto(t.url + '?demo#' + vei); await s.waitForSelector('body:not(.stengt)'); return s;
+  await s.goto(t.url + '?demo&tegne=paa&mobler=1#' + vei); await s.waitForSelector('body:not(.stengt)'); return s;
 }
 const S = (s, vei) => s.evaluate((v) => v.split('.').reduce((a, k) => a && a[k], window.SV.S) ?? null, vei);
 const fyll = async (s, felt) => { for (const [k, v] of Object.entries(felt)) { const e = s.locator('#f_' + k); if (await e.evaluate((x) => x.tagName === 'SELECT')) await e.selectOption(v); else await e.fill(v); } };

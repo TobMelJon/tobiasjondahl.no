@@ -39,7 +39,7 @@ SV.views.vann = () => {
   const alle = liste('punkter').map((x) => [x, slaget(x)]).filter((x) => x[1]), kran = (S.meta.nod || {}).hovedkran, harRom = liste('rom').length;
   return [h('div', { class: 'vhead' }, h('div', null, h('h1', { text: 'Vann og avløp' }), h('p', { class: 'lede', text: 'Hvor vannet stenges, hvor gammelt utstyret er, og når det bør ses på.' })), harRom ? rw(h('div', { class: 'acts' }, btn('Nytt punkt', () => SV.redigerPunkt(null, { type: 'Vann' })))) : null),
     h('section', { class: 'va-kran' }, h('h2', { text: 'Stoppe vannet' }), kran ? h('p', { class: 'pre', text: kran }) : h('p', { text: 'Det er ikke skrevet ned hvor hovedkranen er.' }), kran ? null : rw(btn('Skriv hvor hovedkranen er', () => SV.redigerNod(), 'primary'))),
-    !harRom ? h('div', { class: 'empty' }, h('h2', { text: 'Legg inn et rom først' }), h('p', { text: 'Bereder, sluk og kraner hører til et rom.' }), rw(btn('Nytt rom', () => SV.nyttRom(), 'primary')))
+    !harRom ? SV.tomtForRom('Bereder, sluk og kraner hører til et rom.')
       : SLAG.map((s) => { const l = alle.filter((x) => x[1] === s).map((x) => x[0]).sort(SV.navnSort); return l.length ? h('section', null, h('h2', { text: s.navn }), h('div', { class: 'sheet' }, l.map((x) => rad(x, s)))) : s.hvorfor ? h('section', null, h('h2', { text: s.navn }), h('div', { class: 'sheet va-tom' }, h('p', { text: s.hvorfor }), rw(btn('Legg inn', () => SV.redigerPunkt(null, { type: s.type || 'Vann', navn: s.nytt }), 'mini')))) : null; })];
 };
 SV.eksport.push((D) => { const l = Object.values(D.punkter || {}).filter((x) => slaget(x) && gyldig(x.montert)); return l.length ? ['## Alder på vann og avløp', ...l.map((x) => `- ${x.navn}: ${alder(x)}`)] : []; });

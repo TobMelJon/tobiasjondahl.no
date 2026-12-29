@@ -1,4 +1,4 @@
-// Møblene på etasjekartet, sett rett ovenfra. De er eksempler til noen flytter på dem i «Rediger plan». Da ligger stedet i rom.mobler.
+// Møblene på etasjekartet, sett rett ovenfra. De er eksempler til noen flytter på dem i «Flytt ting» eller «Rediger plan». Da ligger stedet i rom.mobler.
 // Plassen til hvert møbel kommer fra 3d/mobler.js, så kartet og 3D-visningen alltid viser det samme.
 const SV = window.SV;
 const { S, s, clone, write } = SV;

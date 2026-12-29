@@ -439,10 +439,10 @@ function vOversikt() {
     return [SV.hjemBilde(), h('div', { class: 'empty' },
       h('h2', { text: 'Kom i gang' }),
       h('ol', null,
-        h('li', { text: 'Legg inn rommene. Bredde og dybde er nok til at de kan tegnes.' }),
+        h('li', { text: SV.tegner() ? 'Legg inn rommene. Bredde og dybde er nok til at de kan tegnes.' : 'Rommene kommer først. Vil du legge dem inn selv, slår du på «Tegne planen selv» i Innstillinger.' }),
         h('li', { text: 'Legg inn sikringsskapet og kursene slik de står i fortegnelsen i skapdøra.' }),
         h('li', { text: 'Gå rundt med telefonen og trykk inn stikk, brytere og lys.' })),
-      rw(h('div', { class: 'acts' }, btn('Legg inn rom', () => SV.nyttRom(), 'primary'), btn('Legg inn sikringsskap', () => redigerSkap()), btn('Ny sak', () => redigerSak())))), SV.nodinfo(), husfakta];
+      rw(h('div', { class: 'acts' }, SV.tegner() ? btn('Legg inn rom', () => SV.nyttRom(), 'primary') : null, btn('Legg inn sikringsskap', () => redigerSkap(), SV.tegner() ? '' : 'primary'), btn('Ny sak', () => redigerSak())))), SV.nodinfo(), husfakta];
   }
   /* det som haster mest, står først. Resten ett trykk unna. */
   const av = x => SV.runde.avFor(x).length > 0, haster = saker.filter(x => ['kritisk', 'høy'].includes(x.alvor) || av(x)).sort((a, b) => av(b) - av(a)), andre = saker.filter(x => !haster.includes(x)), hurtig = h('div', { class: 'hurtig', role: 'group', 'aria-label': 'Snarveier' }, saker.length ? btn('Loggfør', () => SV.loggforSak()) : null, btn('Ny sak', () => redigerSak()), liste('rom').length ? btn('Kartlegg', () => go('kartlegg')) : btn('Nytt rom', () => SV.nyttRom()));
@@ -559,13 +559,11 @@ function vRom() {
         h('p', { class: 'lede', text: 'Alt som er verdt å finne igjen: stikk, lys, faste apparater, kraner og sluk.' })),
       !rom.length ? null : h('div', { class: 'acts' },
         h('label', { class: 'inline' }, h('input', { type: 'checkbox', id: 'bareUkjent', checked: ui.bareUkjent, onchange: e => { ui.bareUkjent = e.target.checked; render(); } }), 'Bare uten kjent kurs'),
-        rw(btn('Nytt rom', () => SV.nyttRom())))),
+        SV.tegner() ? rw(btn('Nytt rom', () => SV.nyttRom())) : null)),
     ui.bareUkjent || ui.romSok ? null : SV.setUt(),
     rom.length > 8 ? h('input', { type: 'search', id: 'romSok', class: 'rom-sok', placeholder: 'Finn rom eller punkt', 'aria-label': 'Finn rom eller punkt', value: ui.romSok || '', oninput: e => { ui.romSok = e.target.value; romFilter($('view')); } }) : null,
     rom.length ? grupperEtasje(rom).map(([et, rs]) => { const l = rs.map(vRomArk).filter(Boolean); return l.length ? h('section', { class: 'romliste' }, h('h2', { class: 'etasje', text: et }), l) : null; }).concat(ui.bareUkjent && !liste('punkter').some(p => erEl(p.type) && !(p.kursId && S.kurser[p.kursId])) ? h('p', { class: 'lede', text: 'Alle elektriske punkter har kjent kurs.' }) : null) :
-      h('div', { class: 'empty' }, h('h2', { text: 'Ingen rom lagt inn' }),
-        h('p', { text: 'Legg inn ett rom om gangen, og punktene i rommet etter hvert som du finner dem.' }),
-        rw(btn('Legg inn rom', () => SV.nyttRom(), 'primary')))
+      SV.tomtForRom('Når rommene er lagt inn, står stikk, lys og kraner i hvert av dem her.')
   ];
 }
 /* Rommet i smått, med sin egen form. Et rom uten mål får en stiplet rute. */
@@ -1087,7 +1085,7 @@ function medHoyde(old, v) {
 }
 function redigerPunkt(id, preset) {
   const rom = romSortert();
-  if (!rom.length) { toast('Legg inn et rom først.'); SV.nyttRom(); return; }
+  if (!rom.length) { if (SV.tegner()) toast('Legg inn et rom først.'); SV.nyttRom(); return; }
   const old = id ? S.punkter[id] : {};
   const kursvalg = [['', 'Ukjent eller ikke aktuelt']];
   for (const s of skapSortert()) for (const k of kurserI(s.id)) kursvalg.push([k.id, `${s.navn}: ${kursTittel(k)}${k.status === 'planlagt' ? ' (planlagt)' : ''}`]);

@@ -73,7 +73,7 @@ const hjelp = () => h('details', { class: 'nk-mangler', id: 'mr_hvor' }, h('summ
   h('li', null, h('span', { text: 'Slå av mobildata på telefonen, ellers kan testen gå over mobilnettet.' })),
   h('li', null, h('span', { text: 'Stå stille noen sekunder før du leser av. RSSI er det samme som dBm. Får du ikke lest signalet, kan feltet stå tomt når du fyller ut ping og ned.' }))));
 SV.malerunde = () => {
-  const et = SV.nettkart.etasjer().filter(e => e !== 'Ute'); if (!et.length) return h('section', null, h('h1', { text: 'Målerunde' }), h('p', { class: 'lede', text: 'Tegn rommene først, så kan du måle på kartet.' }), rw(btn('Til tegningen', () => SV.go('plan'))));
+  const et = SV.nettkart.etasjer().filter(e => e !== 'Ute'); if (!et.length) return h('section', null, h('h1', { text: 'Målerunde' }), h('p', { class: 'lede', text: SV.tegner() ? 'Tegn rommene først, så kan du måle på kartet.' : 'Du kan måle på kartet når huset har rom med mål.' }), SV.tegner() ? rw(btn('Til tegningen', () => SV.go('plan'))) : null);
   if (!et.includes(st.etasje)) { st.etasje = et.includes(ui.nettkart.etasje) ? ui.nettkart.etasje : et[0]; st.sted = null; }
   const f = forslag(st.etasje), n = SV.nettkart.modell().malt.filter(m => m.e === st.etasje).length;
   return h('section', { class: 'nk farget', id: 'malerunde' }, h('div', { class: 'vhead' }, h('div', null, h('h1', { text: 'Målerunde' }), h('p', { class: 'lede small', text: n ? `${n} ${n === 1 ? 'måling' : 'målinger'} i denne etasjen. Kartet retter seg etter hver nye.` : 'Ingen målinger i denne etasjen ennå.' })), rw(btn('Ferdig', () => SV.go('nett')))),

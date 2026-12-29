@@ -43,6 +43,15 @@ Gjelder knappen «Sett ut punkter» på et rom.
 
 **Valgt: Rett i kartet** (29.12.2026). De andre finnes fortsatt under Innstillinger.
 
+## Tegne planen selv
+
+| Lenke | Hva som er annerledes |
+|---|---|
+| `/hus/?tegne=av#plan` | Verktøyene for rom, dører, vinduer, mål, høyder og bilde er skjult. Knappen heter «Flytt ting», og der flyttes punkter og nettutstyr. Hva en vegg er laget av, velges under «Vegger» i rommet på kartet. |
+| `/hus/?tegne=paa#plan` | Alle tegneverktøyene vises, og knappen heter «Rediger plan». |
+
+**Valgt: av** (29.12.2026). Ingenting er slettet, og dataene er de samme. Koden spør `SV.tegner()`.
+
 ## Farger i appen
 
 | Lenke | Hva som er annerledes |
@@ -57,7 +66,7 @@ Gjelder knappen «Sett ut punkter» på et rom.
 
 - **Snudd kart:** på telefon snus et bredt hus av seg selv. Knappen med den runde pila i søkeraden snur det tilbake, og valget huskes.
 - **Lag i kartet:** El, Vann, Nett, Sol, Saker, Mål og Smart slås av og på over kartet.
-- **Eksempelmøbler på kartet:** `/hus/?mobler=1#plan`, eller knappen «Møbler» over kartet. De samme møblene som i 3D, sett rett ovenfra. De er ikke fra dataene. De er på fra start siden 29.12.2026, og knappen slår dem av.
+- **Eksempelmøbler på kartet:** `/hus/?mobler=1#plan`, eller knappen «Møbler» over kartet. De samme møblene som i 3D, sett rett ovenfra. De er ikke fra dataene. De er av fra start siden 29.12.2026, og knappen slår dem av.
 - **Siden «Smart»:** https://tobiasjondahl.no/hus/#smart
 - **Sikringsrunden:** https://tobiasjondahl.no/hus/#kurser/runde (test én kurs om gangen med telefonen)
 - **Bilder fra runden:** https://tobiasjondahl.no/hus/#bilder
