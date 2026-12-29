@@ -115,3 +115,8 @@ test('15 punkter uten plass i åtte rom: ett trykk per punkt og ett per rom, ute
   for (let n = 15; n > 0;) { await s.waitForSelector('.kl-hode >> text=Trykk der'); await trykk(s, 0.5, 0.5); trykkN++; n--; assert.equal(await igjen(), n); if (n && await s.locator('.kl-rest').count()) { await s.click('.kl-rest'); trykkN++; } }
   assert.equal(trykkN, 1 + 15 + 7); assert.equal(await s.locator('.kl-rest').count(), 0); await s.context().close();
 });
+test('knappen på Kartlegg starter i første rom med noe å sette ut, og ellers i første rom som ikke er ferdig', async () => {
+  const s = await side(MOBIL, 'kartlegg'); await s.waitForSelector('.vhead .btn.primary'); const alle = await s.evaluate(() => { const V = window.SV, S = V.S; for (const c of ['punkter', 'nett']) for (const k of Object.keys(S[c])) V.remove(c, k); V.render(); return [...document.querySelectorAll('.rad[data-rom]')].map((x) => x.dataset.rom).filter((id) => S.rom[id].plan); });
+  const start = () => s.textContent('.vhead .btn.primary'), navn = (id) => S(s, `rom.${id}.navn`); assert.equal(await start(), 'Start med ' + await navn(alle[0]));
+  await s.evaluate((id) => { window.SV.write('punkter', 'ny', { navn: 'Stikk', type: 'Stikkontakt', romId: id, kursId: '' }); window.SV.render(); }, alle[3]); assert.equal(await start(), 'Start med ' + await navn(alle[3])); await s.click('.vhead .btn.primary'); await s.waitForSelector('text=Trykk der Stikk er'); await s.context().close();
+});

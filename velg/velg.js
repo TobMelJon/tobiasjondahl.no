@@ -5,6 +5,7 @@ const NOKKEL = 'velg', $ = (id) => document.getElementById(id);
 let st = { valgt: {}, notat: '' };
 try { st = { ...st, ...JSON.parse(localStorage.getItem(NOKKEL) || '{}') }; } catch { /* begynner tomt */ }
 const el = (navn, felt = {}, ...barn) => { const e = document.createElement(navn); for (const [k, v] of Object.entries(felt)) if (k in e) e[k] = v; else e.setAttribute(k, v); e.append(...barn); return e; };
+export const INGEN = (g) => (g.flere ? 'Ingen av dem' : 'Noe annet');
 const valgte = (g) => (st.valgt[g.id] || []).filter((v) => v === 'ingen' || g.valg.some((x) => x[0] === v));
 
 function kort(g, [id, navn, tekst, lenke, bilde]) {
@@ -14,11 +15,11 @@ function kort(g, [id, navn, tekst, lenke, bilde]) {
     el('p', { textContent: tekst }), el('label', { className: 'velg' }, boks, el('span', { textContent: 'Velg' }), el('span', { className: 'skjult', textContent: ' ' + navn })));
 }
 function gruppe(g) {
-  const ingen = el('label', { className: 'velg ingen' }, el('input', { type: g.flere ? 'checkbox' : 'radio', name: g.id, value: 'ingen', checked: valgte(g).includes('ingen') }), el('span', { textContent: 'Ingen av dem' }));
-  return el('fieldset', { id: 'g-' + g.id }, el('legend', {}, el('span', { className: 'del', textContent: g.del }), el('span', { className: 'hva', textContent: g.navn })), g.flere ? el('p', { className: 'hint', textContent: 'Du kan velge flere.' }) : '', el('div', { className: 'rad' }, ...g.valg.map((v) => kort(g, v))), ingen);
+  const ingen = el('label', { className: 'velg ingen' }, el('input', { type: g.flere ? 'checkbox' : 'radio', name: g.id, value: 'ingen', checked: valgte(g).includes('ingen') }), el('span', { textContent: g.flere ? INGEN(g) : 'Noe annet, jeg skriver det nederst' }));
+  return el('fieldset', { id: 'g-' + g.id }, el('legend', {}, el('span', { className: 'del', textContent: g.del }), el('span', { className: 'hva', textContent: g.navn })), g.hint || g.flere ? el('p', { className: 'hint', textContent: g.hint || 'Du kan velge flere.' }) : '', el('p', { className: 'sveip', textContent: `${g.valg.length} forslag, sveip` }), el('div', { className: 'rad' }, ...g.valg.map((v) => kort(g, v))), ingen);
 }
 function somTekst() {
-  const linjer = VALG.filter((g) => valgte(g).length).map((g) => `${g.navn}: ${valgte(g).map((v) => (v === 'ingen' ? 'Ingen av dem' : g.valg.find((x) => x[0] === v)[1])).join(', ')}`);
+  const linjer = VALG.filter((g) => valgte(g).length).map((g) => `${g.navn}: ${valgte(g).map((v) => (v === 'ingen' ? INGEN(g) : g.valg.find((x) => x[0] === v)[1])).join(', ')}`);
   return [linjer.length ? 'Valgene mine:' : '', ...linjer, st.notat.trim() ? '\n' + st.notat.trim() : ''].filter(Boolean).join('\n');
 }
 function oppdater() {
