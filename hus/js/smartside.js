@@ -59,7 +59,7 @@ function vNaa() {
 
 /* ---------- kveld ---------- */
 /* Det du vil vite og gjøre fra senga: hva som står på eller åpent, og én knapp som ordner det. Alltid mørk. */
-const ute = (e) => ((S.rom[e.rom] || {}).etasje || e.etasje) === 'Ute';
+const ute = (e) => ((S.rom[e.rom] || {}).etasje || e.etasje || (/^ute/i.test(e.navn) ? 'Ute' : '')) === 'Ute';
 async function godNatt(lys, laaser) {
   const jobber = [...lys.map((e) => [e, 'onoff', false]), ...laaser.map((e) => [e, 'locked', true])], svar = await Promise.allSettled(jobber.map(([e, k, v]) => smart.sett(e.id, k, v))), feilet = jobber.filter((_, i) => svar[i].status === 'rejected').map(([e]) => e.navn);
   if (feilet.length) toast('Gikk ikke: ' + feilet.join(', ') + '.'); SV.smartNr = (SV.smartNr || 0) + 1; SV.render();

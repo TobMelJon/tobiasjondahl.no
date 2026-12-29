@@ -5,9 +5,9 @@ import './mobler.js';
 const SV = window.SV, { S, s, h, liste, btn, nb } = SV, { hjorner, inni, areal } = SV.geo, M = SV.kart.M;
 const MAAL = [20, 25, 50, 75, 100, 125, 150, 200, 250, 300, 400, 500, 1000, 2000], ARK = { A4: [297, 210], A3: [420, 297] };
 /* Valgene huskes på enheten. Adressen også: den ligger ikke i databasen. */
-const NOKKEL = 'hus.utskrift', st = { ark: 'A4', mobler: true, mal: true, etasje: '', adresse: '' };
-try { const g = JSON.parse(localStorage.getItem(NOKKEL) || '{}'); if (ARK[g.ark]) st.ark = g.ark; for (const k of ['mobler', 'mal']) if (typeof g[k] === 'boolean') st[k] = g[k]; if (typeof g.adresse === 'string') st.adresse = g.adresse.slice(0, 120); } catch { /* da gjelder standardvalgene */ }
-const husk = () => { try { const { ark, mobler, mal, adresse } = st; localStorage.setItem(NOKKEL, JSON.stringify({ ark, mobler, mal, adresse })); } catch { /* huskes ikke */ } };
+const NOKKEL = 'hus.utskrift', st = { ark: 'A4', mobler: true, mal: true, ute: null, etasje: '', adresse: '' };
+try { const g = JSON.parse(localStorage.getItem(NOKKEL) || '{}'); if (ARK[g.ark]) st.ark = g.ark; for (const k of ['mobler', 'mal', 'ute']) if (typeof g[k] === 'boolean') st[k] = g[k]; if (typeof g.adresse === 'string') st.adresse = g.adresse.slice(0, 120); } catch { /* da gjelder standardvalgene */ }
+const husk = () => { try { const { ark, mobler, mal, ute, adresse } = st; localStorage.setItem(NOKKEL, JSON.stringify({ ark, mobler, mal, ute, adresse })); } catch { /* huskes ikke */ } };
 
 const kortE = (e) => (e === 'Kjeller / sokkel' ? 'Sokkel' : e), harPlan = (r) => r.plan && ['x', 'y', 'b', 'd'].every((k) => Number.isFinite(r.plan[k])) && r.plan.b > 0 && r.plan.d > 0;
 const rommene = (e) => liste('rom').filter((r) => r.etasje === e && harPlan(r)).map((r) => ({ r, ...r.plan }));
@@ -34,13 +34,14 @@ function navneplass(q, b, hh, mob) {
 }
 
 /** Tegningen av en etasje, i kartets enheter. mm: millimeter på arket per meter. */
-export function tegning(etasje, mm, { mobler = true, mal = true, skrift = 1, hindre = [] } = {}) {
+export function tegning(etasje, mm, { mobler = true, mal = true, skrift = 1, hindre = [], uteplass = true } = {}) {
   const os = rommene(etasje), F = 2.5 * skrift / 11 * M / mm, g = [SV.kart.monstre(), ...SV.kart.murer(etasje, os)], ute = etasje === 'Ute';
   if (ute) g.push(...SV.ute.tegn(etasje, M, false, F));
   for (const q of os) { const d = SV.kart.vei(hjorner(q)), gulv = SV.kart.gulv(q.r); g.push(s('path', { d, class: `p-rom g-${gulv} b-${SV.kart.bruk(q.r)}` })); if (gulv !== 'rolig') g.push(s('path', { d, class: 'p-monster', fill: `url(#m-${gulv})` })); }
   g.push(...SV.kart.delevegger(etasje, os)); if (mobler) g.push(...SV.moblerTegn(etasje, ''));
   for (const a of liste('apninger')) if (a.etasje === etasje && ['x1', 'y1', 'x2', 'y2'].every((k) => typeof a[k] === 'number')) g.push(SV.kart.apning(a, os, false));
-  if (!ute) g.push(...SV.ute.tegn(etasje, M, false, F));
+  /* uten uteplass er bare trappene inne med */
+  if (!ute) g.push(...SV.ute.tegn(etasje, M, false, F).filter((el) => uteplass || el.classList.contains('inne')));
   const snudd = SV.kartSnudd; SV.kartSnudd = false; if (mal) g.push(...SV.kart.maal(etasje, os, F)); SV.kartSnudd = snudd;
   for (const q of os) {
     const navn = q.r.navn || 'Rom', plass = q.b * mm - 3, str = Math.max(1.9 * skrift, Math.min(3.8 * skrift, plass / (navn.length * 0.56))), as = Math.min(3 * skrift, str * 0.8), n = Math.floor(plass / (str * 0.56)), ord = navn.split(' ');
@@ -54,22 +55,25 @@ export function tegning(etasje, mm, { mobler = true, mal = true, skrift = 1, hin
 }
 
 /* Papiret legges den veien huset blir størst. Alle etasjene inne får samme målestokk og plass, så de kan legges oppå hverandre. */
-export function oppsett(etasje, ark = st.ark) {
-  const r = etasje === 'Ute' ? ramme('Ute') : slaa(etasjer().filter((e) => e !== 'Ute').map(ramme)), sk = ark === 'A3' ? 1.3 : 1, kant = 9 * sk, felt = 29 * sk, luft = 4 * sk, linje = st.mal && etasje !== 'Ute' ? 9 * sk : 0;
+const harUteplass = () => etasjer().some((e) => e !== 'Ute' && SV.ute.tegn(e, M, false, 1).some((el) => !el.classList.contains('inne')));
+/* Har du ikke valgt selv, er uteplassen med så lenge huset ikke krymper mer enn ett trinn i målestokken */
+const medUteplass = (ark = st.ark) => (st.ute != null ? st.ute : MAAL.indexOf(oppsett('', ark, true).n) - MAAL.indexOf(oppsett('', ark, false).n) <= 1);
+export function oppsett(etasje, ark = st.ark, uteplass = medUteplass(ark)) {
+  const r = etasje === 'Ute' ? ramme('Ute') : slaa(etasjer().filter((e) => e !== 'Ute').map((e) => ramme(e, uteplass))), sk = ark === 'A3' ? 1.3 : 1, kant = 9 * sk, felt = 29 * sk, luft = 4 * sk, linje = st.mal && etasje !== 'Ute' ? 9 * sk : 0;
   const valg = [ARK[ark], [...ARK[ark]].reverse()].map(([W, H]) => { const w = W - 2 * kant - 2 * luft - linje, hh = H - 2 * kant - felt - 2 * luft - linje; return { W, H, w, hh, n: MAAL.find((n) => (r.x1 - r.x0) * 1000 / n <= w && (r.y1 - r.y0) * 1000 / n <= hh) || MAAL.at(-1), fyll: Math.min(w / (r.x1 - r.x0), hh / (r.y1 - r.y0)) }; });
   const v = valg[0].n < valg[1].n || (valg[0].n === valg[1].n && valg[0].fyll >= valg[1].fyll) ? valg[0] : valg[1], mm = 1000 / v.n;
   /* huset midt på arket, så langt carport og terrasse får plass */
   const k = etasje === 'Ute' ? r : slaa(etasjer().filter((e) => e !== 'Ute').map((e) => ramme(e, false))), midt = (a, b, c, d, plass) => { const ledig = plass - (b - a) * mm; return Math.max(0, Math.min(ledig, plass / 2 - ((c + d) / 2 - a) * mm)); };
-  return { ...v, mm, sk, kant, felt, r, x: kant + luft + linje + midt(r.x0, r.x1, k.x0 - linje / mm, k.x1, v.w), y: kant + luft + linje + midt(r.y0, r.y1, k.y0 - linje / mm, k.y1, v.hh) };
+  return { ...v, uteplass, mm, sk, kant, felt, r, x: kant + luft + linje + midt(r.x0, r.x1, k.x0 - linje / mm, k.x1, v.w), y: kant + luft + linje + midt(r.y0, r.y1, k.y0 - linje / mm, k.y1, v.hh) };
 }
 function arket(etasje) {
   const o = oppsett(etasje), { W, H, mm, sk, kant, felt, r } = o, os = rommene(etasje), hus = (S.meta.hus || {}).navn || 'Huset', y = H - kant - felt, T = (x, yy, str, t, cls = '', anker) => s('text', { x, y: yy, class: 'va-t ' + cls, style: `font-size:${str.toFixed(2)}px`, 'text-anchor': anker || null }, t);
-  const midt = kant + (W - 2 * kant) * 0.42, hoyre = W - kant - 5 * sk, pass = (t, str, b) => Math.min(str, b / Math.max(1, t.length * 0.54)), f = SV.sol.innst().forside, m2 = os.reduce((a, q) => a + areal(q), 0);
+  const midt = kant + (W - 2 * kant) * 0.42, hoyre = W - kant - (SV.sol.innst().forside == null ? 9 : 5) * sk, pass = (t, str, b) => Math.min(str, b / Math.max(1, t.length * 0.54)), f = SV.sol.innst().forside, m2 = os.reduce((a, q) => a + areal(q), 0);
   /* målelinja: et rundt antall meter, 25–50 mm på arket */
   const meter = [0.5, 1, 2, 5, 10, 20, 50].filter((m) => m * mm <= 42 * sk).at(-1) || 0.5, lb = meter * mm, nord = f == null ? 0 : 20 * sk, lx = hoyre - nord - lb, ly = y + 17 * sk, uten = liste('rom').filter((x) => x.etasje === etasje && !harPlan(x) && !SV.ute.uten(x)).length;
-  const fot = [st.mobler && SV.moblerFlater && os.some((q) => SV.moblerFlater(etasje, q.r.id).length) ? 'Møblene er eksempler.' : '', uten ? `${uten} rom mangler mål og er ikke med.` : ''].filter(Boolean).join(' ');
+  const fot = [st.mobler && SV.moblerFlater && os.some((q) => SV.moblerFlater(etasje, q.r.id).length) ? 'Møblene er eksempler.' : '', uten ? `${uten} rom uten mål er ikke med.` : ''].filter(Boolean).join(' ');
   return s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'planark kart-flate visark', role: 'img', 'aria-label': `${hus}, ${kortE(etasje)}, målestokk 1:${o.n} på ${st.ark}`, 'data-n': o.n, style: `--w:${W}mm;--hh:${H}mm;aspect-ratio:${W}/${H}` },
-    s('rect', { width: W, height: H, class: 'va-papir' }), s('g', { transform: `translate(${(o.x - r.x0 * mm).toFixed(3)} ${(o.y - r.y0 * mm).toFixed(3)}) scale(${mm / M})`, class: 'va-hus' }, tegning(etasje, mm, { mobler: st.mobler, mal: st.mal, skrift: sk })),
+    s('rect', { width: W, height: H, class: 'va-papir' }), s('g', { transform: `translate(${(o.x - r.x0 * mm).toFixed(3)} ${(o.y - r.y0 * mm).toFixed(3)}) scale(${mm / M})`, class: 'va-hus' }, tegning(etasje, mm, { mobler: st.mobler, mal: st.mal, skrift: sk, uteplass: o.uteplass })),
     s('rect', { x: kant, y: y, width: W - 2 * kant, height: felt, class: 'va-felt' }), s('rect', { x: kant, y: kant, width: W - 2 * kant, height: H - 2 * kant, class: 'va-ramme' }), s('path', { d: `M${kant} ${y}H${W - kant}M${midt} ${y}V${H - kant}`, class: 'va-strek' }),
     T(kant + 5 * sk, y + (st.adresse ? 11 : 13.5) * sk, pass(hus, 7.2 * sk, midt - kant - 10 * sk), hus, 'stor'), st.adresse ? T(kant + 5 * sk, y + 18 * sk, pass(st.adresse, 4.3 * sk, midt - kant - 10 * sk), st.adresse) : null, T(kant + 5 * sk, y + 24.6 * sk, 3.3 * sk, 'Skrevet ut ' + SV.fmtDato(SV.today()), 'svak'),
     T(midt + 5 * sk, y + 11 * sk, 7.2 * sk, kortE(etasje), 'stor'), os.length ? T(midt + 5 * sk, y + 18 * sk, 4.3 * sk, `${nb(Math.round(m2 * 10) / 10)} m²${etasje === 'Ute' ? '' : ` · ${os.length} rom`}`) : null, fot ? T(midt + 5 * sk, y + 24.6 * sk, pass(fot, 3.3 * sk, lx - midt - 8 * sk), fot, 'svak') : null,
@@ -97,7 +101,7 @@ SV.views.utskrift = () => {
   const vist = st.etasje === 'alle' ? et.filter((e) => e !== 'Ute') : [st.etasje];
   return [topp, h('div', { class: 'va-flate' }, h('div', { class: 'va-sider' }, vist.map(arket)), h('div', { class: 'va-verktoy' }, valg('etasje', 'Etasje', [...et.map((e) => [e, kortE(e)]), ...(et.filter((e) => e !== 'Ute').length > 1 ? [['alle', 'Alle inne']] : [])]), valg('ark', 'Papir', [['A4', 'A4'], ['A3', 'A3']]),
     valg('kart', 'Tegnemåte', SV.valg.VALG.kart.l.map(([v, t]) => [v, t]), SV.valg.les('kart'), (v) => SV.valg.velg('kart', v)),
-    h('div', { class: 'va-valg' }, h('span', { class: 'va-navn', text: 'Vis' }), h('div', { class: 'va-av' }, [['mobler', 'Eksempelmøbler'], ['mal', 'Mål']].map(([k, t]) => h('button', { type: 'button', class: 'btn mini', id: 'va_' + k, 'aria-pressed': String(st[k]), onclick: () => sett(k, !st[k]) }, t)))),
+    h('div', { class: 'va-valg' }, h('span', { class: 'va-navn', text: 'Vis' }), h('div', { class: 'va-av' }, [['mobler', 'Eksempelmøbler', st.mobler], ['mal', 'Mål', st.mal], st.etasje !== 'Ute' && harUteplass() ? ['ute', 'Uteplass', medUteplass()] : null].filter(Boolean).map(([k, t, paa]) => h('button', { type: 'button', class: 'btn mini', id: 'va_' + k, 'aria-pressed': String(paa), onclick: () => sett(k, !paa) }, t)))),
     h('div', { class: 'va-valg' }, h('label', { class: 'va-navn', for: 'va_adresse', text: 'Adresse på arket' }), h('input', { type: 'text', id: 'va_adresse', maxlength: 120, value: st.adresse, autocomplete: 'street-address', 'aria-describedby': 'va_hint', onchange: (e) => { st.adresse = e.target.value.trim(); husk(); e.target.blur(); SV.render(); } })),
     h('p', { class: 'small dim', id: 'va_hint', text: 'Velg 100 % i utskriften, så stemmer målestokken. Adressen lagres bare på denne enheten.' })))];
 };
