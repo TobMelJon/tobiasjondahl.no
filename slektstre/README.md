@@ -443,6 +443,8 @@ Den gamle forsiden ligger på `https://tobiasjondahl.no/`, og slektstreet på
 | `js/wiki.js` | Tekstformatet: tolking, visning og omgjøring fra redigeringsfeltet |
 | `oppskrift/` | Oppskriften på importblokker, åpen uten innlogging: teksten til Claude eller ChatGPT (`oppskrift.txt`) og et felt som sjekker blokken |
 | `js/sider.js`, `js/sidemeny.js`, `js/steder.js`, `js/tidslinje.js` | *Steder* (`#/steder`) og *Tidslinje* (`#/tidslinje`), regnet ut fra treet |
+| `js/kart.js`, `steder-koordinater.json` | Kartet øverst på *Steder*: globus, bobler og hvor stedene ligger (`[bredde, lengde, "bygd" eller "omtrent"]`). Et sted som ikke står i fila, vises under «Ikke på kartet ennå» |
+| `kart/kyst.json`, `kart/lag-kyst.py` | Kystlinjene og oppskriften på dem. Verden er fra [Natural Earth](https://www.naturalearthdata.com/) (fri bruk, via npm-pakken `world-atlas`). Vestlandet er fra [GSHHG](https://www.soest.hawaii.edu/pwessel/gshhg/) av Wessel og Smith (LGPL, via Python-pakken `basemap-data-hires`), forenklet |
 | `js/import.js`, `js/importside.js` | Importblokker: tolking, plan og siden *Importer funn* (format i [IMPORT.md](IMPORT.md)) |
 | `js/api-supabase.js`, `js/api-demo.js`, `js/felt.js` | Lagring i Supabase eller i nettleseren |
 | `js/demo-data.js` | Familien i demo-modus |
