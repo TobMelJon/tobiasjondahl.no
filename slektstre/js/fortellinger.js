@@ -7,7 +7,7 @@ import { merkOrd } from './ordliste.js';
 import { noteTall, noteListe } from './noter.js';
 import { personBrikke } from './profil.js';
 import { reserverTekstbilder, visTekstbilder, visLysbilde, erBildefil } from './vedlegg.js';
-import { folkI, nesteFortelling, vedleggI, minutter, tidsrom, sokFortellinger, lenkeTilFortelling } from './fortellingsdata.js';
+import { folkI, nesteFortelling, vedleggI, minutter, tidsrom, sokFortellinger, lenkeTilFortelling, bildeplass } from './fortellingsdata.js';
 
 const HUSKET = nokkel('slekt.fortelling'); // { id, blokk, del, andel }: avsnittet, hvor langt inn i det, og hvor mye av teksten som er lest
 const FERDIG = 0.97;
@@ -60,7 +60,7 @@ function forside(app, f, klasse, tag = 'span') {
     if (!v || !erBildefil(v)) return ramme.remove();
     // Avisklipp og dokumenter vises hele, så ingen bokstaver blir klippet over
     if (v.type !== 'bilde') ramme.classList.add('klipp');
-    const img = h('img', { src: v.url, alt: '', decoding: 'async' });
+    const img = h('img', { src: v.url, alt: '', decoding: 'async', style: { objectPosition: v.type === 'bilde' ? bildeplass(f) : '50% 50%' } });
     if (tag === 'span') ramme.append(img);
     else ramme.append(h('button', { type: 'button', class: 'tekst-bilde-knapp', 'aria-label': `Vis ${v.tekst || 'bildet'} større`, onclick: () => visLysbilde(app, app.slekt.byId.get(v.personId) || { id: v.personId }, v) }, img));
   });
