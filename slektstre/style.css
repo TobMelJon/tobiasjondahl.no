@@ -2061,3 +2061,14 @@ a.sti-steg:hover { color: var(--blekk); text-decoration: underline; }
     .familie-gruppe .brikke { min-height: 54px; }
     .brikke-navn { font-size: 1.05rem; }
 }
+/* Det som sto med liten skrift: noter, kilder, bildetekster, vedlegg og «rediger» ved overskriftene */
+@media (max-width: 760px) {
+    .rediger-lenke { display: inline-block; margin-left: 4px; padding: 10px 8px; font-size: 1rem; }
+    .note { font-size: 0.8em; }
+    .note-tall::after { inset: -18px -14px; }
+    .side-innhold .note-liste { font-size: 1rem; }
+    .note-liste li { margin: 8px 0; }
+    .tekst-bilde figcaption, .galleri-bilde figcaption, .lysbilde figcaption { font-size: 1rem; }
+    .wiki-kilde, .hint, .vedlegg-type, .vedlegg-meta, .vedlegg-ogsa, .vedlegg-lenker, .kilder p { font-size: 1rem; }
+    .vedlegg-lenker a, .vedlegg-lenker button { display: inline-flex; align-items: center; min-height: 44px; }
+}
