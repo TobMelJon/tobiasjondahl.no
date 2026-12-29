@@ -76,7 +76,7 @@ function status() {
     ['vedlikehold', 'Vedlikehold', naa ? `${naa} bør gjøres nå` : neste ? `Neste: ${neste.tittel}, ${SV.fristTekst(neste.f)}` : 'Ingen frister satt', naa ? 'warn' : ''],
     ['kurser', 'El', k.length ? (SV.runde.tekst() || 'Kurser lagt inn').replace(' testet', ' kurser testet') : 'Ingen kurser lagt inn'],
     ['nett', 'Nett', mal ? `Høyeste ping ${nb(mal.ping)} ms (${mal.sted})` : liste('nett').length ? `${liste('nett').length} enheter` : 'Ikke kartlagt'],
-    ['sol', 'Sol', t.opp ? `${kl(t.opp)}–${kl(t.ned)}, ${SV.sol.varighet(t.lengde)}` : '–'],
+    ['sol', 'Sol', t.opp ? `${kl(t.opp)}–${kl(t.ned)}, ${SV.sol.varighet(t.lengde).replace(/ /g, '\u00a0')}` : '–'],
     ['plan', 'Plantegning', rom.length ? `${plass} av ${rom.length} rom plassert` : 'Ingen rom ennå'],
     ['dokumenter', 'Dokumenter', dok ? `${dok} lagt inn` : 'Ingen ennå'],
     ['rom', 'Rom og punkter', `${liste('rom').length} rom, ${liste('punkter').length} punkter`]
