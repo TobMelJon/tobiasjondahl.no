@@ -1,0 +1,7 @@
+/* Når siden følger klokka (dogn.js) */
+/* Teksten snur seg etter det som ligger under, slik menyen gjør */
+.levende main { mix-blend-mode: difference; color: #e2ddcc; }
+.natt { color-scheme: dark; --blekk: #f7efd8; }
+#lys { display: none; }
+.levende #lys { display: block; position: fixed; left: 0; top: 0; width: 100vw; height: 100lvh; z-index: 0; pointer-events: none; mix-blend-mode: screen; }
+@media (hover: none) { .levende #ord em { background: #e2ddcc; color: #000; } }

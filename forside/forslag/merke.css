@@ -16,3 +16,5 @@
 @media (min-width: 900px) and (max-width: 1239px) { #velger a { gap: 0; padding: 6px; font-size: 0; } #tilbake:has(+ #velger) { left: calc(50% + 70px); } }
 /* Telefon på tvers: også der står knappen øverst */
 @media (min-width: 600px) and (max-width: 899px) and (max-height: 480px) { #tilbake:not(:has(+ #velger)) { left: 50%; right: auto; top: 8px; bottom: auto; translate: -50%; } }
+/* Trekkspill: på telefon viker merket for knappen, og med skyveren står det over den */
+@media (max-width: 899px) { #tilbake { transition: opacity .2s; } .valgt:has(#staar) #tilbake { opacity: 0; pointer-events: none; } .dogn #tilbake { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 56px) !important; } }

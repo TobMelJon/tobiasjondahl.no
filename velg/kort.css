@@ -1,0 +1,22 @@
+/* Kort utgave: resten av valgene foldet sammen, og bildene side om side på telefon */
+#resten { margin-top: 88px; }
+#resten h2 { font-size: clamp(40px, 6vw, 88px); }
+#resten h3.del { margin: 32px 0 6px; padding: 0; font: 400 16px/1.4 "Google Sans Flex", system-ui, sans-serif; }
+details { border-top: 1.5px solid var(--blekk); }
+details:last-child { border-bottom: 1.5px solid var(--blekk); }
+summary { display: flex; justify-content: space-between; align-items: center; gap: 4px 24px; min-height: 60px; padding: 12px 0; cursor: pointer; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+summary span:first-child { font: 400 clamp(22px, 2.4vw, 34px)/1.1 "Tittel", system-ui, sans-serif; text-wrap: balance; }
+summary span:last-child { flex: none; max-width: 45%; font-size: 17px; text-align: right; }
+summary.valgt span:last-child { font-weight: 700; }
+summary span:last-child::after { content: ""; display: inline-block; width: 9px; height: 9px; margin: 0 4px 3px 14px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .2s; }
+details[open] summary span:last-child::after { transform: translateY(5px) rotate(225deg); }
+details fieldset { margin: 0 0 36px; }
+details legend { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+@media (max-width: 700px) {
+  fieldset { margin-top: 56px; }
+  .rad { position: relative; display: flex; gap: 16px; margin: 22px calc(-1 * var(--marg)) 0; padding: 6px var(--marg) 8px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 var(--marg); }
+  .rad article { flex: 0 0 82%; scroll-snap-align: start; }
+  .ingen { margin-top: 6px; }
+}
+@media (prefers-reduced-motion: reduce) { summary span:last-child::after { transition: none; } }
