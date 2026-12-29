@@ -19,6 +19,7 @@ Repoet er offentlig. Ekte opplysninger om huset hører bare hjemme i databasen, 
 - `js/hjembilde.js`: bildet på Hjem, tatt av 3D-modellen og lagret på enheten.
 - `js/utskrift.js`: «Skriv ut plan», ett ark per etasje i A4 eller A3 og riktig målestokk.
 - `js/handverker.js`: «Ark til håndverker» for en sak eller et rom. Ingenting lagres.
+- `js/husbok.js`: Husboka (#husboka), hele huset som ett dokument til utskrift.
 - `js/hvor.js`: «Hvor er det?» i søket i kartet. En ting er et punkt av typen Annet.
 - `js/aarshjul.js`: årshjulet i Vedlikehold.
 - `js/mobler.js`: laget «Eksempelmøbler» på kartet. Plassene kommer fra `3d/mobler.js`, symbolene tegnes her.
