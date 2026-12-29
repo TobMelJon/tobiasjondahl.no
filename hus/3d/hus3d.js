@@ -275,7 +275,7 @@ export function lagHus3d(element, { data, onVelg, onEtasje, onLys, rein, vinkel 
   function innramming(az, pol) {
     const b = boks(), M = [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2], w = Math.max(bredde, 1), h = Math.max(hoyde, 1), s = Math.sin(pol), c = Math.cos(pol), sa = Math.sin(az), ca = Math.cos(az);
     const H0 = [ca, 0, -sa], O = [-sa * c, s, -ca * c], K = [sa * s, c, ca * s], prikk = (a, q) => a[0] * q[0] + a[1] * q[1] + a[2] * q[2], th = Math.tan(FOV * RAD / 2), tw = th * w / h;
-    const luft = w / h < 0.85 ? 10 : Math.max(16, Math.min(w, h) * (aktiv() < 0 ? 0.075 : 0.05)), side = tw * (1 - 2 * luft / w), opp = th * (1 - 2 * Math.min(luft + kant.topp + (ferd === 'kart' && !lavt() ? 54 : 0), h * 0.36) / h), ned = th * (1 - 2 * Math.min(luft + 40 + kant.bunn, h * 0.34) / h), q = [];
+    const luft = lavt() ? 6 : w / h < 0.85 ? 10 : Math.max(16, Math.min(w, h) * (aktiv() < 0 ? 0.075 : 0.05)), side = tw * (1 - 2 * luft / w), opp = th * (1 - 2 * Math.min(luft + kant.topp + (ferd === 'kart' && !lavt() ? 54 : 0), h * 0.36) / h), ned = th * (1 - 2 * Math.min(luft + (lavt() ? 0 : 40) + kant.bunn, h * 0.34) / h), q = [];
     for (const e of utstrekning(b)) { const v = e.map((t, i) => t - M[i]); q.push([prikk(H0, v), prikk(O, v), prikk(K, v)]); }
     const storst = f => Math.max(...q.map(f)), d = Math.max(4, (storst(v => v[0] + side * v[2]) + storst(v => -v[0] + side * v[2])) / (2 * side), (storst(v => v[1] + opp * v[2]) + storst(v => -v[1] + ned * v[2])) / (opp + ned));
     const flytt = (i, a, e) => (storst(v => v[i] - a * (d - v[2])) - storst(v => -v[i] - e * (d - v[2]))) / 2, fx = flytt(0, side, side), fy = flytt(1, opp, ned) * (nederst ? 0.15 : 1) - (nederst ? 0.85 * storst(v => -v[1] - ned * (d - v[2])) : 0);
@@ -345,7 +345,7 @@ export function lagHus3d(element, { data, onVelg, onEtasje, onLys, rein, vinkel 
   }
   /* Hvor man stiller seg i et rom, og hvor man ser: på skrå gjennom rommet */
   function utsnitt(g, r) {
-    const vid = 2 * Math.atan(Math.tan((bredde > hoyde ? 58 : 76) * RAD / 2) * bredde / Math.max(hoyde, 1)), l = g.syn ||= new Map(), n = r.id + '|' + Math.round(vid * 10); if (!l.has(n)) { const u = g.skraatt(r, vid); l.set(n, u ? { ...u, mot: [u.sted[0] - Math.sin(u.az), u.sted[1] - Math.cos(u.az)] } : g.utsikt(r, bredde < hoyde) || g.oversikt(r)); }
+    /* før flaten er målt, brukes størrelsen på vinduet */ const w = bredde > 1 ? bredde : innerWidth, h = hoyde > 1 ? hoyde : innerHeight, vid = 2 * Math.atan(Math.tan((w > h ? 58 : 76) * RAD / 2) * w / h), l = g.syn ||= new Map(), n = r.id + '|' + Math.round(vid * 10); if (!l.has(n)) { const u = g.skraatt(r, vid); l.set(n, u ? { ...u, mot: [u.sted[0] - Math.sin(u.az), u.sted[1] - Math.cos(u.az)] } : g.utsikt(r, bredde < hoyde) || g.oversikt(r)); }
     return l.get(n);
   }
   function startGange() {

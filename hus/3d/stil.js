@@ -47,6 +47,7 @@ position:relative;width:100%;height:100%;min-height:300px;overflow:hidden;border
 .h3d[data-tur] :is(.h3d-om,.h3d-tilbake,.h3d-hvor,.h3d-vipp){display:none}
 .h3d-vipp[hidden],.h3d-hvor[hidden]{display:none}
 .h3d-vipp input{width:min(190px,38vw);height:44px;margin:0;padding:0;border:0;background:none;accent-color:var(--a);touch-action:none}
+.h3d.lav .h3d-om{left:8px;top:8px;bottom:auto;z-index:4}.h3d.lav .h3d-om[open]{top:60px}.h3d.lav .h3d-om:not([open]) summary{width:44px;height:44px;min-height:0;box-sizing:border-box;padding:0;font-size:0;list-style:none;text-align:center}.h3d.lav .h3d-om:not([open]) summary::-webkit-details-marker{display:none}.h3d.lav .h3d-om:not([open]) summary::before{content:'i';font:italic 700 19px/44px Georgia,serif;color:var(--i)}.h3d.lav .h3d-om-inn{max-height:calc(100vh - 262px)}
 .h3d.lav .h3d-vipp{left:auto;right:8px;top:8px;transform:none;padding:0 10px;gap:8px;font-size:12.5px}.h3d.lav .h3d-vipp input{width:78px}
 .h3d:is([data-ferd=kart],[data-ferd=gaa]) .h3d-melding{top:calc(64px + var(--topp,0px))}
 .h3d-om[open]~.h3d-tilbake{z-index:1}
