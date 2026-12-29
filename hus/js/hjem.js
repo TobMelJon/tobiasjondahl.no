@@ -116,7 +116,7 @@ function redigerNod() {
     onSave: v => write('meta', 'nod', { ...v, oppdatert: today() })
   });
 }
-SV.redigerNod = redigerNod;
+SV.redigerNod = redigerNod; SV.NOD = NOD; SV.tilNod = tilNod;
 SV.FARGER = Object.keys(FARGER);
 SV.eksport.push(D => {
   const n = (D.meta || {}).nod || {}, L = NOD.filter(([k]) => n[k]).map(([k, t]) => `- ${t}: ${String(n[k]).replace(/\n+/g, ' ')}`);
