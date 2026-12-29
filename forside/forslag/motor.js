@@ -86,7 +86,7 @@ function Motor({ lerret, N, maal, ord }) {
     const slag = naa => {
         gaar = false;
         if (T.tapt || document.hidden) return;
-        if (rolig.matches) { t = 1; m.inn = 1; m.pek.paa = 0; ramme(0); return; }
+        if (rolig.matches) { t = 1; m.inn = 1; m.pek.paa = 0; ramme(0); if (m.etter) m.etter(former[valgt]); return; }
         const ms = naa - forrige, dt = forrige ? Math.min(.034, ms / 1000) : .016;
         if (forrige && ms < 250 && ++rammer > 12) { tregt = tregt ? bland(tregt, ms, .08) : ms; if (rammer > 40) { if (tregt > 24 && kvalitet > .5) kvalitet *= .7; rammer = 0; tregt = 0; } }
         forrige = naa; m.tid += dt; m.inn = klem(m.inn + dt / 1.7); t = klem(t + dt / (former[valgt].form.flater ? 1.35 : 1.1));
@@ -95,13 +95,14 @@ function Motor({ lerret, N, maal, ord }) {
         pek.x += (pek.tx - pek.x) * f; pek.y += (pek.ty - pek.y) * f; pek.paa += (pek.maal - pek.paa) * (1 - Math.exp(-dt * (pek.maal ? 5 : 2.5)));
         sidelengs += ((pek.maal ? pek.x / m.W * 2 - 1 : 0) - sidelengs) * (1 - Math.exp(-dt * 2));
         if (m.hver) m.hver(dt);
-        ramme(dt);
+        ramme(dt); if (m.etter) m.etter(former[valgt]);
         if (naa - Math.max(liv, pek.sist) < 30000) vekk(); else forrige = 0; // siden hviler når ingenting skjer
     };
     const vekk = () => { if (gaar) return; gaar = true; if (!forrige) liv = performance.now(); requestAnimationFrame(slag); };
     m.vekk = () => { liv = performance.now(); vekk(); };
     m.velg = i => { if (i === valgt) return; Fr.set(A); valgt = i; t = 0; m.vekk(); };
     Object.defineProperty(m, 'valgt', { get: () => valgt });
+    Object.defineProperty(m, 'framme', { get: () => t }); // 1 når trådene er helt framme ved formen
 
     const flytt = e => { const p = m.pek; if (p.paa < .02 && !p.maal) { p.x = e.clientX; p.y = e.clientY; } p.tx = e.clientX; p.ty = e.clientY; p.maal = 1; p.sist = performance.now(); vekk(); };
     const slipp = () => { m.pek.maal = 0; };

@@ -36,7 +36,15 @@
 <script src="/forside/bokstaver.js"></script>
 <script src="/forside/skrift.js"></script>
 <script src="/forside/former.js"></script>
-<script src="/forside/tegner.js"></script>
+<!-- Med ?dogn=1 følger siden klokka, slik som i forslaget Døgnet -->
+<script>
+if (new URLSearchParams(location.search).get('dogn') === '1') {
+    document.getElementById('tilbake').insertAdjacentHTML('afterend', '<form id="velger" aria-label="Prøv døgnet"><label><span id="klokke">Nå</span> <input type="range" min="0" max="1435" step="5" aria-label="Klokkeslett"></label><button type="button" aria-pressed="true">Nå</button></form><canvas id="lys" aria-hidden="true"></canvas>');
+    document.documentElement.classList.add('dogn');
+    document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="../dognet/stil.css">');
+    document.write('<script src="../dognet/dogn.js"><\/script><script src="../dognet/tegner.js"><\/script>');
+} else document.write('<script src="/forside/tegner.js"><\/script>');
+</script>
 <script src="../motor.js"></script>
 <script src="../flytt.js"></script>
 <script src="side.js"></script>
