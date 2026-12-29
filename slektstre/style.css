@@ -986,6 +986,8 @@ span.vedlegg-forhand.ikon { cursor: default; }
 .innlogging .knapp:focus-visible, .til-forsiden:focus-visible { outline: 2px solid var(--blekk); outline-offset: 3px; }
 #kode { letter-spacing: 0.3em; }
 .innlogging .lenkeknapp { justify-self: start; }
+.innlogging .be-om-tilgang { margin-top: 10px; font-size: 1.05rem; }
+.innlogging .ugyldig:not([hidden]) ~ .be-om-tilgang { display: none; }
 
 /* ---------- Lasting og meldinger ---------- */
 .laster {
