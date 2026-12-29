@@ -1,3 +1,3 @@
-- Ferdig: runde 1–30. Siste: når nettet dør mens appen åpner, ventes det 5 sekunder i stedet for 10. Tastatur og skjermleser er sjekket på 14 visninger.
-- I arbeid: utseendet på etasjekartet.
-- Neste: flere tomme tilstander. Å følge med på: uten-nett-testen om ny utgave hang én gang uten kjent årsak.
+- Ferdig: runde 1–31. Siste: møblene i Illustrert har egne farger, og søkefeltet i Blåkopi er lettere å lese.
+- I arbeid: gjennomgang av de tomme tilstandene.
+- Neste: bare rettelser etter 08:15. Å følge med på: uten-nett-testen om ny utgave hang én gang uten kjent årsak.
