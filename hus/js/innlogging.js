@@ -28,6 +28,7 @@ export function innlogging({ api, invitert, melding, ferdig }) {
       h('p', { class: 'lede', text: sendt ? `Vi har sendt en e-post til ${epost}. Skriv inn koden, eller trykk på lenken i den. Se i søppelpost hvis den ikke dukker opp.` : invitert ? 'Du er invitert. Skriv e-postadressen du ble invitert med, så får du en kode.' : 'Dette er en privat app. Logg inn med e-posten din. Er du logget inn i slektstreet på denne enheten, er det samme innlogging.' }),
       melding && !sendt ? h('p', { class: 'banner', text: melding }) : null || '',
       skjema,
+      sendt || invitert ? '' : h('p', { class: 'small', text: 'Har du ikke tilgang ennå? Hør med Tobias.' }),
       sendt ? btn('Bruk en annen e-post', () => steg(false), 'ghost') : h('a', { class: 'small', href: '?demo' }, 'Se et eksempelhus uten å logge inn'));
     inp.focus();
   };
@@ -39,7 +40,7 @@ export function ingenTilgang({ epost, provIgjen, loggUt }) {
   return kort(
     h('h1', { class: 'lang', text: 'Du er ikke med her ennå' }),
     h('p', { class: 'lede' }, 'Du er logget inn som ', h('b', { text: epost }), '. Denne appen har sin egen tilgangsliste, og den e-posten står ikke på den.'),
-    h('p', { class: 'lede', text: 'Skulle du hatt tilgang? Be den som inviterte deg om å legge til akkurat denne e-postadressen, og prøv igjen.' }),
+    h('p', { class: 'lede', text: 'Skulle du hatt tilgang? Hør med Tobias, og prøv igjen.' }),
     h('div', { class: 'acts' }, btn('Prøv igjen', provIgjen, 'primary'), btn('Logg ut', loggUt)),
     h('a', { class: 'small', href: '?demo' }, 'Se et eksempelhus'));
 }

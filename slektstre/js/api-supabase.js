@@ -5,6 +5,8 @@ import { hentAlle } from './alle-rader.js';
 
 const BOTTE = 'bilder';
 const URL_GYLDIG_SEK = 6 * 60 * 60;
+/** Vises på innloggingssiden når e-posten ikke er kjent */
+export const IKKE_TILGANG = 'Den e-posten har ikke tilgang ennå. Hør med Tobias.';
 const IKKE_LOV = 'Du har ikke lov til å gjøre dette.';
 
 function feilVed(res) {
@@ -15,7 +17,7 @@ function feilVed(res) {
 /** Gjør tekniske feilmeldinger fra Supabase om til noe folk forstår */
 function oversett(tekst) {
   const t = String(tekst || '');
-  if (/signups not allowed|user not found/i.test(t)) return 'Fant ingen bruker med den e-posten. Du trenger en invitasjonslenke for å bli med.';
+  if (/signups not allowed|user not found/i.test(t)) return IKKE_TILGANG;
   if (/token has expired|invalid/i.test(t) && /otp|token/i.test(t)) return 'Koden er feil eller har gått ut. Prøv å sende en ny.';
   if (/rate limit|security purposes/i.test(t)) return 'For mange forsøk. Vent litt og prøv igjen.';
   if (/(fodt|dod|start_dato|slutt_dato)_check/.test(t)) return 'Ugyldig dato. Skriv for eksempel 1952, 14.03.1952 eller ca. 1850.';
