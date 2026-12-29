@@ -7,6 +7,7 @@ import { brett } from './sok.js';
 import { finnHistorier } from './historier.js';
 import { adresse } from './sidemeny.js';
 import { hvemEr } from './sider.js';
+import { stedskart } from './kart.js';
 
 const VIS = 40;
 const HVA = { fodt: 'Født', bodde: 'Bodd', dode: 'Død' };
@@ -47,6 +48,9 @@ export function lesSted(tekst) {
   return by && brett(by) !== brett(stort) ? [by, stort, ...resten.filter((x) => x !== by)] : [stort, ...resten];
 }
 
+/** Et felt kan ha flere steder etter hverandre: «Kvam; senere Stord» → ['Kvam', 'Stord'] */
+export const delSteder = (tekst) => String(tekst || '').split(';').map((d) => d.trim().replace(/^(?:(?:og|så|deretter|senere|seinere|sidan|siden|tidligere|først)\s+)+/i, '')).filter(Boolean);
+
 let husket = null;
 function samle(app) {
   if (husket && husket.slekt === app.slekt) return husket.steder;
@@ -54,8 +58,7 @@ function samle(app) {
   for (const p of app.personer) {
     if (p.ukjent) continue;
     for (const [hva, tekst, aar] of [['fodt', p.fodested, omtrentligAar(p.fodt)], ['bodde', p.bosted, null], ['dode', p.dodssted, omtrentligAar(p.dod)]]) {
-      const ledd = lesSted(tekst);
-      if (ledd.length) rader.push({ p, hva, aar, ledd });
+      for (const del of delSteder(tekst)) { const ledd = lesSted(del); if (ledd.length) rader.push({ p, hva, aar, ledd }); }
     }
   }
   // Står et sted alene ett sted og under en større plass et annet, hører det til den større
@@ -139,7 +142,7 @@ function oversikt(app, steder) {
   const rad = (s, treff) => {
     // Ett enkelt år er ikke noe tidsrom, så da står bare tallet
     const flereAar = new Set(s.aar).size > 1;
-    return h('li', { class: flereAar ? null : 'uten-spor' }, h('a', { href: adresse('steder', s.id) },
+    return h('li', { class: flereAar ? null : 'uten-spor', dataset: { sted: s.id } }, h('a', { href: adresse('steder', s.id) },
       h('strong', {}, s.navn), h('span', { class: 'mag-antall' }, String(s.personer.size), h('span', { class: 'sted-enhet' }, s.personer.size === 1 ? ' person' : ' personer')),
       treff ? h('span', { class: 'sted-treff' }, treff) : flereAar ? spor(s.aar.filter((a) => a >= akse[0]), akse) : null, flereAar ? h('span', { class: 'mag-aar' }, fraTil(s.aar)) : null));
   };
@@ -166,7 +169,17 @@ function oversikt(app, steder) {
     return m;
   })));
   tegn();
-  return h('div', {}, h('p', { class: 'sted-om' }, 'Hvor slekta ble født, bodde og døde. Tallet er hvor mange, og hver strek er et år noen ble født eller døde der.'), h('div', { class: 'mag-let' }, sok), status, skala, liste, flere);
+  // Fra kartet til stedet i lista
+  const tilLista = (s) => {
+    const finn = () => [...liste.children].find((li) => li.dataset.sted === s.id);
+    if (!finn()) { valg.sok = sok.value = ''; valg.alle = steder.indexOf(s) >= VIS || valg.alle; tegn(); }
+    const a = finn().firstElementChild;
+    a.focus({ preventScroll: true });
+    a.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    a.classList.add('fra-kartet'); a.addEventListener('blur', () => a.classList.remove('fra-kartet'), { once: true });
+  };
+  const kart = stedskart(app, steder, { hvem: (id) => hvemEr(app, id), tilLista, valg: valg.kart || (valg.kart = {}) });
+  return h('div', {}, kart, h('p', { class: 'sted-om' }, 'Hvor slekta ble født, bodde og døde. Tallet er hvor mange, og hver strek er et år noen ble født eller døde der.'), h('div', { class: 'mag-let' }, sok), status, skala, liste, flere);
 }
 
 function ettSted(app, s) {
