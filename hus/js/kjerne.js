@@ -491,7 +491,7 @@ function vKursRad(k) {
   const l = last(k.id), niva = lastNiva(k, l), varsel = [kabelSjekk(k) ? 'Kabelen bør sjekkes' : '', k.jord === 'nei' ? 'Ujordet' : ''].filter(Boolean).join('. ');
   return h('button', { type: 'button', class: 'rad kursrad', onclick: () => kursArk(k.id) },
     h('i', { class: 'merke', style: `background:${SV.kursFarge(k.id)}`, text: nrTekst(k) }),
-    h('span', { class: 'rad-main' }, h('span', { class: 'kurs-navn' }, h('b', { text: k.navn || 'Uten navn' }), k.status === 'bekreftet' ? null : kursStatus(k)),
+    h('span', { class: 'rad-main' }, h('span', { class: 'kurs-navn' }, h('b', { text: k.navn || 'Uten navn' }), SV.runde.merke(k), k.status === 'bekreftet' ? null : kursStatus(k)),
       h('span', { class: 'meta', text: l.navn.length ? l.navn.join(', ') : 'Ingen punkter koblet til' }), varsel ? h('span', { class: 'flag warn', text: varsel }) : null),
     h('span', { class: 'kurs-tall' }, h('b', { text: sikringTekst(k) }), l.w ? h('span', { class: niva === 'crit' ? 'flag crit' : niva === 'warn' ? 'flag warn' : 'dim', text: fmtA(l.a) + ' last' }) : null, k.ampere && l.w ? bar(l.a / k.ampere, niva) : null));
 }
@@ -499,7 +499,7 @@ function vKursRad(k) {
 function kursArk(id) {
   const k = S.kurser[id]; if (!k) return; const l = last(id), niva = lastNiva(k, l), dlg = $('dlg'), lukk = fn => () => { dlg.close(); fn(); }, kab = kabelSjekk(k);
   const ps = liste('punkter').filter(p => p.kursId === id), rom = romSortert().filter(r => ps.some(p => p.romId === r.id)), rad = (a, b) => h('p', { class: 'ark-fakta' }, h('span', { text: a }), h('b', { text: b }));
-  dlg.replaceChildren(h('div', { class: 'form kursark' }, h('header', { class: 'form-head' }, h('i', { class: 'merke stor', style: `background:${SV.kursFarge(id)}`, text: nrTekst(k) }), h('div', { class: 'grow' }, h('h2', { text: k.navn || 'Uten navn' }), kursStatus(k)), btn('Lukk', () => dlg.close(), 'ghost')),
+  dlg.replaceChildren(h('div', { class: 'form kursark' }, h('header', { class: 'form-head' }, h('i', { class: 'merke stor', style: `background:${SV.kursFarge(id)}`, text: nrTekst(k) }), h('div', { class: 'grow' }, h('h2', { text: k.navn || 'Uten navn' }), h('span', { class: 'runde-merker' }, SV.runde.merke({ ...k, id }), kursStatus(k))), btn('Lukk', () => dlg.close(), 'ghost')),
     h('div', { class: 'form-body' },
       h('div', { class: 'acts' }, ps.some(p => S.rom[p.romId]) ? btn('Vis i kartet', lukk(() => SV.visITegning('kurser', id)), 'primary') : null, SV.kanKursI3D && SV.kanKursI3D(id) ? btn('Vis i 3D', lukk(() => SV.visKursI3D(id))) : null, rw([k.status !== 'planlagt' ? btn('Slå av og test', lukk(() => go('kurser/runde/' + encodeURIComponent(id)))) : null, btn('Rediger', () => { dlg.close(); redigerKurs(id); })])),
       h('div', { class: 'faktablokk' }, rad('Sikring', sikringTekst(k)), rad('Kabel', k.tverrsnitt ? nb(k.tverrsnitt) + ' mm²' : 'ukjent'), rad('Jord', { ja: 'jordet', nei: 'ujordet' }[k.jord] || 'ukjent'), k.testet && k.status === 'bekreftet' ? rad('Testet', fmtDato(k.testet)) : null,

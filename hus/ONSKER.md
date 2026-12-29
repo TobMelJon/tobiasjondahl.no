@@ -12,6 +12,8 @@ Siden virker uten disse. Radene er JSON, så ingen tabell må endres. Feltene er
 
 `saker/<id>.kursId`: kursen saken gjelder. Valgfritt. Mangler den, leses kursen ut av teksten i saken («kurs 7»), navnene på punktene eller rommet. Med en åpen el-sak på kursen ber runden aldri om at den slås på.
 
+`saker/<id>.ikkeKurs`: liste med id-er til kurser noen har sagt at saken ikke gjelder. Valgfritt.
+
 `kurser/<id>.iRunden`: `true` når en kurs som ellers holdes utenfor (overspenningsvern, reserve), skal telles likevel.
 
 ## Rommet til sikringsskapet
