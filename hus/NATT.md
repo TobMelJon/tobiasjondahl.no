@@ -1,3 +1,3 @@
-- Ferdig: runde 1–58. Siste: Hjem som sentralbord på telefon.
-- I arbeid: tom tilstand, side for side.
+- Ferdig: runde 1–59. Siste: tom tilstand på Rom, Plan, Dokumenter, Bilder og Husboka.
+- I arbeid: ingenting halvferdig.
 - Neste: finpuss av det gjennomgangen finner. Å følge med på: uten-nett-testen om ny utgave hang én gang uten kjent årsak.

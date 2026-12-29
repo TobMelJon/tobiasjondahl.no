@@ -531,6 +531,7 @@ function vRom() {
       !rom.length ? null : h('div', { class: 'acts' },
         h('label', { class: 'inline' }, h('input', { type: 'checkbox', id: 'bareUkjent', checked: ui.bareUkjent, onchange: e => { ui.bareUkjent = e.target.checked; render(); } }), 'Bare uten kjent kurs'),
         rw(btn('Nytt rom', () => SV.nyttRom())))),
+    ui.bareUkjent || ui.romSok ? null : SV.setUt(),
     rom.length > 8 ? h('input', { type: 'search', id: 'romSok', class: 'rom-sok', placeholder: 'Finn rom eller punkt', 'aria-label': 'Finn rom eller punkt', value: ui.romSok || '', oninput: e => { ui.romSok = e.target.value; romFilter($('view')); } }) : null,
     rom.length ? grupperEtasje(rom).map(([et, rs]) => { const l = rs.map(vRomArk).filter(Boolean); return l.length ? h('section', { class: 'romliste' }, h('h2', { class: 'etasje', text: et }), l) : null; }).concat(ui.bareUkjent && !liste('punkter').some(p => erEl(p.type) && !(p.kursId && S.kurser[p.kursId])) ? h('p', { class: 'lede', text: 'Alle elektriske punkter har kjent kurs.' }) : null) :
       h('div', { class: 'empty' }, h('h2', { text: 'Ingen rom lagt inn' }),
