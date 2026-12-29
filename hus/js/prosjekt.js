@@ -26,17 +26,18 @@ function rediger(id, start = {}) {
 const romFor = (p) => { const l = rommene(p); return l.includes(st.rom) ? st.rom : l[0] || ''; };
 function taBilde(p, fase, { kamera = grov(), tittel } = {}) {
   const flate = fase === 'åpen' ? st.flate : '', romId = romFor(p);
-  SV.taBilde({ tittel: tittel || [fase === 'åpen' ? 'Bak veggen' : fase === 'før' ? 'Før' : fase === 'etter' ? 'Etter' : 'Papir', romnavn(romId) || p.navn, flate].filter(Boolean).join(', '), romId, prosjektId: p.id, ...(fase ? { fase } : {}), ...(flate ? { flate } : {}) }, { kamera, mange: !kamera });
+  SV.taBilde({ tittel: tittel || [fase === 'åpen' ? 'Bak veggen' : fase === 'før' ? 'Før' : fase === 'etter' ? 'Etter' : 'Papir', romnavn(romId) || p.navn, flate].filter(Boolean).join(', '), romId, prosjektId: p.id, ...(fase ? { fase } : {}), ...(flate ? { flate } : {}) }, { kamera, mange: !kamera, straks: fase === 'åpen' ? (id, fil) => omBildet(id, fil) : null });
 }
 /* Det som ligger bak, skrives mens man står der. Målene er det man leter etter om ti år. */
-function omBildet(id) {
-  const d = S.dokumenter[id]; let flate = d.flate || ''; const u = SV.filUrl(d.fil), t = h('textarea', { id: 'pr_bak', rows: 4, value: d.notat || '', 'aria-label': 'Hva ligger her', placeholder: 'Kabel til komfyren, 42 cm fra hjørnet og 110 cm over gulvet' });
+function omBildet(id, nytt) {
+  const d = S.dokumenter[id]; let flate = d.flate || ''; const u = nytt ? URL.createObjectURL(nytt) : SV.filUrl(d.fil), t = h('textarea', { id: 'pr_bak', rows: 4, value: d.notat || '', 'aria-label': 'Hva ligger her', placeholder: 'Kabel til komfyren, 42 cm fra hjørnet og 110 cm over gulvet' });
   ark('Hva ligger bak?', [u ? h('button', { type: 'button', class: 'pr-stor', 'aria-label': 'Se bildet stort', onclick: () => { $('dlg').close(); SV.visBilde(id); } }, h('img', { src: u, alt: '' })) : null, h('div', { class: 'pk-kurs' }, h('span', { text: 'Flate, sett på plantegningen' }), brikker('Flate', FLATER, flate, (f) => { flate = f; })), h('label', { class: 'pk-kurs' }, h('span', { text: 'Hva ligger her, og hvor? Mål fra hjørne og gulv.' }), t),
-    slettKnapp(() => { const g = remove('dokumenter', id); $('dlg').close(); SV.render(); toast('Bildet er slettet.', g); }, 'Slett bildet', 'mini')], () => {
+    nytt ? null : slettKnapp(() => { const g = remove('dokumenter', id); $('dlg').close(); SV.render(); toast('Bildet er slettet.', g); }, 'Slett bildet', 'mini')], () => {
     if (!S.dokumenter[id]) return 'Bildet er slettet et annet sted.'; const x = clone(S.dokumenter[id]); x.notat = t.value.trim(); if (flate) x.flate = flate; const g = write('dokumenter', id, x); SV.render(); if (g) toast('Lagret.', g); return '';
-  });
+  }, nytt ? ['Hopp over', () => { $('dlg').close(); return ''; }] : null);
+  if (nytt) $('dlg').addEventListener('close', () => URL.revokeObjectURL(u), { once: true });
 }
-const flis = (d, rediger_) => { const u = SV.filUrl(d.fil), kan = rediger_ && !ui.readOnly; return h('figure', { class: 'pr-bilde' }, h('button', { type: 'button', 'aria-label': kan ? 'Skriv hva som ligger bak' : 'Vis ' + (d.tittel || 'bildet'), onclick: () => (kan ? omBildet(d.id) : SV.visBilde(d.id)) }, u ? h('img', { src: u, alt: d.tittel || '', loading: 'lazy' }) : h('span', { class: 'chip', text: u === null ? 'Bildet mangler' : 'Henter …' })), h('figcaption', { class: d.notat ? '' : 'dim', text: d.notat || (kan ? 'Skriv mål' : fmtDato(d.dato)) })); };
+const flis = (d, rediger_) => { const u = SV.filUrl(d.fil), kan = rediger_ && !ui.readOnly; return h('figure', { class: 'pr-bilde' }, h('button', { type: 'button', 'aria-label': kan ? 'Skriv hva som ligger bak' : 'Vis ' + (d.tittel || 'bildet'), onclick: () => (kan ? omBildet(d.id) : SV.visBilde(d.id)) }, u ? h('img', { src: u, alt: d.tittel || '', loading: 'lazy' }) : h('span', { class: 'chip', text: u === null ? 'Bildet mangler' : 'Henter …' }), SV.filMerke(d.fil)), h('figcaption', { class: d.notat ? '' : 'dim', text: d.notat || (kan ? 'Skriv mål' : fmtDato(d.dato)) })); };
 /* Bildene fra før veggen ble lukket, etter flate. Brukes her og på rommet. */
 export function bakBildene(l, rediger_) {
   return [...FLATER, ''].map((f) => [f, l.filter((d) => (FLATER.includes(d.flate) ? d.flate : '') === f)]).filter((x) => x[1].length).map(([f, b]) => h('div', { class: 'pr-flate' }, h('h4', { text: f || 'Flate ikke valgt' }), h('div', { class: 'pr-bilder' }, b.map((d) => flis(d, rediger_)))));

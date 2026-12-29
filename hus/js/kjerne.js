@@ -297,6 +297,7 @@ function syncStatus() {
   if (st === 'venter') return ['error', 'Venter på nett'];
   if (st === 'frakoblet') return ['error', 'Ingen kontakt'];
   if (st === 'lagrer') return ['saving', 'Lagrer'];
+  const usendt = SV.usendt ? SV.usendt() : []; if (usendt.length) return usendt.every(x => x === 'sender') ? ['saving', 'Sender bilder'] : ['error', usendt.length === 1 ? '1 bilde ikke sendt' : usendt.length + ' bilder ikke sendt'];
   return ['live', ui.readOnly ? 'Kun lesing' : ui.demo ? 'Lagret her' : 'Lagret'];
 }
 /* «kl. 14.05», eller med dato når det ikke er i dag */

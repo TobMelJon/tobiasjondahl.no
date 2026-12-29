@@ -107,22 +107,25 @@ function visBilde(id) {
 /* Bildene og dokumentene som hører til noe: et punkt, et rom eller en sak */
 SV.bildene = l => {
   const erBilde = d => d.fil && /^image\//.test(d.filtype || ''), b = l.filter(erBilde), andre = l.filter(d => !erBilde(d));
-  return l.length ? h('div', { class: 'bildene' }, b.length ? h('div', { class: 'ark-bilder' }, b.map(d => { const u = SV.filUrl(d.fil); return u ? h('button', { type: 'button', 'aria-label': 'Vis ' + (d.tittel || 'bildet'), onclick: () => visBilde(d.id) }, h('img', { src: u, alt: '', loading: 'lazy' })) : h('span', { class: 'chip', text: u === null ? (d.tittel || 'Bilde') + ' mangler' : 'Henter …' }); })) : null,
+  return l.length ? h('div', { class: 'bildene' }, b.length ? h('div', { class: 'ark-bilder' }, b.map(d => { const u = SV.filUrl(d.fil); return u ? h('button', { type: 'button', 'aria-label': 'Vis ' + (d.tittel || 'bildet'), onclick: () => visBilde(d.id) }, h('img', { src: u, alt: '', loading: 'lazy' }), SV.filMerke(d.fil)) : h('span', { class: 'chip', text: u === null ? (d.tittel || 'Bilde') + ' mangler' : 'Henter …' }); })) : null,
     andre.map(d => { const u = d.fil ? SV.filUrl(d.fil) : trygg(d.lenke) ? d.lenke : ''; return h('a', u ? { class: 'plan-lenke', href: u, target: '_blank', rel: 'noopener' } : { class: 'plan-lenke', href: '#dokumenter' }, d.tittel || 'Uten navn'); })) : null;
 };
 /* Tar eller velger et bilde og knytter det til mal: { romId, sakId, punktId, nettId, tittel }. Uten nett ligger det på telefonen til det kan sendes. */
-SV.taBilde = (mal, { kamera = false, mange = false, ferdig } = {}) => {
+/* straks(id, fil) kalles når ett enkelt bilde ligger trygt på telefonen, før det er sendt. */
+SV.taBilde = (mal, { kamera = false, mange = false, ferdig, straks } = {}) => {
   const inp = h('input', { type: 'file', accept: 'image/*', capture: kamera ? 'environment' : null, multiple: mange, onchange: async () => {
-    const filer = [...inp.files], { tittel, ...hvor } = mal; if (!filer.length) return; let r = null, n = 0;
+    const filer = [...inp.files], { tittel, ...hvor } = mal; if (!filer.length) return; const svar = [];
     for (const f of filer) {
-    toast(filer.length > 1 ? `Lagrer bilde ${filer.indexOf(f) + 1} av ${filer.length} …` : 'Lagrer bildet …');
-    const svar = await SV.lastOpp(f, { ko: true }); if (!svar) continue; r = svar; n++;
-    write('dokumenter', nyId(), { tittel: tittel || 'Bilde', kategori: 'Bilde', dato: today(), romId: '', sakId: '', ...hvor, fil: r.id, filtype: r.contentType, storrelse: r.sizeBytes, lenke: '', notat: '' });
+      toast(filer.length > 1 ? `Lagrer bilde ${filer.indexOf(f) + 1} av ${filer.length} …` : 'Lagrer bildet …');
+      const r = await SV.lastOpp(f, { ko: true, tatt: x => { const id = nyId(); write('dokumenter', id, { tittel: tittel || 'Bilde', kategori: 'Bilde', dato: today(), romId: '', sakId: '', ...hvor, fil: x.id, filtype: x.contentType, storrelse: x.sizeBytes, lenke: '', notat: '' }); if (straks && filer.length === 1) straks(id, f); } }); if (r) svar.push(r);
     }
-    if (!r) return; const m = r.venter ? (n > 1 ? `${n} bilder er husket, og sendes når nettet er tilbake.` : 'Bildet er husket, og sendes når nettet er tilbake.') : n > 1 ? `${n} bilder er lagret.` : 'Bildet er lagret.'; toast(m); if (ferdig) ferdig(m); SV.render();
+    if (!svar.length) return;
+    const m = SV.sendtTekst(svar); toast(m); if (ferdig) ferdig(m); SV.render();
   } });
   inp.click();
 };
+/* Sier bare «lagret» når alt er oppe */
+SV.sendtTekst = svar => { const n = svar.length, hva = n === 1 ? 'Bildet er' : `${n} bilder er`, v = svar.map(x => x.venter).filter(Boolean); return !v.length ? `${hva} lagret.` : v.includes('nett') ? `${hva} husket, og sendes når nettet er tilbake.` : v.includes('feil') ? `${hva} husket på telefonen, men ikke sendt ennå.` : `${hva} på telefonen, og sendes nå.`; };
 SV.visBilde = visBilde;
 SV.views.dokumenter = vDokumenter;
 SV.eksport.push(D => {
