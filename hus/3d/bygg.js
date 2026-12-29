@@ -281,7 +281,7 @@ export function byggHus(hus, F, mobil) {
     /* svanehalsen fra renna inn til nedløpet hører til taket, så den ikke står igjen når taket løftes av */
     for (const q of lop) { const x = [q.p[0] + q.n[0] * 0.075, q.p[1] + q.n[1] * 0.075], y1 = Math.min(T.over.gulv + T.over.H, T.raft) - 0.16; ror(renne, [x[0], y1 - 0.02, x[1]], [q.p[0] + q.n[0] * q.ut, q.y, q.p[1] + q.n[1] * q.ut], 0.036); }
     const M = [T.skra ? stoff('tak', T.farge || F.tak, 1.05) : matr(T.farge || F.tak), matr(F.takkant), stoff(T.gavl.type, T.gavl.farge || F.ytter), matr(T.farge || F.tak), matr(F.takkant), matr(F.takkant, { side: DoubleSide })];
-    legg(g, flate, M[0], { navn: 'tak' }); legg(g, kant, M[1], { navn: 'tak' }); legg(g, gavl, M[2], { navn: 'tak' }); legg(g, rygg, M[3], { navn: 'tak' }); legg(g, lokk, M[4], { navn: 'tak' }); legg(g, renne, M[5], { navn: 'tak', mottar: false });
+    legg(g, flate, M[0], { navn: 'tak' }); legg(g, kant, M[1], { navn: 'tak' }); { const x = legg(g, gavl, M[2], { navn: 'tak' }); if (x) x.userData.tynn = true; } legg(g, rygg, M[3], { navn: 'tak' }); legg(g, lokk, M[4], { navn: 'tak' }); legg(g, renne, M[5], { navn: 'tak', mottar: false });
     /* et lag snø over takflatene */
     if (F.aar === 'vinter') { const sno = matr('#d6dee8', { side: DoubleSide }); M.push(sno); for (const q of [flate, kant, rygg]) if (q.p.length) legg(g, q, sno, { navn: 'tak' }).position.y = 0.11; }
     pipedel(g, T.over.gulv + T.over.H, hus.pipe ? hus.pipe.topp : 0, M, true);
@@ -394,6 +394,8 @@ export function byggTomt(hus, bakke, terreng, F, { forside, nord, mobil, natt })
   poly.forEach((a, i) => { const e = poly[(i + 1) % poly.length], n = N === 1 ? 1 : 24, p = t => [a[0] + (e[0] - a[0]) * t, a[1] + (e[1] - a[1]) * t], z = q => (N === 1 ? bakke : terreng(...q)); for (let k = 0; k < n; k++) { const u = p(k / n), v = p((k + 1) / n); kant.flate([u[0], bunn, u[1]], [v[0], bunn, v[1]], [v[0], z(v), v[1]], [u[0], z(u), u[1]], [e[1] - a[1], 0, a[0] - e[0]]); } });
   const mt = new Mesh(ta(topp.geometri(R)), ta(new MeshLambertMaterial({ map: bilde, alphaTest: 0.5 }))), mk = new Mesh(ta(kant.geometri()), ta(new MeshLambertMaterial({ color: F.tomtKant })));
   mt.receiveShadow = true; g.add(mt, mk);
+  /* Der huset står, er det hull i bakken. I snittet synes hullet, og da ligger det jord i det. */
+  let grop = null; { const l = hus.etasjer.find(e => e.omriss.length); if (l) { const S = new Samler(), y0 = Math.min(bakke, l.gulv) - 0.14; for (const o of l.omriss) { S.felt(o.ytre, y0); S.kant([...o.ytre].reverse(), y0, Math.max(bakke, y0 + 0.1)); } grop = new Mesh(ta(S.geometri()), ta(new MeshLambertMaterial({ color: F.tomtKant }))); grop.receiveShadow = true; grop.visible = false; grop.raycast = () => {}; g.add(grop); } }
   /* skygge på bordet under plata */
   const Q = { x0: R.x0 - 4, x1: R.x1 + 4, y0: R.y0 - 4, y1: R.y1 + 4 }, bord = new Samler(); bord.felt([[Q.x0, Q.y0], [Q.x1, Q.y0], [Q.x1, Q.y1], [Q.x0, Q.y1]], bunn - 0.01);
   const a = document.createElement('canvas'), n = 256; a.width = a.height = n; const t = a.getContext('2d');
@@ -426,5 +428,5 @@ export function byggTomt(hus, bakke, terreng, F, { forside, nord, mobil, natt })
     hj.forEach((p, i) => { const q = hj[(i + 1) % 4], v = 0.012, dx = Math.sign(q[1] - p[1]) * v, dy = Math.sign(q[0] - p[0]) * v, f = [[p[0] - dx, p[1] - dy], [q[0] - dx, q[1] - dy], [q[0] + dx, q[1] + dy], [p[0] + dx, p[1] + dy]]; if (areal(f) < 0) f.reverse(); snor.kant(f, bakke + 0.6, bakke + 0.625); snor.felt(f, bakke + 0.625); });
     const m1 = new Mesh(ta(s.geometri()), ta(new MeshLambertMaterial({ color: F.stikke }))), m2 = new Mesh(ta(snor.geometri()), ta(new MeshLambertMaterial({ color: F.snor }))); m1.castShadow = true; m2.castShadow = true; g.add(m1, m2);
   }
-  return { gruppe: g, ramme: R, rydd, vidde, skyer, mark, side: mk };
+  return { grop, gruppe: g, ramme: R, rydd, vidde, skyer, mark, side: mk };
 }
