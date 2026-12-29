@@ -105,7 +105,7 @@ test('El og Rom: en sikring viser hva som henger på den, og veien til kartet', 
   await s.goto(t.url + '?demo#kurser'); await s.click('.skinne .sikring >> nth=1');
   await s.waitForSelector('.kursark >> text=Alt på samtidig'); await s.click('.kursark >> text=Vis i kartet');
   await s.waitForSelector('.p-punkt'); assert.equal(await s.evaluate(() => location.hash), '#plan'); assert.match(await s.title(), /^Plan/); assert.ok(await s.evaluate(() => window.SV.ui.plan.kurs));
-  await s.goto(t.url + '?demo#kurser'); await s.click('.kursrad >> nth=2'); await s.click('.kursark >> text=Slå av og test'); await s.waitForSelector('.kart-top >> text=Slå av denne sikringen'); await s.waitForSelector('.pt-toggle');
+  await s.goto(t.url + '?demo#kurser'); await s.click('.kursrad >> nth=2'); await s.click('.kursark >> text=Slå av og test'); await s.click('text=Jeg er klar'); await s.waitForSelector('.kart-top >> text=Slå av kurs 03'); await s.waitForSelector('.pt-toggle');
   await s.goto(t.url + '?demo#rom'); const hode = s.locator('.rom-hode', { hasText: 'Kjøkken' });
   assert.equal(await hode.getAttribute('aria-expanded'), 'false'); await hode.click(); assert.equal(await hode.getAttribute('aria-expanded'), 'true');
   await s.waitForSelector('.romark .rad.medmerke'); assert.deepEqual(feil, []); await c.close();

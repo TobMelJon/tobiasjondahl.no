@@ -1,3 +1,3 @@
-- Ferdig: runde 1–48. Siste: nesten tomt hus, rom uten navn.
-- I arbeid: ingenting, venter på funn.
+- Ferdig: runde 1–49. Siste: Sikringsrunden (#kurser/runde).
+- I arbeid: koble Homey-enheter til punkter.
 - Neste: finpuss av det gjennomgangen finner. Å følge med på: uten-nett-testen om ny utgave hang én gang uten kjent årsak.

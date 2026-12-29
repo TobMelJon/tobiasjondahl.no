@@ -170,9 +170,9 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent);flex:none
 .pt-toggle span{min-width:0;display:flex;flex-direction:column;line-height:1.3}
 .pt-toggle b{font-weight:600;overflow-wrap:anywhere}
 .pt-toggle small{font-size:12px;color:var(--ink-3)}
-.pt-toggle[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent)}
-.pt-toggle[aria-pressed="true"] i{background:var(--accent);border-color:var(--accent)}
-.pt-toggle[aria-pressed="true"] small{color:var(--accent)}
+.pt-toggle[data-v=dod]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.pt-toggle[data-v=dod] i{border-color:currentColor;background:linear-gradient(45deg,transparent 43%,currentColor 43% 57%,transparent 57%)}.pt-toggle[data-v=virker]{border-color:var(--ok)}.pt-toggle[data-v=virker] i{background:var(--ok);border-color:var(--ok);border-radius:50%}
+.pt-toggle[data-v=dod] small{color:inherit}.pt-toggle[data-v=virker] small{color:var(--ok)}
 .pt-add{min-height:52px;border:1.5px dashed var(--line-strong);border-radius:8px;background:transparent;color:var(--accent);font-weight:500}
 
 /* rader */
@@ -1049,3 +1049,7 @@ body.stengt:has(.inn) .top{display:none}
 @media print{#papir .smaa-ark{gap:0;grid-template-columns:repeat(5,35mm)}#papir .smaa{width:auto;height:20mm;padding:0;grid-template-columns:19mm minmax(0,1fr);gap:0;break-inside:avoid}#papir .smaa.av{display:none}#papir .smaa .lapp-kode{width:19mm;height:19mm}#papir .smaa b{font-size:7.5pt}#papir .smaa small{font-size:6.5pt}#papir .fort+.fort{break-before:page}#papir .fort-hode .lapp-kode{width:28mm;height:28mm}#papir .fort{font-size:11pt}#papir .t-fort .fort-nr{font-size:15pt}}
 .lapp-faner button{flex:1 0 auto;padding-inline:12px}
 .t-fort em{white-space:nowrap}
+.runde-for{display:grid;margin:0;padding:0;list-style:none}.runde-for li{display:grid;gap:2px;padding:14px 16px;border-top:1px solid var(--line)}.runde-for li:first-child{border-top:0}.runde-stopp{max-width:62ch;padding:12px 14px;border-left:4px solid var(--crit);background:var(--surface)}
+.sheet.runde-paa{display:grid;gap:10px;padding:16px;border-color:var(--accent)}.runde-rom{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;margin:-8px 0;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}.runde-rom::after{content:"";flex:none;width:8px;height:8px;margin:-4px 4px 0 0;border:solid var(--ink-3);border-width:0 2px 2px 0;transform:rotate(45deg)}.runde-rom[aria-expanded=true]::after{margin-top:4px;transform:rotate(225deg)}.runde-rom h3{flex:1;margin:0}.runde-navn{font-weight:600}.runde-ny{display:flex;flex-wrap:wrap;gap:8px}.runde-ny .btn{min-height:48px}.runde-plass{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:0}
+.sheet.runde-del{display:grid;gap:10px;padding:14px 16px}.runde-del h2{font-size:14px;font-weight:500;color:var(--ink-2)}.runde-del.obs{border-left:4px solid var(--warn)}.runde-del ul{display:grid;gap:8px;margin:0;padding:0;list-style:none}.runde-del li{display:grid}.runde-del .segment{justify-self:start}
+.kursrad>.chip{justify-self:end}
