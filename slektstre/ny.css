@@ -236,3 +236,5 @@ fieldset.relasjoner legend { padding: 0 10px 0 0; color: var(--blekk); }
 .legg-til { border-top-style: solid; }
 .vedlegg-skjema.nytt { border-style: solid; }
 [tabindex="-1"]:focus { outline: none !important; }
+
+.veien summary { color: inherit; }

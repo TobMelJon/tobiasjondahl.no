@@ -257,3 +257,8 @@ fieldset.relasjoner legend { padding: 0 10px 0 0; color: var(--blekk); font-size
     .tekst-bilde, .tekst-bilde.venstre { float: none; width: auto; margin: 1.4em 0; }
     .dagens-historie { grid-template-columns: none; } .dagens-bilde { width: 92px; height: 115px; font-size: 2.6rem; } .dagens-tittel { font-size: 2.1rem; }
 }
+
+/* Fortellingene: innrykk i stedet for luft mellom avsnittene, som ellers i boka */
+.side-innhold.fort .fort-tekst > p { margin: 0; }
+
+.veien summary { color: inherit; }
