@@ -1137,3 +1137,17 @@ body:has(.kart-bunn) #toast{bottom:calc(88px + env(safe-area-inset-bottom,0px))}
 .nk-panel ul,.nk-mangler ul{list-style:none;margin:0;padding:0}.nk-panel li,.nk-mangler li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid var(--line)}.nk-panel li .btn,.nk-mangler li .btn{flex:none}
 .nk-mangler{margin-top:12px}.nk-mangler summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}.nk-mangler summary::before{content:"";width:7px;height:7px;margin:0 12px 0 4px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .15s}.nk-mangler[open] summary::before{transform:rotate(45deg)}
 .hk-steg{margin:0 0 6px;padding-left:22px;display:grid;gap:7px;font-size:15px;line-height:1.45}.hk-steg li::marker{font-weight:700;color:var(--accent)}
+
+/* Ledninger og rør på planen (js/foring.js) */
+.p-foring{--fb:2.6px;outline:0;pointer-events:none;color:var(--ff)}.p-foring path{fill:none;stroke-linejoin:round;stroke-linecap:round}
+.p-foring .luft{stroke:var(--surface);stroke-opacity:.85;stroke-width:calc((var(--fb) + 3px)*var(--u))}.p-foring .strek{stroke:var(--ff);stroke-width:calc(var(--fb)*var(--u))}
+.p-foring.antatt .strek{stroke-linecap:butt;stroke-dasharray:calc(8px*var(--u)) calc(6px*var(--u))}
+.f-kaldt{--ff:#1769c2;--fb:3.4px}.f-varmt{--ff:#c2352b;--fb:3.4px}.f-avlop{--ff:#6b5a45;--fb:7px}.f-gulv{--ff:#b4571b;--fb:2.4px}.f-nett{--ff:#5b4bb3;--fb:2.4px}
+.f-avlop .kjerne{stroke:var(--surface);stroke-width:calc(2px*var(--u))}.p-foring.av{opacity:.13}.p-foring.paa{--fb:4.4px}.f-avlop.paa{--fb:9px}
+.f-lapp rect,.f-skift circle{fill:var(--surface);stroke:var(--ff);stroke-width:1.6}.f-lapp text{fill:var(--ink);font-size:11px;font-weight:700}.p-foring .f-skift path{stroke:var(--ink);stroke-width:2}
+.p-foring:focus-visible .luft{stroke:var(--accent);stroke-opacity:1}.langt .f-lapp{display:none}
+.p-styrer{fill:none;stroke:var(--ink);stroke-width:calc(2px*var(--u));stroke-dasharray:calc(1px*var(--u)) calc(6px*var(--u));stroke-linecap:round;pointer-events:none}.p-styrt{r:calc(19px*var(--mk));fill:none;stroke:var(--ink);stroke-width:calc(2px*var(--u));pointer-events:none}
+.p-bore{pointer-events:none}.p-bore circle{fill:var(--surface);fill-opacity:.7;stroke:var(--accent);stroke-width:2.5}.p-bore path{stroke:var(--accent);stroke-width:2.5;fill:none}
+.foring-status{margin:0 0 8px}.foring-lenker{display:flex;flex-direction:column;align-items:flex-end;gap:4px}.ark-fakta .lenkeknapp{text-align:right;min-height:32px}.bore .bore-vet{font-size:22px;text-transform:none;letter-spacing:0;color:var(--ink);margin:0 0 4px}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .f-kaldt{--ff:#6db1ff}:root:not([data-theme=light]) .f-varmt{--ff:#ff8a7c}:root:not([data-theme=light]) .f-avlop{--ff:#c9b394}:root:not([data-theme=light]) .f-gulv{--ff:#f0a06a}:root:not([data-theme=light]) .f-nett{--ff:#b3a6ff}}
+:root[data-theme=dark] .f-kaldt{--ff:#6db1ff}:root[data-theme=dark] .f-varmt{--ff:#ff8a7c}:root[data-theme=dark] .f-avlop{--ff:#c9b394}:root[data-theme=dark] .f-gulv{--ff:#f0a06a}:root[data-theme=dark] .f-nett{--ff:#b3a6ff}

@@ -21,6 +21,7 @@ Fem ting å fylle ut først, i denne rekkefølgen. Trykkene er talt på telefon 
 - Ferdig 29.12.2026: flere ting på samme sted blir ett merke med antall, med liste, høyde, over og under (`js/samlet.js`). Stikket bak ovnen har feltet `bak`.
 - Ferdig 29.12.2026: møbler flyttes, dreies og tas bort i «Rediger plan» (`rom.mobler`).
 - Ferdig 29.12.2026: «Tegne planen selv» i Innstillinger, av fra start. Av skjuler tegneverktøyene, og «Rediger plan» heter «Flytt ting». Møblene er av på kartet fra start.
+- Ferdig 29.12.2026: ledninger og rør som streker på planen, bryter viser lampen, og «Skal jeg bore her?» (`js/foring.js`).
 - Neste: bare rettelser.
 
 ## Ustabile tester

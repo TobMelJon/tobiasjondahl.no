@@ -202,6 +202,9 @@ function vPlan() {
   const et = etasjer();
   if (!et.length) return [h('div', { class: 'vhead' }, h('div', null, h('h1', { text: 'Plantegning' }))),
     SV.tomtForRom('Her kommer etasjene når rommene er lagt inn.')];
+  if (st.foring && (st.rediger || st.settPkt || st.valgt || st.ting || st.bunt || !SV.foring.finn(st.foring))) st.foring = '';
+  if (st.bore && (st.rediger || st.settPkt || st.valgt || st.ting || st.foring || st.bore.etasje !== st.etasje || !S.rom[st.bore.rom])) st.bore = null;
+  if (st.borevalg && (st.rediger || st.settPkt || st.bore)) st.borevalg = false;
   if (!tegner()) { st.stokk = false; st.apning = null; st.sett = ''; }
   if (!K) lagRamme();
   /* først etasjen med flest tegnede rom, og ute bare når det ikke finnes noe annet */
@@ -212,7 +215,7 @@ function vPlan() {
   if (st.mobel && (!st.rediger || !st.lag.mobler || st.ting || st.apning || st.bunt || st.valgt !== st.mobel.rom || !SV.mobler.finn(st.mobel.rom, st.mobel.id))) st.mobel = null;
   if (st.vegg && ((st.rediger && !tegner()) || st.ting || st.apning || st.bunt || st.mobel || (st.valgt !== st.vegg.a && st.valgt !== st.vegg.b) || !SV.vegg.mellom(st.etasje).some(o => o.a === st.vegg.a && o.b === st.vegg.b))) st.vegg = null;
   if (st.kurs && !S.kurser[st.kurs]) st.kurs = '';
-  svgEl.setAttribute('aria-label', 'Plantegning av ' + st.etasje); svgEl.classList.toggle('redigerer', st.rediger); K.rot.classList.toggle('red', st.rediger); K.rot.classList.toggle('setter', !!st.sett); K.rot.classList.toggle('setterpkt', !!st.settPkt); if (st.apning && !S.apninger[st.apning]) st.apning = null;
+  svgEl.setAttribute('aria-label', 'Plantegning av ' + st.etasje); svgEl.classList.toggle('redigerer', st.rediger); K.rot.classList.toggle('red', st.rediger); K.rot.classList.toggle('setter', !!st.sett || !!st.borevalg); K.rot.classList.toggle('setterpkt', !!st.settPkt); if (st.apning && !S.apninger[st.apning]) st.apning = null;
   const natt = !!SV.smartLag && SV.valg.les('kart') === 'natt' && !st.rediger, stand = SV.smartLag ? SV.smartLag((!!st.lag.smart || natt || SV.varme.smart()) && !st.rediger) : null; SV.smartStand = st.lag.smart ? stand : null;
   /* de oppdiktede lysene hører bare hjemme i eksempelhuset, eller når laget «Smart (eksempel)» er slått på */
   SV.nattStand = natt && stand && (st.lag.smart || ui.demo || !SV.smartEksempel()) ? stand : null; if (SV.smartStand && SV.smartEksempel()) for (const l of LAG) if (l[0] === 'smart') l[1] = 'Smart (eksempel)'; if (!SV.smartStand) LAG.at(-1)[1] = 'Smart';
@@ -224,8 +227,8 @@ function vPlan() {
   const varm = SV.varme.ledig(); K.rot.classList.toggle('varme', SV.varme.paa());
   K.lag = varm ? h('div', { class: 'kart-lag', role: 'group', 'aria-label': 'Hva varmekartet viser' }, SV.varme.rad()) : h('div', { class: 'kart-lag', role: 'group', 'aria-label': 'Hva kartet viser' }, ku ? kursKnapp : null, st.rediger || st.settPkt || ku ? null : SV.varme.knapp(), LAG.filter(([k]) => k !== 'mobler' || st.lag.mobler || !st.rediger || tegner()).concat(register().annet ? [['annet', 'Annet']] : []).map(lagKnapp), ku ? null : kursKnapp, h('button', { type: 'button', class: 'lagknapp', id: 'tegnemate', 'aria-haspopup': 'dialog', onclick: () => SV.valg.vis('kart') }, 'Tegnemåte'));
   const hint = st.sett ? (st.sett === 'dør' ? 'Trykk på veggen der døra er.' : st.sett === 'vindu' ? 'Trykk på veggen der vinduet er.' : 'Trykk på veggen der åpningen er.') : st.mobel ? 'Dra møbelet dit det skal stå.' : !tegner() ? 'Dra et punkt eller nettutstyr dit det skal stå.' : st.apning ? 'Dra den langs veggen, eller i endene.' : st.valgt ? 'Dra rommet, eller dra i en vegg.' : 'Trykk på et rom, en dør eller et punkt.';
-  bytt(K.topp, st.rediger ? h('div', { class: 'kart-redrad' }, h('span', { class: 'kart-hint', role: 'status', text: hint }), st.sett ? btn('Avbryt', () => { st.sett = ''; SV.render(); }, 'mini') : null) : K.sokrad,
-  st.rediger ? null : K.treff, K.lag, varm ? h('div', { class: 'varme-linje' }, SV.varme.forklaring()) : null);
+  bytt(K.topp, st.borevalg ? h('div', { class: 'kart-redrad' }, h('span', { class: 'kart-hint', role: 'status', text: 'Trykk på veggen du vil bore i.' }), btn('Avbryt', () => { st.borevalg = false; SV.render(); }, 'mini')) : st.rediger ? h('div', { class: 'kart-redrad' }, h('span', { class: 'kart-hint', role: 'status', text: hint }), st.sett ? btn('Avbryt', () => { st.sett = ''; SV.render(); }, 'mini') : null) : K.sokrad,
+  st.rediger || st.borevalg ? null : K.treff, K.lag, varm ? h('div', { class: 'varme-linje' }, SV.varme.forklaring()) : null);
   if (rulle && !ku) K.lag.scrollLeft = rulle;
   /* forklaringen tar plass øverst, så huset passes inn på nytt når den kommer eller går */
   /* rulles først når siden er satt inn, ellers nullstilles det */
@@ -237,7 +240,7 @@ function vPlan() {
   bytt(K.knapper, st.rediger ? h('div', { class: 'kart-steg' }, h('button', { type: 'button', class: 'kart-ik', id: 'kart_angre', 'aria-label': 'Angre', title: 'Angre', disabled: !SV.steg.harBak(), onclick: () => SV.steg.bak() }, ik('angre')), h('button', { type: 'button', class: 'kart-ik', id: 'kart_gjorom', 'aria-label': 'Gjør om', title: 'Gjør om', disabled: !SV.steg.harFram(), onclick: () => SV.steg.fram() }, ik('gjorom'))) : null,
     st.rediger ? btn('Ferdig', () => rediger(false), 'primary') : null, h('div', { class: 'kart-zoom' }, ikKnapp('pluss', 'Zoom inn', () => zoom(1.6, null, null, 220)), ikKnapp('minus', 'Zoom ut', () => zoom(1 / 1.6, null, null, 220)), ikKnapp('drei', 'Snu tegningen', () => { st.snuValg = !st.snudd; huskLag(); velgSnu(); if (st.valgt && !st.rediger) flyTilRom(st.valgt); else visAlt(0); }, 'snu'), ikKnapp('alt', 'Vis hele etasjen', () => visAlt())),
     st.rediger || smal() ? null : [SV.paa('utskrift') ? btn('Skriv ut', () => SV.skrivUtPlan(st.etasje)) : null, h('a', { class: 'btn', href: '#3d' }, 'Se i 3D'), rw(h('a', { class: 'btn', href: '#kartlegg' }, 'Kartlegg')), rw(btn(redigerNavn(), () => rediger(true), 'primary'))]);
-  const innhold = arket(), nk = [st.rediger, st.etasje, st.valgt, st.ting && st.ting.id, !!st.bunt, st.mobel && st.mobel.id, st.vegg && st.vegg.a + '/' + st.vegg.b, st.kurs, st.kursliste, st.stokk, st.rediger && st.apning, !!st.settPkt, st.settPkt && st.settPkt.fast].join();
+  const innhold = arket(), nk = [st.rediger, st.etasje, st.valgt, st.ting && st.ting.id, !!st.bunt, st.mobel && st.mobel.id, st.vegg && st.vegg.a + '/' + st.vegg.b, st.kurs, st.kursliste, st.stokk, st.rediger && st.apning, !!st.settPkt, st.settPkt && st.settPkt.fast, st.foring, st.bore && [st.bore.x, st.bore.y]].join();
   bytt(K.kropp, innhold); if (K.arkNokkel !== nk) { if (K.arkNokkel && !rolig() && !st.rediger) K.kropp.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 200, easing: 'ease-out' }); K.arkNokkel = nk; K.kropp.scrollTop = 0; }
   K.rot.dataset.ark = st.ark; K.rot.classList.toggle('valgtrom', !!st.valgt); K.tak.setAttribute('aria-expanded', String(st.ark !== 'liten'));
   solrad(); kompass();
@@ -250,7 +253,7 @@ function vPlan() {
 const redigerNavn = () => (SV.tegner() ? 'Rediger plan' : 'Flytt ting');
 function rediger(paa) { st.rediger = paa; st.lys = null; st.stokk = false; st.apning = null; st.sett = ''; st.ting = null; st.kurs = ''; st.kursliste = false; st.ark = 'liten'; lukkTreff(); SV.render(); if (!kam.rort) visAlt(); }
 function tilEtasje(e) { if (e === st.etasje) { visAlt(); return; } st.etasje = e; st.valgt = st.ting = null; if (st.ark === 'full') st.ark = 'halv'; if (!st.kurs) st.ark = 'liten'; SV.render(); if (!kam.rort || e === 'Ute' || K.varUte) visAlt(); K.varUte = e === 'Ute'; }
-function lukkArk() { if (st.settPkt) st.settPkt = null; else if (st.apning) st.apning = null; else if (st.mobel) st.mobel = null; else if (st.vegg) st.vegg = null; else if (st.bunt) st.bunt = null; else if (st.ting) st.ting = null; else if (st.valgt) st.valgt = null; else { st.kursliste = false; st.kurs = ''; } if (!st.valgt) st.ark = 'liten'; SV.render(); if (!st.valgt && !st.kurs) tilbake(); }
+function lukkArk() { if (st.foring || st.bore) { st.foring = ''; st.bore = null; } else if (st.settPkt) st.settPkt = null; else if (st.apning) st.apning = null; else if (st.mobel) st.mobel = null; else if (st.vegg) st.vegg = null; else if (st.bunt) st.bunt = null; else if (st.ting) st.ting = null; else if (st.valgt) st.valgt = null; else { st.kursliste = false; st.kurs = ''; } if (!st.valgt) st.ark = 'liten'; SV.render(); if (!st.valgt && !st.kurs) tilbake(); }
 
 /* ---------- arket: nederst på telefon, ved siden av på PC ---------- */
 const HOYDER = ['liten', 'halv', 'full'];
@@ -275,6 +278,8 @@ function arket() {
   if (st.rediger) return [st.stokk ? SV.malestokk(st.etasje, () => { st.stokk = false; SV.render(); visAlt(); }) : null,
     st.bunt ? buntKort() : st.ting ? SV.samlet.valg(st.ting) : null, st.mobel ? mobelark() : st.vegg ? veggark() : st.apning ? apningsark() : st.valgt ? romark(st.valgt) : [arkHode(kortEtasje(st.etasje), fot(os, ghosts)), !tegner() ? h('div', { class: 'blk' }, h('p', { class: 'small', text: 'Et punkt som ikke vises på kartet, finner du ved å trykke på rommet. Alt lagres med en gang.' })) : h('div', { class: 'blk ark-acts' }, h('div', { class: 'verktoy' }, verktoy('rom', 'Nytt rom', nyttRom), VEGGTING.map(setteknapp)), h('p', { class: 'small', text: (st.lag.mobler && SV.mobler && st.etasje !== 'Ute' ? 'Møblene kan dras dit de skal stå. ' : '') + 'Alt lagres med en gang. Én rute er 1 m.' }), h('div', { class: 'acts' }, st.stokk ? null : btn('Juster målestokken', () => { st.stokk = true; st.ark = 'halv'; SV.render(); }, 'mini'), btn('Høyder og tak', redigerBygg, 'mini')))],
     st.etasje === 'Ute' ? SV.ute.panel() : null, st.valgt || st.apning ? null : uterom.map(r => panel(r.id)), apningsboks(), bildeboks()];
+  if (st.bore) return [arkHode('Skal jeg bore her?', h('p', { class: 'meta', text: SV.foring.boretittel(st.bore) }), true), SV.foring.borekort(st.bore, { tilTing: velgTing, tilStrek: velgForing })];
+  if (st.foring) { const f = SV.foring.finn(st.foring); return [arkHode(SV.foring.navn(f), h('p', { class: 'meta', text: f.etasje }), true), SV.foring.innhold(f, { tilTing: velgTing, tilStrek: velgForing, tilKurs: id => { st.foring = ''; st.kurs = id; st.lag.el = true; st.ark = 'halv'; SV.render(); visAlt(); } })]; }
   if (st.vegg) return veggark();
   if (st.settPkt) return SV.punktark();
   if (st.valgt) return panel(st.valgt);
@@ -360,14 +365,14 @@ function kursark() {
   const k = { ...S.kurser[st.kurs], id: st.kurs }, sak = SV.runde.merke(k), ps = liste('punkter').filter(p => p.kursId === st.kurs).sort(SV.navnSort), rom = SV.romSortert().filter(r => ps.some(p => p.romId === r.id));
   return [arkHode(SV.kursTittel(k), h('p', { class: 'meta', text: [k.ampere ? k.ampere + ' A' : '', k.tverrsnitt ? nb(k.tverrsnitt) + ' mm²' : '', ps.length ? `${ps.length} ${ps.length === 1 ? 'punkt' : 'punkter'} i ${rom.length} rom` : 'ingen punkter lagt inn'].filter(Boolean).join(' · ') }), true),
     sak ? h('div', { class: 'blk acts' }, sak, h('a', { class: 'btn mini', href: '#kurser/runde/' + encodeURIComponent(k.id) }, 'Se saken')) : null, k.notat ? h('div', { class: 'blk' }, h('p', { class: 'note', text: k.notat })) : null,
-    rom.map(r => h('div', { class: 'blk' }, h('h3', { text: `${r.navn || 'Rom uten navn'}, ${kortEtasje(r.etasje).toLowerCase()}` }), ps.filter(p => p.romId === r.id).map(p => tingRad('punkter', p)))),
+    rom.map(r => h('div', { class: 'blk' }, h('h3', { text: `${r.navn || 'Rom uten navn'}, ${kortEtasje(r.etasje).toLowerCase()}` }), ps.filter(p => p.romId === r.id).map(p => tingRad('punkter', p)))), SV.foring.forKurs(st.kurs, velgForing),
     h('div', { class: 'blk' }, h('div', { class: 'acts' }, btn('Velg en annen', () => { st.kurs = ''; st.kursliste = true; st.ark = 'halv'; SV.render(); }, 'mini'), h('a', { class: 'btn mini ghost', href: '#kurser' }, 'Åpne sikringsskapet')))];
 }
 function tingKort() {
   const { c, id } = st.ting, x = { id, ...S[c][id] }, k = S.kurser[x.kursId], z = x.pos && typeof x.pos.z === 'number' ? x.pos.z : null, bilder = liste('dokumenter').filter(d => d[c === 'nett' ? 'nettId' : 'punktId'] === id);
   const linje = (a, b) => (b ? h('p', { class: 'ark-fakta' }, h('span', { text: a }), h('b', { text: b })) : null);
   return h('div', { class: 'blk ting-kort' }, h('div', { class: 'ting-topp' }, h('i', { class: 'merke stor' + (merkeFarge(c, x) ? '' : ' uten'), style: merkeFarge(c, x) ? `background:${merkeFarge(c, x)}` : null }, SV.ikon(x)), h('div', { class: 'grow' }, h('b', { text: x.navn || 'Uten navn' }), h('span', { class: 'meta', text: x.type || 'Annet' })), ikKnapp('lukk', 'Lukk ' + (x.navn || 'punktet'), () => { st.ting = null; SV.render(); })),
-    c === 'punkter' && SV.erEl(x.type) ? linje('Kurs', k ? SV.kursTittel(k) + (x.bekreftet ? ', testet' + (x.testet ? ' ' + SV.fmtDato(x.testet) : '') : ', ikke testet') : 'Ukjent') : null, k && c === 'punkter' && SV.runde.skalAv({ ...k, id: x.kursId }) ? h('p', { class: 'flag crit', text: 'Kursen skal stå av, det er en åpen sak på den.' }) : null, linje('Høyde over gulvet', z == null ? '' : nb2(z) + ' m'), SV.samlet.valg(st.ting), linje('Effekt', x.watt ? nb(x.watt) + ' W' : ''), linje('Merke', x.merke), c === 'punkter' ? SV.vannKort(x) : null, c === 'punkter' && SV.enhetPaa ? SV.enhetPaa(x) : null, SV.sted(x) || SV.hvor.erTing(x) ? null : h('p', { class: 'flag warn', text: 'Plasseringen er ikke satt.' }),
+    c === 'punkter' && SV.erEl(x.type) ? linje('Kurs', k ? SV.kursTittel(k) + (x.bekreftet ? ', testet' + (x.testet ? ' ' + SV.fmtDato(x.testet) : '') : ', ikke testet') : 'Ukjent') : null, k && c === 'punkter' && SV.runde.skalAv({ ...k, id: x.kursId }) ? h('p', { class: 'flag crit', text: 'Kursen skal stå av, det er en åpen sak på den.' }) : null, linje('Høyde over gulvet', z == null ? '' : nb2(z) + ' m'), SV.samlet.valg(st.ting), c === 'punkter' ? SV.foring.styring(id, velgTing) : null, linje('Effekt', x.watt ? nb(x.watt) + ' W' : ''), linje('Merke', x.merke), c === 'punkter' ? SV.vannKort(x) : null, c === 'punkter' && SV.enhetPaa ? SV.enhetPaa(x) : null, SV.sted(x) || SV.hvor.erTing(x) ? null : h('p', { class: 'flag warn', text: 'Plasseringen er ikke satt.' }),
     SV.hvor.innhold(x).length > 1 ? h('ul', { class: 'hvor-liste' }, SV.hvor.innhold(x).map(t => h('li', { text: t }))) : x.notat ? h('p', { class: 'note', text: x.notat }) : null,
     SV.bildene(bilder),
     h('div', { class: 'acts' }, rw(btn('Rediger', () => (c === 'nett' ? SV.nett.rediger(id) : SV.redigerPunkt(id)), 'mini')), c === 'punkter' && !st.rediger && (SV.hvor.erTing(x) || !SV.sted(x)) && SV.hvor.kanSettes(x.romId) ? rw(btn(SV.sted(x) ? 'Flytt' : 'Sett i kartet', () => SV.hvor.flytt(id), 'mini')) : null, rw(btn('Ta bilde', () => SV.taBilde({ tittel: x.navn, romId: x.romId || '', [c === 'nett' ? 'nettId' : 'punktId']: id }), 'mini')), k && !st.rediger ? btn('Vis hele kursen', () => { st.kurs = x.kursId; st.valgt = st.ting = null; st.lag.el = true; SV.render(); visAlt(); }, 'mini') : null));
@@ -380,7 +385,7 @@ function panel(id) {
   const romdel = l => l.map(q => tingRad('punkter', q));
   return [arkHode(r.navn || 'Rom', h('p', { class: 'meta', text: p ? `${nb2(p.b)} × ${nb2(p.d)} m, ${nb(rund(areal(p)))} m²` + (p.hoyde ? `, ${nb2(p.hoyde)} m under taket` : '') + (p.malt ? ' · målt opp' : ' · omtrentlige mål') : uten ? 'Punktene plasseres på uteplassene' : 'Ikke plassert på tegningen' }), st.valgt === id, p && r.etasje !== 'Ute' ? ikKnapp('tre', 'Se rommet i 3D', () => til3d(id)) : null),
     st.bunt ? buntKort() : null, st.ting && st.valgt === id ? tingKort() : null,
-    h('div', { class: 'blk ark-acts' }, r.notat ? h('p', { class: 'note', text: r.notat }) : null, rw(h('div', { class: 'acts' }, p || uten ? btn('Sett ut punkter', () => SV.settUt(id), 'mini primary') : null, uten || !SV.tegner() ? null : btn('Sett mål', () => redigerMal(id), 'mini' + (p ? '' : ' primary')), btn('Nytt punkt', () => SV.redigerPunkt(null, { romId: id }), 'mini'), btn('Ta bilde', () => SV.taBilde({ tittel: r.navn, romId: id }), 'mini'), btn('Rediger rom', () => SV.redigerRom(id), 'mini ghost'))), ps.length || saker.length ? btn('Ark til håndverker', () => SV.tilHandverker('rom', id), 'mini ghost') : null),
+    h('div', { class: 'blk ark-acts' }, r.notat ? h('p', { class: 'note', text: r.notat }) : null, rw(h('div', { class: 'acts' }, p || uten ? btn('Sett ut punkter', () => SV.settUt(id), 'mini primary') : null, uten || !SV.tegner() ? null : btn('Sett mål', () => redigerMal(id), 'mini' + (p ? '' : ' primary')), btn('Nytt punkt', () => SV.redigerPunkt(null, { romId: id }), 'mini'), btn('Ta bilde', () => SV.taBilde({ tittel: r.navn, romId: id }), 'mini'), btn('Rediger rom', () => SV.redigerRom(id), 'mini ghost'))), p && !uten ? btn('Skal jeg bore her?', () => { st.valgt = st.ting = null; st.borevalg = true; st.ark = 'liten'; SV.render(); }, 'mini ghost') : null, ps.length || saker.length ? btn('Ark til håndverker', () => SV.tilHandverker('rom', id), 'mini ghost') : null),
     saker.length ? h('div', { class: 'blk' }, h('h3', { text: 'Åpne saker' }), saker.map(q => h('button', { type: 'button', class: 'ark-rad', onclick: () => SV.apneSak(q.id) }, h('i', { class: 'merke sak a-' + (q.alvor || 'lav') }, s('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }, s('path', { d: SV.TEGN.sak }))), h('span', { class: 'ark-navn' }, h('b', { text: q.tittel }), q.nesteSteg ? h('span', { class: 'meta', text: q.nesteSteg }) : null)))) : null,
     h('div', { class: 'blk' }, h('h3', { text: 'Punkter' }), ps.length ? romdel(ps) : h('p', { class: 'small dim', text: 'Ingen punkter lagt inn.' })),
     nett.length || mal ? h('div', { class: 'blk' }, h('h3', { text: 'Nett' }), nett.map(q => tingRad('nett', q)), mal ? h('p', { class: 'small', text: 'Sist målt ' + [typeof mal.dbm === 'number' ? mal.dbm + ' dBm' : '', typeof mal.ping === 'number' ? nb(mal.ping) + (mal.pingTil ? ' ms til nettsiden' : ' ms til ruteren') : ''].filter(Boolean).join(', ') }) : null) : null,
@@ -396,6 +401,12 @@ function velgRom(id, flyDit) {
   st.etasje = r.etasje; st.valgt = id; st.ting = null; st.kursliste = false; if (st.ark === 'liten' && !st.rediger) st.ark = 'halv'; SV.render();
   if (!st.rediger && (flyDit || smal())) flyTilRom(id);
 }
+/* En strek på kartet. Ligger den i en annen etasje, byttes det dit. */
+function velgForing(id) { const f = SV.foring.finn(id); if (!f) return; st.etasje = f.etasje; st.valgt = st.ting = st.bunt = st.vegg = st.bore = null; st.kursliste = false; if (st.kurs && f.kursId !== st.kurs) st.kurs = ''; st.foring = id; if (st.ark === 'liten') st.ark = 'halv'; K.arkNokkel = ''; SV.render(); vedStrek(f.p); }
+/* Kartet flyttes så streken eller veggen ikke blir liggende under arket */
+function vedStrek(p) { const x = p.map(q => q[0]), y = p.map(q => q[1]); huskSted(); kam.rort = true; fly(vis({ x0: Math.min(...x) - 0.8, y0: Math.min(...y) - 0.8, x1: Math.max(...x) + 0.8, y1: Math.max(...y) + 0.8 }, 0, Math.max(smal() ? 60 : 80, ppm()))); }
+function bor(p, luft) { const w = SV.foring.veggVed(st.etasje, p.x, p.y, luft); if (!w) return false; st.valgt = st.ting = st.bunt = st.vegg = null; st.kurs = st.foring = ''; st.kursliste = st.borevalg = false; st.bore = w; st.ark = 'halv'; K.arkNokkel = ''; SV.render(); if (smal()) vedStrek([[w.x - 0.8, w.y - 0.8], [w.x + 0.8, w.y + 0.8]]); return true; }
+const strekvalg = () => ({ etasje: st.etasje, lag: st.lag, kurs: st.kurs, valgt: st.foring, bore: !!st.bore });
 function velgTing(c, id, flyDit = true) {
   const x = S[c][id], r = x && S.rom[x.romId]; if (!r) return;
   if (st.kurs && x.kursId !== st.kurs) st.kurs = '';
@@ -504,7 +515,7 @@ const varmeflater = () => [...oppsett(st.etasje), ...(st.etasje === 'Ute' && SV.
 function tegnKart() {
   const ny = K.etasje !== st.etasje, gml = K.etg, vist = st.rediger ? 'rediger' : [st.valgt, st.kurs, JSON.stringify(st.lag)].join();
   const os = oppsett(st.etasje).map(q => (drag && drag.id === q.r.id && drag.plan ? { ...q, ...drag.plan, ghost: false } : q)), paa = os.filter(q => !q.ghost), F = kam.u, apn = apningerI(st.etasje);
-  const nk = drag ? '' : [K.varme ? SV.varme.nokkel() : '', SV.dataNr, st.etasje, st.rediger, JSON.stringify(st.lag), JSON.stringify(st.settPkt), st.lag.smart || SV.nattStand ? SV.smartNr : '', SV.valg.les('kart'), !!SV.nattStand, proevNr, st.funnet, st.lag.mobler ? SV.moblerNr : '', st.valgt, st.ting && st.ting.id, st.bunt && st.bunt.ting.map(t => t.id).join('+'), st.mobel && st.mobel.rom + '/' + st.mobel.id, st.vegg && st.vegg.a + '/' + st.vegg.b, st.apning, st.sett, st.kurs, F.toFixed(4), st.solMin, st.lag.sol ? Math.floor(Date.now() / 60000) : ''].join();
+  const nk = drag ? '' : [K.varme ? SV.varme.nokkel() : '', SV.dataNr, st.etasje, st.rediger, JSON.stringify(st.lag), JSON.stringify(st.settPkt), st.lag.smart || SV.nattStand ? SV.smartNr : '', SV.valg.les('kart'), !!SV.nattStand, proevNr, st.funnet, st.lag.mobler ? SV.moblerNr : '', st.valgt, st.ting && st.ting.id, st.bunt && st.bunt.ting.map(t => t.id).join('+'), st.mobel && st.mobel.rom + '/' + st.mobel.id, st.vegg && st.vegg.a + '/' + st.vegg.b, st.apning, st.sett, st.kurs, st.foring, st.bore && [st.bore.x, st.bore.y], F.toFixed(4), st.solMin, st.lag.sol ? Math.floor(Date.now() / 60000) : ''].join();
   if (nk && nk === K.nokkel) return; K.nokkel = nk; kam.tegnetU = F;
   const g = [], bi = S.plan[nokkel(st.etasje)], bu = bi && bi.bilde ? SV.filUrl(bi.bilde) : null, r0 = rammeRundt(st.etasje);
   /* rutenettet: én rute er én meter */
@@ -540,6 +551,9 @@ function tegnKart() {
   if (st.lag.mal) g.push(...SV.kart.maal(st.etasje, paa, F));
   /* natt: vinduene i rom med lys på skinner utover */
   if (SV.valg.les('kart') === 'natt') for (const q of paa) if (lyser(q.r.id)) for (const v of vegger(q)) for (const a of apn) if (a.type === 'vindu' && paaVegg(a, v)) g.push(s('path', { d: `M${a.x1 * M} ${a.y1 * M}L${a.x2 * M} ${a.y2 * M}`, class: 'p-vindulys bred' }), s('path', { d: `M${a.x1 * M} ${a.y1 * M}L${a.x2 * M} ${a.y2 * M}`, class: 'p-vindulys' }));
+  if (!K.varme) for (const el of SV.foring.tegn({ ...strekvalg(), F, rett: RETT })) { el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); velgForing(el.dataset.foring); } }); g.push(el); }
+  if (st.bore) g.push(...SV.foring.boretegn(st.bore, F));
+  if (st.ting && st.ting.c === 'punkter' && !st.rediger) g.push(...SV.foring.buer(st.ting.id, st.etasje));
   /* punktene ligger over dørene, så de alltid kan leses og dras */
   if (st.funnet && !st.rediger) g.push(...funnet(F)); else st.funnet = null;
   K.bunter = finnBunter([...os, ...(st.etasje === 'Ute' ? liste('rom').filter(SV.ute.uten).map(r => ({ r })) : [])], F);
@@ -973,7 +987,7 @@ const finger = new Map(); let pan = null, knip = null;
 function nullPan(e) { pan = { x: e.clientX, y: e.clientY, kx: kam.x, ky: kam.y, flyttet: false, spor: [[e.timeStamp, e.clientX, e.clientY]], mal: e.target }; }
 function nullKnip() { const [a, b] = [...finger.values()], r = svgEl.getBoundingClientRect(), mx = (a.x + b.x) / 2 - r.left, my = (a.y + b.y) / 2 - r.top; const [vx, vy] = fraV(mx - kam.w / 2, my - kam.h / 2); kam.for = null; knip = { r, l: Math.hypot(a.x - b.x, a.y - b.y) || 1, u: kam.u, ax: kam.x + vx * kam.u / M, ay: kam.y + vy * kam.u / M }; }
 function ned(e) {
-  if (e.button) return;
+  clearTimeout(hold); if (e.button) return;
   cancelAnimationFrame(kam.anim); kam.anim = 0; lukkTreff(); if (document.activeElement === K.sok) K.sok.blur();
   finger.set(e.pointerId, { x: e.clientX, y: e.clientY }); try { svgEl.setPointerCapture(e.pointerId); } catch { /* eldre nettlesere */ }
   ui.laas = true;
@@ -996,7 +1010,13 @@ function ned(e) {
     const id = rg.dataset.rom, q = oppsett(st.etasje).find(o => o.r.id === id);
     drag = { id, start: tilArk(e), fra: q, hjorne: !!e.target.closest('[data-hjorne]'), flyttet: false, ting: pg ? { samling: pg.dataset.ting, id: pg.dataset.id } : null, px: e.clientX, py: e.clientY }; e.preventDefault(); return;
   }
-  nullPan(e);
+  nullPan(e); startHold(e);
+}
+/* Holder man på en vegg uten å dra, svarer kartet på om noe er kjent i den */
+let hold = 0, holdt = false;
+function startHold(e) {
+  holdt = false; if (st.rediger || st.settPkt || st.sett || K.varme) return; const p = tilArk(e), pil = e.pointerType;
+  hold = setTimeout(() => { if (!pan || pan.flyttet || finger.size !== 1) return; if (bor(p, Math.min(0.5, Math.max(0.2, (pil === 'mouse' ? 8 : 16) / ppm())))) { pan = null; holdt = true; if (navigator.vibrate) navigator.vibrate(15); } }, 550);
 }
 let ramme_ = 0;
 /* To fingre gir to meldinger per bilde. Kartet flyttes én gang per bilde. */
@@ -1053,6 +1073,7 @@ function trykk(e) {
     let x = p.x, y = p.y; const v = vegger(q).map(w => ({ w, a: (w.mx - x) * w.nx + (w.my - y) * w.ny })).filter(o => o.a >= 0 && o.a < 0.3).sort((a, b) => a.a - b.a)[0]; if (v) { x += v.w.nx * v.a; y += v.w.ny * v.a; }
     const f = z => Math.round(Math.max(0, Math.min(1, z)) * 1000) / 1000; Object.assign(st.settPkt, { romId: q.r.id, sted: { x: f((x - q.x) / q.b), y: f((y - q.y) / q.d) } }); st.valgt = q.r.id; if (st.settPkt.fast) SV.settFast(); else if (st.ark === 'liten') st.ark = 'halv'; SV.render(); return;
   }
+  if (st.borevalg) { if (!bor(tilArk(e), Math.max(0.3, 26 / ppm()))) toast('Trykk nærmere en vegg.'); return; }
   let best = null; const naer = e.pointerType === 'mouse' ? 6 : 14;
   for (const el of K.etg.querySelectorAll('[data-ting],[data-bunt]')) { const a = avMerke(el, e); if (a < naer && (!best || a < best.a)) best = { a, el }; }
   if (best && (!st.rediger || (best.a < 0 && !st.sett && !st.apning))) { if (best.el.dataset.bunt) { velgBunt(best.el.dataset.bunt); return; } velgTing(best.el.dataset.ting, best.el.dataset.id, false); if (smal()) velgTing(best.el.dataset.ting, best.el.dataset.id); return; }
@@ -1065,9 +1086,11 @@ function trykk(e) {
     const mt = st.lag.mobler && SV.mobler && !st.apning ? SV.mobler.ved(st.etasje, p.x, p.y, e.pointerType === 'mouse' ? 0 : 8 / ppm()) : null; if (mt) { velgMobel(mt.rom.id, mt.id); return; }
     if (st.apning) { st.apning = null; if (q) st.valgt = q.r.id; SV.render(); return; }
   }
+  if (!st.rediger && !K.varme) { const f = SV.foring.ved(strekvalg(), p.x, p.y, (e.pointerType === 'mouse' ? 6 : 11) / ppm()); if (f) { velgForing(f.id); return; } if (!q && (st.foring || st.bore)) { lukkArk(); return; } }
   if (q) velg(q.r.id); else if (best) velg(best.el.dataset.rom); else if (st.valgt || st.ting || st.kursliste) { st.valgt = st.ting = null; st.kursliste = false; st.ark = 'liten'; SV.render(); if (!st.rediger) tilbake(); }
 }
 function opp(e) {
+  clearTimeout(hold);
   finger.delete(e.pointerId); if (!finger.size) ui.laas = false;
   if (knip) { if (finger.size === 1) { const [f] = finger.values(); knip = null; pan = { x: f.x, y: f.y, kx: kam.x, ky: kam.y, flyttet: true, spor: [] }; } else if (!finger.size) { knip = null; } if (!finger.size) ferdig(); return; }
   if (pan) {
@@ -1077,6 +1100,7 @@ function opp(e) {
     const f = p.spor[0], s1 = p.spor[p.spor.length - 1]; if (f && s1 && s1[0] > f[0] && e.timeStamp - s1[0] < 60 && !rolig()) { const dt = s1[0] - f[0], vx = (s1[1] - f[1]) / dt, vy = (s1[2] - f[2]) / dt; if (Math.hypot(vx, vy) > 0.25) fly({ u: kam.u, ...panTil(-vx * 160, -vy * 160) }, 480); }
     ferdig(); return;
   }
+  if (holdt) { if (!finger.size) { holdt = false; ferdig(); } return; }
   if (!drag) return;
   const x = drag; drag = null;
   if (e.type === 'pointercancel') { SV.render(); return; }
@@ -1119,7 +1143,8 @@ function tast(e) {
 document.addEventListener('keydown', e => {
   if (!K || ui.view !== 'plan' || !svgEl.isConnected || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || SV.$('dlg').open || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
   if (e.key === '/') { e.preventDefault(); K.sok.focus(); }
-  else if (e.key === 'Escape' && (st.settPkt || st.apning || st.ting || st.valgt || st.kurs || st.kursliste)) {
+  else if (e.key === 'Escape' && st.borevalg) { e.preventDefault(); st.borevalg = false; SV.render(); }
+  else if (e.key === 'Escape' && (st.foring || st.bore || st.settPkt || st.apning || st.ting || st.valgt || st.kurs || st.kursliste)) {
     const id = st.valgt; e.preventDefault(); lukkArk();
     const el = id && [...K.etg.querySelectorAll('.p-gruppe')].find(g => g.dataset.rom === id); (el || svgEl).focus({ preventScroll: true });
   }
