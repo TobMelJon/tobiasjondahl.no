@@ -22,11 +22,13 @@
     <!-- Teksten venter til tegningen er klar, så den ikke blinker først. Kommer ikke skriptene, vises den likevel. -->
     <script>(k => { k.add('venter'); setTimeout(() => k.remove('venter'), 4000); })(document.documentElement.classList)</script>
     <link rel="stylesheet" href="forside/stil.css">
+    <link rel="stylesheet" href="forside/trekkspill/dogn.css">
     <!-- Slektstreet og huset hentes når pekeren nærmer seg lenken, så de åpner med en gang -->
     <script type="speculationrules">{"prefetch":[{"urls":["/slektstre/","/hus/","/kontakt/"],"eagerness":"moderate"}]}</script>
 </head>
 <body>
 <canvas id="felt" aria-hidden="true"></canvas>
+<canvas id="lys" aria-hidden="true"></canvas>
 
 <header id="meny">
     <a class="hjem" href="#topp">Tobias<span> Mellum Jondahl</span></a>
@@ -78,7 +80,8 @@
 <script src="forside/skrift.js"></script>
 <script src="forside/former.js"></script>
 <script>if (new URLSearchParams(location.search).get('slutt') === 'hei') document.write('<script src="forside/hei.js"><\/script>');</script> <!-- forslag, slås på med ?slutt=hei -->
-<script src="forside/tegner.js"></script>
+<script src="forside/trekkspill/dogn.js"></script>
+<script src="forside/trekkspill/tegner-dogn.js"></script>
 <script src="forside/side.js"></script>
 </body>
 </html>
