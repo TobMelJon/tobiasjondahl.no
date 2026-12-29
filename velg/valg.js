@@ -8,7 +8,9 @@ export const VALG = [
     ['side-om-side', 'Side om side', 'Treet og huset på samme strek.', '/forside/forslag/side-om-side/', F + 'side-om-side.webp'],
     ['merkelapper', 'Merkelapper', 'Som i dag, med lapper som går rett inn i husappen.', '/forside/forslag/merkelapper/', F + 'merkelapper.webp'],
     ['trekkspill', 'Trekkspill', 'Ordet du peker på, vokser, og trådene blir til det.', '/forside/forslag/trekkspill/', F + 'trekkspill.webp'],
-    ['bak-navnet', 'Bak navnet', 'Navnet ditt fyller skjermen, med trådene bak.', '/forside/forslag/bak-navnet/', F + 'bak-navnet.webp']] },
+    ['bak-navnet', 'Bak navnet', 'Navnet ditt fyller skjermen, med trådene bak.', '/forside/forslag/bak-navnet/', F + 'bak-navnet.webp'],
+    ['dognet', 'Døgnet', 'Følger klokka: lyst om dagen, mørkt og med lys i vinduene om natten.', '/forside/forslag/dognet/', F + 'dognet.webp'],
+    ['kart', 'Kart', 'En kyst av tråder, der menyen er stedene.', '/forside/forslag/kart/', F + 'kart.webp']] },
   { id: 'klang', del: 'Forsiden', navn: 'Farge på trådene', valg: [
     ['perlemor', 'Perlemor', 'Fargene i dag.', '/', F + 'naa.webp'],
     ['nordlys', 'Nordlys', 'Grønt, blått og lilla på kjølig papir.', '/forside/forslag/klanger/?klang=nordlys', F + 'nordlys.webp'],

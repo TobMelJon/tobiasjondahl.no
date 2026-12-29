@@ -14,3 +14,4 @@
 .levende #ord .paa span { opacity: 1; transition: opacity .5s .5s; }
 @media (min-width: 700px) { .levende #ord span { padding-right: 150px; } }
 @media (max-width: 699px) { .levende #ord span { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 48px); } }
+.levende #ord li { margin: 0; }
