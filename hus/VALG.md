@@ -52,3 +52,5 @@ Gjelder knappen «Sett ut punkter» på et rom.
 - **Strømmen i dag:** https://tobiasjondahl.no/hus/#smart
 - **Hvor er det:** søkefeltet i https://tobiasjondahl.no/hus/#plan
 - **Årshjul:** https://tobiasjondahl.no/hus/#vedlikehold
+- **Prosjekter:** https://tobiasjondahl.no/hus/#prosjekt (bilder før veggen lukkes, huskeliste til håndverkerne)
+- **Vann og avløp:** https://tobiasjondahl.no/hus/#vann (bereder, stoppekraner og sluk med alder og neste kontroll)
