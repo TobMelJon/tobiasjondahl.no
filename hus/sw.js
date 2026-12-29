@@ -4,8 +4,8 @@ const LAGER = 'hus-skall-1', EGNE = 'hus-skall-';
 const SIDEN = './';
 /* Nye filer i appen må inn her. hus/test/uten-nett.test.mjs sier fra når noe mangler. */
 const FILER = [SIDEN, 'stil.css', 'manifest.webmanifest', 'ikon/ikon.svg', 'ikon/ikon-180.png', 'ikon/ikon-192.png', 'ikon/ikon-512.png',
-  ...['kjerne', 'geometri', 'sol', 'nett', 'angre', 'symboler', 'kart', 'plan', 'dokumenter', 'hjem', 'valg', 'punkter', 'oppstart', 'api', 'api-demo', 'api-supabase', 'demo-data', 'lager', 'flett', 'kopi', 'filer', 'endringer', 'innstillinger', 'innlogging', 'import', 'tre-d', 'kartlegg', 'ute', 'malestokk', 'smart', 'smartside', 'hjembilde', 'mobler', 'utskrift', 'handverker'].map((n) => `js/${n}.js`),
-  ...['hus3d', 'bygg', 'flater', 'gange', 'merker', 'mobler', 'modell', 'sol3d', 'stil', 'styring', 'ute', 'utseende', 'vendor/three', 'husbilde', 'rundtur'].map((n) => `3d/${n}.js`),
+  ...['kjerne', 'geometri', 'sol', 'nett', 'angre', 'symboler', 'kart', 'plan', 'dokumenter', 'hjem', 'valg', 'punkter', 'oppstart', 'api', 'api-demo', 'api-supabase', 'demo-data', 'lager', 'flett', 'kopi', 'filer', 'endringer', 'innstillinger', 'innlogging', 'import', 'tre-d', 'kartlegg', 'ute', 'malestokk', 'smart', 'smartside', 'hjembilde', 'mobler', 'utskrift', 'handverker', 'hvor', 'aarshjul'].map((n) => `js/${n}.js`),
+  ...['hus3d', 'bygg', 'flater', 'gange', 'merker', 'mobler', 'modell', 'sol3d', 'stil', 'styring', 'ute', 'utseende', 'vendor/three', 'husbilde', 'rundtur', 'dogn'].map((n) => `3d/${n}.js`),
   '../slektstre/config.js', '../slektstre/vendor/supabase.js'].map((f) => new URL(f, self.registration.scope).href);
 const FRIST = 5000, HVERT = 10 * 60 * 1000;
 
@@ -32,7 +32,7 @@ self.addEventListener('activate', (e) => e.waitUntil((async () => {
 })()));
 
 const fraLager = async (f) => (await caches.open(LAGER)).match(f);
-/* Åpnet siden fra mellomlageret, tas resten derfra også */
+/* Kom siden eller en av filene fra mellomlageret, tas resten derfra også. Ellers venter hvert ledd av filer FRIST for seg når nettet dør. */
 const utenNett = new Set();
 async function nettForst(req, f, side) {
   const lagret = await fraLager(f), av = new AbortController(), t = lagret && setTimeout(() => av.abort(), FRIST);
@@ -55,5 +55,5 @@ self.addEventListener('fetch', (e) => {
     return;
   }
   if (!FILER.includes(u.href)) return;
-  e.respondWith(utenNett.has(e.clientId) ? fraLager(u.href).then((s) => s || fetch(req)) : nettForst(req, u.href));
+  e.respondWith(utenNett.has(e.clientId) ? fraLager(u.href).then((s) => s || fetch(req)) : nettForst(req, u.href, e.clientId));
 });

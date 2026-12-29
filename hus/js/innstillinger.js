@@ -92,6 +92,10 @@ SV.views.innstillinger = () => [
   h('div', { class: 'vhead' }, h('div', null, h('h1', { text: 'Innstillinger' }),
     h('p', { class: 'lede', text: app.api.erDemo ? 'Du ser på eksempelhuset.' : `Logget inn som ${app.bruker.epost}${ui.readOnly ? ', med bare lesetilgang' : ''}.` })),
   h('div', { class: 'acts' }, app.api.erDemo ? slettKnapp(() => { app.api.nullstill(); location.reload(); }, 'Nullstill eksempelet') : btn('Logg ut', app.loggUt))),
-  ...(SV.innstillingDeler || []).map((f) => f()),
-  vTilgang(), vLogg(), vFiler()
+  ...hopp([...(SV.innstillingDeler || []).map((f) => f()), vTilgang(), vLogg(), vFiler()])
 ];
+/* Snarveier øverst, laget av overskriftene på siden */
+function hopp(deler) {
+  const l = deler.flat().filter(Boolean).map((d) => [d, d.querySelector && d.querySelector('h2')]).filter(([, o]) => o);
+  return [l.length > 2 ? h('nav', { class: 'hopp-rad', 'aria-label': 'På denne siden' }, l.map(([d, o]) => h('button', { type: 'button', class: 'btn mini', onclick: () => { o.tabIndex = -1; o.focus({ preventScroll: true }); d.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } }, o.textContent))) : null, ...deler];
+}

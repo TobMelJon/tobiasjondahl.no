@@ -202,6 +202,7 @@ const stegKnapp = (vei, id, navn, d) => h('button', { type: 'button', class: 'bt
 function vRom(id) {
   const r = S.rom[id], n = plassert(id).length, u = uplassert(id).length;
   if (st.rom !== id) { st.serie = null; nullstill(); st.rom = id; }
+  if (ui.kommTil) { nullstill(); st.plasser = ui.kommTil; ui.kommTil = null; }
   for (const k of ['valgt', 'plasser']) if (st[k] && !(S[st[k].c][st[k].id] && S[st[k].c][st[k].id].romId === id)) st[k] = null;
   requestAnimationFrame(tegn);
   const nx = neste(id);

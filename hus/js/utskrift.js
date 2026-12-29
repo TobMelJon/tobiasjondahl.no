@@ -37,7 +37,7 @@ function navneplass(q, b, hh, mob) {
 export function tegning(etasje, mm, { mobler = true, mal = true, skrift = 1, hindre = [], uteplass = true } = {}) {
   const os = rommene(etasje), F = 2.5 * skrift / 11 * M / mm, g = [SV.kart.monstre(), ...SV.kart.murer(etasje, os)], ute = etasje === 'Ute';
   if (ute) g.push(...SV.ute.tegn(etasje, M, false, F));
-  for (const q of os) { const d = SV.kart.vei(hjorner(q)), gulv = SV.kart.gulv(q.r); g.push(s('path', { d, class: `p-rom g-${gulv} b-${SV.kart.bruk(q.r)}` })); if (gulv !== 'rolig') g.push(s('path', { d, class: 'p-monster', fill: `url(#m-${gulv})` })); }
+  for (const q of os) { const d = SV.kart.vei(hjorner(q)), gulv = SV.kart.gulv(q.r); g.push(s('path', { d, class: `p-rom g-${gulv} b-${SV.kart.bruk(q.r)}` })); if (gulv !== 'rolig') g.push(s('path', { d, class: 'p-monster', fill: `url(#m-${gulv})` })); if (SV.valg.les('kart') === 'akvarell') g.push(...SV.kart.akvarell(q)); }
   g.push(...SV.kart.delevegger(etasje, os)); if (mobler) g.push(...SV.moblerTegn(etasje, ''));
   for (const a of liste('apninger')) if (a.etasje === etasje && ['x1', 'y1', 'x2', 'y2'].every((k) => typeof a[k] === 'number')) g.push(SV.kart.apning(a, os, false));
   /* uten uteplass er bare trappene inne med */
@@ -90,11 +90,23 @@ function klarTilPapir() {
 function etterPapir() { if (!papir) return; papir.remove(); papir = null; document.documentElement.classList.remove('skriver'); SV.render(); }
 addEventListener('beforeprint', klarTilPapir); addEventListener('afterprint', etterPapir);
 
-SV.skrivUt = () => { klarTilPapir(); window.print(); };
+/* Bilder som ikke er kommet ennå, ville blitt hvite på papiret. Er alt på plass, skrives det ut med en gang. */
+let venterBilder = false;
+SV.skrivUt = async () => {
+  if (venterBilder) return;
+  const mangler = [...document.querySelectorAll('.hark img')].filter((b) => !b.complete), her = location.hash;
+  if (mangler.length) {
+    venterBilder = true; SV.toast('Henter bildene først …');
+    await Promise.race([Promise.all(mangler.map((b) => new Promise((ok) => { b.onload = b.onerror = ok; }))), new Promise((ok) => setTimeout(ok, 8000))]); venterBilder = false;
+    if (location.hash !== her) return;
+    if (mangler.some((b) => !b.naturalWidth)) SV.toast('Noen bilder kom ikke, og mangler på arket.');
+  }
+  klarTilPapir(); window.print();
+};
 SV.skrivUtPlan = (etasje) => SV.go('utskrift', () => { st.etasje = etasje || ''; });
 SV.views.utskrift = () => {
   const et = etasjer(), topp = h('div', { class: 'vhead' }, h('div', null, h('a', { href: '#plan', class: 'va-bak' }, '← Plan'), h('h1', { text: 'Skriv ut plan' })), et.length ? h('div', { class: 'acts' }, btn('Skriv ut eller lagre PDF', () => SV.skrivUt(), 'primary')) : null);
-  if (!et.length) return [topp, h('p', { class: 'lede', text: 'Ingen rom har mål ennå. Sett mål på rommene i planen, så kan den skrives ut.' })];
+  if (!et.length) return [topp, h('div', { class: 'empty' }, h('h2', { text: 'Ingen rom har mål ennå' }), h('p', { text: 'Sett mål på rommene i planen, så kan den skrives ut.' }), h('a', { class: 'btn primary', href: '#plan' }, 'Til planen'))];
   if (st.etasje !== 'alle' && !et.includes(st.etasje)) { const inne = et.filter((e) => e !== 'Ute'), sto = (SV.ui.plan || {}).etasje; st.etasje = inne.includes(sto) ? sto : inne[0] || et[0]; } /* etasjen du sto på i kartet, ellers den øverste inne */
   const sett = (k, v) => { st[k] = v; husk(); SV.render(); }, valg = (k, navn, l, naa = st[k], gjor = (v) => sett(k, v)) => h('div', { class: 'va-valg' }, h('span', { class: 'va-navn', text: navn }), h('div', { class: 'segment', role: 'group', 'aria-label': navn }, l.map(([v, t]) => h('button', { type: 'button', id: `va_${k}_${v}`, 'aria-pressed': String(naa === v), onclick: () => gjor(v) }, t))));
   /* ute kan få papiret den andre veien, og alle arkene i en utskrift må ha samme retning */

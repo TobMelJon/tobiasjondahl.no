@@ -3,7 +3,7 @@
 (() => {
 'use strict';
 const VALG = {
-  kart: { navn: 'Tegnemåte i kartet', l: [['arkitekt', 'Arkitekt', 'Mørke vegger, rolige gulv og dørslag.'], ['illustrert', 'Illustrert', 'Tregulv, fliser og skygge langs veggene.'], ['flat', 'Fargekart', 'Fargen viser hva rommet brukes til.'], ['blaakopi', 'Blåkopi', 'Hvite streker på blått, som gamle byggetegninger.']] },
+  kart: { navn: 'Tegnemåte i kartet', l: [['arkitekt', 'Arkitekt', 'Mørke vegger, rolige gulv og dørslag.'], ['illustrert', 'Illustrert', 'Tregulv, fliser og skygge langs veggene.'], ['flat', 'Fargekart', 'Fargen viser hva rommet brukes til.'], ['blaakopi', 'Blåkopi', 'Hvite streker på blått, som gamle byggetegninger.'], ['akvarell', 'Akvarell', 'Myke farger og ujevn strek, som malt for hånd.'], ['natt', 'Natt', 'Mørkt kart. Rom med lys på gløder.']] },
   farge: { navn: 'Farger i appen', l: [['blaa', 'Blå', 'Kjølig og nøytral.'], ['skog', 'Skog', 'Grønn og dempet.'], ['leire', 'Leire', 'Varm, med teglrødt.']] },
   punkt: { navn: 'Å legge inn punkter', l: [['rom', 'Rom for rom', 'Rommet fyller skjermen. Best når du går rundt i huset.'], ['kart', 'Rett i kartet', 'Trykk på stedet uten å forlate kartet.'], ['liste', 'Rask liste', 'Tell opp det som finnes nå, og sett det på plass senere.']] }
 };

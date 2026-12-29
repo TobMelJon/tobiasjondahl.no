@@ -11,7 +11,7 @@ const er = () => smart.kilde() === 'eksempel';
 let stopp = null, koblet = -1, venter = 0;
 function foelg(paa) {
   if (koblet !== SV.dataNr) { koblet = SV.dataNr; smart.koble({ rom: S.rom, punkter: S.punkter }); }
-  if (paa && !stopp) stopp = smart.lytt(() => { if (venter) return; venter = setTimeout(() => { venter = 0; SV.smartNr = (SV.smartNr || 0) + 1; if (ui.view === 'smart' || (ui.view === 'plan' && ui.plan.lag.smart)) SV.scheduleRender(); }, 60); });
+  if (paa && !stopp) stopp = smart.lytt(() => { if (venter) return; venter = setTimeout(() => { venter = 0; SV.smartNr = (SV.smartNr || 0) + 1; if (ui.view === 'smart' || (ui.view === 'plan' && (ui.plan.lag.smart || SV.nattStand))) SV.scheduleRender(); }, 60); });
   else if (!paa && stopp) { stopp(); stopp = null; }
 }
 smart.lyttStatus(() => { if (ui.view === 'smart') SV.scheduleRender(); });
@@ -70,6 +70,7 @@ function vKveld() {
   /* en dør som står åpen, skal ikke låses: da går bolten ut i løse lufta */
   /* en temperatur per rom, føleren først, soverommene øverst */
   const temp = new Map(); for (const e of v('measure_temperature')) if (S.rom[e.rom] && !ute(e) && (!temp.has(e.rom) || e.type === 'føler')) temp.set(e.rom, e.evner.measure_temperature);
+  const uteT = v('measure_temperature').filter((e) => ute(e) && !e.borte).sort((a, b) => (b.type === 'føler') - (a.type === 'føler'))[0];
   const temper = [...temp].sort(([a], [b]) => /sov/i.test(S.rom[b].navn || '') - /sov/i.test(S.rom[a].navn || '')), kan = inne.length || kanLaases.length, tell = (n, en, fl) => (n === 1 ? en : `${n} ${fl}`), gjor = [inne.length ? `slå av ${tell(inne.length, 'ett lys', 'lys')}` : '', kanLaases.length ? `lås ${tell(kanLaases.length, 'døra', 'dører')}` : ''].filter(Boolean).join(' og ');
   const n = inne.length + ulaast.length + aapne.length, gammelt = sta.ok === false;
   return [er() ? h('p', { class: 'sm-merke' }, h('b', { text: 'Eksempel. ' }), 'Ingenting i huset blir styrt. ', h('a', { href: '#innstillinger' }, 'Koble til Homey')) : gammelt ? h('p', { class: 'sm-merke', role: 'status' }, h('b', { text: 'Får ikke kontakt med Homey. ' }), sta.tid ? `Viser det som var kjent ${new Date(sta.tid).toLocaleString('nb-NO', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}.` : sta.feil) : null,
@@ -80,7 +81,7 @@ function vKveld() {
       h('section', { class: 'sheet kv-liste' }, aapne.map((e) => rad(e.navn, [e.type === 'vindu' ? 'Åpent' : 'Åpen', hvor(e)].filter(Boolean).join(' · '), null, 'obs')), ulaast.map((e) => rad(e.navn, staar(e) ? 'Ulåst · lukk døra først' : 'Ulåst', laast || gammelt || staar(e) ? null : btn('Lås', () => sett(e, 'locked', true), 'mini'), 'obs')),
         inne.map((e) => rad(e.navn, 'På', laast || gammelt ? null : btn('Slå av', () => sett(e, 'onoff', false), 'mini'), 'obs')),
         v('alarm_contact').length && !aapne.length ? rad('Dører og vinduer', 'Alt er lukket') : null, v('locked').length && !ulaast.length ? rad('Lås', 'Låst') : null, l.some(erLys) && !inne.length ? rad('Lys inne', 'Alt er av') : null, utelys.length ? rad('Utelys', 'På') : null, borte.length ? rad('Svarer ikke', borte.map((e) => e.navn).join(', ')) : null),
-      temper.length ? h('div', { class: 'kv-temp', role: 'group', 'aria-label': 'Temperatur' }, temper.map(([id, t]) => h('div', null, h('b', { text: grad(t) }), h('span', { class: 'meta', text: S.rom[id].navn || 'Rom' })))) : null]];
+      temper.length || uteT ? h('div', { class: 'kv-temp', role: 'group', 'aria-label': 'Temperatur' }, temper.map(([id, t]) => h('div', null, h('b', { text: grad(t) }), h('span', { class: 'meta', text: S.rom[id].navn || 'Rom' }))), uteT ? h('div', { class: 'ute' }, h('b', { text: grad(uteT.evner.measure_temperature) }), h('span', { class: 'meta', text: 'Ute' })) : null) : null]];
 }
 
 /* ---------- drømmen ---------- */
