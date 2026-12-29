@@ -17,9 +17,10 @@ import { visImport } from './importside.js';
 import { visHistorier } from './historier.js';
 import { visMini, lukkMini, miniApen } from './mini.js';
 import { kobleSok } from './sok.js';
+import { vilHaDemo, nokkel } from './lager.js';
 
-const INVITASJON = 'slekt.invitasjon';
-const FESTET = 'slekt.festet';
+const INVITASJON = nokkel('slekt.invitasjon');
+const FESTET = nokkel('slekt.festet');
 
 const app = {
   api: null,
@@ -147,7 +148,10 @@ async function start() {
     $('#laster').textContent = e.message;
     return;
   }
-  $('#demoMerke').hidden = !app.api.erDemo;
+  // Åpnet med ?demo: en tydelig linje øverst, og ingenting å logge ut av
+  $('#demoLinje').hidden = !vilHaDemo();
+  $('#loggUt').hidden = vilHaDemo();
+  $('#demoMerke').hidden = !app.api.erDemo || vilHaDemo();
   app.api.paaInnloggingEndret(() => oppfrisk());
   koblGrensesnitt();
   await oppfrisk();
@@ -712,7 +716,7 @@ function koblGrensesnitt() {
     await app.api.loggUt();
     history.replaceState(null, '', location.pathname);
     app.meg = null;
-    localStorage.removeItem('slekt.fortelling');
+    localStorage.removeItem(nokkel('slekt.fortelling'));
     app.fortellingerTil = undefined;
     app.tegnetRot = null;
     app.treRot = null;

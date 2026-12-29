@@ -1,5 +1,6 @@
 // Adminsiden: invitasjoner, ting å sjekke, duplikater, papirkurv, endringslogg og medlemmer.
 import { h, feilmelding, melding } from './hjelp.js';
+import { vilHaDemo, delingsadresse } from './lager.js';
 import { lukkKnapp, personBrikke, visInvitasjon, invitasjonsLenke } from './profil.js';
 import { avvikIHeleTreet, finnDuplikater, parNokkel, synligeIder } from './regler.js';
 import { navnMedAar, livTekst, fulltNavn, erDod } from './person.js';
@@ -71,7 +72,7 @@ export async function visAdmin(app, side, { slaa = null } = {}) {
           melding(`${p.navn} er koblet til ${epost.toLowerCase()} og kan bruke slektstreet nå.`, 'ok', { varighet: 10000 });
           await app.lastPersoner();
         } else {
-          melding(`Klart. Når ${epost.toLowerCase()} logger inn på slektstreet, blir de koblet til ${p.navn}. Send dem adressen ${location.origin}${location.pathname}`, 'ok', { varighet: 15000 });
+          melding(`Klart. Når ${epost.toLowerCase()} logger inn på slektstreet, blir de koblet til ${p.navn}. Send dem adressen ${delingsadresse()}`, 'ok', { varighet: 15000 });
         }
         tegnPaaNytt();
       } catch (err) {
@@ -517,7 +518,8 @@ export async function visAdmin(app, side, { slaa = null } = {}) {
 
   const demo = app.api.erDemo ? h('section', {},
     h('h2', {}, 'Demo-modus'),
-    h('p', {}, 'Siden er ikke koblet til Supabase ennå, så alt lagres bare i denne nettleseren. Se slektstre/README.md for hvordan du kobler den til.'),
+    h('p', {}, vilHaDemo() ? 'Alle her er oppdiktet. Det du endrer, lagres bare i denne nettleseren.'
+      : 'Siden er ikke koblet til Supabase ennå, så alt lagres bare i denne nettleseren. Se slektstre/README.md for hvordan du kobler den til.'),
     h('button', {
       type: 'button', class: 'knapp fare',
       onclick: () => {

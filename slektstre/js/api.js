@@ -1,10 +1,11 @@
-// Velger datakilde: Supabase hvis config.js er fylt ut, ellers demo-modus i nettleseren.
+// Velger datakilde. ?demo gir alltid det oppdiktede treet. Ellers Supabase hvis config.js er fylt ut, og demo-modus hvis ikke.
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../config.js';
 import { DemoApi } from './api-demo.js';
 import { SupabaseApi } from './api-supabase.js';
+import { vilHaDemo } from './lager.js';
 
 export async function lagApi() {
-  if (SUPABASE_URL && SUPABASE_ANON_KEY) {
+  if (!vilHaDemo() && SUPABASE_URL && SUPABASE_ANON_KEY) {
     await lastSkript(new URL('../vendor/supabase.js', import.meta.url).href);
     // «implicit»: lenken i e-posten virker i hvilken som helst nettleser, ikke bare i den du ba
     // om koden fra (slik «pkce» krever). Det gjør at folk kan trykke på lenken fra mobilen.
