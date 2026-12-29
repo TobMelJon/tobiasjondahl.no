@@ -20,7 +20,8 @@ function siste() {
   for (const m of liste('nettmal')) { const k = String(m.sted || '').trim().toLowerCase(); if (!ut[k] || naar(m) > naar(ut[k])) ut[k] = m; }
   return Object.values(ut).sort((a, b) => String(a.sted || '').localeCompare(String(b.sted || ''), 'nb'));
 }
-function sisteFor(romId) { let u = null; for (const m of liste('nettmal')) if (m.romId === romId && (!u || naar(m) > naar(u))) u = m; return u; }
+/* Den nyeste i rommet. Har noen av dem signal, gjelder den nyeste av dem, så en måling med bare hastighet ikke skjuler signalet. */
+function sisteFor(romId) { let u = null; for (const m of liste('nettmal')) if (m.romId === romId && (!u || tall(m.dbm) > tall(u.dbm) || (tall(m.dbm) === tall(u.dbm) && naar(m) > naar(u)))) u = m; return u; }
 SV.nett = { signal, sisteFor };
 
 const barn = id => liste('nett').filter(n => (n.forelderId || '') === id).sort((a, b) => ((a.sort || 0) - (b.sort || 0)) || SV.navnSort(a, b));
