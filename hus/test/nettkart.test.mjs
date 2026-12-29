@@ -70,3 +70,14 @@ test('hus med tegnet omriss, enheter på samme sted, og hus uten tegning', async
   await s.click('.nk-enhet:has-text("2")'); const l = await s.locator('#nk_panel li').allInnerTexts(); assert.match(l[0], /Node i stua/); assert.match(l[1], /TV i stua/, 'øverst først'); await s.click('#nk_panel li:has-text("TV i stua") >> text=Åpne'); assert.equal(await s.inputValue('#f_navn'), 'TV i stua'); await s.keyboard.press('Escape');
   await s.evaluate(() => { const V = window.SV; for (const [k, r] of Object.entries(V.S.rom)) V.write('rom', k, { ...r, plan: undefined }); V.render(); }); assert.match(await s.locator('#view').innerText(), /Kartet kommer når rommene er tegnet/); await s.context().close();
 });
+
+test('trangt rom: navnet på noden står ved siden av merket, ikke oppå døra eller romnavnet', async () => {
+  for (const valg of [PC, MOBIL]) {
+    const s = await side(valg); await s.evaluate(() => { const V = window.SV, S = V.S; for (const c of ['apninger', 'nettmal', 'nett', 'rom']) for (const k of Object.keys(S[c])) V.remove(c, k); V.write('meta', 'bygg', { ...S.meta.bygg, omriss: undefined });
+      const rom = (id, navn, x, y, b, d) => V.write('rom', id, { navn, etasje: '1. etasje', plan: { x, y, b, d, malt: true } }); rom('v', 'Bod', 0, 0, 4, 6); rom('g', 'Inngang', 4.1, 0, 2, 2.6); rom('h', 'Hybel', 6.2, 0, 4, 6); rom('k', 'Kjeller', 4.1, 2.7, 2, 3.3);
+      V.write('apninger', 'd', { etasje: '1. etasje', type: 'dør', x1: 4.7, y1: 2.65, x2: 5.6, y2: 2.65 }); V.write('nett', 'n', { navn: 'Wifi i gangen nede', type: 'Wifi-node', romId: 'g', merke: '', forelderId: '' }); V.ui.nettkart.etasje = '1. etasje'; V.render(); });
+    const r = await s.evaluate(() => { const bx = (e) => e.getBoundingClientRect(), o = (a, b) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)), n = bx(document.querySelector('.nk-navn')), f = bx(document.querySelector('.nk-svg'));
+      return { navn: [...document.querySelectorAll('.nk-tekst')].map((e) => o(n, bx(e))), dor: o(n, bx(document.querySelector('[data-apn="d"], .p-dor, .p-apning') || document.querySelector('.nk-enhet'))), inne: n.left >= f.left - 1 && n.right <= f.right + 1 }; });
+    assert.ok(r.navn.every((x) => x < 12) && r.dor < 12 && r.inne, JSON.stringify(r)); if (process.env.BILDE) await s.locator('#nettkart').screenshot({ path: process.env.BILDE + valg.viewport.width + '.png' }); await s.context().close();
+  }
+});
