@@ -14,7 +14,7 @@ import { bakVeggene } from './bakvegg.js';
 import { gavlakse, klipp, nyttPlan, snittbryter, stykke, utenforVegg } from './snitt.js';
 import { dagsplan, spillDogn } from './dogn.js';
 import { lagVarmegulv } from './varmegulv.js';
-import { dagsbane, himmelnavn, innst, kl, nesteOpp, solPos, synlig } from './sol3d.js';
+import { bakFjell, dagsbane, himmelnavn, innst, kl, nesteOpp, solPos, synlig } from './sol3d.js';
 import { STIL } from './stil.js';
 import { moblerEtasje } from './mobler.js';
 import { lagGange, OYE } from './gange.js';
@@ -849,7 +849,7 @@ export function lagHus3d(element, { data, onVelg, onEtasje, onLys, onSkap, onPla
     else if (lag.sol && solInfo && H.ramme && !dogn) {
       const { p, oppe, kjent, ms, inn } = solInfo;
       if (p.alt < -0.833) { const n = nesteOpp(ms, inn.lat, inn.lon); l.push(`Sola er nede kl. ${kl(ms)}.` + (n ? ` Den står opp ca. ${kl(n)}.` : '')); }
-      else l.push(oppe ? `Kl. ${kl(ms)} står sola i ${himmelnavn(p.az)}, ${Math.max(0, Math.round(p.alt))}° opp.` : `Sola er bak en hindring i ${himmelnavn(p.az)}.`);
+      else l.push(oppe ? `Kl. ${kl(ms)} står sola i ${himmelnavn(p.az)}, ${Math.max(0, Math.round(p.alt))}° opp.` : `Sola er bak ${bakFjell(p, inn) ? 'fjellet' : 'en hindring'} i ${himmelnavn(p.az)}.`);
       if (!kjent) l.push('Retningen på huset mangler, så lyset er ikke riktig.');
     }
     const t = JSON.stringify(l); if (melding.dataset.t !== t) {
