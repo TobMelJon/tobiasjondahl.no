@@ -2081,3 +2081,27 @@ a.sti-steg:hover { color: var(--blekk); text-decoration: underline; }
     .historie-kapitler { gap: 0; flex-direction: column; font-size: 1.05rem; }
     .historie-kapitler a, .historie-kapitler .dempet { display: flex; align-items: center; min-height: 44px; }
 }
+/* Kort info, menyen, visningsvalgene, stien og innloggingen */
+@media (max-width: 760px) {
+    .mini-rel { font-size: 1rem; letter-spacing: 0; text-transform: none; }
+    .mini-rel::first-letter { text-transform: uppercase; }
+    .mini h2 { font-size: 1.45rem; }
+    .mini-fodt, .mini-felles, .mini-fakta { font-size: 1rem; }
+    .mini-historie { font-size: 1.05rem; }
+    .mini-knapper .knapp { flex: 1 1 auto; min-height: 48px; font-size: 1.05rem; }
+    .mini-lukk { width: 48px; height: 48px; font-size: 30px; }
+    .mini-topp { padding-right: 40px; }
+    .meny-innhold a, .meny-innhold button { display: flex; align-items: center; box-sizing: border-box; min-height: 48px; font-size: 1.05rem; }
+    .meny-epost { font-size: 1rem; }
+    .visning-panel legend, .visning-opp label { font-size: 0.95rem; letter-spacing: 0; text-transform: none; }
+    .visning-valg { padding: 10px 8px; font-size: 1.05rem; }
+    .visning-valg input { width: 22px; height: 22px; }
+    .visning-valg small, .visning-opp small { font-size: 0.95rem; }
+    .visning-opp select { min-height: 46px; }
+    .sti { font-size: 1rem; }
+    .sti-hjem { min-height: 44px; padding: 0 14px; }
+    a.sti-steg { display: inline-flex; align-items: center; min-height: 44px; }
+    .innlogging .skjema input[type="text"], .innlogging .skjema input[type="email"] { min-height: 48px; }
+    .innlogging .hint { font-size: 1rem; }
+    .innlogging .lenkeknapp { min-height: 44px; font-size: 1.05rem; }
+}
