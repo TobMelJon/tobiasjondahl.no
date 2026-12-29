@@ -1,7 +1,7 @@
 // Personsiden: hver person har sin egen side, bygd opp som en artikkel i et oppslagsverk,
 // med fanene Les, Rediger og (for admin) Historikk.
 import { h, initialer, feilmelding, melding } from './hjelp.js';
-import { FARGER, PARTNERFORMER, AVSLUTNING, FORELDERTYPER, blodsband, aneavfallTekst, foranTil } from './relasjoner.js';
+import { FARGER, PARTNERFORMER, AVSLUTNING, FORELDERTYPER, blodsband, aneavfallTekst, foranTil, stegOrd } from './relasjoner.js';
 import { erDod, aarKort, iSted, stedUten } from './person.js';
 import { visDato, visDatoISetning, alderTekst } from './dato.js';
 import { finnAvvik } from './regler.js';
@@ -110,7 +110,9 @@ export function ingressMd(app, p, r) {
   if (parentes.length) forste += ` (${escMd(parentes.join(', '))})`;
   const fraId = app.meg.personId && s.byId.has(app.meg.personId) ? app.meg.personId : app.treRot;
   const rel = ((r && r.tekst) || '').replace(/\s*\(.*\)$/, '').toLowerCase();
-  if (rel && r.type !== 'ukjent' && fraId && fraId !== p.id) forste += ` ${dod ? 'var' : 'er'} ${escMd(foranTil(rel))} til ${lenkeMd(app, fraId)}.`;
+  if (r && r.fjern && fraId) {
+    forste += ` ${dod ? 'var' : 'er'} ${r.fjern.id ? 'fjernt i slekt' : 'i slekt'} med ${lenkeMd(app, fraId)} gjennom ${r.fjern.id ? lenkeMd(app, r.fjern.id) : r.fjern.ord}.`;
+  } else if (rel && r.type !== 'ukjent' && fraId && fraId !== p.id) forste += ` ${dod ? 'var' : 'er'} ${escMd(foranTil(rel))} til ${lenkeMd(app, fraId)}.`;
   else forste += '.';
 
   const setninger = [forste];
@@ -129,6 +131,17 @@ export function ingressMd(app, p, r) {
     setninger.push(`${pron} ${dod ? 'hadde' : 'har'} ${antall} barn: ${oppramsing(barn.map((b) => lenkeMd(app, b))).join('')}.`);
   }
   return setninger.join(' ');
+}
+
+/** Slektskapet i overskrift og faktaboks. Fjern slekt får med hvem det går gjennom. */
+const slektskapTekst = (app, r) => (r.fjern && r.fjern.id ? `Fjern slekt gjennom ${app.slekt.byId.get(r.fjern.id).kortnavn}` : r.tekst);
+
+/** «Vis veien»: alle leddene fram til den som er fjernt i slekt, som navn man kan trykke på */
+function veien(app, r) {
+  const fraId = app.meg.personId && app.slekt.byId.has(app.meg.personId) ? app.meg.personId : app.treRot;
+  const punkt = (id, ord, siste) => h('li', {}, siste ? h('strong', {}, app.slekt.byId.get(id).navn) : personLenke(app, id), h('span', { class: 'veien-ord' }, ord));
+  return h('details', { class: 'veien' }, h('summary', {}, 'Vis veien'),
+    h('ol', {}, punkt(fraId, fraId === app.meg.personId ? 'deg' : ''), r.vei.map((s, i) => punkt(s.id, stegOrd(app.slekt, s), i === r.vei.length - 1))));
 }
 
 /** Innledningen som avsnitt på siden */
@@ -177,7 +190,7 @@ export function infoboks(app, p, r, erMeg) {
   rad('Barn', linjer(s.barn(p.id)));
   const sosken = s.sosken(p.id);
   rad('Søsken', sosken.length > 8 ? `${sosken.length} søsken` : linjer(sosken));
-  if (!erMeg && r.tekst && r.type !== 'ukjent') rad('Slektskap', r.tekst);
+  if (!erMeg && r.tekst && r.type !== 'ukjent') rad('Slektskap', slektskapTekst(app, r));
   const fra = app.meg.personId && s.byId.has(app.meg.personId) ? app.meg.personId : app.treRot;
   if (fra && s.byId.has(fra) && fra !== p.id) rad('Felles ane', aneavfallTekst(s, fra, p.id) || null);
   if (!p.ukjent) rad('Bruker', p.brukerId ? h('span', { class: 'wiki-bruker aktiv' }, 'Har egen bruker') : h('span', { class: 'wiki-bruker' }, 'Ingen bruker ennå'));
@@ -250,7 +263,7 @@ export function sideSkall(app, p, modus) {
     h('div', { class: 'wiki-stripe' },
       h('a', { class: 'wiki-tilbake', href: app.treRute() }, '← Tilbake til treet')),
     h('header', { class: 'wiki-topp' },
-      h('p', { class: 'wiki-kilde' }, 'Fra Slekta vår', erMeg ? ' · din egen side' : (r.tekst && r.type !== 'ukjent' ? ` · ${r.tekst.toLowerCase()}` : '')),
+      h('p', { class: 'wiki-kilde' }, 'Fra Slekta vår', erMeg ? ' · din egen side' : (r.tekst && r.type !== 'ukjent' ? ` · ${r.fjern ? slektskapTekst(app, r).replace(/^./, (b) => b.toLowerCase()) : r.tekst.toLowerCase()}` : '')),
       h('h1', {}, navn),
       navnEkstra ? h('p', { class: 'profil-navn-ekstra' }, navnEkstra) : null,
       h('div', { class: 'wiki-fanerad' }, faner, handlinger)),
@@ -459,6 +472,7 @@ export function visProfil(app, side, id, til = null) {
     infoboks(app, p, r, erMeg),
     // Innledningen lages av opplysningene, til noen skriver den om for hånd
     egenInnledning ? null : ingress(app, p, r),
+    r.fjern ? veien(app, r) : null,
     innledningNoder.length ? h('div', { class: `wiki-tekst innledning${egenInnledning ? ' egen' : ''}` }, innledningNoder) : null,
     seksjoner.filter((x) => !x.el.hidden).length > 1 || tekstSeksjoner.length ? innhold : null,
     ...seksjoner.map((x) => x.el)

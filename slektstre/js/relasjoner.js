@@ -208,8 +208,23 @@ export function relasjon(slekt, fra, til) {
   const navn = navngi(slekt, fra, til, vei);
   const merknader = [...(navn.merknader || [])];
   if (vei.some((s) => s.kant && s.kant.sikkerhet === 'usikker')) merknader.push('antatt');
-  const tekst = merknader.length ? `${navn.tekst} (${merknader.join(', ')})` : navn.tekst;
-  return { tekst, type: navn.type, vei };
+  const med = (tekst) => (merknader.length ? `${tekst} (${merknader.join(', ')})` : tekst);
+  const fjern = fjernt(vei, navn.ledd);
+  if (fjern) return { tekst: med(`I slekt gjennom ${fjern.ord}`), type: navn.type, vei, fjern };
+  return { tekst: med(navn.tekst), type: navn.type, vei };
+}
+
+/**
+ * «Ektemanns brors sønns sønns svigersønns far» kan ingen lese. Går veien gjennom en partner (eller et felles
+ * barn) og er på mer enn fire ledd, eller gjennom flere partnere og på mer enn tre, gir dette
+ * { ord: 'ekteskap', id }: `id` er den nærmeste som binder slektene sammen, eller null når det er flere bånd.
+ * Slekt uten partnere imellom er alltid som før.
+ */
+function fjernt(vei, ledd = 0) {
+  const band = vei.flatMap((s, i) => (s.steg === 'p' || (s.steg === 'd' && vei[i + 1] && stegOpp(vei[i + 1].steg)) ? [i] : []));
+  if (!band.length || ledd <= (band.length > 1 ? 3 : 4)) return null;
+  const gift = band.every((i) => vei[i].kant && vei[i].kant.variant === 'gift');
+  return { ord: gift ? 'ekteskap' : 'andre', id: band.length > 1 ? null : vei[Math.max(0, band[0] - 1)].id };
 }
 
 const kjonnOrd = (p, mann, kvinne, noytral) => (p && p.kjonn === 'm' ? mann : p && p.kjonn === 'k' ? kvinne : noytral);
@@ -233,7 +248,7 @@ export const foranTil = (tekst) => tekst
   .replace(/^(f)orlovede\b/i, '$1orloveden');
 
 /** Ett steg som ord: «far», «stemor», «datter», «samboer» … */
-function stegOrd(slekt, s) {
+export function stegOrd(slekt, s) {
   const p = slekt.byId.get(s.id);
   const v = s.kant && s.kant.variant;
   const forstavelse = v === 'ste' ? 'ste' : v === 'foster' ? 'foster' : '';
@@ -248,16 +263,31 @@ const loseBand = (k) => k.variant === 'kjaerester' || k.variant === 'forlovet';
 const eieform = (ord) => (/s$/.test(ord) ? ord : ord + 's');
 const vanligKant = (s) => !s.kant || s.kant.variant === 'biologisk' || s.kant.variant === 'adoptiv';
 
+/** Hvor mange ledd det går rett opp fra `i`, uten det siste når det er en del av «bror» eller «stefar» */
+function rettOpp(vei, i, naa) {
+  let n = i;
+  while (n < vei.length && stegOpp(vei[n].steg) && vanligKant(vei[n])) n++;
+  const etter = vei[n];
+  const delt = etter && ((etter.steg === 'd' && vanligKant(etter)) || (etter.steg === 'p' && naa(etter.kant)));
+  return n - i - (delt ? 1 : 0);
+}
+
 /** «Stefars mor», «Stemors bror», «Fars samboers datter»: når ingen vanlig betegnelse passer */
 function kjede(slekt, vei) {
   const ord = [];
   const naa = (k) => k && !k.avsluttet && !loseBand(k);
+  const partner = vei.some((s) => s.steg === 'p');
   for (let i = 0; i < vei.length; i++) {
     const s = vei[i];
     const n = vei[i + 1];
     const etter = vei[i + 2];
     const p = n ? slekt.byId.get(n.id) : null;
-    if (stegOpp(s.steg) && n && n.steg === 'd' && vanligKant(s) && vanligKant(n)) {
+    const opp = partner ? rettOpp(vei, i, naa) : 0;
+    if (opp > 2) {
+      // «Oldefars brors kone», ikke «fars fars fars brors kone»
+      ord.push(forfarNavn(vei.slice(i, i + opp).map((x) => x.steg)).ord);
+      i += opp - 1;
+    } else if (stegOpp(s.steg) && n && n.steg === 'd' && vanligKant(s) && vanligKant(n)) {
       // Opp og rett ned igjen er et søsken
       ord.push(kjonnOrd(p, 'bror', 'søster', 'søsken'));
       i++;
@@ -275,7 +305,7 @@ function kjede(slekt, vei) {
       i++;
     } else ord.push(stegOrd(slekt, s));
   }
-  return stor(ord.map((o, i) => (i < ord.length - 1 ? eieform(o.replace(/ \(.*\)$/, '')) : o)).join(' '));
+  return { tekst: stor(ord.map((o, i) => (i < ord.length - 1 ? eieform(o.replace(/ \(.*\)$/, '')) : o)).join(' ')), ledd: ord.length };
 }
 
 function forfarNavn(steg) {
@@ -321,7 +351,7 @@ function navngi(slekt, fra, til, vei) {
   }
 
   if (steEllerFoster) {
-    return { tekst: kjede(slekt, vei), type: sig.includes('p') ? 'inngiftet' : (side || 'slektning') };
+    return { ...kjede(slekt, vei), type: sig.includes('p') ? 'inngiftet' : (side || 'slektning') };
   }
 
   if (/^u+$/.test(sig)) {
@@ -406,7 +436,7 @@ function navngi(slekt, fra, til, vei) {
       // «Svigerfar (kones stefar)», «Kones stesøster». Er noe slutt, sier vi det som en kjede.
       const naa = (k) => k && !k.avsluttet && !loseBand(k);
       if (!naa(vei[0].kant) || !naa(vei[2].kant) || !vanligKant(vei[1]) || (vei[3] && !vanligKant(vei[3]))) {
-        return { tekst: kjede(slekt, vei), type: 'inngiftet' };
+        return { ...kjede(slekt, vei), type: 'inngiftet' };
       }
       const partner = eieform(partnerOrd(vei[0].kant, slekt.byId.get(vei[0].id)));
       svar = sig === 'pup'
@@ -415,7 +445,7 @@ function navngi(slekt, fra, til, vei) {
       break;
     }
     case 'pd':
-      if (vei[0].kant && vei[0].kant.avsluttet) return { tekst: kjede(slekt, vei), type: 'inngiftet' };
+      if (vei[0].kant && vei[0].kant.avsluttet) return { ...kjede(slekt, vei), type: 'inngiftet' };
       svar = { tekst: g('Stesønn', 'Stedatter', 'Stebarn'), type: 'inngiftet' };
       break;
     case 'du':
@@ -431,7 +461,7 @@ function navngi(slekt, fra, til, vei) {
         const ledd = [eieform(ord), ...[sosken, ...resten].map((o, i, a) => (i < a.length - 1 ? eieform(o) : o))];
         return { tekst: stor(ledd.join(' ')), type: side };
       }
-      return { tekst: kjede(slekt, vei), type: sig.includes('p') ? 'inngiftet' : (side || 'slektning') };
+      return { ...kjede(slekt, vei), type: sig.includes('p') ? 'inngiftet' : (side || 'slektning') };
     }
   }
   if (tidligere && svar.type === 'inngiftet' && !/^(Tidligere|Eks)/.test(svar.tekst)) {

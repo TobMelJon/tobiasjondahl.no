@@ -32,7 +32,7 @@ export function hvemEr(app, id) {
     const r = app.relasjonTilMeg(id);
     const meg = id === app.meg.personId;
     ut = {
-      type: r.type, farge: FARGER[meg ? 'rot' : r.type] || FARGER.ukjent, tekst: meg ? 'Deg' : r.type === 'ukjent' ? '' : stor(kortSlektskap(r.tekst)),
+      type: r.type, farge: FARGER[meg ? 'rot' : r.type] || FARGER.ukjent, tekst: meg ? 'Deg' : r.type === 'ukjent' || r.fjern ? '' : stor(kortSlektskap(r.tekst)),
       avstand: meg ? 0 : r.vei ? r.vei.length : 9999, ane: !!r.vei && r.vei.length > 0 && r.type !== 'inngiftet' && r.type !== 'partner' && r.vei.every((s) => s.steg !== 'd' && s.steg !== 'p')
     };
     relasjoner.alle.set(id, ut);

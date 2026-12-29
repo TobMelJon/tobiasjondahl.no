@@ -260,3 +260,5 @@ fieldset.relasjoner legend { padding: 0 10px 0 0; color: var(--blekk); font-size
 
 /* Fortellingene: innrykk i stedet for luft mellom avsnittene, som ellers i boka */
 .side-innhold.fort .fort-tekst > p { margin: 0; }
+
+.veien summary { color: inherit; }

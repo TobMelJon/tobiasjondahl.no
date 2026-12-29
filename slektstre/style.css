@@ -1349,6 +1349,13 @@ a.sti-steg:hover { color: var(--blekk); text-decoration: underline; }
 
 .wiki-kropp { display: flow-root; margin-top: 18px; }
 .ingress { margin: 0 0 16px; font-family: var(--serif); font-size: 1.14rem; line-height: 1.7; }
+.veien { margin: -4px 0 18px; font-size: 1rem; }
+.veien summary { width: fit-content; padding: 4px 0; color: #2f5f98; cursor: pointer; }
+.veien ol { display: flex; flex-wrap: wrap; gap: 10px 0; margin: 8px 0 0; padding: 0; list-style: none; }
+.veien li { position: relative; padding-right: 30px; line-height: 1.35; }
+.veien li:not(:last-child)::after { content: "→"; position: absolute; top: 0; right: 9px; color: var(--dempet); }
+@media print { .veien { display: none; } }
+.veien-ord { display: block; color: var(--dempet); font-size: .875rem; }
 .wiki-lenke { color: #2f5f98; text-decoration: none; }
 .wiki-lenke:hover { text-decoration: underline; }
 
@@ -1425,7 +1432,11 @@ a.sti-steg:hover { color: var(--blekk); text-decoration: underline; }
     .wiki-stripe { margin: 0 -18px; padding: 8px 18px; }
     .wiki-topp h1 { font-size: 1.9rem; }
     .wiki-kropp { display: flex; flex-direction: column; }
-    .wiki-kropp .ingress { order: -1; }
+    .wiki-kropp .ingress, .ingress + .veien { order: -1; }
+    .veien summary { padding: 11px 0; }
+    .veien li a { display: inline-block; padding: 10px 0 2px; }
+    .veien li strong { display: inline-block; padding-top: 10px; }
+    .veien li:not(:last-child)::after { top: 10px; }
     .infoboks { float: none; width: auto; margin: 0 0 18px; }
     .infoboks .profil-bilde { width: 140px; height: 140px; font-size: 2.6rem; }
     .wiki-innhold { align-self: flex-start; }

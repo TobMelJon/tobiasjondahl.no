@@ -404,8 +404,9 @@ function oppdaterSti() {
     return;
   }
   const kort = (id) => {
-    const tekst = megId ? relasjon(app.slekt, megId, id).tekst.replace(/\s*\(.*\)$/, '') : '';
-    return tekst && tekst !== 'Ikke koblet' ? tekst : app.slekt.byId.get(id).kortnavn;
+    const r = megId ? relasjon(app.slekt, megId, id) : { tekst: '' };
+    const tekst = r.tekst.replace(/\s*\(.*\)$/, '');
+    return tekst && tekst !== 'Ikke koblet' && !r.fjern ? tekst : app.slekt.byId.get(id).kortnavn;
   };
   const vei = megId ? relasjon(app.slekt, megId, app.treRot).vei : null;
   const steg = vei && vei.length ? vei.map((s) => s.id) : [app.treRot];
