@@ -5,6 +5,21 @@
 .magasin .mag-meny a { text-decoration: underline; text-decoration-thickness: 1px; } .magasin .mag-meny a:hover { text-decoration-thickness: 2px; }
 .sted-om { max-width: 40em; margin: 0 0 22px; font-family: var(--serif); font-size: 1.2rem; line-height: 1.45; text-wrap: pretty; }
 
+/* Kartet (js/kart.js) */
+.kart { --kart-hav: color-mix(in srgb, #7fa3b5 24%, var(--papir)); --kart-land: color-mix(in srgb, var(--papir-mork) 55%, var(--kort)); --kart-kyst: color-mix(in srgb, var(--blekk) 38%, var(--papir)); margin: 8px 0 36px; font-family: var(--sans); font-size: 1rem; }
+.kart-flate { position: relative; height: min(68vh, 640px); height: min(68svh, 640px); min-height: 320px; overflow: hidden; }
+.kart-lerret { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; } .kart-lerret:active { cursor: grabbing; } .kart-lerret:focus { outline: none; } .kart-lerret:focus-visible { outline: 2px solid var(--blekk); outline-offset: -3px; }
+.kart-knapper { position: absolute; top: 12px; right: 12px; display: grid; gap: 6px; } .kart-knapper button { width: 44px; height: 44px; padding: 0; border: 1px solid var(--linje); border-radius: 6px; background: var(--kort); color: var(--blekk); font: 1.5rem/1 var(--sans); cursor: pointer; } .kart-knapper button:hover { border-color: var(--blekk); }
+.kart :is(button, summary):focus-visible { outline: 2px solid var(--blekk); outline-offset: 2px; }
+.kart-kort { position: absolute; width: 264px; padding: 14px 44px 12px 16px; border: 1px solid var(--linje); border-radius: 6px; background: var(--kort); line-height: 1.4; } .magasin .kart-kort strong { display: block; font: 400 1.45rem/1.1 var(--t); overflow-wrap: anywhere; } .kart-kort p { margin: 5px 0 0; } .kart-antall { color: var(--dempet); }
+.kart .lenkeknapp { width: auto; min-height: 34px; margin: 0; padding: 4px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; } .kart .lenkeknapp:hover { text-decoration-thickness: 2px; }
+.kart-kort > .lenkeknapp { margin-top: 4px; } .kart-kort ul { margin: 4px 0 0; padding: 0; list-style: none; color: var(--dempet); } .kart-kort li .lenkeknapp { color: var(--blekk); }
+.kart-lukk { position: absolute; top: 2px; right: 2px; width: 44px; height: 44px; border: 0; background: none; color: inherit; font-size: 1.5rem; line-height: 1; cursor: pointer; }
+.kart-under { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 32px; margin-top: 10px; } .kart-hopp { display: flex; gap: 20px; }
+.kart-farger { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0; } .kart-farger i { display: inline-block; width: 12px; height: 12px; margin-right: 7px; border-radius: 50%; vertical-align: -1px; } .kart-farger .omtrent { background: color-mix(in srgb, var(--blekk) 45%, transparent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--blekk) 14%, transparent); margin: 0 11px 0 4px; }
+.kart-uten { flex-basis: 100%; } .kart-uten summary { display: inline-block; padding: 8px 0; color: var(--dempet); cursor: pointer; text-decoration: underline; text-underline-offset: 4px; } .kart-uten ul { display: flex; flex-wrap: wrap; gap: 0 22px; margin: 0; padding: 0; list-style: none; color: var(--dempet); } .kart-uten .lenkeknapp { color: var(--blekk); }
+.sted-liste a.fra-kartet { background: var(--papir-mork); box-shadow: 0 0 0 8px var(--papir-mork); }
+
 /* Ett sted på hver linje, og alle på samme tidsakse */
 .sted-liste, .sted-kapitler { margin: 0; padding: 0; list-style: none; }
 .sted-liste a, .sted-skala { display: grid; grid-template-columns: minmax(150px, 260px) 52px minmax(0, 1fr) 104px; gap: 0 20px; align-items: center; }
@@ -50,6 +65,7 @@
 .tid-dager li { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 0 16px; padding: 5px 0; font-family: var(--serif); font-size: 1.12rem; line-height: 1.4; } .magasin .tid-dager a { font-weight: 600; } .magasin .tid-dager a:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 @media (max-width: 760px) {
+    .kart { margin: 0 0 28px; } .kart-flate { height: 60vh; height: 60svh; margin: 0 calc(-1 * var(--kart-ut, 0px)); } .kart .lenkeknapp { min-height: 44px; }
     .sted-liste a { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 14px; padding: 10px 0; } .sted-liste .mag-aar { grid-row: 2; grid-column: 2; font-size: .92rem; } .sted-liste :is(.sted-spor, .sted-treff) { grid-row: 2; grid-column: 1; }
     .sted-skala { display: none; } .sted-liste li:is(.uten-spor, :first-child) .sted-enhet { position: static; width: auto; height: auto; clip-path: none; }
     .tid-stolper { height: 84px; } .tid-stolper > span { padding: 0 .5px; } .tid-navn { padding-left: 4px; font-size: .95rem; }
@@ -57,7 +73,8 @@
     .magasin .tid-punkt { grid-template-columns: minmax(0, 1fr) auto; gap: 0 14px; } .tid-punkt > .tid-naar { grid-column: 1 / -1; padding: 0 0 2px; } .tid-bilde { width: 92px; height: 92px; } .magasin .tid-punkt strong { font-size: 1.4rem; }
     .tid-dager li { grid-template-columns: 84px minmax(0, 1fr); gap: 0 12px; padding: 8px 0; }
 }
-@media print { .mag-meny, .tid-kart, .sted-flere { display: none !important; } .tid-tiaar section { break-inside: avoid; } }
+@media (max-width: 640px) { .kart-kort { left: 10px; right: 10px; bottom: 10px; width: auto; max-height: calc(100% - 20px); overflow-y: auto; } }
+@media print { .kart, .mag-meny, .tid-kart, .sted-flere { display: none !important; } .tid-tiaar section { break-inside: avoid; } }
 
 /* Personsiden i de nye stilene (js/lesing.js) */
 .les-videre { clear: both; margin-top: 56px; padding-top: 20px; border-top: 1px solid currentColor; }

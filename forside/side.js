@@ -174,13 +174,22 @@
         }
     };
 
-    /* Den andre veien: når formen ligger flatt, trekkes trådene ut av den, løper mot venstre langs bakken og kommer inn igjen som den neste formen. */
-    const DRAG = Math.round(M * .7);
+    /* Den andre veien: når formen ligger flatt, trekkes trådene ut av den, løper mot venstre langs bakken og kommer inn igjen som den neste formen.
+       Har den neste formen føtter (fot), løper trådene dit i stedet og reiser seg derfra, synlige hele veien. */
+    const DRAG = Math.round(M * .7), STI = Math.round(M * .34); // de siste STI punktene av veien går fra streken og opp
+    // Fra streken og opp dit formen begynner: tråden slipper bakken i fot, og svinger inn i samme retning som linjen den skal tegne
+    const reis = (o, a0, a, g, y3, r) => {
+        const sx = Bf[a0], sy = Bf[a0 + 1], tx = Bf[a0 + 2 * FELT] - sx, ty = Bf[a0 + 2 * FELT + 1] - sy, l = Math.hypot(tx, ty) || 1, h = y3 - sy, d = Math.min(H * .2, h * .45 + 12);
+        const m = 1 - r, b0 = m * m * m, b1 = 3 * m * m * r, b2 = 3 * m * r * r, b3 = r * r * r;
+        Sn[o] = b0 * g + b1 * (g + (sx < g ? -d : d)) + b2 * (sx - tx / l * d) + b3 * sx; Sn[o + 1] = (b0 + b1) * y3 + b2 * Math.min(y3, sy - ty / l * d) + b3 * sy;
+        for (let c = 2; c < FELT; c++) Sn[o + c] = bland(A[a + c], Bf[a0 + c], r);
+    };
     const losne = (t, fra, mot, tur) => {
         for (let i = 0; i < N; i++) {
             if (tur[i] < 0) continue;
-            const s = klem((t - .02 - tur[i] * .1 - .32) / .54), skyv = s * s * (1.5 - .5 * s) * (M - 1 + DRAG);
-            const a0 = i * M * FELT, a = a0 + (M - 1) * FELT, x0 = A[a], y0 = A[a + 1], y3 = mot.rot.y, x3 = -W * .15, x1 = bland(x0, x3, .33), x2 = bland(x0, x3, .6);
+            const g = mot.fot ? mot.fot[i] : NaN, opp = g === g; // g er foten; uten den kommer tråden inn fra venstre kant
+            const s = mot.orden ? klem((t - .3 - mot.orden[i] * .2) / .48) : klem((t - .02 - tur[i] * .1 - .32) / .54), skyv = s * s * (1.5 - .5 * s) * (M - 1 + DRAG);
+            const a0 = i * M * FELT, a = a0 + (M - 1) * FELT, x0 = A[a], y0 = A[a + 1], y3 = mot.rot.y, x3 = opp ? g : -W * .15, x1 = bland(x0, x3, .33), x2 = opp ? g + (Bf[a0] < g ? 1 : -1) * H * .16 : bland(x0, x3, .6), LANGS = opp ? DRAG - STI : DRAG;
             for (let k = 0, o = a0, n = i * M; k < M; k++, o += FELT, n++) {
                 let j = k + skyv;
                 if (j <= M - 1) { // punktene står på hjørnene, bare enden beveger seg
@@ -188,10 +197,11 @@
                     for (let c = 0; c < FELT; c++) Sn[o + c] = r ? A[q + c] + (A[q + FELT + c] - A[q + c]) * r : A[q + c];
                     skjul[n] = 1; dyp[n] = fra.dybde[i * M + h];
                 } else if (j < M - 1 + DRAG) {
-                    const r = (j - M + 1) / DRAG, m = 1 - r, b0 = m * m * m, b1 = 3 * m * m * r, b2 = 3 * m * r * r, b3 = r * r * r;
+                    skjul[n] = klem(1 - (j - M + 1) / DRAG * 12); dyp[n] = fra.dybde[i * M + M - 1];
+                    if (j > M - 1 + LANGS) { reis(o, a0, a, g, y3, (j - M + 1 - LANGS) / STI); continue; }
+                    const r = (j - M + 1) / LANGS, m = 1 - r, b0 = m * m * m, b1 = 3 * m * m * r, b2 = 3 * m * r * r, b3 = r * r * r;
                     Sn[o] = b0 * x0 + b1 * x1 + b2 * x2 + b3 * x3; Sn[o + 1] = b0 * y0 + b1 * bland(y0, y3, .7) + (b2 + b3) * y3;
                     for (let c = 2; c < FELT; c++) Sn[o + c] = A[a + c];
-                    skjul[n] = klem(1 - r * 12); dyp[n] = fra.dybde[i * M + M - 1];
                 } else {
                     j -= M - 1 + DRAG;
                     const h = Math.min(M - 2, Math.floor(j)), r = j - h, q = a0 + h * FELT;

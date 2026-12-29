@@ -8,6 +8,7 @@ const OMFORM = { 2: 'navn', 3: 'knop' }[new URLSearchParams(location.search).get
 /* Plassen er den samme som for huset */
 const omRot = (W, H, smal) => smal ? { x: W * .5, y: H * .52 } : { x: W * .695, y: Math.min(H * .79, H - 180) };
 const omStrek = (ut, o, M, W, y) => { for (let k = 0; k < M; k++, o += FELT) { ut[o] = bland(-W * .1, W * 1.1, k / (M - 1)); ut[o + 1] = y; ut[o + 2] = 0; ut[o + 3] = .9; ut[o + 4] = .8; } };
+const klem01 = x => Math.max(0, Math.min(1, x));
 const omTur = (N, f) => Float32Array.from({ length: N }, (_, i) => i < N - 10 ? f(i / (N - 11)) : -1); // de ti siste er streken
 
 // Linjene i avtrykket, i et rutenett på 480 x 640. Fire tegn sier hvor linjen begynner, og så er det to tegn for hvert steg
@@ -17,14 +18,16 @@ const LINJER = ('&618<5;5;5<4<3<2<2<2<0<1<0<0<1<0<0</<. %?0E:797;6 $@/,7;7:8:999
     return p;
 });
 FORMER.avtrykk = (N, M, W, H, smal) => {
-    const rot = omRot(W, H, smal), INN = 6, GRUNN = 10, hoy = Math.min(rot.y - (smal ? 92 : 84), smal ? W * 1.12 : W * .4), sk = hoy / 596, MX = 240, MY = 318;
+    const rot = omRot(W, H, smal), GRUNN = 10, hoy = Math.min(rot.y - (smal ? 92 : 84), smal ? W * 1.12 : W * .4), sk = hoy / 596, MX = 240, MY = 318;
     rot.venstre = rot.x - 215 * sk;
     // Hver linje får sine tråder: først tre til alle, så resten til de lengste
     const ant = LINJER.map(() => 3); let igjen = N - GRUNN - 3 * LINJER.length;
     for (const j of LINJER.map((_, j) => j).sort((a, b) => LINJER[b].length - LINJER[a].length)) if (igjen-- > 0) ant[j]++;
-    const P = new Float32Array(N * M * 3), fart = [];
+    const P = new Float32Array(N * M * 2), fart = [], fot = new Float32Array(N).fill(NaN), orden = new Float32Array(N);
     let i = 0;
-    LINJER.forEach((l, j) => {
+    LINJER.forEach((linje, j) => {
+        // Trådene kommer nedenfra, så linjen begynner i den enden som er lavest og lengst ute
+        const lav = p => p[1] + .4 * Math.hypot(p[0] - MX, p[1] - MY), l = lav(linje.at(-1)) > lav(linje[0]) ? [...linje].reverse() : linje, topp = Math.min(...l.map(p => p[1]));
         const n = l.length, hent = k => l[Math.max(0, Math.min(n - 1, k))], pkt = u => { // myk kurve gjennom punktene
             const x = u * (n - 1), h = Math.min(n - 2, Math.floor(x)), t = x - h, [a, b, c, d] = [-1, 0, 1, 2].map(q => hent(h + q));
             return [0, 1].map(m => .5 * (2 * b[m] + (c[m] - a[m]) * t + (2 * a[m] - 5 * b[m] + 4 * c[m] - d[m]) * t * t + (3 * b[m] - a[m] - 3 * c[m] + d[m]) * t * t * t));
@@ -32,24 +35,25 @@ FORMER.avtrykk = (N, M, W, H, smal) => {
         for (let a = 0; a < ant[j]; a++, i++) {
             const w = (a / (ant[j] - 1) * 2 - 1) * 3.9; // linjen er litt smalere enn luften mellom dem
             for (let k = 0; k < M; k++) {
-                const u = Math.max(0, (k - INN - 1) / (M - 2 - INN)), p = pkt(u), e = pkt(Math.min(1, u + .01)), f = pkt(Math.max(0, u - .01)), dx = e[0] - f[0], dy = e[1] - f[1], q = Math.hypot(dx, dy) || 1, o = (i * M + k) * 3, ende = Math.min(1, .35 + 9 * Math.min(u, 1 - u));
-                P[o] = p[0] - MX - dy / q * w * ende; P[o + 1] = p[1] - MY + dx / q * w * ende; P[o + 2] = k <= INN ? 0 : 1; // to usynlige punkter der linjen begynner, så spranget opp dit aldri synes
+                const u = k / (M - 1), p = pkt(u), e = pkt(Math.min(1, u + .01)), f = pkt(Math.max(0, u - .01)), dx = e[0] - f[0], dy = e[1] - f[1], q = Math.hypot(dx, dy) || 1, o = (i * M + k) * 2, ende = Math.min(1, .35 + 9 * Math.min(u, 1 - u));
+                P[o] = p[0] - MX - dy / q * w * ende; P[o + 1] = p[1] - MY + dx / q * w * ende;
             }
             fart.push(j * 1.7);
+            const [ax, ay] = l[0], [bx, by] = l[Math.min(3, n - 1)]; // linjer som går mot høyre, kommer fra venstre side, og omvendt
+            fot[i] = rot.x + ((ax - MX) * .55 + w - (bx - ax) / Math.hypot(bx - ax, by - ay) * (620 - ay) * .3) * sk; orden[i] = .85 * klem01(topp / 600) + .15 * a / ant[j]; // de øverste linjene først, så ingen må gjennom noe som er ferdig
         }
     });
     return {
-        rot, losner: true, turUt: omTur(N, x => x), dybde: new Float32Array(N * M),
+        rot, losner: true, turUt: omTur(N, x => x), dybde: new Float32Array(N * M), fot, orden,
         gjor(ut, tid, pek, ned = 1) {
             const v = -.12 + .035 * Math.sin(tid * .23) + pek * .08, c = Math.cos(v), s = Math.sin(v), my = rot.y - 300 * sk, flat = (ned - .36) / .64;
             for (let i = 0, o = 0, q = 0; i < N; i++) {
                 if (i >= N - GRUNN) { omStrek(ut, o, M, W, rot.y + (i - N + GRUNN - 4.5) * .32); o += M * FELT; continue; }
                 const puls = .92 + .16 * Math.sin(tid * .5 + fart[i]);
-                for (let k = 0; k < M; k++, o += FELT, q += 3) {
-                    const x = P[q], y = P[q + 1], X = rot.x + (x * c - y * s) * sk, Y = my + (x * s + y * c) * sk;
-                    if (k < INN - 1) { ut[o] = bland(-W * .1, X, k / (INN - 2)); ut[o + 1] = rot.y; } // inn langs streken, og så opp uten å synes
-                    else { ut[o] = X; ut[o + 1] = rot.y - (rot.y - Y) * flat; }
-                    ut[o + 2] = 0; ut[o + 3] = Math.max(.8, 2.35 * sk * puls); ut[o + 4] = .84 * P[q + 2];
+                for (let k = 0; k < M; k++, o += FELT, q += 2) {
+                    const x = P[q], y = P[q + 1], Y = my + (x * s + y * c) * sk;
+                    ut[o] = rot.x + (x * c - y * s) * sk; ut[o + 1] = rot.y - (rot.y - Y) * flat;
+                    ut[o + 2] = 0; ut[o + 3] = Math.max(.8, 2.35 * sk * puls); ut[o + 4] = .84;
                 }
             }
         },

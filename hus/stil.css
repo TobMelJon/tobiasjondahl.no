@@ -63,9 +63,10 @@ button{cursor:pointer}
 .top-in{display:flex;flex-direction:column;gap:2px;padding-block:10px 0}
 .brand{display:flex;align-items:baseline;gap:10px;min-width:0}
 .brand-kicker{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);white-space:nowrap}
-.brand-name{font-family:var(--font-display);font-weight:700;font-size:19px;line-height:1.2;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
-.husmerke{display:flex;flex-direction:column;align-items:flex-start;min-width:0;flex:0 1 auto;margin-block:-4px}.husmerke .brand-name{max-width:100%}
-.til-hoved{display:inline-flex;align-items:center;gap:3px;margin:-6px -10px 0 -5px;padding:6px 10px 2px 0;font-size:13px;line-height:16px;color:var(--ink-2);text-decoration:none}.til-hoved:hover{color:var(--accent);text-decoration:underline;text-underline-offset:3px}.til-hoved{position:relative}.til-hoved::after{content:"";position:absolute;inset:-4px -4px -12px -11px}.til-hoved svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.husmerke{display:flex;align-items:center;min-width:0;flex:none}
+.til-hoved{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin:-8px -10px -8px -8px;padding:0 12px 0 4px;border-radius:10px;font-weight:650;font-size:17px;line-height:1.2;color:var(--ink);text-decoration:none;white-space:nowrap}.til-hoved:hover{color:var(--accent)}.til-hoved svg{flex:none;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}.til-hoved:hover svg{transform:translateX(-3px)}
+/* på telefon er toppen like lav som før, så plantegningen beholder plassen sin */
+@media (max-width:760px){.til-hoved{margin-block:-10px}}
 .steg{margin-left:auto;display:flex;flex:none;align-self:center;margin-block:-8px}.steg[hidden]{display:none}.steg + .sync{margin-left:12px}.steg[hidden] + .sync{margin-left:auto}
 .steg button{display:grid;place-items:center;width:40px;height:36px;padding:0;border:0;border-radius:8px;background:transparent;color:var(--ink-2)}.steg button:hover{background:var(--surface-2)}.steg button:disabled{opacity:.3;background:transparent}
 .steg svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -789,7 +790,7 @@ path.p-mur[d]{fill:none}
 @media (min-width:1080px){
   .top .wrap{max-width:none;padding-inline:20px}
   .top-in{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:18px;padding-block:0}
-  .brand{display:contents}.husmerke{max-width:260px;margin-block:0}
+  .brand{display:contents}
   .tabs{grid-column:2;grid-row:1;margin:0}.tabs a,.tabs button{padding-block:15px 13px}
   .top-in .sync,.top-in .steg{grid-column:3;grid-row:1;margin:0}.top-in .steg:not([hidden]) + .sync{margin-right:92px}.top-in .steg{justify-self:end}.top-in .sync{justify-self:end}
 }
@@ -1035,8 +1036,6 @@ body.stengt:has(.inn) .top{display:none}
 @media (min-width:600px) and (max-height:500px){.kart-knapper > button.btn:not(.primary){display:none}}
 @media (min-width:761px) and (min-height:501px){.kart{grid-template-columns:minmax(0,1fr) clamp(290px,34vw,340px)}@container flate (max-width:560px){.kart .kart-et{top:102px;flex-direction:row;right:10px;width:max-content;max-width:calc(100% - 20px)}.kart .kart-et button{min-width:0;padding:0 11px;border-top:0;border-left:1px solid var(--line)}.kart .kart-et button:first-child{border-left:0}.kart-nede{bottom:62px}.kart .kart-knapper > a.btn[href="#3d"]{display:none}}}
 @media (max-height:500px) and (min-width:600px){.kart{grid-template-columns:minmax(0,1fr) clamp(240px,38vw,340px)}.kl-bunn{gap:6px}.kl-bunn .btn{padding:0 9px;font-size:14px;white-space:nowrap}.kl-bunn .kl-steg .btn{width:40px;min-width:40px}}
-/* på telefon er toppen nesten like lav som før «Hovedsiden» kom, så plantegningen beholder plassen sin */
-@media (max-width:760px){.husmerke{margin-block:-7px -8px}.husmerke .brand-name{font-size:18px;line-height:21px}.til-hoved{line-height:15px;padding-block:9px 1px;margin-top:-9px}}
 @media (max-width:760px){.helkart main{padding:0;margin-bottom:calc(59px + env(safe-area-inset-bottom,0px))}.helkart .top-in{padding-block:8px}}
 @media (min-width:600px) and (max-width:760px) and (max-height:500px){.kart .kart-flate .kart-et button{padding:0 7px}.kart .kart-flate .kart-et{max-width:calc(100% - 128px);overflow-x:auto}.kart-knapper > .btn.primary{padding:0 8px;font-size:14px}}
 .p-funnet .luft{stroke:var(--k-papir);stroke-width:8;stroke-opacity:.9}.p-vindulys{fill:none;stroke:#ffd48a;stroke-width:3;pointer-events:none}.p-vindulys.bred{stroke:#f0a548;stroke-width:16;stroke-opacity:.28;stroke-linecap:round}
@@ -1136,3 +1135,4 @@ body:has(.kart-bunn) #toast{bottom:calc(88px + env(safe-area-inset-bottom,0px))}
 .nk-panel{margin-top:12px;scroll-margin:70px 0 90px;padding:12px 16px;border:1px solid var(--line);border-radius:14px;background:var(--surface);display:grid;gap:8px}.nk-hode{display:flex;align-items:center;justify-content:space-between;gap:12px}.nk-panel :is(h3,p){margin:0}
 .nk-panel ul,.nk-mangler ul{list-style:none;margin:0;padding:0}.nk-panel li,.nk-mangler li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid var(--line)}.nk-panel li .btn,.nk-mangler li .btn{flex:none}
 .nk-mangler{margin-top:12px}.nk-mangler summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}.nk-mangler summary::before{content:"";width:7px;height:7px;margin:0 12px 0 4px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .15s}.nk-mangler[open] summary::before{transform:rotate(45deg)}
+.hk-steg{margin:0 0 6px;padding-left:22px;display:grid;gap:7px;font-size:15px;line-height:1.45}.hk-steg li::marker{font-weight:700;color:var(--accent)}
