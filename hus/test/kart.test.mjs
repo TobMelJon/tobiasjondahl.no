@@ -217,7 +217,7 @@ test('Drømmen: valget lagres, samles, kan angres, og fast installasjon er merke
   await s.click('#sv_bad\\:lekkasje_vil'); assert.deepEqual(await M(), { 'bad:termostat': 'bestilt' }); await s.click('#angre'); assert.equal((await M())['bad:lekkasje'], 'vil');
 });
 test('Homey: feil adresse stoppes før noe sendes, og nøkkelen havner verken i dataene eller i sikkerhetskopien', async () => {
-  const s = await side(MOBIL), ut = []; s.on('request', (r) => ut.push(r.url())); await s.evaluate(() => { location.hash = 'innstillinger'; }); await s.fill('#hk_adresse', 'https://ond.eksempel'); await s.fill('#hk_nokkel', 'prøvenøkkel-123'); await s.click('text=Test forbindelsen'); await s.waitForSelector('#homey >> text=Adressen må være');
+  const s = await side(MOBIL), ut = []; s.on('request', (r) => ut.push(r.url())); await s.evaluate(() => { location.hash = 'innstillinger'; }); await s.fill('#hk_adresse', 'https://ond.eksempel'); await s.fill('#hk_nokkel', 'prøvenøkkel-123'); await s.click('button:text-is("Test forbindelsen")'); await s.waitForSelector('#homey >> text=Adressen må være');
   assert.ok(!ut.some((u) => u.includes('ond'))); assert.ok(!(await s.evaluate(() => JSON.stringify(window.SV.S) + JSON.stringify({ ...localStorage }))).includes('prøvenøkkel')); assert.equal(await s.locator('text=Bruk Homey på denne enheten').count(), 0);
 });
 
