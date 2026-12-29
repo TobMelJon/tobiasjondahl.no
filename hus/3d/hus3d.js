@@ -13,6 +13,7 @@ import { lagStikk } from './stikk.js';
 import { bakVeggene } from './bakvegg.js';
 import { gavlakse, klipp, nyttPlan, snittbryter, stykke, utenforVegg } from './snitt.js';
 import { dagsplan, spillDogn } from './dogn.js';
+import { lagVarmegulv } from './varmegulv.js';
 import { dagsbane, himmelnavn, innst, kl, nesteOpp, solPos, synlig } from './sol3d.js';
 import { STIL } from './stil.js';
 import { moblerEtasje } from './mobler.js';
@@ -182,7 +183,14 @@ export function lagHus3d(element, { data, onVelg, onEtasje, onLys, onSkap, onPla
   }
   function flyttSnitt() { stillSnitt(); R.shadowMap.needsUpdate = true; be(); if (!snittRaf) snittRaf = requestAnimationFrame(() => { snittRaf = 0; if (!stoppet && snitter()) fargelegg(); }); }
   let romStille = false;
-  function settTall(l, f, gyldig = tall) { const n = Object.entries(l || {}).filter(([, v]) => gyldig(v)); romtall = n.length ? new Map(n.map(([k, v]) => [k, f(v)])) : null; romStille = !!romtall && [...romtall.values()].some(q => q.stille); tennHuset(); fargelegg(); }
+  /* Varmekartet: gulvene bytter til bildet med cellene, og får sine egne tilbake etterpå */
+  let varmeinn = null, varmegulv = null;
+  function gulvene(paa) {
+    if (varmegulv && (!varmeinn || varmegulv.B !== B || varmegulv.inn !== varmeinn)) { if (varmegulv.B === B) for (const q of B.romflater.values()) if (q.egen) q.mesh.material = q.egen; varmegulv.rydd.forEach(x => x.dispose()); varmegulv = null; }
+    if (varmeinn && !varmegulv) varmegulv = { ...lagVarmegulv(B, varmeinn, mobil), B, inn: varmeinn };
+    for (const q of B.romflater.values()) { if (!q.mesh || !q.rom) continue; const m = paa && varmegulv && varmegulv.mat(q.rom.etasje); q.egen ||= q.mesh.material; if (q.mesh.material !== (m || q.egen)) q.mesh.material = m || q.egen; if (m && !!m.clippingPlanes !== snitter()) { m.clippingPlanes = snitter() ? [snittplan] : null; m.needsUpdate = true; } }
+  }
+  function settTall(l, f, gyldig = tall, stille = false) { const n = Object.entries(l || {}).filter(([, v]) => gyldig(v)); romtall = n.length ? new Map(n.map(([k, v]) => [k, f(v)])) : null; romStille = !!romtall && (stille || [...romtall.values()].some(q => q.stille)); tennHuset(); fargelegg(); }
   /* Tenn vinduer, gulv og lamper etter lysnivået. Bygger ingenting på nytt. */
   function tennHuset() {
     const inne = !!aapenEtasje(), f = new Color(), mork = new Color('#1b2740'), varm = new Color('#ffb452'), lys = new Color('#ffd58c'), ute = new Color('#4d6390');
@@ -210,7 +218,7 @@ export function lagHus3d(element, { data, onVelg, onEtasje, onLys, onSkap, onPla
       const geo = new BufferGeometry(); geo.setAttribute('position', new Float32BufferAttribute(p, 3)); geo.setAttribute('uv', new Float32BufferAttribute(uv, 2)); geo.setAttribute('color', new Float32BufferAttribute(farger, 3)); geo.setIndex(ix); if (!ix.length) { geo.dispose(); continue; }
       const kart = new CanvasTexture(c), mat = new MeshBasicMaterial({ map: kart, vertexColors: true, transparent: true, blending: 2, depthWrite: false, side: 2, opacity: 0.5 }), mesh = new Mesh(geo, mat); mesh.raycast = () => {}; mesh.renderOrder = 2;
       const kg = new SphereGeometry(0.075, 12, 8), km = new MeshBasicMaterial({ color: '#ffdf9e' }), k = new InstancedMesh(kg, km, Math.max(1, kuler.length)), M = new Matrix4(); kuler.forEach((q, j) => k.setMatrixAt(j, M.makeTranslation(...q))); k.count = kuler.length; k.visible = !!kuler.length; k.frustumCulled = false; k.raycast = () => {}; const G = new Group(); G.add(mesh, k);
-      (i < 0 ? B.ute : B.etasjer[i].gruppe).add(G); lamper.push({ mesh: G, rydd: [geo, kart, mat, kg, km, k] });
+      (i < 0 ? B.ute : B.etasjer[i].gruppe).add(G); G.userData.lampe = true; if (romtall) G.visible = false; lamper.push({ mesh: G, rydd: [geo, kart, mat, kg, km, k] });
     }
   }
   /* Det gamle kastes etter at det nye er tegnet første gang. Da slipper skjermkortet å lage de samme programmene på nytt. */
@@ -279,7 +287,7 @@ export function lagHus3d(element, { data, onVelg, onEtasje, onLys, onSkap, onPla
   function settGruppe(o, t, y, ute = 0, x = 0, z = 0) {
     o.ute = ute; o.x = x; o.z = z; o.gruppe.position.x = x; o.gruppe.position.z = z;
     o.t = t; o.y = y; o.gruppe.visible = t < 0.995; o.gruppe.position.y = y; const kaster = t < 0.5;
-    for (const m of o.gruppe.children) { if (m.isGroup) { m.visible = t < 0.4; continue; } if (m.userData.skygge == null) m.userData.skygge = m.castShadow; m.castShadow = m.userData.skygge && kaster; }
+    for (const m of o.gruppe.children) { if (m.isGroup) { m.visible = t < 0.4 && !(m.userData.lampe && (romtall || !tent)); continue; } if (m.userData.skygge == null) m.userData.skygge = m.castShadow; m.castShadow = m.userData.skygge && kaster; }
     for (const m of o.mats) {
       if (m.userData.op == null) { m.userData.op = m.opacity; m.userData.tr = m.transparent; }
       const tr = m.userData.tr || t > 0.001 || (m.userData.x ?? 1) < 1; if (m.transparent !== tr) { m.transparent = tr; m.needsUpdate = true; } m.opacity = m.userData.op * (1 - t) * (m.userData.x ?? 1);
@@ -616,7 +624,7 @@ export function lagHus3d(element, { data, onVelg, onEtasje, onLys, onSkap, onPla
   function fargelegg() {
     const aapen = aapenEtasje(), kurs = kursId != null && kursId !== '' ? kursId : null, siste = {};
     for (const m of liste(D.nettmal)) if (m.romId && (!siste[m.romId] || `${m.dato || ''} ${m.tid || ''}` > `${siste[m.romId].dato || ''} ${siste[m.romId].tid || ''}`)) siste[m.romId] = m;
-    settRontgen(); const xr = rontgen(), uM = utsettNaa();
+    gulvene(false); /* fargene settes på gulvenes egne materialer */ settRontgen(); const xr = rontgen(), uM = utsettNaa();
     const alle = merkeliste.filter(m => (!uM || (m.slag === 'punkt' && !m.uplassert && m.rom === uM.rom)) && !(kurs && m.uplassert && m.kursId !== kurs && !erValgt(m.slag, m.id)) && !(xr && m.kursId !== kursId && m.slag !== 'sak' && !erValgt(m.slag, m.id)) && !(solkart && !kursId && m.slag !== 'sak' && !erValgt(m.slag, m.id)) && etasjeVises(m.rom) && (kursId || bakSnitt(m.x, m.z))).filter(m => {
       if (uM) return true; if (m.slag === 'sak') return lag.saker && !kurs;
       if (erValgt(m.slag, m.id)) return true;
@@ -642,6 +650,7 @@ export function lagHus3d(element, { data, onVelg, onEtasje, onLys, onSkap, onPla
       /* et rom på en terrasse synes bare når det er merket, ellers er terrassen gulvet */
       if (q.bareMerket) q.mesh.visible = !c.equals(q.farge);
     }
+    const varmt = !!varmeinn && !kurs && !utsett; if (varmt) gulvene(true); rot.dataset.varmegulv = varmt && !snitter() ? '1' : ''; /* lyse navn på mørke gulv */
     sistVis = [vis, kurs]; strekene(); etikettene(aapen, siste, tent, kurs, alle); omModellen(); visMelding(); be();
   }
   let sistVis = null, stikk = null;
@@ -713,7 +722,7 @@ export function lagHus3d(element, { data, onVelg, onEtasje, onLys, onSkap, onPla
       /* på smal skjerm får bare rommene det er noe med, navn. Fargen på gulvet sier resten */
       if (bredde < 640 && sprengt() && romStille && (!romtall.has(r.id) || romtall.get(r.id).stille) && !erValgt('rom', r.id)) continue;
       if (solkart && r.etasje === UTE && (!r.form || solkart.timerFor(r.form, uteH(r)) == null)) continue;
-      const e = lagEl('button', 'h3d-rom'); e.type = 'button'; e.dataset.rom = r.id; if (r.areal >= 4) e.classList.add('stor'); e.append(lagEl('b', '', r.navn)); if (romtall && !gaar) { e.classList.add(romtall.has(r.id) ? 'maalt' : 'umaalt'); if (romtall.has(r.id)) { e.setAttribute('aria-label', `${r.navn} ${romtall.get(r.id).tekst}`); e.title = r.navn; } }
+      const e = lagEl('button', 'h3d-rom'); e.type = 'button'; e.dataset.rom = r.id; if (r.areal >= 4) e.classList.add('stor'); e.append(lagEl('b', '', r.navn)); if (romtall && !gaar) { e.classList.add(romtall.has(r.id) ? 'maalt' : 'umaalt'); if (romtall.has(r.id)) { e.setAttribute('aria-label', `${r.navn} ${romtall.get(r.id).lang || romtall.get(r.id).tekst}`); e.title = r.navn; } }
       const m = lag.nett && siste[r.id] && tall(siste[r.id].dbm) ? `${String(siste[r.id].dbm).replace('-', '−')} dBm` : romtall && romtall.has(r.id) ? romtall.get(r.id).tekst : solkart && r.etasje === UTE && solkart.timerFor(r.form, uteH(r)) != null ? soltid(solkart.timerFor(r.form, uteH(r))) + ' sol' : null; e.append(lagEl('span', romtall && romtall.has(r.id) ? romtall.get(r.id).klasse || 'grader' : '', m || `${r.malt ? '' : 'ca. '}${nb(r.areal)} m²`));
       e.setAttribute('aria-pressed', String(erValgt('rom', r.id)));
       if (kurs && !tent.has(r.id)) e.classList.add('dempet'); e.addEventListener('click', () => brukervalg({ type: 'rom', id: r.id }));
@@ -997,6 +1006,8 @@ export function lagHus3d(element, { data, onVelg, onEtasje, onLys, onSkap, onPla
     settLys(l) { if (stoppet) return; lysStyrt.clear(); for (const [k, v] of Object.entries(l || {})) lysStyrt.set(k, v === true ? 1 : tall(v) ? Math.max(0, Math.min(1, v)) : 0); nyttLys(); },
     /* Grader per rom, for eksempel { stue: 21.4 }. null skrur av laget. */
     settVarme(l) { if (!stoppet) settTall(l, g => ({ farge: varmefarge(g), tekst: nb(g) + '°' })); },
+    /* Varmekart på gulvene: { etasjer: { navn: { celler, r, form } }, farge(verdi), rom: Map(id → { tekst, lang }) }, se js/varmekart.js. null skrur av. */
+    settVarmekart(v) { if (stoppet) return; varmeinn = v || null; settTall(v ? Object.fromEntries(v.rom) : null, q => ({ farge: new Color('#ffffff'), tekst: q.tekst, lang: q.lang }), q => !!q && typeof q.tekst === 'string', true); },
     /* Watt per rom. Det rommet som bruker mest, er tydeligst. null skrur av laget. */
     settStrom(l) { if (stoppet) return; const mest = Math.max(1, ...Object.values(l || {}).filter(tall)); settTall(l, w => ({ farge: new Color('#e8e4d6').lerp(new Color('#e2641c'), Math.sqrt(Math.max(0, w) / mest)), tekst: watt(w) })); },
     /* Tilstand per rom: { gang: { tekst: 'Dør åpen', niva: 'ok' | 'obs' | 'fare' } }. null skrur av laget. */
@@ -1034,7 +1045,7 @@ export function lagHus3d(element, { data, onVelg, onEtasje, onLys, onSkap, onPla
     },
     stopp() {
       if (stoppet) return; stoppet = true; if (tur) tur.avbryt(); cancelAnimationFrame(raf); clearInterval(solTid); clearTimeout(finTid); clearTimeout(taptTid); styring.stopp(); av.abort(); temaVakt.disconnect(); vakt.disconnect();
-      if (dogn) dogn.stopp(); if (avfall) avfall.forEach(x => x.dispose()); B.rydd.forEach(x => x.dispose()); T.rydd.forEach(x => x.dispose()); lamper.forEach(x => x.rydd.forEach(r => r.dispose())); tomListe(pyntRydd); tomListe(solRydd); merker.rydd(); sol.dispose(); himmel.dispose(); scene.clear(); R.dispose(); R.forceContextLoss(); rot.remove(); etiketter.clear(); D = {}; H = B = T = null;
+      if (dogn) dogn.stopp(); if (varmegulv) varmegulv.rydd.forEach(x => x.dispose()); if (avfall) avfall.forEach(x => x.dispose()); B.rydd.forEach(x => x.dispose()); T.rydd.forEach(x => x.dispose()); lamper.forEach(x => x.rydd.forEach(r => r.dispose())); tomListe(pyntRydd); tomListe(solRydd); merker.rydd(); sol.dispose(); himmel.dispose(); scene.clear(); R.dispose(); R.forceContextLoss(); rot.remove(); etiketter.clear(); D = {}; H = B = T = null;
     }
   };
   nyttTema(); { const f = ferd; ferd = 'snu'; oppdater(data); if (f !== 'snu' && H.ramme) settFerd(f); }

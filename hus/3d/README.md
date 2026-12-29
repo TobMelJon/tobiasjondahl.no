@@ -80,6 +80,7 @@ Avtalen står i `../DATAMODELL.md`. Dette kommer i tillegg:
 - Bildene i `bilder/` er eksempelhuset i kveldssol, lyst og mørkt, til forsiden.
 - `uteplassId` på et punkt eller nettutstyr går foran `romId`. Finnes ikke uteplassen, gjelder rommet. En trapp kan ikke ha punkter.
 - Når det finnes `uteplasser`, regnes ikke rom i etasjen Ute som rom uten mål.
+- `settVarmekart({ etasjer, farge, rom })` legger cellene fra `js/varmekart.js` på gulvene (`varmegulv.js`). Hver etasje får ett bilde, og gulvene bytter materiale, så det blir ingen nye tegnekall. `null` gir gulvene tilbake.
 - `settDogn(true/false)` viser «Et døgn»: egen klokke, sola etter dagens dato og lys etter planen i `dogn.js`. Krever at laget `sol` er på.
 - Bevegelsen `snitt` ligger i `snitt.js`. Skjermkortet klipper huset, og baksiden av vegger og dekker males i snittfargen. Flater som ikke er lukkede former, merkes med `userData.tynn`.
 - Fra andre sider: `SV.kanKursI3D(id)` sier om en kurs har punkter med plass i modellen, og `SV.visKursI3D(id)` åpner 3D med kursen tent.
