@@ -362,7 +362,7 @@ function funnet(F) {
 
 /* ---------- søk ---------- */
 const vask = t => String(t || '').toLocaleLowerCase('nb');
-const TREFFIKON = { hovedkran: SV.TEGN.kran, hovedbryter: SV.TEGN.skap, skap: SV.TEGN.skap, slukkere: 'M9 8h6v13H9zM12 8V4M12 4h5M9 12h6M12 4L8 6', telefon: 'M6 3h4l1.500 5-2 1.500a11 11 0 0 0 5 5l1.500-2 5 1.500v4a2 2 0 0 1-2 2A16 16 0 0 1 4 5a2 2 0 0 1 2-2z', dok: 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6', ved: 'M14.500 6.500a4 4 0 0 1 5-1l-2.500 2.500 1 2 2 1 .5-.5a4.500 4.500 0 0 1-6 3L8 20a2.100 2.100 0 0 1-3-3l6.500-6.500a4.500 4.500 0 0 1 3-4z' };
+const TREFFIKON = { ny: 'M12 5v14M5 12h14', hovedkran: SV.TEGN.kran, hovedbryter: SV.TEGN.skap, skap: SV.TEGN.skap, slukkere: 'M9 8h6v13H9zM12 8V4M12 4h5M9 12h6M12 4L8 6', telefon: 'M6 3h4l1.500 5-2 1.500a11 11 0 0 0 5 5l1.500-2 5 1.500v4a2 2 0 0 1-2 2A16 16 0 0 1 4 5a2 2 0 0 1 2-2z', dok: 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6', ved: 'M14.500 6.500a4 4 0 0 1 5-1l-2.500 2.500 1 2 2 1 .5-.5a4.500 4.500 0 0 1-6 3L8 20a2.100 2.100 0 0 1-3-3l6.500-6.500a4.500 4.500 0 0 1 3-4z' };
 const HASTER = [['hovedkran', 'Hovedkran', 'stoppekran hovedstoppekran stenge stoppe vannet lekkasje lekker renner nød'], ['hovedbryter', 'Hovedbryter', 'slå av strømmen hovedsikring sikringsskap nød'], ['slukkere', 'Brannslukkere', 'brannslukker slukkeapparat slukningsapparat brann røyk nød'],
   ['nettselskap', 'Nettselskap', 'strømbrudd strømmen er borte telefon nød'], ['rorlegger', 'Rørlegger', 'vann lekkasje telefon nød'], ['elektriker', 'Elektriker', 'strøm telefon nød'], ['forsikring', 'Forsikring', 'skade avtale telefon nød']];
 function finn(q) {
@@ -374,7 +374,7 @@ function finn(q) {
   /* steder som er skrevet med ord, vises i rommet ordene nevner */
   const visRom = tekst => { const id = SV.hvor.romI(tekst); return id ? () => { st.funnet = id; velgRom(id, true); } : null; };
   for (const p of liste('punkter')) for (const n of SV.hvor.innhold(p)) if (vask(n) !== vask(p.navn)) prov(stor(n), '', { under: `${p.navn} · ${rn(p.romId)}`, fn: visPunkt(p), x: p, c: 'punkter', vekt: 0.05 });
-  for (const p of liste('punkter')) { const k = S.kurser[p.kursId]; prov(p.navn, `${p.type} ${(S.rom[p.romId] || {}).navn || ''} ${k ? SV.kursTittel(k) : ''} ${p.notat || ''}`, { under: rn(p.romId), fn: visPunkt(p), x: p, c: 'punkter', vekt: 0.1 }); }
+  for (const p of liste('punkter')) { const k = S.kurser[p.kursId]; prov(p.navn, `${p.type} ${(S.rom[p.romId] || {}).navn || ''} ${k ? SV.kursTittel(k) : ''} ${p.notat || ''}`, { under: rn(p.romId) + (k ? ' · ' + SV.kursKort(k) : ''), fn: visPunkt(p), x: p, c: 'punkter', vekt: 0.1 }); }
   for (const n of liste('nett')) prov(n.navn, `${n.type} ${n.merke || ''} ${(S.rom[n.romId] || {}).navn || ''} nett`, { under: rn(n.romId), fn: () => { st.lag.nett = true; if (S.rom[n.romId]) velgTing('nett', n.id); else SV.go('nett'); }, x: n, c: 'nett', vekt: 0.1 });
   for (const k of liste('kurser')) prov(SV.kursTittel(k), 'sikring', { under: 'Vis alt på kursen', fn: () => { st.lag.el = true; st.kurs = k.id; st.valgt = st.ting = null; st.ark = 'halv'; SV.render(); visAlt(); }, farge: SV.kursFarge(k.id), nr: String(k.nr || '•'), vekt: 0.3 });
   for (const u of liste('uteplasser')) if (!u.rom) prov(u.navn, u.type, { under: 'Ute', fn: () => { tilEtasje('Ute'); }, vekt: 0.2 });
@@ -387,7 +387,14 @@ function finn(q) {
   for (const [k, n, ord2] of HASTER) { const nr = /(?:\+47 ?)?\d(?: ?\d){7}(?!\d)/.exec(['nettselskap', 'rorlegger', 'elektriker'].includes(k) && nod[k] || ''); if (nod[k]) prov(n, ord2, { under: nod[k] + (nr ? '. Trykk for å ringe.' : ''), vekt: ['hovedkran', 'hovedbryter', 'slukkere'].includes(k) ? -2.2 : -0.5, tegn: TREFFIKON[k] ? k : k === 'forsikring' ? 'dok' : 'telefon', langt: true, fn: nr ? () => { location.href = 'tel:' + nr[0].replace(/ /g, ''); } : ['hovedkran', 'hovedbryter', 'slukkere'].includes(k) ? visRom(nod[k]) : null }); else if (!ui.readOnly && ['hovedkran', 'hovedbryter', 'slukkere'].includes(k)) prov(n, ord2, { under: 'Ikke skrevet inn ennå. Trykk for å fylle ut.', fn: () => SV.redigerNod(), tegn: k, vekt: 0.7 }); }
   /* ligger tingen i en liste på et sted, vises tingen og ikke stedet en gang til */
   const i = new Set(ut.filter(t => t.c === 'punkter' && t.x.navn !== t.navn).map(t => t.x.id));
-  return ut.filter(t => !(t.c === 'punkter' && t.x.navn === t.navn && t.p >= 2 && i.has(t.x.id))).sort((a, b) => a.p - b.p || SV.navnSort(a, b)).slice(0, 12);
+  return ut.filter(t => !(t.c === 'punkter' && t.x.navn === t.navn && t.p >= 2 && i.has(t.x.id))).sort((a, b) => a.p - b.p || SV.navnSort(a, b)).slice(0, 12).concat(nyttPunkt(q));
+}
+/* «ny stikkontakt i stua», «bryter gang»: legg det inn med ett trykk i kartet */
+const NYTT = [['Stikkontakt', /^stikk(ontakt(en|er)?)?$/], ['Bryter', /^bryter(en|e)?$/], ['Lys', /^(lys|lampe|taklys|lyspunkt)$/]], ENT = { Stikkontakt: 'Ny stikkontakt', Bryter: 'Ny bryter', Lys: 'Nytt lys' };
+function nyttPunkt(q) {
+  if (ui.readOnly) return []; const o = String(q).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean), t = NYTT.find(([, re]) => o.some(x => re.test(x))); if (!t) return [];
+  const rom = SV.hvor.romI(q), r = S.rom[rom], kjent = r ? String(r.navn || '').toLowerCase().split(/\s+/) : [], rest = o.filter(x => !t[1].test(x) && !/^(ny|nytt|nye|legg|sett|inn|til|en|et|i|på|ved|og)$/.test(x) && !kjent.some(n => x.startsWith(n.replace(/e$/, '')))); if (rest.length) return [];
+  return [{ navn: ENT[t[0]] + (r ? ' i ' + r.navn : ''), under: 'Trykk i kartet der den er', tegn: 'ny', p: 9, fn: () => SV.settNytt(t[0], rom) }];
 }
 let treffene = [], treffNr = 0;
 function visTreff() {

@@ -15,11 +15,17 @@ SV.settUt = romId => {
   if (m === 'liste') SV.punktliste(romId); else if (m === 'kart' && plan) { SV.apneRom(romId); st.settPkt = { romId, sted: null, sist: '', kurs: '' }; st.rediger = false; st.ark = 'halv'; SV.render(); } else SV.kartlegg(romId);
 };
 
+/* Typen er valgt på forhånd: neste trykk i kartet er punktet. Uten tegning åpnes skjemaet. */
+SV.settNytt = (type, romId) => {
+  const plan = r => SV.geo.harPlan(r || {}); if (romId ? !plan(S.rom[romId]) : !liste('rom').some(plan)) { SV.redigerPunkt(null, { type, ...(romId ? { romId } : {}) }); return; }
+  if (romId) SV.apneRom(romId); st.settPkt = { romId: romId || '', sted: null, sist: '', kurs: '', fast: type }; st.lag.el = true; st.rediger = false; st.ark = 'liten'; SV.render();
+};
+
 /* ---------- rett i kartet ---------- */
 const legg = (p, t) => { p.sist = nytt(p.romId, t, antall(p.romId, t) + 1, p.kurs, p.sted); p.sted = null; };
 /* Er typen valgt først, er hvert trykk i kartet et ferdig punkt, og arket blir én linje så kartet får plassen */
 SV.settFast = () => legg(st.settPkt, st.settPkt.fast);
-const velgFast = t => { const p = st.settPkt; p.fast = t; st.ark = t ? 'liten' : 'halv'; SV.render(); SV.flyTilRom(p.romId); };
+const velgFast = t => { const p = st.settPkt; p.fast = t; st.ark = t ? 'liten' : 'halv'; SV.render(); if (p.romId) SV.flyTilRom(p.romId); };
 SV.punktark = () => {
   const p = st.settPkt, r = S.rom[p.romId] || {}, sist = S.punkter[p.sist];
   if (p.fast && st.ark === 'liten') return [h('header', { class: 'ark-hode' }, h('div', { class: 'grow' }, h('h2', { text: p.fast }), h('p', { class: 'meta', role: 'status', text: sist ? `${sist.navn} er lagret` : 'Trykk i kartet der den er.' })), btn('Bytt type', () => velgFast(''), 'mini'), btn('Ferdig', () => { st.settPkt = null; SV.render(); }, 'mini primary'))];

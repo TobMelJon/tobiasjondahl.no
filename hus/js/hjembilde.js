@@ -6,8 +6,8 @@ const { S, ui, liste } = SV;
 const NAVN = 'hus-bilde', B = 1080, H = 460;
 /* øk når bildet skal tas på nytt av samme hus */
 const UTGAVE = 2;
-/* Formen på bildet følger .hero.bakke i stil.css. På telefon står det under tittelen, på PC er det en fjerdedel bredere enn feltet, så huset kommer til høyre for tittelen. */
-const form = () => { const w = window.innerWidth, b = Math.min(w - 32, 1128); return Math.round((w <= 760 ? b / 196 : b * 1.25 / Math.min(280, Math.max(210, w * 0.26))) * 2) / 2; };
+/* Formen på bildet følger .hero.bakke i stil.css. På telefon står det under tittelen, på PC er det en fjerdedel bredere enn feltet, så huset kommer til høyre for tittelen. Rundes opp: et for smalt bilde ville blitt kuttet over taket, et for bredt mister bare litt på sidene. */
+const form = () => { const w = window.innerWidth, b = Math.min(w - 32, 1128); return Math.ceil((w <= 760 ? b / 196 : b * 1.25 / Math.min(280, Math.max(210, w * 0.26))) * 2 - 0.02) / 2; };
 let provd = false, lagret = null, gang = 0, feilet = '';
 try { lagret = JSON.parse(localStorage.getItem(NAVN)) || null; } catch { lagret = null; }
 const nokkel = () => { const t = JSON.stringify([liste('rom').map((r) => [r.id, r.etasje, r.plan]), (S.meta || {}).bygg, S.apninger, S.uteplasser]); let n = 5381; for (let i = 0; i < t.length; i++) n = (n * 33 ^ t.charCodeAt(i)) >>> 0; return ui.mode + ':' + UTGAVE + ':' + form() + ':' + n.toString(36); };

@@ -6,6 +6,7 @@ const SV = window.SV;
 const { S, ui, h, btn, rw, openForm, write, remove, liste, clone, nyId, toast, slettKnapp, today } = SV;
 
 const KAT = ['Bilde', 'Kvittering', 'Samsvarserklæring', 'Tegning', 'Takst og salgsoppgave', 'Garanti', 'Bruksanvisning', 'Rapport', 'Annet'];
+const GJETT = [['Samsvarserklæring', /samsvar/i], ['Kvittering', /kvittering|faktura|regning/i], ['Bruksanvisning', /bruksanvisning|manual|veiledning/i], ['Garanti', /garanti/i], ['Tegning', /tegning/i], ['Takst og salgsoppgave', /takst|salgsoppgave|prospekt/i], ['Rapport', /rapport|måling|tilsyn/i]];
 SV.FILTYPER = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', pdf: 'application/pdf', mp4: 'video/mp4', webm: 'video/webm', csv: 'text/csv', md: 'text/markdown', json: 'application/json', txt: 'text/plain' };
 const st = ui.dok = { sok: '', kat: '' };
 
@@ -90,6 +91,10 @@ function rediger(id) {
     },
     onDelete: id ? () => toast('Dokumentet er slettet.', remove('dokumenter', id)) : null
   });
+  /* kategori og rom følger tittelen til du velger selv, men bare når de ikke er satt fra før */
+  const rort = { kategori: id && !['Annet', 'Bilde'].includes(old.kategori || 'Annet'), romId: !!old.romId }; for (const k of ['kategori', 'romId']) SV.$('f_' + k).addEventListener('change', () => { rort[k] = true; });
+  const start = { kategori: SV.$('f_kategori').value, romId: '' };
+  SV.$('f_tittel').addEventListener('input', e => { const t = e.target.value, k = GJETT.find(([, re]) => re.test(t)); if (!rort.kategori) SV.$('f_kategori').value = k ? k[0] : start.kategori; if (!rort.romId) SV.$('f_romId').value = SV.hvor.romI(t) || start.romId; });
 }
 /* Ett bilde i stort, med veien videre */
 function visBilde(id) {
