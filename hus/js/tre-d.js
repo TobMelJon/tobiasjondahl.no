@@ -131,6 +131,7 @@ const CSS = `
 .tre-d-panel{position:absolute;right:10px;top:108px;z-index:5;width:min(372px,calc(100% - 20px));box-sizing:border-box;padding:13px 14px 12px;border-radius:12px;background:var(--surface);box-shadow:0 4px 18px rgba(0,0,0,.24);display:grid;gap:13px}
 .tre-d-valg{min-width:0}.tre-d-valg b{display:block;margin-bottom:6px;font-size:13.5px}.tre-d-valg div{display:flex;flex-wrap:wrap;gap:6px}.tre-d-valg button{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 12px;border:1px solid var(--line-2,rgba(128,128,128,.4));border-radius:8px;background:none;color:var(--ink);font:500 14px/1 inherit;font-family:inherit;cursor:pointer}.tre-d-valg button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}.tre-d-valg button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .tre-d-valg i{width:18px;height:18px;border-radius:4px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.18);background:linear-gradient(#8fbbe6 48%,#8aa766 48%)}.tre-d-valg [data-v=papp] i{background:linear-gradient(135deg,#fff 50%,#d9d4ca 50%)}.tre-d-valg [data-v=strek] i{background:repeating-linear-gradient(135deg,#fff 0 3px,#3a4048 3px 4px)}.tre-d-valg [data-v=blakopi] i{background:repeating-linear-gradient(90deg,#1c4d8d 0 4px,#8fb4e2 4px 5px)}.tre-d-valg [data-v=kveld] i{background:radial-gradient(circle at 60% 66%,#ffc765 0 22%,transparent 24%),linear-gradient(#18244a,#7d5f80)}
+.tre-d-bilde{min-height:44px;padding:0 16px;border:1px solid var(--line-strong);border-radius:8px;background:none;color:inherit;font:600 14.5px/1 var(--font-body);cursor:pointer}.tre-d-bilde:hover{border-color:var(--accent)}.tre-d-bilde:disabled{opacity:.6}
 .tre-d-bryter{display:grid;grid-template-columns:auto 1fr;gap:0 10px;align-items:center;min-height:44px;cursor:pointer;font-size:14.5px;font-weight:500}.tre-d-bryter input{width:20px;height:20px;margin:0;accent-color:var(--accent);grid-row:1/3}.tre-d-bryter small{color:var(--ink-2);font-size:12.5px;font-weight:400}
 .tre-d.tur :is(.tre-d-panel,.tre-d-topp,.tre-d-bunn){display:none}
 .tre-d-lukk{position:absolute;right:4px;top:4px;width:44px;height:44px;border:0;background:none;color:var(--ink-2);font-size:22px;line-height:1}
@@ -176,12 +177,25 @@ SV.forlat['3d'] = stopp;
 
 /* Alt som bare gjelder hvordan huset ser ut, samlet på ett sted */
 const lukkPanel = () => { if (st.panel) { st.panel = false; SV.scheduleRender(); } };
+/* Telefonen får delearket, der bildet kan legges i bilderullen. Ellers lastes det ned. Navnet på fila sier ikke noe om huset. */
+async function lagreBilde() {
+  if (st.lagrer || !st.hus) return; st.lagrer = true; SV.render();
+  try {
+    await new Promise((ok) => setTimeout(ok, 30));
+    const fot = [ui.demo ? 'Oppdiktet eksempelhus.' : '', st.smart && Smart.kilde() === 'eksempel' ? 'Smart-tallene er oppdiktede eksempler.' : '', st.kurs ? 'Stiplet vei er antatt.' : '', st.lag.mobler ? 'Møblene er eksempler.' : ''].filter(Boolean).join(' ');
+    const d = new Date(), b = await st.hus.bildefil(fot), navn = `hus-3d-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.png`, fil = new File([b], navn, { type: 'image/png' });
+    let delt = false; if (matchMedia('(pointer:coarse)').matches && navigator.canShare && navigator.canShare({ files: [fil] })) try { await navigator.share({ files: [fil] }); delt = true; } catch (e) { delt = e.name === 'AbortError'; }
+    if (!delt) { const u = URL.createObjectURL(b), a = h('a', { href: u, download: navn }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 30000); SV.toast('Bildet er lagret.'); }
+  } catch (e) { console.warn(e); SV.toast('Fikk ikke laget bildet. Prøv igjen.'); }
+  st.lagrer = false; SV.scheduleRender();
+}
 function utseendePanel() {
   const rad = (id, navn, l, verdi, velg) => h('div', { id, class: 'tre-d-valg', role: 'group', 'aria-label': navn }, h('b', { text: navn }), h('div', null, l.map(([v, t]) => h('button', { type: 'button', 'data-v': v, 'aria-pressed': String(v === verdi), onclick: () => { velg(v); SV.render(); } }, id === 'tre_aarstid' ? null : h('i', { 'aria-hidden': 'true' }), t))));
   return h('div', { id: 'tre_panelet', class: 'tre-d-panel', role: 'region', 'aria-label': 'Utseende', onkeydown: (e) => { if (e.key === 'Escape') { e.stopPropagation(); st.panel = false; SV.render(); document.getElementById('tre_panel')?.focus(); } } },
     rad('tre_utseende', 'Utseende', NAVN, st.smart === 'lys' ? 'kveld' : st.utseende, (v) => { if (st.smart === 'lys') { st.smart = ''; husk('smart', ''); visSmart(true); visLag(); } st.utseende = v; husk('utseende', v); if (st.hus.settUtseende) st.hus.settUtseende(v); }),
     rad('tre_aarstid', 'Årstid', AAR, st.aarstid, (v) => { st.aarstid = v; husk('aarstid', v); if (st.hus.settAarstid) st.hus.settAarstid(v); }),
     h('label', { class: 'tre-d-bryter' }, h('input', { type: 'checkbox', id: 'tre_mobler', checked: st.lag.mobler, onchange: (e) => { st.lag.mobler = e.target.checked; visLag(); SV.render(); } }), h('span', { text: 'Eksempelmøbler' }), h('small', { text: 'Bare for målestokk, ikke dine egne' })),
+    st.hus && st.hus.bildefil ? h('button', { type: 'button', id: 'tre_bilde', class: 'tre-d-bilde', disabled: st.lagrer, onclick: lagreBilde }, st.lagrer ? 'Lager bildet …' : 'Lagre bilde') : null,
     h('button', { type: 'button', class: 'tre-d-lukk', 'aria-label': 'Lukk', onclick: () => { st.panel = false; SV.render(); } }, '×'));
 }
 vert.addEventListener('pointerdown', lukkPanel);

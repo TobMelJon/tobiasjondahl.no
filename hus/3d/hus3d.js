@@ -6,6 +6,7 @@ import { byggHus, byggTomt } from './bygg.js';
 import { KURSFARGER, Merker } from './merker.js';
 import { lagStyring, POL } from './styring.js';
 import { spillRundtur } from './rundtur.js';
+import { settSammen } from './bildefil.js';
 import { kursvei, streker } from './ledning.js';
 import { gavlakse, klipp, nyttPlan, snittbryter, stykke } from './snitt.js';
 import { dagsplan, spillDogn } from './dogn.js';
@@ -901,6 +902,12 @@ export function lagHus3d(element, { data, onVelg, onEtasje, onLys, rein, vinkel 
     stoppRundtur() { if (tur) tur.stopp(); },
     /* Bildet slik det står nå, uten navn og punkter og med gjennomsiktig himmel. Gir en Blob. */
     bilde(type = 'image/webp', kvalitet = 0.9) { if (stoppet || !bredde) return Promise.reject(new Error('3D-visningen er ikke klar')); cancelAnimationFrame(raf); raf = 0; tegn(performance.now()); return new Promise((ja, nei) => flate.toBlob(b => (b ? ja(b) : nei(new Error('Fikk ikke laget bildet'))), type, kvalitet)); },
+    /* Visningen som PNG i høy oppløsning, med himmel og navn og uten knapper. fot er en linje som skrives nederst i bildet. */
+    bildefil(fot = '') {
+      if (stoppet || tapt || !bredde || !hoyde) return Promise.reject(new Error('3D-visningen er ikke klar')); cancelAnimationFrame(raf); raf = 0; let l = null;
+      try { const maks = mobil ? 6e6 : 13e6; R.setPixelRatio(Math.max(1, Math.min(4096 / Math.max(bredde, hoyde), Math.sqrt(maks / (bredde * hoyde))))); R.setSize(bredde, hoyde, false); tegn(performance.now()); l = settSammen(flate, rot, navnelag, bredde, hoyde, fot); } finally { opplosning(); tegn(performance.now()); be(); }
+      return new Promise((ja, nei) => (l ? l.toBlob(b => { l.width = 0; if (b) ja(b); else nei(new Error('Fikk ikke laget bildet')); }, 'image/png') : nei(new Error('Fikk ikke laget bildet'))));
+    },
     stopp() {
       if (stoppet) return; stoppet = true; if (tur) tur.avbryt(); cancelAnimationFrame(raf); clearInterval(solTid); clearTimeout(finTid); clearTimeout(taptTid); styring.stopp(); av.abort(); temaVakt.disconnect(); vakt.disconnect();
       if (dogn) dogn.stopp(); if (avfall) avfall.forEach(x => x.dispose()); B.rydd.forEach(x => x.dispose()); T.rydd.forEach(x => x.dispose()); lamper.forEach(x => x.rydd.forEach(r => r.dispose())); tomListe(pyntRydd); tomListe(solRydd); merker.rydd(); sol.dispose(); himmel.dispose(); scene.clear(); R.dispose(); R.forceContextLoss(); rot.remove(); etiketter.clear(); D = {}; H = B = T = null;

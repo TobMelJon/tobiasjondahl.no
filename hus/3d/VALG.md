@@ -85,3 +85,7 @@ Huset ses nå fra bakken, i øyehøyde og litt på skrå. Dra nedover for å se 
 ## Rundtur
 
 [Vis meg huset](https://tobiasjondahl.no/hus/?tur=1#3d): fra bakken, rundt hjørnet, taket av, ned gjennom etasjene, inn i stua og kjøkkenet og ut igjen til kveldslys, på omtrent et halvt minutt. Den er finest med Eksempelmøbler på: [med møbler](https://tobiasjondahl.no/hus/?tur=1&mobler=1#3d). Knappen står også i startbildet. Trykk i huset for å stoppe der du er. Er bevegelse slått av på enheten, blir det stillbilder du blar i. Den virker også i Kveld og med Eksempelmøbler på.
+
+## Lagre bilde
+
+Knappen «Lagre bilde» ligger nederst i «Utseende …». Den lagrer visningen som PNG, omtrent 4000 punkter på den lengste siden på PC, med navn og uten knapper. På telefon åpnes delearket. Er noe et eksempel eller antatt, står det nederst i bildet.
