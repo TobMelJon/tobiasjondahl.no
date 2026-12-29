@@ -1,5 +1,5 @@
 // Fortellingene på tvers av slekta, uten noe som tegner: hvem som er med, hva som er neste, og søk.
-// En fortelling: { id, nr, tittel, ingress, bilde: <vedlegg-id>, tekst, personer: [id], steder: [..], fra, til }.
+// En fortelling: { id, nr, tittel, ingress, bilde: <vedlegg-id>, bildefokus, tekst, personer: [id], steder: [..], fra, til }.
 // Teksten skrives som historiene på personsidene (se wiki.js).
 import { h } from './hjelp.js';
 import { renTekst } from './wiki.js';
@@ -27,6 +27,12 @@ export function nesteFortelling(liste, id) {
 const bildeIder = (f) => [...f.tekst.matchAll(/^\s*\{\{\s*bilde:\s*([\w-]+)/gim)].map((m) => m[1]);
 /** Vedleggene fortellingen bruker, forsidebildet først */
 export const vedleggI = (f) => [...new Set([f.bilde, ...bildeIder(f)].filter(Boolean))];
+
+/** Hvilken del av forsidebildet som vises når det beskjæres: «topp», «midt» eller «bunn». Alt annet blir midten. */
+export function bildeplass(f) {
+  const fokus = String(f.bildefokus ?? '').trim().toLowerCase();
+  return `50% ${fokus === 'topp' ? 0 : fokus === 'bunn' ? 100 : 50}%`;
+}
 
 export const minutter = (f) => Math.max(1, Math.round(renTekst(f.tekst).join(' ').split(/\s+/).length / ORD_I_MINUTTET));
 

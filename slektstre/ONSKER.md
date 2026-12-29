@@ -6,7 +6,7 @@ Ingenting her er laget. Tobias må si ja først. Siden virker uten: `fortellinge
 
 Kapitler på tvers av personene, vist på `#/fortellinger`. De kan ikke ligge i repoet, for det er offentlig.
 
-**Tabellen `fortellinger`:** `id`, `nr`, `tittel`, `ingress`, `tekst`, `bilde_id` (et vedlegg), `steder text[]`, `fra`, `til`, `personer uuid[]`, `klar boolean` (av til admin har lest gjennom).
+**Tabellen `fortellinger`:** `id`, `nr`, `tittel`, `ingress`, `tekst`, `bilde_id` (et vedlegg), `bildefokus` (`topp`, `midt` eller `bunn`: delen som vises når forsidebildet beskjæres, tomt er `midt`), `steder text[]`, `fra`, `til`, `personer uuid[]`, `klar boolean` (av til admin har lest gjennom).
 
 - Bare admin skriver. Medlemmer leser.
 - `personer` må ha med alle teksten nevner, også dem uten lenke. Den styrer hvem som får lese.
