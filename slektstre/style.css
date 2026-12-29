@@ -772,7 +772,7 @@ button.galleri-bilde:hover img { transform: scale(1.04); }
 }
 .brikke-bilde img { width: 100%; height: 100%; object-fit: cover; }
 .brikke-navn { display: block; font-size: 0.92rem; font-weight: 600; line-height: 1.2; }
-.brikke-rel { display: block; font-size: 0.75rem; color: var(--farge); }
+.brikke-rel { display: block; font-size: 0.75rem; color: var(--farge); color: color-mix(in srgb, var(--farge) 82%, #000); }
 
 .legg-til { margin-top: 20px; padding-top: 4px; border-top: 1px dashed var(--strek); }
 .legg-til-knapper { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -1357,6 +1357,9 @@ a.sti-steg:hover { color: var(--blekk); text-decoration: underline; }
 @media print { .veien { display: none; } }
 .veien-ord { display: block; color: var(--dempet); font-size: .875rem; }
 .wiki-lenke { color: #2f5f98; text-decoration: none; }
+/* Inne i teksten skal lenkene synes også for dem som ikke ser forskjell på blått og svart */
+:is(.ingress, .wiki-tekst, .fort-tekst) .wiki-lenke { text-decoration: underline; text-decoration-color: rgba(47, 95, 152, .4); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+:is(.ingress, .wiki-tekst, .fort-tekst) .wiki-lenke:hover { text-decoration-color: currentColor; }
 .wiki-lenke:hover { text-decoration: underline; }
 
 .infoboks {
@@ -1390,7 +1393,8 @@ a.sti-steg:hover { color: var(--blekk); text-decoration: underline; }
 .infoboks th, .infoboks td { padding: 6px 10px; border-top: 1px solid var(--strek); text-align: left; vertical-align: top; }
 .infoboks th { width: 36%; font-weight: 600; }
 .infoboks td { padding-left: 0; }
-.infoboks-person + .infoboks-person { margin-top: 2px; }
+.infoboks-person .wiki-lenke { display: inline-block; padding-bottom: 3px; }
+.infoboks-person + .infoboks-person { margin-top: 3px; }
 .infoboks-detalj { font-size: 0.8rem; color: var(--dempet); }
 .wiki-bruker { color: var(--dempet); }
 .wiki-bruker.aktiv { color: #2e6b44; }
@@ -1407,7 +1411,7 @@ a.sti-steg:hover { color: var(--blekk); text-decoration: underline; }
 }
 .wiki-innhold-tittel { margin: 0 0 4px; font-weight: 700; text-align: center; }
 .wiki-innhold ol { margin: 0; padding-left: 22px; }
-.wiki-innhold li { padding: 1px 0; }
+.wiki-innhold li { padding: 3px 0; }
 .lenke-knapp { padding: 0; border: 0; background: none; font: inherit; color: #2f5f98; text-align: left; cursor: pointer; }
 .lenke-knapp:hover { text-decoration: underline; }
 
