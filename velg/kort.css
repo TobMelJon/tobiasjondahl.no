@@ -13,7 +13,10 @@ summary span:last-child::after { content: ""; display: inline-block; width: 9px;
 details[open] summary span:last-child::after { transform: translateY(5px) rotate(225deg); }
 details fieldset { margin: 0 0 36px; }
 details legend { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+/* På telefon ser man bare ett kort om gangen */
+.sveip { display: none; margin: 8px 0 0; font-size: 17px; }
 @media (max-width: 700px) {
+  .sveip { display: block; }
   fieldset { margin-top: 56px; }
   .rad { position: relative; display: flex; gap: 16px; margin: 22px calc(-1 * var(--marg)) 0; padding: 6px var(--marg) 8px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 var(--marg); }
   .rad article { flex: 0 0 82%; scroll-snap-align: start; }

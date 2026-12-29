@@ -97,3 +97,7 @@ Huset ses nå fra bakken, i øyehøyde og litt på skrå. Dra nedover for å se 
 ## Lagre bilde
 
 Knappen «Lagre bilde» ligger nederst i «Utseende …». Den lagrer visningen som PNG, omtrent 4000 punkter på den lengste siden på PC, med navn og uten knapper. På telefon åpnes delearket. Er noe et eksempel eller antatt, står det nederst i bildet.
+
+## Bak veggen
+
+Har et rom bilder med fase «åpen», vises et lite kamera på veggen, gulvet eller taket de hører til. Åpne etasjen, eller gå inn i rommet, og trykk på det. Ett bilde åpnes med målene, flere vises samlet. Uten slike bilder er alt som før.
