@@ -2,6 +2,7 @@
 // og appen virker som før uten den.
 import * as Smart from './smart.js';
 import { ark } from './sak.js';
+import { bakBildene } from './prosjekt.js';
 const SV = window.SV;
 const { S, ui, h, btn, rw, liste } = SV;
 
@@ -97,7 +98,13 @@ function settPaaPlass(id, pos) { const p = S.punkter[id]; if (!p) return; SV.toa
 /* Fra El-siden: åpner 3D med kursen tent. Kan bare brukes når minst ett punkt på kursen har plass i modellen. */
 SV.kanKursI3D = (id) => !!id && Object.values(S.punkter || {}).some((p) => p.kursId === id && S.rom[p.romId] && harPlan(S.rom[p.romId]));
 SV.visKursI3D = (id) => { st.kurs = id; st.lag.el = true; st.etasje = null; st.ferd = 'snu'; st.lag.spreng = false; st.smart = ''; SV.go('3d', () => { if (st.hus) { visSmart(true); settFerd('snu'); visLag(); st.hus.settEtasje(null); st.hus.settKurs(id, true); } }); };
-const data = () => ({ meta: S.meta, rom: S.rom, punkter: S.punkter, kurser: kursene(), nett: S.nett, nettmal: S.nettmal, saker: S.saker, apninger: S.apninger, uteplasser: S.uteplasser });
+const data = () => ({ meta: S.meta, rom: S.rom, punkter: S.punkter, kurser: kursene(), nett: S.nett, nettmal: S.nettmal, saker: S.saker, apninger: S.apninger, uteplasser: S.uteplasser, bak: liste('dokumenter').filter((d) => d.fase === 'åpen' && d.romId && d.fil).map((d) => ({ id: d.id, romId: d.romId, flate: d.flate || '' })) });
+/* Bildene bak en flate: ett åpnes rett opp med målene, flere vises samlet */
+function visBak(ider, flate, romId) {
+  const l = ider.map((id) => S.dokumenter[id] && { ...S.dokumenter[id], id }).filter(Boolean); if (l.length < 2) { if (l.length) SV.visBilde(l[0].id); return; }
+  const d = SV.$('dlg'), bilder = h('div', { class: 'form-body' }, bakBildene(l, false)); bilder.addEventListener('click', (e) => { if (e.target.closest('button')) d.close(); }, true);
+  d.replaceChildren(h('div', { class: 'form sak-ark' }, h('header', { class: 'form-head' }, h('div', { class: 'grow' }, h('h2', { text: `Bak veggen i ${(S.rom[romId] || {}).navn || 'rommet'}` })), btn('Lukk', () => d.close(), 'ghost')), bilder)); d.showModal();
+}
 const harPlan = (r) => r.plan && ['x', 'y', 'b', 'd'].every((k) => typeof r.plan[k] === 'number');
 
 /* Modulen lastes etter at siden er åpnet, og da gjelder verken vanlig oppdatering eller Ctrl+Shift+R for den: nettleseren
@@ -126,7 +133,7 @@ async function last() {
   catch (e) { st.tilstand = 'mangler'; st.forsok++; SV.scheduleRender(); return; }
   if (ui.view !== '3d' || !SV.klar()) { st.tilstand = 'av'; return; }
   try {
-    st.hus = modul.lagHus3d(vert, { data: data(), utseende: st.smart === 'lys' ? 'kveld' : st.utseende, onLys: brytLys, onSkap: () => SV.go('kurser'), onPlass: settPaaPlass, onPlasser: (rom) => SV.go('kartlegg/' + encodeURIComponent(rom)), onVelg: (v) => { st.valgt = v; SV.scheduleRender(); },
+    st.hus = modul.lagHus3d(vert, { data: data(), utseende: st.smart === 'lys' ? 'kveld' : st.utseende, onLys: brytLys, onSkap: () => SV.go('kurser'), onPlass: settPaaPlass, onBilder: visBak, onPlasser: (rom) => SV.go('kartlegg/' + encodeURIComponent(rom)), onVelg: (v) => { st.valgt = v; SV.scheduleRender(); },
       /* gikk i trappa til en annen etasje */
       onEtasje: (e) => { st.etasje = e; SV.scheduleRender(); },
       /* skjermkortet kom ikke tilbake: start på nytt med samme etasje, kurs og lag */

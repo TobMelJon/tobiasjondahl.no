@@ -84,4 +84,5 @@ Avtalen står i `../DATAMODELL.md`. Dette kommer i tillegg:
 - Bevegelsen `snitt` ligger i `snitt.js`. Skjermkortet klipper huset, og baksiden av vegger og dekker males i snittfargen. Flater som ikke er lukkede former, merkes med `userData.tynn`.
 - Fra andre sider: `SV.kanKursI3D(id)` sier om en kurs har punkter med plass i modellen, og `SV.visKursI3D(id)` åpner 3D med kursen tent.
 - Legges et rom inn i «Hvor står skapet?», brukes det som skapets plass. `skap.romId` går foran når det finnes.
+- `data.bak` er bilder fra før veggen ble lukket: `[{ id, romId, flate }]`. De blir et kamera på flaten når etasjen er åpen eller man står i rommet. Trykket kommer i `onBilder(ider, flate, romId)`. Se `bakvegg.js`.
 - `hus.settUt(ids)` spør etter stedet til punktene ett og ett. Trykket kommer i `onPlass(id, { x, y })`, og siden lagrer det i `pos` som kartet gjør.
