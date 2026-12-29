@@ -2033,7 +2033,7 @@ a.sti-steg:hover { color: var(--blekk); text-decoration: underline; }
     .forklaring .forklaring-knapp { display: block !important; }
     .forklaring-knapp::before { content: none !important; }
     .forklaring-knapp button { min-height: 44px; padding: 0 18px; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; pointer-events: auto; }
-    .forklaring.apen { right: 8px; padding: 0 18px 16px; border-radius: 18px; background: #fff; }
+    .forklaring.apen { right: 8px; padding: 0 18px 16px; border-radius: 18px; background: var(--papir); }
     .forklaring.apen li:not(.forklaring-knapp) { display: flex; }
     .forklaring.apen .forklaring-knapp { flex: 1 0 100%; } .forklaring.apen button { padding: 0; font-weight: 600; }
     .forklaring.apen button::after { content: " ×"; }
