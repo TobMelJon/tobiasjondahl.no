@@ -98,7 +98,7 @@ SV.prosjektForslag = () => {
   const antall = new Map(); for (const x of liste('saker')) if (x.status !== 'løst' && S.rom[x.romId]) antall.set(x.romId, (antall.get(x.romId) || 0) + 1); const [id] = [...antall].sort((a, b) => b[1] - a[1])[0] || []; if (!id) return null;
   return h('p', { class: 'small dim pr-forslag' }, h('span', { text: 'Bygger du om? Samle bilder, saker og huskeliste i et prosjekt.' }), h('span', null, btn('Lag prosjekt', () => rediger(null, { romIder: [id] }), 'mini'), btn('Ikke nå', () => { try { localStorage.setItem(NEI(), '1'); } catch { /* huskes ikke */ } SV.render(); }, 'mini ghost')));
 };
-SV.bakVeggen = (romId) => { const l = bakVeggen(romId); return l.length ? h('div', { class: 'blk' }, h('h3', { text: 'Bak veggene' }), bakBildene(l, true)) : null; };
+SV.bakVeggen = (romId) => { const l = SV.paa('prosjekt') ? bakVeggen(romId) : []; return l.length ? h('div', { class: 'blk' }, h('h3', { text: 'Bak veggene' }), bakBildene(l, true)) : null; };
 SV.eksport.push((D) => {
   const m = D.meta || {}, dok = Object.values(D.dokumenter || {}), rom = (id) => ((D.rom || {})[id] || {}).navn || '', l = Object.keys(m).filter((k) => k.startsWith(FORAN)), ett = (t) => String(t || '').replace(/\n+/g, ' '); if (!l.length) return [];
   return ['## Prosjekter', ...l.flatMap((k) => { const p = m[k]; return [`- ${p.navn} (${p.status || 'pågår'})${(p.romIder || []).length ? ': ' + p.romIder.map(rom).filter(Boolean).join(', ') : ''}${p.notat ? '. ' + ett(p.notat) : ''}`, ...(p.liste || []).map((x) => `  - ${x.fag || 'Andre'}: ${ett(x.tekst)}${x.gjort ? ' (gjort)' : ''}`), ...dok.filter((d) => d.prosjektId === k && d.fase === 'åpen' && d.notat).map((d) => `  - Bak veggen${d.flate ? ', ' + d.flate.toLowerCase() : ''}: ${ett(d.notat)}`)]; })];
