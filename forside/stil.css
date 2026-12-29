@@ -58,6 +58,7 @@ a { color: inherit; text-decoration: none; }
 
 /* Til tegningen er klar */
 .venter h1, .venter .prosjekt { visibility: hidden; }
+.venter :is(h1, h2) { font-family: inherit; } /* så skriften til den stille utgaven ikke hentes før den trengs */
 .venter .navn { height: 100vh; height: 100svh; }
 
 /* ---------- Uten JavaScript eller WebGL: ren tekst ---------- */

@@ -33,3 +33,7 @@ h1 { padding-bottom: 40px; font-size: min(17vw, 22vh); }
 /* Ordet som blir stående mens siden byttes */
 #staar { position: fixed; left: 0; top: 0; width: 100%; height: 100vh; height: 100svh; z-index: 3; pointer-events: none; }
 #staar[hidden] { display: none; }
+
+/* Med døgnet: teksten snur seg etter papiret, og knappen med den */
+@media (hover: none) { .dogn.levende #ord em { background: #e2ddcc; color: #000; } }
+@media (max-width: 899px) { .dogn #tilbake { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 56px); } }

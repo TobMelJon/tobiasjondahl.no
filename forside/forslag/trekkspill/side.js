@@ -11,7 +11,7 @@
     const motor = Motor({
         lerret: document.getElementById('felt'), N: 128,
         maal(W, H, smal, M) {
-            const { marg, klem } = motor, hele = W - 2 * marg, lav = H < 480, bunn = H - (smal ? 132 : lav ? 74 : 92), luft = smal ? 16 : Math.max(20, W * .026);
+            const { marg, klem } = motor, hele = W - 2 * marg, lav = H < 480, bunn = H - (smal ? 132 : lav ? 74 : 92) - (window.DOGN && W < 900 ? 54 : 0), luft = smal ? 16 : Math.max(20, W * .026);
             const bakke = []; let ordTopp;
             if (smal) {
                 // Høyden på hver linje: det valgte ordet er høyt og smalt, de andre lave og brede
@@ -109,6 +109,9 @@
     });
     hjem.addEventListener('click', e => { e.preventDefault(); velg(-1); });
     motor.hver = dt => { puls += dt * .95; if (venter > 0 && (venter -= dt) <= 0) velg(-1); };
+
+    // Med ?dogn=1 lyser det i vinduene når det er mørkt
+    if (window.DOGN) motor.etter = f => VED_BILDE({ p: motor.valgt === 2 ? 1.9 + .1 * motor.klem((motor.framme - .85) / .15) : 0, W: motor.W, H: motor.H, former: [0, 0, { punkt: (...q) => { const [x, y] = f.form.punkt(...q); return [x + (f.dx || 0), y + (f.dy || 0)]; } }] });
 
     /* ---------- Over til neste side ---------- */
     // Ordet legges oppå tegningen som et eget bilde, så nettleseren kan la det stå mens siden under byttes (reglene er i /forside/overgang.css)

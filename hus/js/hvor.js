@@ -8,9 +8,10 @@ const lav = (t) => String(t || '').toLocaleLowerCase('nb');
 const rens = (q) => lav(q).replace(/[?!.]+\s*$/, '').replace(/^\s*(hvor|kor)\s+(er|ligger|står|henger|har\s+(vi|jeg))\s+/, '').trim();
 const former = (ord) => { const ut = [ord]; for (const e of ['ene', 'en', 'et', 'a']) if (ord.length - e.length >= 3 && ord.endsWith(e)) { ut.push(ord.slice(0, -e.length)); break; } return ut; };
 /* Rommet en tekst nevner: «Kjellergangen, bak døra» er Kjellergang. Det lengste navnet vinner. */
+/* «Stue» finnes også som «stua» */
 function romI(tekst) {
   const t = lav(tekst); if (!t) return null;
-  const treff = liste('rom').filter((r) => r.navn && lav(r.navn).length > 2).map((r) => ({ r, i: t.search(new RegExp('(^|[^a-zæøå0-9])' + lav(r.navn).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))) })).filter((x) => x.i >= 0);
+  const treff = liste('rom').filter((r) => r.navn && lav(r.navn).length > 2).map((r) => ({ r, i: t.search(new RegExp('(^|[^a-zæøå0-9])' + lav(r.navn).replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/e$/, '[ea]'))) })).filter((x) => x.i >= 0);
   return treff.length ? treff.sort((a, b) => b.r.navn.length - a.r.navn.length)[0].r.id : null;
 }
 const erTing = (p) => p.type === 'Annet';
@@ -38,6 +39,6 @@ function skjema(navn = '', romId = '') {
 function forslag(vis) {
   const l = liste('punkter').filter(erTing).sort(SV.navnSort); if (!l.length && ui.readOnly) return null;
   return h('div', { class: 'hvor-tom' }, l.length ? h('div', { class: 'chips' }, l.slice(0, 8).map((p) => h('button', { type: 'button', class: 'btn mini', onclick: () => vis(p.id) }, p.navn))) : h('p', { class: 'small dim', text: 'Søk etter rom, punkter, sikringer og ting. Legg inn hvor støvsugeren står, så finner du den her.' }),
-    rw(btn('Legg inn en ting', () => skjema('', ui.plan.valgt || ''), 'mini ghost')));
+    rw(h('div', { class: 'chips' }, btn('Legg inn en ting', () => skjema('', ui.plan.valgt || ''), 'mini ghost'), btn('Ny stikkontakt', () => { document.activeElement.blur(); SV.settNytt('Stikkontakt', ui.plan.valgt || ''); }, 'mini ghost'))));
 }
 SV.hvor = { rens, former, romI, erTing, innhold, skjema, flytt, kanSettes, forslag };

@@ -5,7 +5,7 @@ import { tegning } from './utskrift.js';
 const SV = window.SV, { S, ui, s, h, liste, btn, nb, nb2, stor, fmtDato } = SV, { hjorner, areal } = SV.geo, M = SV.kart.M;
 const st = { beskjed: '', for: '' };
 const harPlan = (r) => r && r.plan && ['x', 'y', 'b', 'd'].every((k) => Number.isFinite(r.plan[k])) && r.plan.b > 0 && r.plan.d > 0;
-export const sikring = (k) => (k.ampere ? (k.kar || '') + k.ampere + (k.kar ? '' : ' A') : 'ukjent'), jord = (k) => ({ ja: 'jordet', nei: 'ujordet' }[k.jord] || 'ukjent');
+export const sikring = (k) => (!k.ampere ? 'ukjent' : /^[BCD]$/.test(k.kar) ? k.kar + k.ampere : `${k.ampere} A (${k.kar === 'Smeltesikring' ? 'smeltesikring' : 'type ukjent'})`), jord = (k) => ({ ja: 'jordet', nei: 'ujordet' }[k.jord] || 'ukjent');
 
 /* Alt som skal på arket, samlet ett sted, så siden og teksten som deles sier det samme */
 export function samle(slag, id) {
@@ -35,7 +35,7 @@ export function kart(o, hoyst = 0) {
     l.map((q) => s('g', { class: 'ha-merke' + (q.k ? '' : ' uten'), style: q.k ? `--mf:${SV.kursFarge(q.k.id)}` : null }, s('circle', { cx: q.x, cy: q.y, r: R }), s('text', { x: q.x, y: q.y + 1.2, 'text-anchor': 'middle' }, String(q.nr)))));
 }
 export const del = (tittel, ...inn) => h('section', null, h('h2', { text: tittel }), inn), fakta = (l) => h('dl', null, l.map(([a, b]) => h('div', null, h('dt', { text: a }), h('dd', { text: b }))));
-export const tabell = (hode, rader) => h('table', null, h('thead', null, h('tr', null, hode.map((t) => h('th', { scope: 'col', text: t })))), h('tbody', null, rader.map((r) => h('tr', null, r.map((c, i) => h('td', { 'data-t': hode[i] }, c))))));
+export const tabell = (hode, rader, cls) => h('table', { class: cls || null }, h('thead', null, h('tr', null, hode.map((t) => h('th', { scope: 'col', text: t })))), h('tbody', null, rader.map((r) => h('tr', null, r.map((c, i) => h('td', { 'data-t': hode[i] }, c))))));
 function arket(o) {
   const { sak, r } = o, ingen = o.punkter.length > 0 && !o.punkter.some((x) => x.sted), bilder = o.dok.map((d) => [d, SV.filUrl(d.fil)]).filter((x) => x[1]), skap = (k) => (S.skap[k.skapId] || {}), flere = new Set(o.kurser.map((k) => k.skapId)).size > 1;
   return h('article', { class: 'hark' }, h('header', null, h('h1', { text: o.tittel }), h('p', { text: [r ? romtekst(r, !!sak) : '', sak ? sak.system : ''].filter(Boolean).join(' · ') }), h('p', { class: 'svak', text: [(S.meta.hus || {}).navn, 'Skrevet ' + fmtDato(SV.today())].filter(Boolean).join(' · ') })),

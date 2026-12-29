@@ -28,7 +28,7 @@ function legg() {
   if (st.rom === '-') { for (const id of l) ligger.add(id); try { localStorage.setItem(NOKKEL, JSON.stringify([...ligger])); } catch { /* huskes ikke */ } st.valgt.clear(); SV.render(); toast(`${flere(l.length)} ligger i Dokumenter uten rom.`, null, ['Angre', () => { for (const id of l) ligger.delete(id); try { localStorage.setItem(NOKKEL, JSON.stringify([...ligger])); } catch { /* huskes ikke */ } SV.render(); }]); return; }
   const r = S.rom[st.rom]; if (!r) return; const p = S.punkter[st.punkt], paa = p && p.romId === st.rom ? p : null; let g = null;
   for (const id of l) { const d = clone(S.dokumenter[id]); d.romId = st.rom; if (paa) d.punktId = st.punkt; if (/^Bilde \d\d\.\d\d$/.test(d.tittel || '')) d.tittel = paa ? paa.navn : r.navn; g = SV.write('dokumenter', id, d) || g; }
-  st.valgt.clear(); st.punkt = ''; SV.render(); toast(`${flere(l.length)} lagt i ${r.navn}${paa ? ', ' + paa.navn : ''}.`, g);
+  st.valgt.clear(); st.punkt = ''; st.ett = ''; SV.render(); toast(`${flere(l.length)} lagt i ${r.navn}${paa ? ', ' + paa.navn : ''}.`, g);
 }
 function slett() { let g = null; const l = [...st.valgt]; for (const id of l) g = SV.remove('dokumenter', id) || g; st.valgt.clear(); SV.render(); toast(`${flere(l.length)} slettet.`, g); }
 function panel() {
@@ -41,6 +41,8 @@ function panel() {
 }
 SV.views.bilder = () => {
   const l = usortert(); for (const id of st.valgt) if (!l.some((d) => d.id === id)) st.valgt.delete(id); if (st.rom && st.rom !== '-' && !S.rom[st.rom]) st.rom = '';
+  /* er det bare ett, er det det du skal sortere. Velger du det bort, står det slik. */
+  if (l.length === 1 && !st.laster && st.ett !== l[0].id) { st.ett = l[0].id; st.valgt.add(l[0].id); }
   const topp = h('div', { class: 'vhead' }, h('div', null, h('h1', { text: 'Bilder fra runden' }), h('p', { class: 'lede', text: 'Ta bildene nå, og si hvor de hører til når du setter deg ned.' })), velgere());
   const status = st.laster ? h('p', { class: 'small', role: 'status', text: `Lagrer bilde ${st.laster[0]} av ${st.laster[1]} …` }) : null;
   if (!l.length) return [topp, status, st.laster ? null : h('div', { class: 'empty' }, h('h2', { text: 'Ingen bilder venter' }), h('p', { text: 'Bilder du legger inn her, blir liggende til du har valgt rom. Etterpå finner du dem på rommet og under Dokumenter.' }))];
