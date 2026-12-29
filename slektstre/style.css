@@ -2004,3 +2004,14 @@ a.sti-steg:hover { color: var(--blekk); text-decoration: underline; }
     .zoom { margin-left: auto; }
     .zoom button { min-width: 42px; min-height: 42px; padding: 0; font-size: 1.25rem; }
 }
+/* Kortene i treet: litt mindre bilde og større bokstaver */
+@media (max-width: 599px) {
+    .kort { padding: 15px 7px 10px; }
+    .kort-bilde { width: 70px; height: 70px; font-size: 25px; }
+    .kort-relasjon { margin-top: 8px; font-size: 14.5px; letter-spacing: 0; text-transform: none; }
+    .kort-relasjon::first-letter { text-transform: uppercase; }
+    .kort-navn { font-size: 20px; line-height: 1.12; }
+    .kort-aar { font-size: 16.5px; }
+    .kort-mer { bottom: -22px; padding: 10px 20px; font-size: 17px; }
+    .gen-navn { font-size: 19px; color: rgba(74, 50, 33, 0.75); }
+}
