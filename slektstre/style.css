@@ -1429,6 +1429,8 @@ a.sti-steg:hover { color: var(--blekk); text-decoration: underline; }
 /* ---------- Personsiden som egen side under toppfeltet ---------- */
 .personside .flate, .personside .sti, .personside .forklaring, .personside .mini,
 .personside .fest, .personside .hele, .personside .zoom, .personside .undertittel { display: none !important; }
+/* Uten knappene til treet er det plass til alt på én linje fra nettbrett og opp */
+.personside .tittel { flex-basis: 180px; }
 .side.side-wiki {
     top: var(--topp-hoyde, 64px);
     z-index: 9;

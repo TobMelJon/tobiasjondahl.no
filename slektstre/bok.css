@@ -233,6 +233,7 @@ fieldset.relasjoner legend { padding: 0 10px 0 0; color: var(--blekk); font-size
 /* Bred skjerm: notene står i margen, ved linjen de hører til */
 @media (min-width: 1100px) {
     .modus-les .note > .ord-forklaring { display: block !important; position: static; float: right; clear: right; width: var(--note); max-width: none; margin: 0 calc(-1 * (var(--note) + var(--luft))) 16px 0; padding: 0; border: 0; background: none; box-shadow: none; font: 1.02rem/1.32 var(--serif); text-indent: 0; text-align: left; vertical-align: baseline; overflow-wrap: anywhere; hyphens: none; }
+    .modus-les .note.igjen > .ord-forklaring { display: none !important; }
     .modus-les .note-tall { cursor: default; }
 }
 /* Bildene står i margen, så avsnittet etter er fortsatt neste avsnitt */
