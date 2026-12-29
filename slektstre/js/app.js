@@ -1,6 +1,7 @@
 // Hovedfilen: innlogging, ruting mellom sider og tegning av treet.
 import { folgToppfelt } from './toppfelt.js';
-import { lagApi } from './api.js';
+import { lagApi, fortellinger } from './api.js';
+import { iRekkefolge } from './fortellingsdata.js';
 import { byggSlekt, relasjon, FARGER, TYPENAVN, MENNINGER } from './relasjoner.js';
 import { fyllUt } from './person.js';
 import * as regler from './regler.js';
@@ -97,6 +98,15 @@ const app = {
     if (!slippUlagret()) return;
     if (id === this.treRot && this.tre) this.tre.fokuser(id);
     this.ga(id === this.meg.personId ? '#/' : `#/tre/${id}`);
+  },
+
+  /** Fortellingene på tvers av slekta. Hentes én gang for hver som logger inn. Går det galt, er det som om det ikke finnes noen. */
+  hentFortellinger() {
+    if (this.fortellingerTil !== this.bruker?.epost) {
+      this.fortellingerTil = this.bruker?.epost;
+      this.fortellingsliste = fortellinger(this.api).then(iRekkefolge).catch((e) => { console.warn('Fortellinger:', e); return []; });
+    }
+    return this.fortellingsliste;
   },
 
   async lastPersoner() {
@@ -316,12 +326,13 @@ function ruter() {
 
   const side = $('#side');
   // Personsidene og historiene er egne sider under toppfeltet, ikke et lag over treet
-  const personside = (deler[0] === 'person' && !!deler[1]) || deler[0] === 'historier';
+  const personside = (deler[0] === 'person' && !!deler[1]) || deler[0] === 'historier' || deler[0] === 'fortellinger';
   side.classList.toggle('side-wiki', personside);
   document.body.classList.toggle('personside', personside);
   if (personside) {
     apneSide();
     if (deler[0] === 'historier') visHistorier(app, side);
+    else if (deler[0] === 'fortellinger') import('./fortellinger.js').then((m) => { if (location.hash === gjeldendeHash) m.visFortellinger(app, side, deler[1]); }).catch(feilmelding);
     else if (deler[2] === 'rediger') visRedigerSide(app, side, deler[1], params.get('del'));
     else if (deler[2] === 'historikk') visHistorikk(app, side, deler[1]);
     else visProfil(app, side, deler[1], params.get('til'));
@@ -393,8 +404,9 @@ function oppdaterSti() {
     return;
   }
   const kort = (id) => {
-    const tekst = megId ? relasjon(app.slekt, megId, id).tekst.replace(/\s*\(.*\)$/, '') : '';
-    return tekst && tekst !== 'Ikke koblet' ? tekst : app.slekt.byId.get(id).kortnavn;
+    const r = megId ? relasjon(app.slekt, megId, id) : { tekst: '' };
+    const tekst = r.tekst.replace(/\s*\(.*\)$/, '');
+    return tekst && tekst !== 'Ikke koblet' && !r.fjern ? tekst : app.slekt.byId.get(id).kortnavn;
   };
   const vei = megId ? relasjon(app.slekt, megId, app.treRot).vei : null;
   const steg = vei && vei.length ? vei.map((s) => s.id) : [app.treRot];
@@ -683,6 +695,7 @@ function oppdaterMeny() {
   $('#menyMeg').hidden = !megPerson;
   if (megPerson) $('#menyMeg').href = `#/person/${megPerson.id}`;
   $('#menyAdmin').hidden = !app.erAdmin();
+  app.hentFortellinger().then((liste) => { $('#menyFortellinger').hidden = !liste.length; });
 }
 
 // ---------- Knapper og tastatur ----------
@@ -699,6 +712,8 @@ function koblGrensesnitt() {
     await app.api.loggUt();
     history.replaceState(null, '', location.pathname);
     app.meg = null;
+    localStorage.removeItem('slekt.fortelling');
+    app.fortellingerTil = undefined;
     app.tegnetRot = null;
     app.treRot = null;
     oppfrisk();
@@ -772,6 +787,13 @@ function koblGrensesnitt() {
   // Toppfeltet blir høyere når undertittelen brytes over flere linjer
   if (window.ResizeObserver) new ResizeObserver(maalTopp).observe($('#topp'));
   folgToppfelt($('#side'), $('#topp'));
+  // Siden får navn etter overskriften, for skjermlesere og i fanen og historikken i nettleseren
+  const fanetittel = document.title;
+  new MutationObserver(() => {
+    const navn = $('#side').querySelector('h1, h2')?.textContent || '';
+    $('#side').setAttribute('aria-label', navn || 'Side');
+    document.title = navn ? `${navn} – ${fanetittel}` : fanetittel;
+  }).observe($('#side'), { childList: true });
   window.addEventListener('resize', () => {
     maalTopp();
     plasserSti();

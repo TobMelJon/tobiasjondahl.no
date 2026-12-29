@@ -655,6 +655,7 @@ function genitiv(p) {
 export function forMeg(r) {
   if (!r || r.type === 'ukjent') return 'I midten';
   const tekst = r.tekst.replace(/\s*\(.*\)$/, '');
+  if (r.fjern) return `I slekt med deg gjennom ${r.fjern.ord}`;
   if (/ ditt$/.test(tekst)) return tekst; // «Far til barnet ditt»
   const hode = tekst.split(/\s+/).pop().toLowerCase();
   return `${/(barn|søsken)$/.test(hode) ? 'Ditt' : 'Din'} ${tekst.charAt(0).toLowerCase()}${tekst.slice(1)}`;

@@ -1,12 +1,14 @@
 // Personsiden: hver person har sin egen side, bygd opp som en artikkel i et oppslagsverk,
 // med fanene Les, Rediger og (for admin) Historikk.
 import { h, initialer, feilmelding, melding } from './hjelp.js';
-import { FARGER, PARTNERFORMER, AVSLUTNING, FORELDERTYPER, blodsband, aneavfallTekst, foranTil } from './relasjoner.js';
+import { FARGER, PARTNERFORMER, AVSLUTNING, FORELDERTYPER, blodsband, aneavfallTekst, foranTil, stegOrd } from './relasjoner.js';
 import { erDod, aarKort, iSted, stedUten } from './person.js';
 import { visDato, visDatoISetning, alderTekst } from './dato.js';
 import { finnAvvik } from './regler.js';
 import { delArtikkel, blokkNode, inlineNoder, tolkBlokker, escMd, nySamling } from './wiki.js';
-import { merkOrd, ordMedForklaring } from './ordliste.js';
+import { merkOrd } from './ordliste.js';
+import { noteTall, noteListe } from './noter.js';
+import { fortellingerOm, lenkeTilFortelling } from './fortellingsdata.js';
 import { visVedlegg, vedleggTittel, visTekstbilder, reserverTekstbilder } from './vedlegg.js';
 
 export function invitasjonsLenke(kode) {
@@ -108,7 +110,9 @@ export function ingressMd(app, p, r) {
   if (parentes.length) forste += ` (${escMd(parentes.join(', '))})`;
   const fraId = app.meg.personId && s.byId.has(app.meg.personId) ? app.meg.personId : app.treRot;
   const rel = ((r && r.tekst) || '').replace(/\s*\(.*\)$/, '').toLowerCase();
-  if (rel && r.type !== 'ukjent' && fraId && fraId !== p.id) forste += ` ${dod ? 'var' : 'er'} ${escMd(foranTil(rel))} til ${lenkeMd(app, fraId)}.`;
+  if (r && r.fjern && fraId) {
+    forste += ` ${dod ? 'var' : 'er'} ${r.fjern.id ? 'fjernt i slekt' : 'i slekt'} med ${lenkeMd(app, fraId)} gjennom ${r.fjern.id ? lenkeMd(app, r.fjern.id) : r.fjern.ord}.`;
+  } else if (rel && r.type !== 'ukjent' && fraId && fraId !== p.id) forste += ` ${dod ? 'var' : 'er'} ${escMd(foranTil(rel))} til ${lenkeMd(app, fraId)}.`;
   else forste += '.';
 
   const setninger = [forste];
@@ -127,6 +131,17 @@ export function ingressMd(app, p, r) {
     setninger.push(`${pron} ${dod ? 'hadde' : 'har'} ${antall} barn: ${oppramsing(barn.map((b) => lenkeMd(app, b))).join('')}.`);
   }
   return setninger.join(' ');
+}
+
+/** Slektskapet i overskrift og faktaboks. Fjern slekt får med hvem det går gjennom. */
+const slektskapTekst = (app, r) => (r.fjern && r.fjern.id ? `Fjern slekt gjennom ${app.slekt.byId.get(r.fjern.id).kortnavn}` : r.tekst);
+
+/** «Vis veien»: alle leddene fram til den som er fjernt i slekt, som navn man kan trykke på */
+function veien(app, r) {
+  const fraId = app.meg.personId && app.slekt.byId.has(app.meg.personId) ? app.meg.personId : app.treRot;
+  const punkt = (id, ord, siste) => h('li', {}, siste ? h('strong', {}, app.slekt.byId.get(id).navn) : personLenke(app, id), h('span', { class: 'veien-ord' }, ord));
+  return h('details', { class: 'veien' }, h('summary', {}, 'Vis veien'),
+    h('ol', {}, punkt(fraId, fraId === app.meg.personId ? 'deg' : ''), r.vei.map((s, i) => punkt(s.id, stegOrd(app.slekt, s), i === r.vei.length - 1))));
 }
 
 /** Innledningen som avsnitt på siden */
@@ -175,7 +190,7 @@ export function infoboks(app, p, r, erMeg) {
   rad('Barn', linjer(s.barn(p.id)));
   const sosken = s.sosken(p.id);
   rad('Søsken', sosken.length > 8 ? `${sosken.length} søsken` : linjer(sosken));
-  if (!erMeg && r.tekst && r.type !== 'ukjent') rad('Slektskap', r.tekst);
+  if (!erMeg && r.tekst && r.type !== 'ukjent') rad('Slektskap', slektskapTekst(app, r));
   const fra = app.meg.personId && s.byId.has(app.meg.personId) ? app.meg.personId : app.treRot;
   if (fra && s.byId.has(fra) && fra !== p.id) rad('Felles ane', aneavfallTekst(s, fra, p.id) || null);
   if (!p.ukjent) rad('Bruker', p.brukerId ? h('span', { class: 'wiki-bruker aktiv' }, 'Har egen bruker') : h('span', { class: 'wiki-bruker' }, 'Ingen bruker ennå'));
@@ -248,7 +263,7 @@ export function sideSkall(app, p, modus) {
     h('div', { class: 'wiki-stripe' },
       h('a', { class: 'wiki-tilbake', href: app.treRute() }, '← Tilbake til treet')),
     h('header', { class: 'wiki-topp' },
-      h('p', { class: 'wiki-kilde' }, 'Fra Slekta vår', erMeg ? ' · din egen side' : (r.tekst && r.type !== 'ukjent' ? ` · ${r.tekst.toLowerCase()}` : '')),
+      h('p', { class: 'wiki-kilde' }, 'Fra Slekta vår', erMeg ? ' · din egen side' : (r.tekst && r.type !== 'ukjent' ? ` · ${r.fjern ? slektskapTekst(app, r).replace(/^./, (b) => b.toLowerCase()) : r.tekst.toLowerCase()}` : '')),
       h('h1', {}, navn),
       navnEkstra ? h('p', { class: 'profil-navn-ekstra' }, navnEkstra) : null,
       h('div', { class: 'wiki-fanerad' }, faner, handlinger)),
@@ -283,7 +298,7 @@ export function visProfil(app, side, id, til = null) {
   const finnes = finnesFor(app);
   const { innledning, seksjoner: tekstSeksjoner, egenInnledning } = delArtikkel(p.historie);
   const samling = nySamling({
-    noteNode: (nr, noder) => ordMedForklaring(String(nr), noder, 'note-tall', { 'aria-label': `Note ${nr}` })
+    noteNode: noteTall
   });
   const tekstNode = (b) => {
     const el = blokkNode(b, finnes, samling);
@@ -367,6 +382,12 @@ export function visProfil(app, side, id, til = null) {
       kan ? h('p', { class: 'hint' }, 'Finnes personen allerede i treet? ',
         h('a', { href: `#/person/${id}/rediger?del=familie` }, 'Koble til en som finnes'), ' (også søsken).') : null) : null);
 
+  // Fortellingene personen er med i. Seksjonen kommer bare når det finnes noen.
+  const fortellingBoks = h('ul', { class: 'fort-med' });
+  const fortellinger = seksjon('fortellinger', 'Er med i fortellingen', fortellingBoks);
+  fortellinger.querySelector('.rediger-lenke')?.remove();
+  fortellinger.hidden = true;
+
   // Bilder og dokumenter: seksjonen og lenken i innholdslista dukker opp når vedleggene er hentet
   const vedleggBoks = h('div', { class: 'vedlegg-visning' });
   const galleri = seksjon('bilder', 'Bilder', vedleggBoks);
@@ -375,18 +396,8 @@ export function visProfil(app, side, id, til = null) {
 
   const hobbyer = String(p.hobbyer || '').split(/[,;\n]/).map((x) => x.trim()).filter(Boolean);
   if (hobbyer.length) seksjon('interesser', 'Hobbyer og interesser', h('ul', { class: 'merkelapper' }, hobbyer.map((x) => h('li', {}, x))));
-  // Fra noten i lista og tilbake til stedet i teksten
-  const tilTeksten = (nr) => h('button', { type: 'button', class: 'note-opp', 'aria-label': `Til note ${nr} i teksten`, title: 'Til stedet i teksten', onclick: () => {
-    const tall = [...kropp.querySelectorAll('.note-tall')].find((x) => x.textContent === String(nr));
-    if (!tall) return;
-    tall.scrollIntoView({ block: 'center' });
-    tall.focus({ preventScroll: true });
-    const note = tall.closest('.note');
-    note.classList.add('funnet');
-    setTimeout(() => note.classList.remove('funnet'), 2000);
-  } }, '↑');
   if (samling.noter.length) {
-    const noter = seksjon('noter', 'Noter', h('ol', { class: 'note-liste' }, samling.noter.map((n, i) => h('li', {}, inlineNoder(n.md, finnes), tilTeksten(i + 1)))));
+    const noter = seksjon('noter', 'Noter', noteListe(samling.noter, kropp, finnes));
     noter.querySelector('.rediger-lenke')?.remove();
   }
   if (p.kilder) seksjon('kilder', 'Kilder', h('div', { class: 'kilder' }, mdNoder(app, p.kilder)));
@@ -434,6 +445,16 @@ export function visProfil(app, side, id, til = null) {
     visSeksjon(galleri, 'bilder');
   }).catch(feilmelding);
 
+  app.hentFortellinger?.().then((alle) => {
+    const med = fortellingerOm(alle, id);
+    if (!med.length) return;
+    const tittel = med.length === 1 ? 'Er med i fortellingen' : 'Er med i fortellingene';
+    fortellinger.querySelector('h2 .overskrift-tekst').textContent = tittel;
+    innholdLenker.get('fortellinger').querySelector('button').textContent = tittel;
+    fortellingBoks.replaceChildren(...med.map((f) => h('li', {}, h('a', { href: lenkeTilFortelling(f) }, f.tittel), h('span', {}, f.ingress))));
+    visSeksjon(fortellinger, 'fortellinger');
+  });
+
   if (privat) {
     app.api.hentPrivat(id).then((x) => {
       if (!x || (!x.tekst && !x.kilder)) return;
@@ -451,6 +472,7 @@ export function visProfil(app, side, id, til = null) {
     infoboks(app, p, r, erMeg),
     // Innledningen lages av opplysningene, til noen skriver den om for hånd
     egenInnledning ? null : ingress(app, p, r),
+    r.fjern ? veien(app, r) : null,
     innledningNoder.length ? h('div', { class: `wiki-tekst innledning${egenInnledning ? ' egen' : ''}` }, innledningNoder) : null,
     seksjoner.filter((x) => !x.el.hidden).length > 1 || tekstSeksjoner.length ? innhold : null,
     ...seksjoner.map((x) => x.el)

@@ -107,3 +107,5 @@
     .mag-stort { height: auto; aspect-ratio: 1; margin: 0 calc(-1 * var(--marg)); } .mag-dagens-tekst { display: grid; grid-template-columns: minmax(0, 1fr); } .mag-dagens .mag-utdrag { grid-column: 1; grid-row: auto; }
 }
 @media print { .modus-les .wiki-kropp, .modus-les .infoboks { display: block; } .modus-les .wiki-innhold { display: none; } }
+
+.veien summary { color: inherit; }
