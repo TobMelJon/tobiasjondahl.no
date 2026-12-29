@@ -11,9 +11,9 @@ const demo = iRekkefolge(await fortellinger({ erDemo: true }));
 const byId = new Map(DEMO_PERSONER.map((p) => [p.id, { ...p, navn: [p.fornavn, p.etternavn].filter(Boolean).join(' ') }]));
 const lag = (ekstra = {}) => ({ id: 'a', nr: 1, tittel: 'Tittel', ingress: '', bilde: null, tekst: 'Tekst.', personer: [], steder: [], fra: '1900', til: '1910', ...ekstra });
 
-test('det ekte treet har ingen fortellinger, og spør ikke databasen', async () => {
-  const api = new Proxy({}, { get: (_, navn) => { if (navn === 'erDemo') return false; throw new Error(`Brukte api.${String(navn)}`); } });
-  assert.deepEqual(await fortellinger(api), []);
+test('det ekte treet får fortellingene fra databasen, aldri de oppdiktede', async () => {
+  assert.deepEqual(await fortellinger({ erDemo: false, hentFortellinger: async () => [lag()] }), [lag()]);
+  assert.deepEqual(await fortellinger({ erDemo: false, hentFortellinger: async () => [] }), []);
 });
 
 test('tom liste og halve rader tåles', () => {

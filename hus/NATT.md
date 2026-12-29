@@ -11,7 +11,7 @@ Fem ting å fylle ut først, i denne rekkefølgen. Trykkene er talt på telefon 
 # Nattarbeidet
 
 - Ferdig: runde 1–70, og 29.12.2026: nye standarder (Leire, rett i kartet, møbler på) og det som ble valgt bort, er skjult (`SV.AV`).
-- I arbeid: varmekart på Plan.
+- Ferdig 29.12.2026: varmekart på Plan (`js/varmekart.js`). Ikke lagt på Hjem: siden ville blitt tyngre, og i et hus uten data ville det stått tomt der.
 - Neste: bare rettelser.
 
 ## Ustabile tester

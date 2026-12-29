@@ -216,6 +216,24 @@ create table if not exists public.ekstra_slekt (
   primary key (bruker_id, person_id)
 );
 
+-- Fortellinger på tvers av personene (kapitlene på #/fortellinger). `personer` er alle som er med, og styrer
+-- hvem som får lese: et medlem ser bare fortellinger der alle er i deres del av slekta.
+create table if not exists public.fortellinger (
+  id          text primary key check (id ~ '^[a-z0-9-]+$'),  -- står i adressen: #/fortellinger/<id>
+  nr          int,                                            -- rekkefølgen
+  tittel      text not null,
+  ingress     text,
+  tekst       text not null,                                  -- samme skrivemåte som historiene på personsidene
+  bilde_id    uuid references public.person_bilder on delete set null,
+  bildefokus  text check (bildefokus in ('topp', 'midt', 'bunn')),
+  steder      text[] not null default '{}',
+  fra         int,
+  til         int,
+  personer    uuid[] not null default '{}',
+  klar        boolean not null default false,                 -- av: bare admin ser den
+  endret      timestamptz not null default now()
+);
+
 -- ---------- Flytt over fra versjon 1 ----------
 
 -- Triggere og regler legges på igjen lenger ned
@@ -565,6 +583,24 @@ drop trigger if exists behold_delte_vedlegg on public.personer;
 create trigger behold_delte_vedlegg before delete on public.personer
   for each row execute function public.behold_delte_vedlegg();
 
+-- Alle teksten lenker til, er med i `personer`, også når noen har glemt å føre dem opp
+create or replace function public.fyll_fortelling() returns trigger
+language plpgsql set search_path = public as $$
+begin
+  new.personer := array(
+    select distinct x from (
+      select unnest(new.personer) as x
+      union
+      select m[1]::uuid from regexp_matches(new.tekst, '#/person/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})', 'g') as m
+    ) alle where x is not null order by x);
+  new.endret := now();
+  return new;
+end $$;
+revoke execute on function public.fyll_fortelling() from public, anon, authenticated;
+drop trigger if exists fyll_fortelling on public.fortellinger;
+create trigger fyll_fortelling before insert or update on public.fortellinger
+  for each row execute function public.fyll_fortelling();
+
 -- ---------- Tilgang (Row Level Security) ----------
 
 alter table public.medlemmer     enable row level security;
@@ -576,9 +612,11 @@ alter table public.endringer     enable row level security;
 alter table public.ikke_samme    enable row level security;
 alter table public.person_privat enable row level security;
 alter table public.ekstra_slekt  enable row level security;
+alter table public.fortellinger  enable row level security;
 
 revoke all on public.medlemmer, public.personer, public.relasjoner, public.person_bilder,
-  public.invitasjoner, public.endringer, public.ikke_samme, public.person_privat, public.ekstra_slekt from anon;
+  public.invitasjoner, public.endringer, public.ikke_samme, public.person_privat, public.ekstra_slekt,
+  public.fortellinger from anon;
 
 -- Nye Supabase-prosjekter gir ikke lenger tabeller tilgang automatisk, så det gjøres her.
 -- Hvem som faktisk ser og endrer hva, styres av reglene (policies) lenger ned.
@@ -623,6 +661,10 @@ grant update (person_id, tekst, kilder) on public.person_privat to authenticated
 revoke all on public.ekstra_slekt from authenticated;
 grant select, delete on public.ekstra_slekt to authenticated;
 grant insert (bruker_id, person_id) on public.ekstra_slekt to authenticated;
+
+-- Bare admin får skrive (se reglene under)
+revoke all on public.fortellinger from authenticated;
+grant select, insert, update, delete on public.fortellinger to authenticated;
 
 drop policy if exists "medlemmer ser medlemmer" on public.medlemmer;
 create policy "medlemmer ser medlemmer" on public.medlemmer
@@ -693,6 +735,15 @@ create policy "bare admin ser private notater" on public.person_privat
 
 drop policy if exists "admin styrer ekstra slekter" on public.ekstra_slekt;
 create policy "admin styrer ekstra slekter" on public.ekstra_slekt
+  for all to authenticated using (public.er_admin()) with check (public.er_admin());
+
+-- En fortelling er løpende tekst, så navn kan ikke skjules inne i den. Den vises derfor bare for dem som kan se alle i den.
+drop policy if exists "medlemmer ser fortellinger" on public.fortellinger;
+create policy "medlemmer ser fortellinger" on public.fortellinger
+  for select to authenticated using (public.er_medlem() and klar
+    and ((select public.ser_alt()) or (cardinality(personer) > 0 and personer <@ (select public.synlige_ider()))));
+drop policy if exists "admin styrer fortellinger" on public.fortellinger;
+create policy "admin styrer fortellinger" on public.fortellinger
   for all to authenticated using (public.er_admin()) with check (public.er_admin());
 
 -- ---------- Papirkurv og sammenslåing ----------

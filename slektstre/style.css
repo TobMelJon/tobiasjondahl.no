@@ -1578,6 +1578,7 @@ a.sti-steg:hover { color: var(--blekk); text-decoration: underline; }
     overflow: hidden;
 }
 .wiki-lenke.rod { color: #b4433b; }
+.wiki-lenke.ekstern { overflow-wrap: anywhere; }
 .wiki-lenke.ekstern::after { content: "↗"; margin-left: 2px; font-size: 0.75em; }
 .tom-tekst { font-family: var(--sans) !important; font-size: 0.95rem !important; }
 
