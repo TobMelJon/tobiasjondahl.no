@@ -32,7 +32,7 @@ function vNett() {
     h('div', { class: 'vhead' },
       h('div', null, h('h1', { text: 'Internett og nett' }),
         h('p', { class: 'lede', text: 'Hva som henger på hva, fra fiberen og ut til hver enhet. Ikke legg inn passord her.' })),
-      rw(btn('Ny enhet', () => redigerEnhet(), 'primary'))),
+      rotter().length ? rw(btn('Ny enhet', () => redigerEnhet(), 'primary')) : null),
     h('section', null, h('h2', { text: 'Slik henger det sammen' }),
       rotter().length ? h('div', { class: 'sheet tre' }, h('ul', null, rotter().map(n => gren(n, new Set())))) :
         h('div', { class: 'empty' }, h('h2', { text: 'Ingen enheter ennå' }), h('p', { text: 'Start med fiberboksen, og legg til ruter, noder og enheter under den.' }), rw(btn('Ny enhet', () => redigerEnhet(), 'primary')))),

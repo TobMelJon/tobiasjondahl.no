@@ -391,3 +391,11 @@ test('små rom: tallet for punktene dekker ikke romnavnet, og rom kan filtreres'
   await s.evaluate(() => window.SV.render()); await s.waitForTimeout(50); assert.equal(await s.locator('.romark:visible').count(), 1);
   await s.fill('#romSok', 'finnesikke'); assert.ok(await s.isVisible('#romTomt')); await s.fill('#romSok', ''); assert.ok(await s.locator('.romark:visible').count() > 12); await s.context().close();
 });
+
+test('utskrift venter på bildene på håndverkerarket', async () => {
+  const s = await side(MOBIL); let slipp; const port = new Promise((ok) => { slipp = ok; });
+  await s.route('**/sakte.svg', async (r) => { await port; await r.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="30"><rect width="40" height="30"/></svg>' }); });
+  await s.evaluate(() => { const SV = window.SV, id = Object.keys(SV.S.saker)[0]; window.skrevet = 0; window.print = () => { window.skrevet++; }; SV.S.dokumenter.b1 = { tittel: 'Bilde', sakId: id, fil: 'f1', filtype: 'image/svg+xml' }; SV.filUrl = () => 'sakte.svg'; SV.dataNr++; location.hash = 'handverker/sak/' + id; });
+  await s.waitForSelector('.hark img', { state: 'attached' }); await s.click('text=Skriv ut eller lagre PDF'); await s.waitForTimeout(200); assert.equal(await s.evaluate(() => window.skrevet), 0); slipp();
+  await s.waitForFunction(() => window.skrevet === 1); assert.ok(await s.evaluate(() => document.querySelector('.hark img').naturalWidth) > 0); await s.context().close();
+});
