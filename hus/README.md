@@ -62,6 +62,7 @@ Krever Node, Playwright med Chromium og en lokal Postgres. Ingen av testene snak
     node hus/test/dra.test.mjs
     node hus/test/tegne.test.mjs
     node hus/test/foring.test.mjs
+    node hus/test/vises.test.mjs
     node hus/test/apninger.test.mjs
     node hus/test/samlet.test.mjs
     node hus/test/mobler.test.mjs
