@@ -43,12 +43,12 @@ const FORM = {
 };
 const sirkel = (g, r) => { g.beginPath(); g.arc(0, 0, r, 0, 7); };
 
-/* m: { slag: 'punkt' | 'nett' | 'sak' | 'samling' | 'klynge' | 'glod', type, farge, el, ukjent, uplassert, antall, alvor } */
+/* m: { slag: 'punkt' | 'nett' | 'sak' | 'klynge' | 'glod', type, farge, el, ukjent, uplassert, antall, alvor } */
 function tegnMerke(g, m, F) {
   const farge = m.slag === 'nett' ? NETTFARGE : m.slag === 'sak' ? SAKFARGE[m.alvor] || SAKFARGE.lav : m.farge || TYPEFARGE[m.type] || GRAA;
   g.save(); g.translate(C / 2, C / 2); g.lineJoin = g.lineCap = 'round';
   if (m.slag === 'glod') { const l = g.createRadialGradient(0, 0, 6, 0, 0, 47); l.addColorStop(0, '#ffe9a8'); l.addColorStop(0.35, '#ffd45ecc'); l.addColorStop(1, '#ffc23a00'); g.fillStyle = l; g.fillRect(-48, -48, 96, 96); g.restore(); return; }
-  const tall = ['samling', 'klynge'].includes(m.slag), form = tall ? sirkel : FORM[m.slag === 'punkt' ? m.type : m.slag] || sirkel, lys = m.uplassert || (m.slag === 'punkt' && !m.el);
+  const tall = m.slag === 'klynge', form = tall ? sirkel : FORM[m.slag === 'punkt' ? m.type : m.slag] || sirkel, lys = m.uplassert || (m.slag === 'punkt' && !m.el);
   if (m.slag === 'klynge') { g.fillStyle = farge; g.globalAlpha = 0.32; sirkel(g, 44); g.fill(); g.globalAlpha = 1; }
   g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 5; g.shadowOffsetY = 2; g.fillStyle = lys ? F.merkeTom : farge; form(g, 34); g.fill(); g.shadowColor = 'transparent';
   if (m.uplassert) { g.strokeStyle = farge; g.lineWidth = 5; g.setLineDash([9, 8]); form(g, 32); g.stroke(); g.setLineDash([]); }
