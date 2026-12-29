@@ -6,6 +6,7 @@ import { byggHus, byggTomt } from './bygg.js';
 import { KURSFARGER, Merker } from './merker.js';
 import { lagStyring, POL } from './styring.js';
 import { spillRundtur } from './rundtur.js';
+import { dagsplan, spillDogn } from './dogn.js';
 import { dagsbane, himmelnavn, innst, kl, nesteOpp, solPos, synlig } from './sol3d.js';
 import { STIL } from './stil.js';
 import { moblerEtasje } from './mobler.js';
@@ -43,7 +44,8 @@ function himmelfarge(alt, mork) {
 }
 
 export function lagHus3d(element, { data, onVelg, onEtasje, onLys, rein, vinkel = 'bakke', onTapt, naa, utseende, ferd: ferd0 } = {}) {
-  const klokke = typeof naa === 'function' ? naa : () => Date.now();
+  let dogn = null, dognTid = 0;
+  const ekteKlokke = typeof naa === 'function' ? naa : () => Date.now(), klokke = () => (dogn ? dognTid : ekteKlokke());
   const rot = lagEl('div', 'h3d'), stil = lagEl('style'); stil.textContent = STIL;
   const flate = lagEl('canvas', 'h3d-flate'); flate.tabIndex = 0; flate.setAttribute('role', 'application');
   flate.setAttribute('aria-label', '3D-modell av huset. Piltaster snur, pluss og minus zoomer, 0 nullstiller. Tabulator går gjennom rommene.');
@@ -141,6 +143,17 @@ export function lagHus3d(element, { data, onVelg, onEtasje, onLys, rein, vinkel 
   let romtall = null, brytere = null; const VARMEFARGER = [[15, '#3f6fd1'], [18, '#4aa3d8'], [21, '#58b368'], [23, '#e6b13c'], [26, '#d9502f']];
   function varmefarge(g) { const i = VARMEFARGER.findIndex(q => q[0] >= g), a = VARMEFARGER[i < 0 ? 4 : Math.max(0, i - 1)], b = VARMEFARGER[i < 0 ? 4 : i]; return new Color(a[1]).lerp(new Color(b[1]), a === b ? 0 : (g - a[0]) / (b[0] - a[0])); }
   const watt = w => (w >= 1000 ? `${nb(w / 1000)} kW` : `${Math.round(w)} W`);
+  /* Et døgn: egen klokke, sola etter dagens dato og lys etter en oppdiktet plan (dogn.js) */
+  function settDogn(paa) {
+    if (!paa === !dogn) return; if (!paa) { dogn.stopp(); dogn = null; lysStyrt.clear(); nyttLys(); visMelding(); if (!rort) gaTil(utsyn(), false); return; }
+    const inn = innst((D.meta || {}).sol), d = new Date(ekteKlokke()); d.setHours(0, 0, 0, 0); const null0 = d.getTime(), alt = m => solPos(null0 + m * 60000, inn.lat, inn.lon).alt; let opp = null, ned = null;
+    for (let m = 5; m < 1440; m += 5) { const a = alt(m - 5) > -0.833, c = alt(m) > -0.833; if (!a && c) opp = m; if (a && !c) ned = m; }
+    dogn = { stopp() {} }; let sistLys = ''; dognTid = null0 + 360 * 60000;
+    if (solTid) { clearInterval(solTid); solTid = 0; }
+    dogn = spillDogn(rot, dagsplan(H.rom.filter(r => r.etasje !== UTE), opp, ned, alt(720) > 0), { rolig, vis(m, { lys }) {
+      dognTid = null0 + m * 60000; const n = JSON.stringify(lys); if (n !== sistLys) { sistLys = n; lysStyrt.clear(); for (const k in lys) lysStyrt.set(k, lys[k]); if (U.lamper) tennLamper(); } lyssett(); fargelegg(); be();
+    } }); if (!rort) gaTil(utsyn(), false);
+  }
   function settTall(l, f, gyldig = tall) { const n = Object.entries(l || {}).filter(([, v]) => gyldig(v)); romtall = n.length ? new Map(n.map(([k, v]) => [k, f(v)])) : null; tennHuset(); fargelegg(); }
   /* Tenn vinduer, gulv og lamper etter lysnivået. Bygger ingenting på nytt. */
   function tennHuset() {
@@ -275,7 +288,7 @@ export function lagHus3d(element, { data, onVelg, onEtasje, onLys, rein, vinkel 
   function innramming(az, pol) {
     const b = boks(), M = [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2], w = Math.max(bredde, 1), h = Math.max(hoyde, 1), s = Math.sin(pol), c = Math.cos(pol), sa = Math.sin(az), ca = Math.cos(az);
     const H0 = [ca, 0, -sa], O = [-sa * c, s, -ca * c], K = [sa * s, c, ca * s], prikk = (a, q) => a[0] * q[0] + a[1] * q[1] + a[2] * q[2], th = Math.tan(FOV * RAD / 2), tw = th * w / h;
-    const luft = lavt() ? 6 : w / h < 0.85 ? 10 : Math.max(16, Math.min(w, h) * (aktiv() < 0 ? 0.075 : 0.05)), side = tw * (1 - 2 * luft / w), opp = th * (1 - 2 * Math.min(luft + kant.topp + (ferd === 'kart' && !lavt() ? 54 : 0), h * 0.36) / h), ned = th * (1 - 2 * Math.min(luft + (lavt() ? 0 : 40) + kant.bunn, h * 0.34) / h), q = [];
+    const luft = lavt() ? 6 : w / h < 0.85 ? 10 : Math.max(16, Math.min(w, h) * (aktiv() < 0 ? 0.075 : 0.05)), side = tw * (1 - 2 * luft / w), opp = th * (1 - 2 * Math.min(luft + kant.topp + (ferd === 'kart' && !lavt() ? 54 : 0), h * 0.36) / h), ned = th * (1 - 2 * Math.min(luft + (lavt() ? 0 : 40) + kant.bunn + (!dogn || w / h < 0.85 ? 0 : lavt() ? 58 : 60), h * (dogn ? 0.42 : 0.34)) / h), q = [];
     for (const e of utstrekning(b)) { const v = e.map((t, i) => t - M[i]); q.push([prikk(H0, v), prikk(O, v), prikk(K, v)]); }
     const storst = f => Math.max(...q.map(f)), d = Math.max(4, (storst(v => v[0] + side * v[2]) + storst(v => -v[0] + side * v[2])) / (2 * side), (storst(v => v[1] + opp * v[2]) + storst(v => -v[1] + ned * v[2])) / (opp + ned));
     const flytt = (i, a, e) => (storst(v => v[i] - a * (d - v[2])) - storst(v => -v[i] - e * (d - v[2]))) / 2, fx = flytt(0, side, side), fy = flytt(1, opp, ned) * (nederst ? 0.15 : 1) - (nederst ? 0.85 * storst(v => -v[1] - ned * (d - v[2])) : 0);
@@ -463,15 +476,16 @@ export function lagHus3d(element, { data, onVelg, onEtasje, onLys, rein, vinkel 
       const v = (az, alt) => { const a = (az - (kjent ? inn.forside : 180)) * RAD, c = Math.cos(alt * RAD); return new Vector3(-Math.sin(a) * c, Math.sin(alt * RAD), Math.cos(a) * c); };
       if (p.alt < -0.833) { const natt = Math.min(1, -p.alt / 9); /* måneskinn, så formen på huset synes */ styrke = 0.15 + 0.6 * natt; farge = '#a9bde8'; h = F.himmel * (0.72 - 0.2 * natt); hFarge = '#a9bde6'; }
       else if (!oppe) { styrke = 0; h = F.himmel * 0.8; hFarge = '#dde6f2'; }
-      else if (kjent) { ret = v(p.az, Math.max(p.alt, 1.5)); const lav = Math.min(1, Math.max(0, p.alt) / 28); styrke = inne ? 2.1 + 1.3 * lav : 2.2 + 0.7 * lav; farge = new Color('#ffb066').lerp(new Color('#fff3df'), Math.sqrt(lav)); h = F.himmel * (inne ? 0.86 : 0.78); hFarge = inne ? '#f3f3f2' : '#dfe9f7'; lokk = true; }
-      if (kjent) solbane(dagsbane(ms, inn.lat, inn.lon), v, p);
-      if (!solTid) solTid = setInterval(() => { if (!document.hidden) { lyssett(); visMelding(); be(); } }, 60000);
+      else if (kjent || dogn) { ret = v(p.az, Math.max(p.alt, 1.5)); const lav = Math.min(1, Math.max(0, p.alt) / 28); styrke = inne ? 2.1 + 1.3 * lav : 2.2 + 0.7 * lav; farge = new Color('#ffb066').lerp(new Color('#fff3df'), Math.sqrt(lav)); h = F.himmel * (inne ? 0.86 : 0.78); hFarge = inne ? '#f3f3f2' : '#dfe9f7'; lokk = true; }
+      if (kjent && !dogn) solbane(dagsbane(ms, inn.lat, inn.lon), v, p);
+      if (!solTid && !dogn) solTid = setInterval(() => { if (!document.hidden) { lyssett(); visMelding(); be(); } }, 60000);
     } else if (solTid) { clearInterval(solTid); solTid = 0; }
     rot.style.background = lag.sol && !U.flate ? himmelfarge(solInfo.p.alt, F.mork) : U.bakgrunn || (gaar || F.aar || (H.ramme && aktiv() < 0 && !sprengt()) ? himmelfarge(30, F.mork) : '');
     sol.position.copy(ret.normalize().multiplyScalar(sfaere * 2.4)); const demp = kursId ? (inne ? 0.86 : 0.62) : 1; sol.intensity = styrke * demp; sol.color.set(farge); himmel.intensity = h * demp; himmel.color.set(hFarge);
     /* Inne heller himmellyset litt, så to vegger som møtes får hver sin tone. Om kvelden er det varmt i rom med lampe og blått i de andre. */
     if (gaar) himmel.position.set(0.5, 1, 0.28); else himmel.position.set(0, 1, 0); himmel.groundColor.set('#cfcbc4'); if (gaar && !U.flate && !lag.sol && !U.lamper) { /* varmt gjenskinn fra gulv og vegger */ himmel.color.set('#fff4e4'); himmel.groundColor.set('#efe7da'); } if (gaar && U.flate && !U.strek) { himmel.intensity = h * 1.2 * demp; himmel.color.set('#fbf7f0'); }
     tent = !U.flate && (lag.sol ? solInfo.p.alt < 0 : !!U.lamper);
+    rot.dataset.natt = U.natt || (lag.sol && tent && !gaar) ? '1' : ''; /* lyse navn også når sola er nede */
     if (gaar && tent) { const n = lysniva(gaar.rom.id); himmel.intensity = (0.8 + 1.05 * n) * demp; himmel.color.set('#93a6d6').lerp(new Color('#ffe3bd'), n); himmel.groundColor.set('#5b6484').lerp(new Color('#dcb48c'), n); }
     /* Når vi ser ned i en etasje, skal sola likevel bare slippe inn gjennom vinduene. Et usynlig lokk kaster skyggen. */
     const aapen = aapenEtasje(); for (const e of B.etasjer) if (e.lokk) e.lokk.visible = lokk && (e.data === aapen || sprengt());
@@ -633,7 +647,7 @@ export function lagHus3d(element, { data, onVelg, onEtasje, onLys, rein, vinkel 
       else e.append(lagEl('span', '', v.type)); if (v.uplassert) e.append(lagEl('span', 'varsel', 'Plassering ikke satt'));
       nye.set('kort', { e, x: v.x, y: v.y, z: v.z, m: v.samling || v, kort: true });
     }
-    if (solInfo && solInfo.kjent) for (const q of dagsbane(solInfo.ms, solInfo.inn.lat, solInfo.inn.lon)) if (q.hel && q.alt > 1) { const e = lagEl('span', 'h3d-tid', kl(q.ms).slice(0, 2)), a = (q.az - solInfo.inn.forside) * RAD, c = Math.cos(q.alt * RAD), r = sfaere * 1.03; nye.set('tid' + q.ms, { e, fri: true, x: -Math.sin(a) * c * r, y: Math.sin(q.alt * RAD) * r, z: Math.cos(a) * c * r }); }
+    if (solInfo && solInfo.kjent && !dogn) for (const q of dagsbane(solInfo.ms, solInfo.inn.lat, solInfo.inn.lon)) if (q.hel && q.alt > 1) { const e = lagEl('span', 'h3d-tid', kl(q.ms).slice(0, 2)), a = (q.az - solInfo.inn.forside) * RAD, c = Math.cos(q.alt * RAD), r = sfaere * 1.03; nye.set('tid' + q.ms, { e, fri: true, x: -Math.sin(a) * c * r, y: Math.sin(q.alt * RAD) * r, z: Math.cos(a) * c * r }); }
     etiketter = nye; navnelag.replaceChildren(...[...nye.values()].map(q => q.e)); if (fokus && nye.has(fokus)) nye.get(fokus).e.focus({ preventScroll: true });
   }
   /* Står huset i veien for et navn ute? */
@@ -702,7 +716,7 @@ export function lagHus3d(element, { data, onVelg, onEtasje, onLys, rein, vinkel 
       const d = !alle.length ? ['ingen punkter lagt inn'] : [antall(her.length, 'punkt', 'punkter') + (i >= 0 ? ' her' : ''), vist.length > her.length ? `${vist.length - her.length} i andre etasjer` : '', alle.length > vist.length ? `${alle.length - vist.length} uten plass i modellen` : ''].filter(Boolean);
       l.push(`${navn}: ${d.join(', ')}.`);
     }
-    if (lag.sol && solInfo && H.ramme) {
+    if (lag.sol && solInfo && H.ramme && !dogn) {
       const { p, oppe, kjent, ms, inn } = solInfo;
       if (p.alt < -0.833) { const n = nesteOpp(ms, inn.lat, inn.lon); l.push(`Sola er nede kl. ${kl(ms)}.` + (n ? ` Den står opp ca. ${kl(n)}.` : '')); }
       else l.push(oppe ? `Kl. ${kl(ms)} står sola i ${himmelnavn(p.az)}, ${Math.max(0, Math.round(p.alt))}° opp.` : `Sola er bak en hindring i ${himmelnavn(p.az)}.`);
@@ -819,6 +833,7 @@ export function lagHus3d(element, { data, onVelg, onEtasje, onLys, rein, vinkel 
     settLag(l) { if (stoppet || !l) return; const f = { ...lag }; for (const k in lag) if (typeof l[k] === 'boolean') lag[k] = l[k]; if (f.mobler !== lag.mobler) { altNytt(false); if (f.spreng === lag.spreng && f.tak === lag.tak) return; } lyssett(); if (f.spreng !== lag.spreng) { rort = false; fokusEtasje = null; tilbake.hidden = true; gaTil(utsyn(), true); } else if (f.tak !== lag.tak) gaTil(rort ? null : utsyn(), true); fargelegg(); },
     settKurs(id) { if (stoppet) return; const f = !!kursId; kursId = id || null; if (f !== !!kursId) lyssett(); fargelegg(); },
     /* Lys per rom fra 0 til 1, for eksempel { stue: 0.6, bad: 0 }. Rom som ikke er med, regnes som ukjent og lyser svakt om kvelden. null glemmer alt. */
+    settDogn(paa) { if (!stoppet && H.ramme) settDogn(paa); },
     settLys(l) { if (stoppet) return; lysStyrt.clear(); for (const [k, v] of Object.entries(l || {})) lysStyrt.set(k, v === true ? 1 : tall(v) ? Math.max(0, Math.min(1, v)) : 0); nyttLys(); },
     /* Grader per rom, for eksempel { stue: 21.4 }. null skrur av laget. */
     settVarme(l) { if (!stoppet) settTall(l, g => ({ farge: varmefarge(g), tekst: nb(g) + '°' })); },
@@ -851,7 +866,7 @@ export function lagHus3d(element, { data, onVelg, onEtasje, onLys, rein, vinkel 
     bilde(type = 'image/webp', kvalitet = 0.9) { if (stoppet || !bredde) return Promise.reject(new Error('3D-visningen er ikke klar')); cancelAnimationFrame(raf); raf = 0; tegn(performance.now()); return new Promise((ja, nei) => flate.toBlob(b => (b ? ja(b) : nei(new Error('Fikk ikke laget bildet'))), type, kvalitet)); },
     stopp() {
       if (stoppet) return; stoppet = true; if (tur) tur.avbryt(); cancelAnimationFrame(raf); clearInterval(solTid); clearTimeout(finTid); clearTimeout(taptTid); styring.stopp(); av.abort(); temaVakt.disconnect(); vakt.disconnect();
-      if (avfall) avfall.forEach(x => x.dispose()); B.rydd.forEach(x => x.dispose()); T.rydd.forEach(x => x.dispose()); lamper.forEach(x => x.rydd.forEach(r => r.dispose())); tomListe(pyntRydd); tomListe(solRydd); merker.rydd(); sol.dispose(); himmel.dispose(); scene.clear(); R.dispose(); R.forceContextLoss(); rot.remove(); etiketter.clear(); D = {}; H = B = T = null;
+      if (dogn) dogn.stopp(); if (avfall) avfall.forEach(x => x.dispose()); B.rydd.forEach(x => x.dispose()); T.rydd.forEach(x => x.dispose()); lamper.forEach(x => x.rydd.forEach(r => r.dispose())); tomListe(pyntRydd); tomListe(solRydd); merker.rydd(); sol.dispose(); himmel.dispose(); scene.clear(); R.dispose(); R.forceContextLoss(); rot.remove(); etiketter.clear(); D = {}; H = B = T = null;
     }
   };
   nyttTema(); { const f = ferd; ferd = 'snu'; oppdater(data); if (f !== 'snu' && H.ramme) settFerd(f); }

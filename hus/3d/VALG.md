@@ -52,6 +52,7 @@ Valget «Smart» legger smarthuset oppå modellen. Så lenge ingen Homey er kobl
 | `/hus/?smart=varme#3d` | Rommene farges etter temperatur, med graden under navnet. |
 | `/hus/?smart=strom#3d` | Rommet som bruker mest strøm nå, er tydeligst. |
 | `/hus/?smart=apent#3d` | Rom med åpen dør eller åpent vindu, bevegelse, vann eller røyk. |
+| `/hus/?smart=dogn#3d` | Et døgn i huset. Dra i tiden eller spill av: sola går som i dag, og lysene følger en vanlig hverdag. Alltid et eksempel, og rører aldri de ekte lysene. |
 
 Er en Homey koblet til, styrer trykkene i «Lys» de ekte lysene. I utseendet «Kveld» uten Smart endres bare bildet.
 
@@ -69,7 +70,7 @@ Huset ses nå fra bakken, i øyehøyde og litt på skrå. Dra nedover for å se 
 
 ## Smart med hele huset framme
 
-- [Varme](https://tobiasjondahl.no/hus/?smart=varme#3d), [Strøm](https://tobiasjondahl.no/hus/?smart=strom#3d) og [Åpent](https://tobiasjondahl.no/hus/?smart=apent#3d): huset deles opp, så alle etasjene viser farge med en gang. Slår du av «Del opp», løftes bare taket. På PC står etasjene på rad når det gir større rom, og trange rom viser bare verdien til du peker på dem.
+- [Varme](https://tobiasjondahl.no/hus/?smart=varme#3d), [Strøm](https://tobiasjondahl.no/hus/?smart=strom#3d) og [Åpent](https://tobiasjondahl.no/hus/?smart=apent#3d): huset deles opp, så alle etasjene viser farge med en gang. Slår du av «Del opp», løftes bare taket. På PC står etasjene på rad når det gir større rom, og alle rom over 4 m² har navn.
 - [Lys](https://tobiasjondahl.no/hus/?smart=lys#3d): alltid kveld, også når «Sol» står på. Taket er på.
 - «Av» setter huset tilbake slik det var.
 
