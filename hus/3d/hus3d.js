@@ -8,7 +8,7 @@ import { lagStyring, POL } from './styring.js';
 import { spillRundtur } from './rundtur.js';
 import { settSammen } from './bildefil.js';
 import { kursvei, streker } from './ledning.js';
-import { gavlakse, klipp, nyttPlan, snittbryter, stykke } from './snitt.js';
+import { gavlakse, klipp, nyttPlan, snittbryter, stykke, utenforVegg } from './snitt.js';
 import { dagsplan, spillDogn } from './dogn.js';
 import { dagsbane, himmelnavn, innst, kl, nesteOpp, solPos, synlig } from './sol3d.js';
 import { STIL } from './stil.js';
@@ -164,8 +164,8 @@ export function lagHus3d(element, { data, onVelg, onEtasje, onLys, rein, vinkel 
   let snittC = 0, snittRaf = 0; const snitter = () => ferd === 'snitt' && !!H.ramme && !!H.husramme, snittakse = () => { const g = gavlakse(H); return snittet.tilstand.fra === 'gavl' ? g : g === 'x' ? 'y' : 'x'; };
   const bakSnitt = (x, z) => !snitter() || (snittakse() === 'x' ? x : z) < snittC - 0.02, treffBak = q => { const p = husrot.position; return bakSnitt(q.point.x - p.x, q.point.z - p.z); };
   function stillSnitt() {
-    if (!snitter()) return; const a = snittakse(), r = H.husramme, [fra, til] = a === 'x' ? [r.x1, r.x0] : [r.y1, r.y0], p = husrot.position; snittC = fra + 0.05 + (til - fra) * snittet.tilstand.del;
-    snittplan.normal.set(a === 'x' ? -1 : 0, 0, a === 'x' ? 0 : -1); snittplan.constant = snittplan.u.snittK.value = snittC + (a === 'x' ? p.x : p.z); const u = 1.2; snittplan.u.snittR.value = [r.x0 + p.x - u, r.x1 + p.x + u, r.y0 + p.z - u, r.y1 + p.z + u]; if (T.grop) T.grop.visible = true; R.localClippingEnabled = true; klipp(B.rot, snittplan, F.snitt); for (const e of B.etasjer) for (const m of [e.lysMat, e.glassMat]) if (m) { m.clippingPlanes = [snittplan]; m.needsUpdate = true; }
+    if (!snitter()) return; const a = snittakse(), r = H.husramme, [fra, til] = a === 'x' ? [r.x1, r.x0] : [r.y1, r.y0], p = husrot.position; snittC = utenforVegg(H.etasjer, a, fra - 0.05 + (til - fra) * snittet.tilstand.del);
+    snittplan.normal.set(a === 'x' ? -1 : 0, 0, a === 'x' ? 0 : -1); snittplan.constant = snittplan.u.snittK.value = snittC + (a === 'x' ? p.x : p.z); const u = 1.2; snittplan.u.snittR.value = [r.x0 + p.x - u, r.x1 + p.x + u, r.y0 + p.z - u, r.y1 + p.z + u]; if (T.grop) T.grop.visible = true; R.localClippingEnabled = true; klipp(B.rot, snittplan, U.snitt || F.snitt); for (const e of B.etasjer) for (const m of [e.lysMat, e.glassMat]) if (m) { m.clippingPlanes = [snittplan]; m.needsUpdate = true; }
   }
   function flyttSnitt() { stillSnitt(); R.shadowMap.needsUpdate = true; be(); if (!snittRaf) snittRaf = requestAnimationFrame(() => { snittRaf = 0; if (!stoppet && snitter()) fargelegg(); }); }
   function settTall(l, f, gyldig = tall) { const n = Object.entries(l || {}).filter(([, v]) => gyldig(v)); romtall = n.length ? new Map(n.map(([k, v]) => [k, f(v)])) : null; tennHuset(); fargelegg(); }

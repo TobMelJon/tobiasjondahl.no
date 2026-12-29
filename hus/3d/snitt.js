@@ -15,6 +15,12 @@ export function stykke(form, akse, c) {
   l.sort((a, b) => a - b); let best = null; for (let k = 0; k + 1 < l.length; k += 2) if (!best || l[k + 1] - l[k] > best[1] - best[0]) best = [l[k], l[k + 1]]; return best;
 }
 
+/* Står snittet midt i en vegg på langs, dekker veggen hele rommet bak. Da flyttes det til like bak veggen. */
+export function utenforVegg(etasjer, akse, c) {
+  const i = akse === 'x' ? 0 : 1, l = []; for (const e of etasjer) for (const v of e.vegger || []) { const p = [v.a, v.b, v.ya, v.yb].map(q => q[i]); if (Math.abs(v.b[i] - v.a[i]) < 0.02 && Math.abs(v.b[1 - i] - v.a[1 - i]) > 0.4) l.push([Math.min(...p) - 0.02, Math.max(...p) + 0.02]); }
+  for (let n = 0; n < 6; n++) { const h = l.find(q => c > q[0] && c < q[1]); if (!h) break; c = h[0]; } return c;
+}
+
 /* Klipper alt i husgruppa med planet. Materialene tas ikke med på nytt når de alt er klare. */
 export function klipp(rot, plan, farge) {
   const c = new Color(farge).convertLinearToSRGB(), glsl = `vec3(${[c.r, c.g, c.b].map(v => v.toFixed(4)).join()})`, sett = new Set();
