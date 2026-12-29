@@ -1,7 +1,7 @@
 // Slektstreet: karakterkort koblet med ryddige vinkellinjer, med flytting og zoom.
 import { h, initialer } from './hjelp.js';
 import { relasjon, antallLinjer, aneVei, FARGER } from './relasjoner.js';
-import { aarKort, erDod } from './person.js';
+import { aarKort, erDod, livUkjent } from './person.js';
 import { sorteringsverdi } from './dato.js';
 
 export const KORT_B = 164;
@@ -1006,7 +1006,7 @@ export class Tre {
     const r = this.rel.get(id);
     const erMidt = id === this.rotId;
     const tekst = this.tittel(id);
-    const aar = aarKort(p);
+    const aar = aarKort(p) && livUkjent(p) ? `${aarKort(p)} · ukjent` : aarKort(p);
     const linjer = this.linjerTil(id);
     const kort = h('button', {
       type: 'button',

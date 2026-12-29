@@ -50,7 +50,7 @@ Alle som nevnes i en kobling, må være med i `personer`, også de som allerede 
 | `andreNavn` | Kallenavn, andre skrivemåter. | `"Kari Nordmand"` |
 | `kjonn` | `m`, `k` eller `a` (også `mann`/`kvinne`). | `"k"` |
 | `fodt`, `dod` | Dato, så nøyaktig som kjent (se under). | `"ca. 1850"` |
-| `erDod` | `true` hvis personen er død, men datoen er ukjent. | `true` |
+| `erDod` | `true` hvis personen er død, men datoen er ukjent. Vet dere ikke om personen lever, la feltet være og skriv «Vi vet ikke om Randi lever i dag.» i `historie`. Da viser siden «Ukjent» i stedet for alder. | `true` |
 | `fodested`, `dodssted`, `bosted` | Sted. | `"Voss"` |
 | `yrke`, `hobbyer` | Fritekst. | `"Snekker"` |
 | `historie` | Tekst til personsiden. **Legges til** etter det som står der fra før. Kan bruke `## Overskrift` for en ny seksjon. | |

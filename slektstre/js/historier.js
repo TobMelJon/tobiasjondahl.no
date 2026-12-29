@@ -1,7 +1,7 @@
 // Historiesiden: merkedager i dag, dagens historie og alle som har en tekst det er verdt å lese.
 import { h, initialer, stor } from './hjelp.js';
 import { FARGER } from './relasjoner.js';
-import { erDod, aarKort, aarstall } from './person.js';
+import { erDod, livUkjent, aarKort, aarstall } from './person.js';
 import { visDato, erEksakt, lesKode } from './dato.js';
 import { delArtikkel, renTekst } from './wiki.js';
 import { brett, sokPersoner } from './sok.js';
@@ -134,7 +134,7 @@ export function merkedagTekst(m, byId) {
   const p = byId.get(m.ider[0]);
   if (m.type === 'gift') return `giftet seg for ${m.antall} år siden`;
   if (m.type === 'dod') return `døde for ${m.antall} år siden`;
-  return erDod(p) ? `ble født for ${m.antall} år siden` : `fyller ${m.antall} år`;
+  return erDod(p) || livUkjent(p) ? `ble født for ${m.antall} år siden` : `fyller ${m.antall} år`;
 }
 
 // ---------------- Siden ----------------
