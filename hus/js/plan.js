@@ -53,7 +53,7 @@ function oppsett(etasje) {
 
 /* ---------- det som er i rommene ---------- */
 const iVann = t => t === 'Vann' || t === 'Avløp';
-const lagFor = p => (SV.erEl(p.type) ? 'el' : iVann(p.type) ? 'vann' : 'annet');
+const lagFor = SV.lagFor = p => (SV.erEl(p.type) ? 'el' : iVann(p.type) ? 'vann' : 'annet');
 /* Oppslag per rom, laget på nytt når dataene endres. Ellers ville hvert rom gått gjennom alle punktene. */
 let reg = null, regNr = -1;
 function register() {
@@ -217,7 +217,7 @@ function vPlan() {
   K.et.hidden = et.length < 2;
   bytt(K.knapper, st.rediger ? h('div', { class: 'kart-steg' }, h('button', { type: 'button', class: 'kart-ik', id: 'kart_angre', 'aria-label': 'Angre', title: 'Angre', disabled: !SV.steg.harBak(), onclick: () => SV.steg.bak() }, ik('angre')), h('button', { type: 'button', class: 'kart-ik', id: 'kart_gjorom', 'aria-label': 'Gjør om', title: 'Gjør om', disabled: !SV.steg.harFram(), onclick: () => SV.steg.fram() }, ik('gjorom'))) : null,
     st.rediger ? btn('Ferdig', () => rediger(false), 'primary') : null, h('div', { class: 'kart-zoom' }, ikKnapp('pluss', 'Zoom inn', () => zoom(1.6, null, null, 220)), ikKnapp('minus', 'Zoom ut', () => zoom(1 / 1.6, null, null, 220)), ikKnapp('drei', 'Snu tegningen', () => { st.snuValg = !st.snudd; huskLag(); velgSnu(); if (st.valgt && !st.rediger) flyTilRom(st.valgt); else visAlt(0); }, 'snu'), ikKnapp('alt', 'Vis hele etasjen', () => visAlt())),
-    st.rediger || smal() ? null : [h('a', { class: 'btn', href: '#3d' }, 'Se i 3D'), rw(h('a', { class: 'btn', href: '#kartlegg' }, 'Kartlegg')), rw(btn('Rediger plan', () => rediger(true), 'primary'))]);
+    st.rediger || smal() ? null : [btn('Skriv ut', () => SV.skrivUtPlan(st.etasje)), h('a', { class: 'btn', href: '#3d' }, 'Se i 3D'), rw(h('a', { class: 'btn', href: '#kartlegg' }, 'Kartlegg')), rw(btn('Rediger plan', () => rediger(true), 'primary'))]);
   const innhold = arket(), nk = [st.rediger, st.etasje, st.valgt, st.ting && st.ting.id, st.kurs, st.kursliste, st.stokk, !!st.settPkt, st.settPkt && st.settPkt.fast].join();
   bytt(K.kropp, innhold); if (K.arkNokkel !== nk) { if (K.arkNokkel && !rolig() && !st.rediger) K.kropp.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 200, easing: 'ease-out' }); K.arkNokkel = nk; K.kropp.scrollTop = 0; }
   K.rot.dataset.ark = st.ark; K.rot.classList.toggle('valgtrom', !!st.valgt); K.tak.setAttribute('aria-expanded', String(st.ark !== 'liten'));
@@ -262,7 +262,7 @@ function arket() {
   /* på telefon ligger knappene i arket, så tegningen får plassen */
   const lite = smal();
   return [arkHode(st.etasje === 'Ute' ? 'Uteplassene' : kortEtasje(st.etasje), fot(os, ghosts), false, lite ? rw(btn('Rediger plan', () => rediger(true))) : null),
-    lite ? h('div', { class: 'blk ark-acts' }, h('div', { class: 'acts' }, rw(h('a', { class: 'btn', href: '#kartlegg' }, 'Kartlegg med telefonen')), h('a', { class: 'btn', href: '#3d' }, 'Se i 3D'))) : null,
+    lite ? h('div', { class: 'blk ark-acts' }, h('div', { class: 'acts' }, rw(h('a', { class: 'btn', href: '#kartlegg' }, 'Kartlegg med telefonen')), h('a', { class: 'btn', href: '#3d' }, 'Se i 3D'), btn('Skriv ut', () => SV.skrivUtPlan(st.etasje)))) : null,
     ghosts ? h('div', { class: 'blk' }, h('h3', { text: 'Tegn etasjen' }), h('p', { class: 'small', text: 'Rom med stiplet kant har ikke mål. Mål opp ett rom om gangen, eller last opp den gamle plantegningen og dra rommene oppå den.' }), rw(h('div', { class: 'acts' }, btn('Start', () => rediger(true), 'mini primary')))) : null,
     st.etasje === 'Ute' ? SV.ute.panel() : null, uterom.map(r => panel(r.id)),
     os.length ? h('div', { class: 'blk' }, h('h3', { text: 'Rom' }), os.map(q => { const n = (register().punkter.get(q.r.id) || []).length, sk = (register().saker.get(q.r.id) || []).length; return h('button', { type: 'button', class: 'ark-rad', onclick: () => velgRom(q.r.id, true) }, h('i', { class: 'romprikk g-' + SV.kart.gulv(q.r) }), h('span', { class: 'ark-navn' }, h('b', { text: q.r.navn || 'Uten navn' }), h('span', { class: 'meta', text: [q.ghost ? 'ikke plassert' : nb(rund(areal(q))) + ' m²', n ? `${n} ${n === 1 ? 'punkt' : 'punkter'}` : ''].filter(Boolean).join(' · ') })), sk ? h('span', { class: 'chip warn', text: sk === 1 ? '1 sak' : sk + ' saker' }) : null); })) : null,
@@ -325,7 +325,7 @@ function panel(id) {
   const romdel = l => l.map(q => tingRad('punkter', q));
   return [arkHode(r.navn || 'Rom', h('p', { class: 'meta', text: p ? `${nb2(p.b)} × ${nb2(p.d)} m, ${nb(rund(areal(p)))} m²` + (p.hoyde ? `, ${nb2(p.hoyde)} m under taket` : '') + (p.malt ? ' · målt opp' : ' · omtrentlige mål') : uten ? 'Punktene plasseres på uteplassene' : 'Ikke plassert på tegningen' }), st.valgt === id, p && r.etasje !== 'Ute' ? ikKnapp('tre', 'Se rommet i 3D', () => til3d(id)) : null),
     st.ting && st.valgt === id ? tingKort() : null,
-    h('div', { class: 'blk ark-acts' }, r.notat ? h('p', { class: 'note', text: r.notat }) : null, rw(h('div', { class: 'acts' }, p || uten ? btn('Sett ut punkter', () => SV.settUt(id), 'mini primary') : null, uten ? null : btn('Sett mål', () => redigerMal(id), 'mini' + (p ? '' : ' primary')), btn('Nytt punkt', () => SV.redigerPunkt(null, { romId: id }), 'mini'), btn('Ta bilde', () => SV.taBilde({ tittel: r.navn, romId: id }), 'mini'), btn('Rediger rom', () => SV.redigerRom(id), 'mini ghost')))),
+    h('div', { class: 'blk ark-acts' }, r.notat ? h('p', { class: 'note', text: r.notat }) : null, rw(h('div', { class: 'acts' }, p || uten ? btn('Sett ut punkter', () => SV.settUt(id), 'mini primary') : null, uten ? null : btn('Sett mål', () => redigerMal(id), 'mini' + (p ? '' : ' primary')), btn('Nytt punkt', () => SV.redigerPunkt(null, { romId: id }), 'mini'), btn('Ta bilde', () => SV.taBilde({ tittel: r.navn, romId: id }), 'mini'), btn('Rediger rom', () => SV.redigerRom(id), 'mini ghost'))), ps.length || saker.length ? btn('Ark til håndverker', () => SV.tilHandverker('rom', id), 'mini ghost') : null),
     saker.length ? h('div', { class: 'blk' }, h('h3', { text: 'Åpne saker' }), saker.map(q => h('button', { type: 'button', class: 'ark-rad', onclick: () => SV.go('saker', () => { ui.sakId = q.id; }) }, h('i', { class: 'merke sak a-' + (q.alvor || 'lav') }, s('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }, s('path', { d: SV.TEGN.sak }))), h('span', { class: 'ark-navn' }, h('b', { text: q.tittel }), q.nesteSteg ? h('span', { class: 'meta', text: q.nesteSteg }) : null)))) : null,
     h('div', { class: 'blk' }, h('h3', { text: 'Punkter' }), ps.length ? romdel(ps) : h('p', { class: 'small dim', text: 'Ingen punkter lagt inn.' })),
     nett.length || mal ? h('div', { class: 'blk' }, h('h3', { text: 'Nett' }), nett.map(q => tingRad('nett', q)), mal ? h('p', { class: 'small', text: 'Sist målt ' + [typeof mal.dbm === 'number' ? mal.dbm + ' dBm' : '', typeof mal.ping === 'number' ? nb(mal.ping) + ' ms til ruteren' : ''].filter(Boolean).join(', ') }) : null) : null,

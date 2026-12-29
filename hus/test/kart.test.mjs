@@ -329,3 +329,44 @@ test('Romnavn viker for eksempelmøbler, eller får en bunn når rommet er for t
     assert.ok(fri > bunn, `${fri} fri, ${bunn} med bunn`); await s.context().close();
   }
 });
+
+test('«Skriv ut plan»: ett ark per etasje i riktig målestokk, også som PDF', async () => {
+  const s = await side(PC); await s.evaluate(() => { window.print = () => {}; window.SV.skrivUtPlan('1. etasje'); }); await s.waitForSelector('.visark .p-mobel');
+  const maal = () => s.evaluate(() => { const a = document.querySelector('.visark'), b = a.getBoundingClientRect(), m = a.querySelector('.p-rom').getBoundingClientRect(), q = window.SV.liste('rom').find((r) => r.etasje === '1. etasje').plan, mm = a.viewBox.baseVal.width / b.width; return { n: +a.dataset.n, b: m.width * mm, vent: q.b * 1000 / +a.dataset.n, inne: [...a.querySelectorAll('.p-rom,.p-mur')].every((e) => { const r = e.getBoundingClientRect(); return r.left > b.left && r.right < b.right && r.top > b.top; }), W: a.viewBox.baseVal.width }; });
+  await s.evaluate(() => { window.SV.ui.plan.etasje = 'Ute'; window.SV.skrivUtPlan(''); }); await s.waitForSelector('.visark'); assert.equal(await s.getAttribute('#va_etasje_Ute', 'aria-pressed'), 'false', 'åpner ikke på Ute av seg selv');
+  await s.evaluate(() => window.SV.skrivUtPlan('1. etasje')); await s.waitForTimeout(100);
+  for (const ark of ['A4', 'A3']) { await s.click('#va_ark_' + ark); const m = await maal(); assert.ok(Math.abs(m.b - m.vent) < 0.6, JSON.stringify(m)); assert.ok(m.inne); }
+  /* stor terrasse på den øverste etasjen: innenfor rammen når den er med, og av når huset ellers blir lite */
+  await s.click('#va_ark_A4'); const terrasse = (l) => s.evaluate((x) => { const S = window.SV.S; S.meta.bygg = { ...S.meta.bygg, etasjer: [{ navn: 'Kjeller / sokkel', gulv: 0 }, { navn: '1. etasje', gulv: 2.6 }, { navn: '2. etasje', gulv: 5.2 }] }; const f = S.rom.sov1.plan; S.uteplasser.stor = { navn: 'Stor terrasse', type: 'terrasse', hoyde: 5.2, hjorner: [[f.x - x, f.y - 6], [f.x, f.y - 6], [f.x, f.y + 6], [f.x - x, f.y + 6]] }; window.SV.dataNr++; window.SV.skrivUtPlan('2. etasje'); window.SV.render(); }, l);
+  const innenfor = () => s.evaluate(() => { const a = document.querySelector('.visark'), k = a.querySelector('.va-ramme').getBoundingClientRect(), f = a.querySelector('.va-felt').getBoundingClientRect(); return [...a.querySelectorAll('.va-hus path,.va-hus text')].filter((e) => !e.closest('defs')).every((e) => { const r = e.getBoundingClientRect(); return r.left >= k.left - 1 && r.right <= k.right + 1 && r.top >= k.top - 1 && r.bottom <= f.top + 1; }); });
+  await terrasse(9); await s.waitForTimeout(150); assert.equal(await s.getAttribute('#va_ute', 'aria-pressed'), 'true'); assert.ok(await innenfor(), 'terrassen stikker ut av rammen');
+  await terrasse(17); await s.waitForTimeout(150); const n0 = (await maal()).n; assert.equal(await s.getAttribute('#va_ute', 'aria-pressed'), 'false'); assert.equal(await s.locator('.visark [data-ute=stor]').count(), 0); assert.ok(await innenfor()); await s.click('#va_ute'); assert.ok((await maal()).n > n0); assert.equal(await s.locator('.visark [data-ute=stor]').count(), 1); assert.ok(await innenfor(), 'terrassen stikker ut av rammen');
+  await s.evaluate(() => { delete window.SV.S.uteplasser.stor; window.SV.dataNr++; window.SV.skrivUtPlan('1. etasje'); });
+  await s.click('#va_ark_A4'); await s.fill('#va_adresse', 'Eksempelveien 1'); await s.keyboard.press('Enter'); assert.match(await s.locator('.visark').textContent(), /Eksempelveien 1/);
+  assert.equal(await s.evaluate(() => JSON.stringify(window.SV.S).includes('Eksempelveien 1')), false, 'adressen skal ikke inn i dataene');
+  await s.click('#va_etasje_alle'); await s.click('text=Skriv ut eller lagre PDF'); const pdf = (await s.pdf({ preferCSSPageSize: true, printBackground: true })).toString('latin1');
+  assert.equal(pdf.match(/\/Type\s*\/Page\b/g).length, 3); await s.evaluate(() => dispatchEvent(new Event('afterprint'))); assert.equal(await s.locator('.va-sider .visark').count(), 3); assert.equal(await s.locator('#papir').count(), 0);
+  await s.evaluate(() => { for (const r of Object.values(window.SV.S.rom)) delete r.plan; window.SV.S.uteplasser = {}; window.SV.dataNr++; window.SV.render(); }); await s.waitForSelector('text=Ingen rom har mål ennå'); await s.context().close();
+});
+
+test('«Ark til håndverker» viser punktene i kartet og i tabellen, og lagrer ingenting', async () => {
+  const s = await side(MOBIL), les = () => s.evaluate(() => JSON.stringify(window.SV.S)), for_ = await les(); await s.evaluate(() => { window.print = () => {}; location.hash = 'saker'; });
+  await s.click('text=Sikringen til vaskerommet'); await s.click('text=Ark til håndverker'); await s.waitForSelector('.hark .ha-merke');
+  const n = await s.locator('.ha-merke').count(); assert.ok(n >= 2); assert.ok(await s.locator('.hark table').first().locator('tbody tr').count() >= n);
+  assert.match(await s.locator('.hark').textContent(), /Leste av 20 A[\s\S]*Kurs 04[\s\S]*Slå av strømmen/);
+  const fri = await s.evaluate(() => { const c = [...document.querySelectorAll('.ha-merke circle')].map((x) => [x.cx.baseVal.value, x.cy.baseVal.value]); return c.every((a, i) => c.every((b, j) => i === j || Math.hypot(a[0] - b[0], a[1] - b[1]) > 5)); }); assert.ok(fri, 'merkene dekker hverandre');
+  const form = await s.evaluate(() => { const a = document.querySelector('.ha-kart'), b = a.getBoundingClientRect(), v = a.viewBox.baseVal; return b.width / b.height / (v.width / v.height); }); assert.ok(Math.abs(form - 1) < 0.03, 'kartet er klemt: ' + form);
+  await s.fill('#ha_beskjed', 'Ring før dere kommer'); await s.locator('#ha_beskjed').blur(); await s.waitForSelector('.hark >> text=Ring før dere kommer'); assert.equal(await les(), for_);
+  await s.click('text=Skriv ut eller lagre PDF'); assert.equal(await s.locator('#papir .hark').count(), 1); await s.evaluate(() => dispatchEvent(new Event('afterprint'))); await s.waitForSelector('#view .hark');
+  await s.evaluate(() => { location.hash = 'handverker/rom/finnes-ikke'; }); await s.waitForSelector('text=finnes ikke lenger'); await s.context().close();
+});
+
+test('«Kveld» er mørk, slår av lys inne og låser, men låser aldri en dør som står åpen', async () => {
+  const s = await side({ ...MOBIL, timezoneId: 'Europe/Oslo' }), sm = (f, a) => s.evaluate(async ([k, x]) => { const m = await import('/hus/js/smart.js'); if (k === 'sett') return m.sett(...x); const g = (i) => m.enheter().find((e) => e.id === 'eks-' + i).evner; return { lys: g('stue-lys').onoff, ute: g('ute-lys').onoff, las: g('gang-las').locked }; }, [f, a]);
+  await s.clock.setFixedTime(new Date('2026-12-28T19:00:00Z')); await sm('sett', ['eks-gang-las', 'locked', false]); await sm('sett', ['eks-stue-lys', 'onoff', true]); await sm('sett', ['eks-ute-lys', 'onoff', true]);
+  const dor = (v) => s.evaluate(async (x) => { const { _test } = await import('/hus/js/smart.js'); for (let i = 0; i < 200; i++) { const d = new Date(Date.UTC(2026, 11, 28, 19, i / 2)); _test.klokke(() => d); const m = await import('/hus/js/smart.js'); if (m.enheter().find((e) => e.id === 'eks-gang-dor').evner.alarm_contact === x) return true; } return false; }, v);
+  assert.ok(await dor(true)); await s.evaluate(() => { location.hash = 'smart/kveld'; }); await s.waitForSelector('text=lukk døra først'); assert.ok(await s.evaluate(() => { const [r, g, b] = getComputedStyle(document.body).backgroundColor.match(/\d+/g).map(Number); return r + g + b < 60; }));
+  await s.click('#kv_natt'); await s.waitForTimeout(150); assert.deepEqual(await sm('les'), { lys: false, ute: true, las: false });
+  assert.ok(await dor(false)); await s.evaluate(() => window.SV.render()); await s.click('#kv_natt'); await s.waitForTimeout(150); assert.deepEqual(await sm('les'), { lys: false, ute: true, las: true });
+  await s.click('#smf_naa'); await s.waitForSelector('text=Strøm nå'); assert.equal(await s.evaluate(() => document.documentElement.classList.contains('kveld')), false); await s.context().close();
+});

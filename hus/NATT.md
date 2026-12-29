@@ -1,3 +1,3 @@
-- Ferdig: runde 1–22. Siste: eksempelmøbler på kartet, mykere overganger, kart til 3D i samme rom, søk og snarveier for det som haster, ett trykk per punkt rett i kartet.
-- I arbeid: ingenting. Fortsetter etter 02:50.
-- Neste: samme gjennomgang med et nesten tomt hus, lange navn og mange rom, og farten på kartet med møblene på.
+- Ferdig: runde 1–26. Siste: «Skriv ut plan», «Ark til håndverker» og «Kveld» under Smart.
+- I arbeid: gjennomgang med nesten tomt hus, lange navn og mange rom.
+- Neste: farten på kartet med møblene på. Å følge med på: uten-nett-testen om ny utgave hang én gang uten kjent årsak.

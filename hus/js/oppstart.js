@@ -13,6 +13,8 @@ import './malestokk.js';
 import './smartside.js';
 import './hjembilde.js';
 import './mobler.js';
+import './utskrift.js';
+import './handverker.js';
 import { innlogging, ingenTilgang, ikkeKontakt } from './innlogging.js';
 
 const SV = window.SV, { ui } = SV;

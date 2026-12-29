@@ -1,0 +1,84 @@
+/* Forslag: historiesiden som et lite magasin. Farger og skrift kommer fra stilen som ellers er i bruk. */
+.side-wiki .side-innhold.wiki.magasin { max-width: 1320px; padding-left: clamp(18px, 2.8vw, 56px); padding-right: clamp(18px, 2.8vw, 56px); }
+.magasin .wiki-stripe { margin-left: calc(-1 * clamp(18px, 2.8vw, 56px)); margin-right: calc(-1 * clamp(18px, 2.8vw, 56px)); padding-left: clamp(18px, 2.8vw, 56px); padding-right: clamp(18px, 2.8vw, 56px); }
+.magasin { --t: var(--tittel, var(--serif)); }
+.magasin .wiki-topp { margin: 20px 0 22px; }
+.magasin a:not(.wiki-lenke, .wiki-tilbake) { color: inherit; text-decoration: none; }
+.magasin strong { font-weight: inherit; }
+.mag-hvem, .mag-aar, .mag-antall { color: var(--dempet); }
+
+.mag-dagens { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: clamp(24px, 3.4vw, 56px); align-items: start; }
+.mag-dagens.uten-bilde { grid-template-columns: minmax(0, 1fr); }
+.mag-stort, .mag-bilde { display: block; overflow: hidden; background: var(--papir-mork); }
+.mag-stort { aspect-ratio: 4 / 3; } .mag-stort.portrett { aspect-ratio: 1; max-height: 620px; }
+.mag-stort img, .mag-bilde img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 28%; }
+.mag-dagens-tekst { display: grid; gap: 12px; align-content: start; }
+.mag-merke { font-size: 1rem; color: var(--dempet); }
+.magasin .mag-tittel { font: 400 clamp(2.1rem, 4vw, 3.9rem)/1 var(--t); letter-spacing: -.01em; text-wrap: balance; overflow-wrap: anywhere; }
+.uten-bilde .mag-tittel { font-size: clamp(2.6rem, 7.6vw, 7.4rem); line-height: .95; }
+.mag-utdrag { max-width: 34em; font-family: var(--serif); font-size: 1.2rem; line-height: 1.5; text-wrap: pretty; }
+.uten-bilde .mag-utdrag { max-width: 46em; columns: 2 20em; column-gap: 2.4em; }
+.mag-dagens:hover .mag-tittel, .mag-kort:hover strong, .mag-liste a:hover strong { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+
+.mag-utvalg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 44px clamp(22px, 2.6vw, 40px); margin-top: 64px; }
+.mag-kort { display: grid; align-content: start; }
+.mag-bilde { aspect-ratio: 3 / 2; margin-bottom: 14px; }
+.magasin .mag-kort strong { font: 400 1.6rem/1.08 var(--t); overflow-wrap: anywhere; }
+.mag-kort .mag-hvem { margin-top: 4px; font-size: .98rem; }
+.mag-linje { font-family: var(--serif); line-height: 1.45; text-wrap: pretty; }
+.mag-kort .mag-linje { margin-top: 8px; font-size: 1.1rem; }
+.mag-kort:not(:has(.mag-bilde)) .mag-linje { font-size: 1.32rem; line-height: 1.38; }
+
+.magasin.side-innhold h2 { margin: 72px 0 16px; padding: 0; border: 0; font: 400 clamp(1.7rem, 2.6vw, 2.3rem)/1.05 var(--t); letter-spacing: 0; text-transform: none; color: var(--blekk); }
+.mag-dager ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 8px 40px; margin: 0; padding: 0; list-style: none; line-height: 1.4; }
+.mag-dager li { display: grid; grid-template-columns: 104px 1fr; gap: 12px; } .mag-dato { color: var(--dempet); }
+
+.mag-let { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 28px; }
+.mag-let .historie-sok { flex: 1 1 300px; margin: 0; } .mag-let input:focus { outline: none; }
+.mag-sider { display: flex; flex-wrap: wrap; gap: 2px 20px; }
+.mag-valg, .mag-tid { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.mag-valg { min-height: 40px; } .mag-valg:hover { text-decoration: underline; text-underline-offset: 5px; }
+.mag-valg[aria-pressed="true"] { box-shadow: inset 0 -9px 0 -7px currentColor; }
+.mag-let select { padding: 8px 0; border: 0; border-bottom: 1px solid var(--blekk); border-radius: 0; background: none; color: inherit; font: inherit; max-width: 220px; }
+/* Hver tid er en stolpe så høy som antallet, og hele stolpen kan trykkes på */
+.mag-tider { display: flex; align-items: end; gap: 3px; margin-top: 26px; }
+.mag-tid { flex: 1 1 0; min-width: 0; display: grid; grid-template-rows: 74px auto auto; text-align: left; font-size: .98rem; line-height: 1.3; }
+.mag-stolpe { align-self: end; height: calc(3px + var(--n, 0) * 71px); background: var(--blekk); opacity: .28; transition: height .25s, opacity .15s; margin-bottom: 7px; }
+.mag-tid:hover .mag-stolpe { opacity: .55; } .mag-tid[aria-pressed="true"] .mag-stolpe { opacity: 1; } .mag-tid[aria-pressed="true"] { font-weight: 700; }
+.mag-antall { font-variant-numeric: tabular-nums; font-weight: 400; font-size: .92em; }
+.mag-status { margin: 24px 0 10px; color: var(--dempet); } .mag-status .lenkeknapp { margin: 0; font-size: inherit; color: var(--blekk); }
+
+.mag-liste { margin: 0; padding: 0; list-style: none; }
+.mag-liste li { border-top: 1px solid var(--strek); content-visibility: auto; contain-intrinsic-size: auto 62px; }
+.mag-liste a { display: grid; grid-template-columns: minmax(170px, 3fr) minmax(130px, 2fr) 128px minmax(0, 6fr); gap: 0 26px; align-items: baseline; padding: 12px 0 13px; line-height: 1.35; }
+.magasin .mag-liste strong { font-family: var(--serif); font-size: 1.12rem; font-weight: 600; }
+.mag-aar { font-variant-numeric: tabular-nums; } .mag-liste .mag-linje { font-size: 1.05rem; }
+.mag-slutt { height: 1px; }
+.magasin :is(a, button, select, input):focus-visible { outline: 2px solid var(--blekk); outline-offset: 4px; }
+.mag-liste li:has(:focus-visible) { content-visibility: visible; }
+
+@media (max-width: 900px) {
+    .mag-liste a { grid-template-columns: minmax(0, 1fr) auto; } .mag-liste .mag-hvem { grid-row: 2; grid-column: 1 / -1; font-size: .95rem; } .mag-liste .mag-aar { font-size: .95rem; } .mag-liste .mag-linje { grid-column: 1 / -1; margin-top: 3px; }
+    .mag-utvalg { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .mag-liste li { contain-intrinsic-size: auto 98px; }
+}
+@media (max-width: 640px) {
+    .mag-dagens { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+    .mag-stort { margin: 0 calc(-1 * clamp(18px, 2.8vw, 56px)); }
+    .mag-utvalg { grid-template-columns: minmax(0, 1fr); gap: 34px; margin-top: 48px; }
+    .magasin.side-innhold h2 { margin-top: 54px; }
+    .mag-let select { flex: 1 1 40%; max-width: none; }
+    /* Tidene blir liggende stolper, så navnene får plass */
+    .mag-tider { display: grid; gap: 0; }
+    .mag-tid { grid-template: auto / 104px 1fr auto; gap: 12px; align-items: center; min-height: 40px; }
+    .mag-tid .mag-stolpe { order: 1; align-self: center; height: 12px; width: calc(3px + var(--n, 0) * (100% - 3px)); margin: 0; } .mag-tid .mag-antall { order: 2; }
+}
+@media (prefers-reduced-motion: reduce) { .mag-stolpe { transition: none; } }
+@media print { .mag-let, .mag-tider, .mag-status, .mag-utvalg { display: none !important; } .mag-liste li { content-visibility: visible; break-inside: avoid; } }
+
+/* Veldig bred skjerm: siden vokser med, og på de aller bredeste får de utvalgte én rad */
+@media (min-width: 1800px) {
+    .side-wiki .side-innhold.wiki.magasin { max-width: min(86vw, 2300px); }
+    .mag-stort { aspect-ratio: 16 / 9; } .mag-dagens .mag-utdrag { font-size: 1.4rem; }
+}
+@media (min-width: 2200px) { .mag-utvalg { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 28px; } }

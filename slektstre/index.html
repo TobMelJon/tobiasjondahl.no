@@ -20,8 +20,25 @@
     <meta name="twitter:card" content="summary_large_image">
     <link rel="stylesheet" href="style.css">
     <link rel="preload" href="../forside/skrift/tittel.woff2" as="font" type="font/woff2" crossorigin>
-    <!-- Forslag til ny stil: åpne siden med ?stil=ny. Uten den er alt som før. -->
-    <script>if (new URLSearchParams(location.search).get('stil') === 'ny') document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="ny.css">');</script>
+    <!-- To forslag til ny stil: åpne siden med ?stil=ny eller ?stil=bok. De har historiesiden som magasin, som også
+         kan prøves alene med ?historier=magasin. ?side=steder og ?side=tidslinje er to nye sider ved siden av den. Uten noe av dette er alt som før. -->
+    <script>{
+        const valg = new URLSearchParams(location.search), stil = valg.get('stil'), nyStil = stil === 'ny' || stil === 'bok';
+        const ark = (fil) => document.head.insertAdjacentHTML('beforeend', `<link rel="stylesheet" href="${fil}.css">`);
+        const nySide = ['steder', 'tidslinje'].includes(valg.get('side'));
+        if (nyStil || nySide || valg.get('historier') === 'magasin') {
+            const kart = document.createElement('script');
+            kart.type = 'importmap';
+            kart.textContent = '{ "scopes": { "./js/app.js": { "./js/historier.js": "./js/sider.js" } } }';
+            document.head.append(kart);
+            ark('magasin');
+            ark('sider');
+            if (nySide && !location.hash) history.replaceState(null, '', '#/historier');
+        }
+        if (nyStil) ark(stil);
+        if (stil === 'bok') import('./js/bok.js');
+    }</script>
+    <link rel="stylesheet" href="utskrift.css" media="print">
 </head>
 <body>
     <header class="topp" id="topp" hidden>
