@@ -310,7 +310,7 @@ function kursark() {
   const k = S.kurser[st.kurs], ps = liste('punkter').filter(p => p.kursId === st.kurs).sort(SV.navnSort), rom = SV.romSortert().filter(r => ps.some(p => p.romId === r.id));
   return [arkHode(SV.kursTittel(k), h('p', { class: 'meta', text: [k.ampere ? k.ampere + ' A' : '', k.tverrsnitt ? nb(k.tverrsnitt) + ' mm²' : '', ps.length ? `${ps.length} ${ps.length === 1 ? 'punkt' : 'punkter'} i ${rom.length} rom` : 'ingen punkter lagt inn'].filter(Boolean).join(' · ') }), true),
     k.notat ? h('div', { class: 'blk' }, h('p', { class: 'note', text: k.notat })) : null,
-    rom.map(r => h('div', { class: 'blk' }, h('h3', { text: `${r.navn}, ${kortEtasje(r.etasje).toLowerCase()}` }), ps.filter(p => p.romId === r.id).map(p => tingRad('punkter', p)))),
+    rom.map(r => h('div', { class: 'blk' }, h('h3', { text: `${r.navn || 'Rom uten navn'}, ${kortEtasje(r.etasje).toLowerCase()}` }), ps.filter(p => p.romId === r.id).map(p => tingRad('punkter', p)))),
     h('div', { class: 'blk' }, h('div', { class: 'acts' }, btn('Velg en annen', () => { st.kurs = ''; st.kursliste = true; st.ark = 'halv'; SV.render(); }, 'mini'), h('a', { class: 'btn mini ghost', href: '#kurser' }, 'Åpne sikringsskapet')))];
 }
 function tingKort() {
@@ -532,7 +532,7 @@ function romTegn(q) {
   if (treff) k.push(s('path', { d, class: 'p-kursrom', fill: SV.kursFarge(st.kurs) }));
   if (valgt) k.push(s('path', { d, class: 'p-valgt' }));
   if (st.rediger && valgt && !q.ghost && !st.sett && !st.apning) { const u = kam.u, [hx, hy] = Array.isArray(q.hjorner) ? hjorner(q).reduce((a, c) => (c[0] + c[1] > a[0] + a[1] ? c : a)).map(z => z * M) : [X + B, Y + D]; /* et rom med egen form har håndtaket i sitt eget hjørne */ k.push(s('path', { d: `M${hx - 16 * u} ${hy}L${hx} ${hy - 16 * u}V${hy}Z`, class: 'p-hjorne', 'data-hjorne': '1' }), s('rect', { x: hx - 22 * u, y: hy - 22 * u, width: 30 * u, height: 30 * u, fill: 'transparent', class: 'p-hjornefelt', 'data-hjorne': '1' })); }
-  const n = (register().punkter.get(r.id) || []).length, el = s('g', { 'data-rom': r.id, class: 'p-gruppe' + (valgt ? ' valgt' : ''), tabindex: '0', role: 'button', 'aria-pressed': String(valgt), 'aria-label': `${r.navn}${q.ghost ? ', ikke plassert' : `, ${nb(rund(areal(q)))} kvadratmeter`}${n ? `, ${n} ${n === 1 ? 'punkt' : 'punkter'}` : ''}` }, k);
+  const n = (register().punkter.get(r.id) || []).length, el = s('g', { 'data-rom': r.id, class: 'p-gruppe' + (valgt ? ' valgt' : ''), tabindex: '0', role: 'button', 'aria-pressed': String(valgt), 'aria-label': `${r.navn || 'Rom uten navn'}${q.ghost ? ', ikke plassert' : `, ${nb(rund(areal(q)))} kvadratmeter`}${n ? `, ${n} ${n === 1 ? 'punkt' : 'punkter'}` : ''}` }, k);
   el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); velg(r.id); } });
   return el;
 }
@@ -703,7 +703,7 @@ function lagrePlan(id, plan) { const r = clone(S.rom[id]); if (plan) r.plan = pl
 /* Rommene en dør eller et vindu hører til, så like linjer i lista kan skilles fra hverandre */
 const iRom = a => { const n = oppsett(st.etasje).filter(q => !q.ghost && vegger(q).some(v => paaVegg(a, v))).map(q => q.r.navn); return n.length ? ', ' + n.join(' og ') : ''; };
 const STANDARD = { dør: [0.9, 0, 2.05], vindu: [1.2, 0.9, 2.1], åpning: [1.2, 0, 2.1] };
-const alleVegger = () => oppsett(st.etasje).filter(q => !q.ghost).flatMap(q => vegger(q).map((v, i) => ({ ...v, i, rom: q.r.id, romNavn: q.r.navn })));
+const alleVegger = () => oppsett(st.etasje).filter(q => !q.ghost).flatMap(q => vegger(q).map((v, i) => ({ ...v, i, rom: q.r.id, romNavn: q.r.navn || 'Rom uten navn' })));
 const langs = (v, x, y) => ((x - v.x1) * (v.x2 - v.x1) + (y - v.y1) * (v.y2 - v.y1)) / v.l;
 const veggFor = a => { const l = alleVegger().filter(v => paaVegg(a, v)); return l.find(v => v.rom === st.valgt) || l[0] || null; };
 /* Legger en åpning med midten m meter langs veggen, midt i veggtykkelsen. Får den ikke plass, gjøres den smalere. */
@@ -730,7 +730,7 @@ function redigerApning(id) {
   const old = id ? S.apninger[id] : {};
   const rom = oppsett(st.etasje).filter(q => !q.ghost).sort((a, b) => (b.r.id === st.valgt) - (a.r.id === st.valgt));
   if (!rom.length) { toast('Legg inn mål på et rom i etasjen først.'); return; }
-  const alle = rom.flatMap(q => vegger(q).map((v, i) => ({ ...v, id: q.r.id + '#' + i, navn: `${q.r.navn}: ${sideNavn(v)} (${nb2(cm(v.l))} m)` })));
+  const alle = rom.flatMap(q => vegger(q).map((v, i) => ({ ...v, id: q.r.id + '#' + i, navn: `${q.r.navn || 'Rom uten navn'}: ${sideNavn(v)} (${nb2(cm(v.l))} m)` })));
   const paa = id ? alle.find(v => paaVegg(old, v)) : null;
   /* av de to endene er den til venstre eller øverst nærmest hjørnet */
   const fra = paa ? cm(Math.min(...[[old.x1, old.y1], [old.x2, old.y2]].map(([x, y]) => ((x - paa.x1) * (paa.x2 - paa.x1) + (y - paa.y1) * (paa.y2 - paa.y1)) / paa.l))) : null;
@@ -992,7 +992,7 @@ SV.eksport.push(D => {
   const rom = Object.entries(D.rom || {}).map(([id, r]) => ({ id, ...r })).filter(harPlan);
   if (!rom.length) return ['## Plantegning', 'Ingen rom er lagt på tegningen ennå. Ikke anta hvor rommene ligger i forhold til hverandre.'];
   const L = ['## Plantegning', 'Mål i meter. x går mot høyre og y nedover på arket, og nederste kant er husets forside.'];
-  for (const r of rom.sort((a, b) => String(a.etasje).localeCompare(String(b.etasje), 'nb'))) L.push(`- ${r.navn} (${r.etasje}): ${nb2(r.plan.b)} × ${nb2(r.plan.d)} m, hjørne x ${nb2(r.plan.x)}, y ${nb2(r.plan.y)}${r.plan.hoyde ? `, takhøyde ${nb2(r.plan.hoyde)} m` : ''}${r.plan.hjorner ? `, hjørner ${r.plan.hjorner.map(p => p.join('/')).join(' ')}` : ''}, ${r.plan.malt ? 'målt' : 'omtrentlig'}.`);
+  for (const r of rom.sort((a, b) => String(a.etasje).localeCompare(String(b.etasje), 'nb'))) L.push(`- ${r.navn || 'Rom uten navn'} (${r.etasje}): ${nb2(r.plan.b)} × ${nb2(r.plan.d)} m, hjørne x ${nb2(r.plan.x)}, y ${nb2(r.plan.y)}${r.plan.hoyde ? `, takhøyde ${nb2(r.plan.hoyde)} m` : ''}${r.plan.hjorner ? `, hjørner ${r.plan.hjorner.map(p => p.join('/')).join(' ')}` : ''}, ${r.plan.malt ? 'målt' : 'omtrentlig'}.`);
   const ute = Object.values(D.rom || {}).filter(r => !harPlan(r) && r.etasje !== 'Ute').map(r => r.navn);
   if (ute.length) L.push('Ikke plassert på tegningen: ' + ute.join(', ') + '.');
   const by = (D.meta || {}).bygg;

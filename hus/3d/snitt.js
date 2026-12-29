@@ -44,5 +44,5 @@ export function snittbryter(endret) {
   Object.assign(skyver, { type: 'range', min: '0', max: '0.97', step: '0.005' }); skyver.setAttribute('aria-label', 'Hvor langt inn i huset snittet går');
   skyver.addEventListener('input', () => { tilstand.del = tilstand.deler[tilstand.fra] = Number(skyver.value); vis(); endret(false); });
   function vis() { skyver.value = tilstand.del; skyver.setAttribute('aria-valuetext', `${Math.round(tilstand.del * 100)} prosent inn`); for (const b of valg) b.setAttribute('aria-pressed', String(b.dataset.v === tilstand.fra)); }
-  felt.setAttribute('role', 'group'); felt.setAttribute('aria-label', 'Snitt gjennom huset'); felt.append(...valg, skyver); felt.hidden = true; vis(); return { felt, tilstand };
+  felt.setAttribute('role', 'group'); felt.setAttribute('aria-label', 'Snitt gjennom huset'); felt.append(...valg, skyver); felt.hidden = true; vis(); return { felt, tilstand, sett(d) { tilstand.del = tilstand.deler[tilstand.fra] = Math.max(0, Math.min(0.97, d)); vis(); endret(false); } };
 }

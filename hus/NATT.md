@@ -1,3 +1,3 @@
-- Ferdig: runde 1–47. Siste: fire funn fra det ekte huset, og ny topp uten nett.
-- I arbeid: nesten tomt hus på telefon.
+- Ferdig: runde 1–48. Siste: nesten tomt hus, rom uten navn.
+- I arbeid: ingenting, venter på funn.
 - Neste: finpuss av det gjennomgangen finner. Å følge med på: uten-nett-testen om ny utgave hang én gang uten kjent årsak.
