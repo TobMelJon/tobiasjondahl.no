@@ -92,9 +92,13 @@ async function hentHomey() {
 }
 /* Homey vet ikke om rommene våre. En kobling som er lagt inn i husdataene (homey: '<id>') vinner, ellers brukes navnet på sonen. */
 let husdata = null; const likt = s => String(s || '').trim().toLowerCase();
+function kobletTil(id) {
+  const rom = husdata.rom || {}, pkt = husdata.punkter || {}, p = Object.keys(pkt).find(i => pkt[i].homey === id), r = p ? pkt[p].romId : Object.keys(rom).find(i => [].concat(rom[i].homey || []).includes(id));
+  return p || r ? { punkt: p || '', rom: r || '', etasje: (rom[r] || {}).etasje || '' } : null;
+}
 function medSted(l) {
-  if (!husdata) return l; const rom = husdata.rom || {}, pkt = husdata.punkter || {};
-  return l.map(e => { const p = Object.keys(pkt).find(i => pkt[i].homey === e.id), r = p ? pkt[p].romId : Object.keys(rom).find(i => [].concat(rom[i].homey || []).includes(e.id)) || Object.keys(rom).find(i => e.sone && likt(rom[i].navn) === likt(e.sone)); return { ...e, punkt: p || '', rom: r || '', etasje: r && rom[r] ? rom[r].etasje || '' : '' }; });
+  if (!husdata) return l; const rom = husdata.rom || {};
+  return l.map(e => { const fast = kobletTil(e.id); if (fast) return { ...e, ...fast }; const r = Object.keys(rom).find(i => e.sone && likt(rom[i].navn) === likt(e.sone)); return { ...e, punkt: '', rom: r || '', etasje: r && rom[r] ? rom[r].etasje || '' : '' }; });
 }
 
 /* ---------- det de andre bruker ---------- */
@@ -141,7 +145,7 @@ export async function sett(id, evne, verdi) {
 /* Gi modulen husdataene ({ rom, punkter }), så enhetene havner i riktige rom også i et annet hus enn eksempelhuset. */
 export function koble(S) {
   husdata = S || null; steder = null; const rom = (S || {}).rom, pkt = (S || {}).punkter || {}; if (!rom) return; steder = {};
-  for (const e of EKSEMPEL) { const [id, re] = R[e.rom], r = rom[id] ? id : (re && Object.keys(rom).sort().find(i => re.test(rom[i].navn || ''))) || ''; steder[e.id] = { rom: r, punkt: r && pkt[e.punkt] && pkt[e.punkt].romId === r ? e.punkt : '', etasje: r ? rom[r].etasje || '' : '' }; }
+  for (const e of EKSEMPEL) { const fast = kobletTil(e.id); if (fast) { steder[e.id] = fast; continue; } const [id, re] = R[e.rom], r = rom[id] ? id : (re && Object.keys(rom).sort().find(i => re.test(rom[i].navn || ''))) || ''; steder[e.id] = { rom: r, punkt: r && pkt[e.punkt] && pkt[e.punkt].romId === r ? e.punkt : '', etasje: r ? rom[r].etasje || '' : '' }; }
 }
 
 /* ---------- oppsett av Homey, bare fra Innstillinger på egen enhet ---------- */

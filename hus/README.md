@@ -22,6 +22,7 @@ Repoet er offentlig. Ekte opplysninger om huset hører bare hjemme i databasen, 
 - `js/husbok.js`: Husboka (#husboka), hele huset som ett dokument til utskrift.
 - `js/lapper.js`: lapper med QR-kode (#lapper), og adressene i kodene (#lapp/…). `js/qr.js` lager koden.
 - `js/bilder.js`: Bilder fra runden (#bilder), mange bilder på en gang og sortering på rom og punkt etterpå.
+- `js/enheter.js`: Enheter i Homey koblet til punkter og rom, med forslag ut fra navnet. Skriver bare id-en.
 - `js/runde.js`: Sikringsrunden (#kurser/runde), én kurs om gangen: slå av, trykk på det som døde, se over, lagre. Svarene underveis ligger på enheten.
 - `js/hvor.js`: «Hvor er det?» i søket i kartet. En ting er et punkt av typen Annet.
 - `js/aarshjul.js`: årshjulet i Vedlikehold.

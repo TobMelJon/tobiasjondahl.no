@@ -47,3 +47,8 @@ test('med en hånd på 390 px: ingenting stikker ut, knappene er store, og siden
   const { c, s } = await start(); const m = await s.evaluate(() => [document.documentElement.scrollWidth - innerWidth, Math.min(...[...document.querySelectorAll('.pt-toggle,.runde-rom,.kart-bunn .btn')].map((e) => e.getBoundingClientRect().height))]); assert.ok(m[0] <= 0 && m[1] >= 44, m.join());
   await s.evaluate(() => scrollTo(0, 400)); const y = await s.evaluate(() => scrollY); await s.locator('.pt-toggle').nth(2).evaluate((e) => e.click()); await s.waitForTimeout(80); assert.equal(await s.evaluate(() => scrollY), y); await c.close();
 });
+
+test('skapet får rommet sitt som valg, foreslått fra teksten som står der, og kursen kan vises i 3D når 3D kan det', async () => {
+  const c = await b.newContext(MOBIL), s = await apne(c, 'kurser'); await s.click('#skap_hoved >> text=Rediger'); assert.equal(await s.inputValue('#f_romId'), 'kjellergang'); await s.click('#dlg >> text=Lagre'); assert.equal((await data(s, 'skap', 'hoved')).romId, 'kjellergang');
+  await s.evaluate(() => { window.SV.kanKursI3D = () => true; window.SV.visKursI3D = (id) => { window.VIST = id; }; }); await s.click('.kursrad >> nth=0'); await s.click('.kursark >> text=Vis i 3D'); assert.equal(await s.evaluate(() => window.VIST), 'k1'); await c.close();
+});
