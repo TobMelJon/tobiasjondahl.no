@@ -1,5 +1,5 @@
 // Fargene i formene skal være som i skyen: myke, mest fersken, rosa og lilla, med litt blått, og ingen regnbue. Pekeren skal bare dreie dem litt. Kjøres med: node --test forside/test/farger.test.mjs
-import test, { after, before } from 'node:test';
+import test, { after, before, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { start } from './nettleser.mjs';
 
@@ -10,7 +10,7 @@ const TONER = { 12: [212, 175, 40, 33, 17, 344, 283], 22: [207, 171, 38, 29, 3, 
 const FORMER = { treet: 1, huset: 2, avtrykket: 3 }, BLAATT = .04;
 
 /** Hvilken av de sju fargene hvert punkt ligner mest på (-1 er papir, blekk og bokstaver), og hvor mettede de er */
-const klasser = async (s, png, toner) => s.evaluate(async ([b64, toner]) => {
+const klasser = async (s, png, toner, antall) => s.evaluate(async ([b64, toner, antall]) => {
     const b = await createImageBitmap(await (await fetch('data:image/png;base64,' + b64)).blob()), l = new OffscreenCanvas(b.width, b.height), c = l.getContext('2d'); c.drawImage(b, 0, 0);
     const d = c.getImageData(0, 0, b.width, b.height).data, ut = []; let met = 0, ant = 0;
     for (let i = 0; i < d.length; i += 4) {
@@ -20,8 +20,9 @@ const klasser = async (s, png, toner) => s.evaluate(async ([b64, toner]) => {
         const h = 60 * (mx === r ? ((g - bl) / k + 6) % 6 : mx === g ? (bl - r) / k + 2 : (r - g) / k + 4), av = toner.map(t => { const x = Math.abs(h - t); return Math.min(x, 360 - x); });
         ut.push(av.indexOf(Math.min(...av)));
     }
+    if (antall) return toner.map((_, j) => ut.reduce((a, x) => a + (x === j), 0) / ant); // bare andelen av hver farge
     return { k: ut, metning: met / ant };
-}, [png.toString('base64'), toner]);
+}, [png.toString('base64'), toner, antall]);
 
 for (const [W, H] of [[1440, 900], [390, 844]]) for (const kl of [12, 22]) test(`${W} x ${H}, klokka ${kl}`, async () => {
     const s = await N.nettleser.newPage({ viewport: { width: W, height: H } });
@@ -49,4 +50,33 @@ for (const [W, H] of [[1440, 900], [390, 844]]) for (const kl of [12, 22]) test(
     }
     assert.ok(Math.min(...tall) > BLAATT, `Blåfargen er borte i avtrykket: ${tall}`);
     await s.close();
+});
+
+/* Fargene følger formen og ikke skjermen: samme fordeling på alle skjermer med samme retning, og blåfargen er aldri helt borte i avtrykket.
+   Stille bilder (reducedMotion) på faste tidspunkter (?tid=), spredt over en hel runde av fargene. */
+const HOYKANT = [[390, 844], [360, 640], [820, 1180]], BRED = [[1440, 900], [1024, 768]], TIDER = [40, 53, 66, 79];
+describe('samme farger på alle skjermer', { concurrency: 2 }, () => {
+    for (const [navn, skjermer] of [['høykant', HOYKANT], ['bred', BRED]]) test(navn, async () => {
+        const snitt = {};
+        for (const [W, H] of skjermer) {
+            const s = await N.nettleser.newPage({ viewport: { width: W, height: H }, reducedMotion: 'reduce', deviceScaleFactor: W < H ? 2 : 1 }), sum = Object.keys(FORMER).map(() => new Array(7).fill(0));
+            for (const tid of TIDER) {
+                await s.goto(`${N.rot}/?skarp&kl=12&tid=${tid}`); await s.waitForSelector('.levende');
+                for (const nr of Object.values(FORMER)) {
+                    await s.evaluate(nr => { const h = document.querySelector('.navn').offsetHeight, d = document.querySelectorAll('.prosjekt')[nr - 1]; scrollTo({ top: d.offsetTop + d.offsetHeight - h * 1.35 + 2, behavior: 'instant' }); }, nr);
+                    await s.waitForTimeout(350);
+                    const n = await klasser(s, await s.screenshot(), TONER[12], true);
+                    if (nr === 3) assert.ok(n[0] > BLAATT, `${W} x ${H}, tid ${tid}: bare ${(n[0] * 100).toFixed(1)} % blått i avtrykket`);
+                    n.forEach((x, j) => { sum[nr - 1][j] += x / TIDER.length; });
+                }
+            }
+            snitt[`${W} x ${H}`] = sum; await s.close();
+            sum.forEach((f, i) => console.log(`${W} x ${H}, ${Object.keys(FORMER)[i]}: ` + NAVN.map((x, j) => `${x} ${(f[j] * 100).toFixed(0)} %`).join(', ')));
+        }
+        const [forste, ...resten] = Object.entries(snitt);
+        for (const [skjerm, sum] of resten) sum.forEach((f, i) => {
+            const ulikt = f.reduce((a, x, j) => a + Math.abs(x - forste[1][i][j]), 0) / 2;
+            assert.ok(ulikt < .15, `${Object.keys(FORMER)[i]} har andre farger på ${skjerm} enn på ${forste[0]}: ${(ulikt * 100).toFixed(0)} % er flyttet`);
+        });
+    });
 });

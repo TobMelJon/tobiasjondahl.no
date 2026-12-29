@@ -35,7 +35,9 @@
     const navn = ['Tobias', 'Mellum', 'Jondahl'].map(t => new Skrift.Ord(t));
 
     /* ---------- Mål ---------- */
-    let W, H, tett, feltTett, smal, former, sted = {}, slutt = [], kvalitet = 1, menyPunkter;
+    // Hvor i fargeflakene (se tone i tegner-dogn.js) midten av formen ligger, og hvor stor den er der: på bred skjerm og på høykant
+    const MOENSTER = { tre: [[.724, .688, .472], [.243, .985, .376]], hus: [[1.124, .666, .251], [.343, 1.008, .254]], avtrykk: [[1.115, .47, .195], [.334, .68, .271]] };
+    let fest = [], W, H, tett, feltTett, smal, former, sted = {}, slutt = [], kvalitet = 1, menyPunkter;
     const VEKT = Skrift.navn, TUNG = Skrift.tittel;
     // Den tynneste vekten som fortsatt gir en hel strek på denne skjermen
     const tynnest = str => Skrift.tynnest(1.35 / (str * tett));
@@ -64,6 +66,19 @@
 
         const bunn = sted.navn.y[2];
         former = [FORMER.baand(N, M, W, H, smal, smal ? bunn + (H - bunn) * .4 : H * .56), ...vises.map(p => (FORMER[p.form] || FORMER.enkel)(N, M, W, H, smal, p.navn))];
+
+        // Fargene følger formen og ikke skjermen: flakene legges etter midten og størrelsen på strekene, så hver form har samme farger overalt
+        fest = former.map((f, i) => {
+            const m = i && MOENSTER[vises[i - 1].form]; if (!m) return null;
+            const [mx, my, ms] = m[smal ? 1 : 0], F = new Float32Array(N * M * FELT); f.gjor(F, 0, 0);
+            let l = 0, x = 0, y = 0, xy = 0;
+            for (let i = 0; i < N; i++) for (let k = 1; k < M; k++) {
+                const o = (i * M + k) * FELT, v = Math.hypot(F[o] - F[o - FELT], F[o + 1] - F[o + 1 - FELT]) * F[o + 3] * F[o + 4];
+                l += v; x += F[o] * v; y += F[o + 1] * v; xy += (F[o] * F[o] + F[o + 1] * F[o + 1]) * v;
+            }
+            x /= l; y /= l; const s = ms / Math.sqrt(xy / l - x * x - y * y);
+            return [mx - x * s, my - y * s, s];
+        });
 
         // Titlene: på strekene når det er plass, under dem på mobil
         sted.titler = deler.map((d, i) => {
@@ -262,7 +277,9 @@
         // Pastellene og hinnen hører til skyen, som er både først og sist
         const siste = former[former.length - 1].himmel ? klem(p - former.length + 2) : 0;
         const sky = Math.max(1 - jamn(klem(p * 1.6 - .2)), jamn(klem((siste - .5) / .5)));
+        const i = Math.min(former.length - 1, Math.floor(p)), fa = fest[i] || fest[i + 1], fb = fest[i + 1] || fa, over = jamn(klem((p - i - .3) / .4));
         T.bilde({
+            fest: fa ? fa.map((v, q) => bland(v, fb[q], over)) : undefined,
             W, H: maal.hoyde, tid, kvalitet, nf, front: inn < 1 ? klem(inn * 2.4) * 1.1 : 1e4, romlig: romlig && romlig.flater(), lys: pek,
             slor: former[0].slor, lag: [[0, N, sky, bland(.85, .92, sky)]],
             hinne: Math.max(jamn(klem(1 - p * 2.2)) * jamn(klem(inn * 2.2 - 1.1)), jamn(klem((siste - .82) / .18))),
@@ -286,7 +303,7 @@
     };
 
     /* ---------- Gangen ---------- */
-    let mykt = scrollY, sidelengs = 0, forrige = 0, tid = 40, start = 0, gaar = false;
+    let mykt = scrollY, sidelengs = 0, forrige = 0, tid = +new URLSearchParams(location.search).get('tid') || 40, start = 0, gaar = false;
     const fremdrift = y => { let i = 0; while (i < slutt.length - 1 && y >= slutt[i + 1]) i++; const fra = slutt[i] + (i ? H * .35 : 0); return i >= slutt.length - 1 ? i : i + klem((y - fra) / (slutt[i + 1] - fra)); }; // hver form står litt før den slipper
     let foerste = scrollY < 40 && !rolig.matches;
     try { if (sessionStorage.sett) foerste = false; sessionStorage.sett = 1; } catch { /* privat modus */ }
@@ -309,7 +326,7 @@
         if (T.tapt || document.hidden) return;
         if (rolig.matches) { // stille bilder: hver form står ferdig, og bytter når man ruller forbi
             const p = Math.round(fremdrift(scrollY));
-            pek.paa = 0; kvalitet = 1; ramme(40, 0, p, p ? H * 2 : 0, 1); settMeny(p);
+            pek.paa = 0; kvalitet = 1; ramme(tid, 0, p, p ? H * 2 : 0, 1); settMeny(p);
             return;
         }
         const inn0 = !foerste, dt = Math.min(.034, (naa - forrige) / 1000 || .016);
