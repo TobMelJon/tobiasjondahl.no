@@ -231,7 +231,6 @@ function vPlan() {
   /* kom du hit fra en annen side, flyr kartet dit når det har fått sin størrelse */
   if (st.flyTil) { const f = st.flyTil; st.flyTil = null; requestAnimationFrame(() => requestAnimationFrame(() => { if (ui.view === 'plan') f(); })); }
   if (st.finnTing) { const id = st.finnTing; st.finnTing = null; setTimeout(() => { st.funnet = id; velgTing('punkter', id); }, 0); }
-  if (st.sokNaa) { st.sokNaa = false; setTimeout(() => K.sok.focus(), 0); }
   return [K.rot];
 }
 function rediger(paa) { st.rediger = paa; st.stokk = false; st.apning = null; st.sett = ''; st.ting = null; st.kurs = ''; st.kursliste = false; st.ark = 'liten'; lukkTreff(); SV.render(); if (!kam.rort) visAlt(); }
@@ -975,7 +974,9 @@ document.addEventListener('keydown', e => {
     const el = id && [...K.etg.querySelectorAll('.p-gruppe')].find(g => g.dataset.rom === id); (el || svgEl).focus({ preventScroll: true });
   }
 });
-SV.forlat.plan = () => { if (SV.smartLag) SV.smartLag(false); finger.clear(); drag = pan = knip = null; ui.laas = false; cancelAnimationFrame(kam.anim); kam.anim = 0; lukkTreff(); };
+/* Fra «Hvor er …» på Hjem: kartet tegnes og feltet får fokus i samme trykk, så ingen bokstaver går tapt og telefonen viser tastaturet */
+SV.tilSok = () => { SV.go('plan'); SV.rute(); SV.render(); if (K) K.sok.focus({ preventScroll: true }); };
+SV.forlat.plan = () => { if (st.settPkt) { st.settPkt = null; st.ark = 'liten'; } st.sett = ''; if (SV.smartLag) SV.smartLag(false); finger.clear(); drag = pan = knip = null; ui.laas = false; cancelAnimationFrame(kam.anim); kam.anim = 0; lukkTreff(); };
 
 SV.views.plan = vPlan;
 SV.redigerBygg = redigerBygg;

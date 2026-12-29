@@ -7,6 +7,8 @@ const FILER = [SIDEN, 'stil.css', 'manifest.webmanifest', 'ikon/ikon.svg', 'ikon
   ...['kjerne', 'geometri', 'sol', 'nett', 'angre', 'symboler', 'kart', 'plan', 'dokumenter', 'hjem', 'valg', 'punkter', 'oppstart', 'api', 'api-demo', 'api-supabase', 'demo-data', 'lager', 'flett', 'kopi', 'filer', 'endringer', 'innstillinger', 'innlogging', 'import', 'tre-d', 'kartlegg', 'ute', 'malestokk', 'smart', 'smartside', 'hjembilde', 'mobler', 'utskrift', 'handverker', 'husbok', 'lapper', 'qr', 'hvor', 'aarshjul', 'bilder'].map((n) => `js/${n}.js`),
   ...['hus3d', 'bygg', 'flater', 'gange', 'merker', 'mobler', 'modell', 'sol3d', 'stil', 'styring', 'ute', 'utseende', 'vendor/three', 'husbilde', 'rundtur', 'dogn', 'snitt'].map((n) => `3d/${n}.js`),
   '../slektstre/config.js', '../slektstre/vendor/supabase.js'].map((f) => new URL(f, self.registration.scope).href);
+/* Den nye toppen er et forslag (?topp= i adressen). Den lagres først når den er hentet, så ingen andre laster den ned. */
+const TOPP = ['topp.js', 'topp.css', 'skrift/google-sans-flex.woff2', 'skrift/tittel.woff2'].map((f) => new URL('../forside/' + f, self.registration.scope).href);
 const FRIST = 5000, HVERT = 10 * 60 * 1000;
 
 /* no-store: ellers husker siden filene selv i ti minutter (GitHub Pages sier max-age=600) og spør ikke hit ved oppdatering */
@@ -53,6 +55,13 @@ self.addEventListener('fetch', (e) => {
     e.respondWith(svar);
     e.waitUntil(svar.then(() => { if (!utenNett.has(e.resultingClientId) && Date.now() - sist > HVERT) return hentAlt(); }).catch(() => {}));
     return;
+  }
+  if (TOPP.includes(u.href)) {
+    e.respondWith((async () => {
+      if (utenNett.has(e.clientId)) { const l = await fraLager(u.href); if (l) return l; }
+      const s = await nettForst(req, u.href, e.clientId); if (s.ok) { const k = s.clone(); e.waitUntil(caches.open(LAGER).then((c) => c.put(u.href, k)).catch(() => {})); }
+      return s;
+    })()); return;
   }
   if (!FILER.includes(u.href)) return;
   e.respondWith(utenNett.has(e.clientId) ? fraLager(u.href).then((s) => s || fetch(req)) : nettForst(req, u.href, e.clientId));
