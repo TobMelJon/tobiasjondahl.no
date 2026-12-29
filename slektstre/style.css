@@ -2063,6 +2063,14 @@ a.sti-steg:hover { color: var(--blekk); text-decoration: underline; }
     body:has(.forklaring.apen) :is(.zoom, .fest) { visibility: hidden; }
 }
 @media (max-width: 359px) { #topp .fest { right: 12px; bottom: calc(148px + env(safe-area-inset-bottom)); } }
+/* Når en annen står i midten: veien tilbake under tittelen, i stedet for stien over treet */
+.til-meg { display: none; }
+@media (max-width: 760px) {
+    .til-meg:not([hidden]) { display: block; position: relative; width: max-content; max-width: 100%; margin-top: 1px; font-size: 1rem; font-weight: 600; color: inherit; white-space: nowrap; text-underline-offset: 4px; }
+    .til-meg::after { content: ""; position: absolute; inset: -12px -14px -10px; }
+    .undertittel:has(+ .til-meg:not([hidden])), #sti, .personside .til-meg { display: none !important; }
+}
+@media (max-width: 359px) { .til-meg-lang { display: none; } }
 /* Første gang: hva man kan gjøre. Borte når man har trykket på noen */
 .tips { position: fixed; z-index: 6; left: 8px; right: 68px; bottom: calc(66px + env(safe-area-inset-bottom)); margin: 0; padding: 11px 16px; border-radius: 14px; background: var(--blekk); color: var(--papir); font-size: 1rem; line-height: 1.4; text-align: center; text-wrap: balance; pointer-events: none; }
 .personside .tips, body:has(.mini:not([hidden])) .tips, body:has(.forklaring.apen) .tips { display: none; }
