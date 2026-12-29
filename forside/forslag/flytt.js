@@ -11,7 +11,7 @@ const flyttet = (form, x, W, N, M) => {
             form.gjor(a, ...mer);
             for (let o = 0, n = N * M * FELT; o < n; o += FELT) { const d = a[o] - fra, s = d < 0 ? 0 : 1, l = Math.abs(d) - K; a[o] = l > 0 ? x + (s ? 1 : -1) * (K + l * inn[s] / ut[s]) : a[o] + dx; }
         },
-        ...(form.flater && { get dybde() { return form.dybde; }, flater() { const p = form.flater(); for (let i = 0; i < p.length; i += 3) p[i] += dx; return p; } }),
+        ...(form.flater && { get dybde() { return form.dybde; }, flater() { const p = form.flater(); for (let i = 0; i < p.length; i += 3) p[i] += dx; return p; }, punkt(...q) { const [a, b] = form.punkt(...q); return [a + dx, b]; } }),
     };
 };
 

@@ -35,7 +35,7 @@ function navneplass(q, b, hh, mob) {
 }
 
 /** Tegningen av en etasje, i kartets enheter. mm: millimeter på arket per meter. */
-export function tegning(etasje, mm, { mobler = true, mal = true, skrift = 1, hindre = [], uteplass = true, rundt = null } = {}) {
+export function tegning(etasje, mm, { mobler = true, mal = true, skrift = 1, hindre = [], uteplass = true, rundt = null, minst = 0 } = {}) {
   const os = rommene(etasje), F = 2.5 * skrift / 11 * M / mm, g = [SV.kart.monstre(), ...SV.kart.murer(etasje, os)], ute = etasje === 'Ute';
   /* er bare et utsnitt synlig, tegnes bare rommene som er i det */
   const syns = rundt ? os.filter((q) => { const p = hjorner(q), xs = p.map((a) => a[0]), ys = p.map((a) => a[1]); return Math.max(...xs) > rundt.x0 && Math.min(...xs) < rundt.x1 && Math.max(...ys) > rundt.y0 && Math.min(...ys) < rundt.y1; }) : os;
@@ -45,7 +45,7 @@ export function tegning(etasje, mm, { mobler = true, mal = true, skrift = 1, hin
   for (const a of liste('apninger')) if (a.etasje === etasje && ['x1', 'y1', 'x2', 'y2'].every((k) => typeof a[k] === 'number')) g.push(SV.kart.apning(a, os, false));
   /* uten uteplass er bare trappene inne med */
   if (!ute) g.push(...SV.ute.tegn(etasje, M, false, F).filter((el) => uteplass || el.classList.contains('inne')));
-  const snudd = SV.kartSnudd; SV.kartSnudd = false; if (mal) g.push(...SV.kart.maal(etasje, os, F)); SV.kartSnudd = snudd;
+  const snudd = SV.kartSnudd; SV.kartSnudd = false; if (mal) g.push(...SV.kart.maal(etasje, os, F, minst)); SV.kartSnudd = snudd;
   for (const q of syns) {
     const navn = q.r.navn || 'Rom', plass = q.b * mm - 3, str = Math.max(1.9 * skrift, Math.min(3.8 * skrift, plass / (navn.length * 0.56))), as = Math.min(3 * skrift, str * 0.8), n = Math.floor(plass / (str * 0.56)), ord = navn.split(' ');
     const linjer = navn.length <= n ? [navn] : ord.length > 1 ? [ord[0], ord.slice(1).join(' ')].map((l) => (l.length > n + 1 ? l.slice(0, Math.max(2, n)) + '…' : l)) : [navn.slice(0, Math.max(2, n)) + '…'];

@@ -8,6 +8,7 @@ export const VALG = [
     ['side-om-side', 'Side om side', 'Treet og huset på samme strek.', '/forside/forslag/side-om-side/', F + 'side-om-side.webp'],
     ['merkelapper', 'Merkelapper', 'Som i dag, med lapper som går rett inn i husappen.', '/forside/forslag/merkelapper/', F + 'merkelapper.webp'],
     ['trekkspill', 'Trekkspill', 'Ordet du peker på, vokser, og trådene blir til det.', '/forside/forslag/trekkspill/', F + 'trekkspill.webp'],
+    ['trekkspill-natt', 'Trekkspill med natt', 'Som Trekkspill, men mørk om kvelden og med lys i vinduene.', '/forside/forslag/trekkspill/?dogn=1&kl=19', F + 'trekkspill-dognet.webp'],
     ['bak-navnet', 'Bak navnet', 'Navnet ditt fyller skjermen, med trådene bak.', '/forside/forslag/bak-navnet/', F + 'bak-navnet.webp'],
     ['dognet', 'Døgnet', 'Følger klokka: lyst om dagen, mørkt og med lys i vinduene om natten.', '/forside/forslag/dognet/', F + 'dognet.webp'],
     ['kart', 'Kart', 'En kyst av tråder, der menyen er stedene.', '/forside/forslag/kart/', F + 'kart.webp']] },
@@ -21,6 +22,7 @@ export const VALG = [
     ['med', 'Med Om', 'Mellom Huset og Kontakt. Du skriver teksten.', '/forside/forslag/om/', F + 'om.webp']] },
   { id: 'topp', del: 'Forsiden', navn: 'Toppen på alle sidene', valg: [
     ['felles', 'Samme topp overalt', 'Navnet ditt øverst på alle sidene, og ett trykk til de andre delene.', '/slektstre/?topp=felles', F + 'felles-topp.webp'],
+    ['ny', 'Linjen fra forsiden', 'Navnet til venstre og alle tre delene til høyre, med verktøyene under.', '/slektstre/?topp=ny', F + 'ny-topp.webp'],
     ['egen', 'I dag', 'Hver del har sin egen topp.', '/slektstre/', B + 'topp-idag.webp']] },
   { id: 'slektstil', del: 'Slektstre', navn: 'Utseendet i Slektstre', valg: [
     ['naa', 'I dag', 'Runde bilder og hvite kort.', '/slektstre/', B + 'slekt-naa.webp'],
@@ -74,6 +76,7 @@ export const VALG = [
     ['kveld', 'Kveld', 'Det du vil sjekke før du legger deg.', '/hus/#smart/kveld', B + 'nytt-kveld.webp'],
     ['husboka', 'Husboka', 'Hele huset samlet i ett hefte du kan skrive ut.', '/hus/#husboka', B + 'nytt-husboka.webp'],
     ['lapper', 'QR-lapper', 'Lapper til sikringsskapet og rommene. Mobilen åpner riktig side.', '/hus/#lapper', B + 'nytt-lapper.webp'],
+    ['kursfortegnelse', 'Kursfortegnelse', 'Ett ark til sikringsskapet, med en merkelapp til hver sikring.', '/hus/#lapper/skap', B + 'nytt-kursfortegnelse.webp'],
     ['dogn', 'Et døgn i 3D', 'Dra i tiden, og se sola gå og lysene komme på.', '/hus/?smart=dogn#3d', B + 'nytt-dogn.webp'],
     ['utskrift', 'Skriv ut plan', 'Ryddig tegning på A4 eller A3, med mål.', '/hus/#utskrift', B + 'nytt-utskrift.webp']] },
 ];
