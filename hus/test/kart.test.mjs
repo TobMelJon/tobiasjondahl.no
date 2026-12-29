@@ -500,3 +500,11 @@ test('Små lapper og kursfortegnelse: grupper kan slås av, valgene blandes ikke
   await s.click('#lappf_skap'); await s.waitForSelector('.t-fort'); const k = await s.evaluate(() => Object.values(window.SV.S.kurser)); assert.equal(await s.locator('.t-fort tbody tr').count(), k.length); assert.equal(await s.locator('.t-fort em:has-text("ikke testet")').count(), k.filter((x) => !['bekreftet', 'planlagt'].includes(x.status)).length); assert.equal(await s.locator('.fort-lapp').count(), k.length);
   await s.evaluate(() => { location.hash = 'lapp/kurs/k4'; }); await s.waitForSelector('#dlg[open] >> text=Vaskerom'); await s.context().close();
 });
+
+test('Færre trykk: ny stikkontakt på tre trykk fra Hjem, kursen står i søketreffet, og dokumentet gjetter kategori og rom', async () => {
+  const s = await side(MOBIL), antall = () => s.evaluate(() => Object.values(window.SV.S.punkter).filter((p) => p.romId === 'stue' && p.type === 'Stikkontakt').length); await s.evaluate(() => { location.hash = 'oversikt'; }); const foer = await antall();
+  await s.click('.hjem-sok'); await s.waitForSelector('.hvor-tom'); await s.keyboard.type('stikk ved vin'); await s.waitForSelector('#treff_0 >> text=Kurs 03'); assert.equal(await s.locator('[role=option]').count(), 1); await s.locator('.kart-sok input').fill('ny stikkontakt i stua'); await s.click('[role=option]:has-text("Ny stikkontakt i Stue")'); await s.waitForTimeout(700);
+  const b = await s.locator('[data-rom=stue] .p-rom, .p-gruppe[aria-label^="Stue"] .p-rom').first().boundingBox(); await s.mouse.click(b.x + b.width * 0.3, b.y + b.height * 0.5); await s.waitForTimeout(200); assert.equal(await antall(), foer + 1);
+  await s.evaluate(() => { location.hash = 'dokumenter'; }); await s.click('.btn:has-text("Legg til lenke")'); await s.fill('#f_tittel', 'Kvittering for kran på badet'); assert.deepEqual([await s.inputValue('#f_kategori'), await s.inputValue('#f_romId')], ['Kvittering', 'bad']);
+  await s.selectOption('#f_kategori', 'Garanti'); await s.fill('#f_tittel', 'Kvittering stue'); assert.deepEqual([await s.inputValue('#f_kategori'), await s.inputValue('#f_romId')], ['Garanti', 'stue']); await s.context().close();
+});
