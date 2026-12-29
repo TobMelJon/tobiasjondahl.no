@@ -10,6 +10,8 @@ Alt under bruker de samme dataene. Et valg huskes på enheten, og kan byttes med
 | `/hus/?kart=illustrert#plan` | Tregulv, fliser og skygge langs veggene, med grønt utenfor. Ingen møbler, for dem finnes det ikke data om. |
 | `/hus/?kart=flat#plan` | Fargen viser bruken: opphold, kjøkken, våtrom, soverom, arbeid, gang, bod, utleie og ute. Den leses av romnavnet. |
 | `/hus/?kart=blaakopi#plan` | Hvite streker på blått, også knappene oppå kartet. |
+| `/hus/?kart=akvarell#plan` | Myke farger etter hva rommet brukes til, ujevne malte kanter og blyantstrek. |
+| `/hus/?kart=natt#plan` | Mørkt kart der rom med lys på gløder. Uten Homey gløder ingenting i det ekte huset. I eksempelhuset er lysene oppdiktet, og det står på siden. |
 
 **Jeg ville valgt Arkitekt** til daglig, fordi kursfargene ikke konkurrerer med gulvet. Illustrert er finest å vise fram.
 
