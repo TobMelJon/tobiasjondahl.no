@@ -27,6 +27,9 @@ h1 { padding-bottom: 40px; font-size: min(17vw, 22vh); }
 @media (hover: none) and (max-width: 599px) { .levende #ord span { display: block; font-size: 16px; } .levende #ord em { display: table; margin-top: 10px; } }
 @media (prefers-reduced-motion: reduce) { .levende #ord span { transition: none !important; } }
 
+/* Merket for forslagene er ikke en del av siden, så på telefon viker det for knappen */
+@media (max-width: 899px) { #tilbake { transition: opacity .2s; } .valgt #tilbake { opacity: 0; pointer-events: none; } }
+
 /* Ordet som blir stående mens siden byttes */
 #staar { position: fixed; left: 0; top: 0; width: 100%; height: 100vh; height: 100svh; z-index: 3; pointer-events: none; }
 #staar[hidden] { display: none; }
