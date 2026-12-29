@@ -29,7 +29,7 @@ const iBasen = (id) => JSON.parse(db.sql(`select coalesce((select data from publ
 /* ---------- service worker ---------- */
 const swFil = readFileSync(join(ROT, 'hus/sw.js'), 'utf8');
 test('service workeren har med alle filene appen laster', () => {
-  const liste = new Function('self', swFil.slice(swFil.indexOf('const LAGER'), swFil.indexOf('const FRIST')) + 'return FILER;')({ registration: { scope: 'http://x/hus/' } }).map((f) => new URL(f).pathname);
+  const liste = new Function('self', swFil.slice(swFil.indexOf('const LAGER'), swFil.indexOf('/* HENTEFRIST')) + 'return FILER;')({ registration: { scope: 'http://x/hus/' } }).map((f) => new URL(f).pathname);
   for (const f of readdirSync(join(ROT, 'hus/js'))) assert.ok(liste.includes('/hus/js/' + f), f + ' mangler i hus/sw.js');
   for (const f of ['hus3d.js', ...readdirSync(join(ROT, 'hus/3d')).filter((x) => x.endsWith('.js') && x !== 'eksempelhus.js')]) assert.ok(liste.includes('/hus/3d/' + f), f + ' mangler i hus/sw.js');
   for (const f of liste) if (f !== '/hus/') assert.ok(readFileSync(join(ROT, f)).length, f);
@@ -155,4 +155,9 @@ test('en fil lagt til i Dokumenter uten at den kommer opp, ligger på enheten og
   const u = await bruker(), x = await inne(u.epost); await lagret(x.s); let feiler = true; await x.c.route(/storage\/v1\/object\/(?!sign|list)/, (r) => (feiler && r.request().method() === 'POST' ? r.abort('internetdisconnected') : r.fallback())); await x.s.goto(t.url + '#dokumenter'); await x.s.waitForSelector('#dok_fil', { state: 'attached' });
   await x.s.setInputFiles('#dok_fil', { name: 'kvittering.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 oppdiktet') }); await x.s.waitForSelector('#dlg[open]'); await x.s.click('#dlg .btn.primary'); await x.s.waitForSelector('.rad-main >> .fil-merke:text-is("Venter på nett")'); const fil = await x.s.evaluate(() => Object.values(window.SV.S.dokumenter).find((d) => d.tittel === 'kvittering').fil);
   feiler = false; await x.ny(); await apen(x.s); for (let i = 0; i < 60 && !filer.has(fil); i++) await x.s.waitForTimeout(100); assert.ok(filer.has(fil)); await x.c.close();
+});
+test('henger én fil mens appen lagres for bruk uten nett, gis det opp og lykkes neste gang', async () => {
+  t.styr.bytt['/hus/sw.js'] = (x) => x.replace('HENTEFRIST = 60000', 'HENTEFRIST = 800'); t.styr.henger = '/hus/ikon/ikon-512.png'; const c = await b.newContext({ ...MOBIL, serviceWorkers: 'allow' }), s = await c.newPage(); vokt(s, feil);
+  try { await s.goto(t.url + '?demo'); await apen(s); await s.waitForTimeout(1800); assert.equal(await s.evaluate(() => !!navigator.serviceWorker.controller), false); t.styr.henger = ''; await s.reload(); await apen(s); await s.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 8000 }); }
+  finally { t.styr.henger = ''; t.styr.bytt = {}; await c.close(); }
 });

@@ -9,7 +9,8 @@ const FILER = [SIDEN, 'stil.css', 'manifest.webmanifest', 'ikon/ikon.svg', 'ikon
   '../slektstre/config.js', '../slektstre/vendor/supabase.js'].map((f) => new URL(f, self.registration.scope).href);
 /* Den nye toppen er et forslag (?topp= i adressen). Den lagres først når den er hentet, så ingen andre laster den ned. */
 const TOPP = ['topp.js', 'topp.css', 'skrift/google-sans-flex.woff2', 'skrift/tittel.woff2'].map((f) => new URL('../forside/' + f, self.registration.scope).href);
-const FRIST = 5000, HVERT = 10 * 60 * 1000;
+/* HENTEFRIST: henger én fil, gis hele hentingen opp og prøves på nytt neste gang. Uten den ventet oppdateringen for alltid. */
+const HENTEFRIST = 60000, FRIST = 5000, HVERT = 10 * 60 * 1000;
 
 /* no-store: ellers husker siden filene selv i ti minutter (GitHub Pages sier max-age=600) og spør ikke hit ved oppdatering */
 const uhusket = async (s) => new Response(await s.blob(), { status: s.status, statusText: s.statusText, headers: { 'content-type': s.headers.get('content-type') || '', 'cache-control': 'no-store' } });
@@ -19,7 +20,7 @@ function hentAlt() {
   if (!henter) henter = (async () => {
     /* hver fil leses ferdig med en gang, ellers holder den på forbindelsen de neste trenger */
     const svar = await Promise.all(FILER.map(async (f) => {
-      const s = await fetch(f, { cache: 'no-cache' }); if (!s.ok) throw new Error('Appen ble ikke hentet i sin helhet');
+      const s = await fetch(f, { cache: 'no-cache', signal: AbortSignal.timeout(HENTEFRIST) }); if (!s.ok) throw new Error('Appen ble ikke hentet i sin helhet');
       return uhusket(s);
     })), c = await caches.open(LAGER);
     await Promise.all(FILER.map((f, i) => c.put(f, svar[i])));
