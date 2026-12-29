@@ -50,25 +50,27 @@ FORMER.skriv = (N, M, W, H, smal, ord, plass) => {
             const dv = k < fin.length - 1 ? vinkel(k) - vinkel(k - 1) : 0, sving = Math.abs(Math.atan2(Math.sin(dv), Math.cos(dv)));
             const l = Math.hypot(fin[k][0] - fin[k - 1][0], fin[k][1] - fin[k - 1][1]); lengde.push(lengde[k - 1] + l + 1.6 * Math.sqrt(sving * l * s));
         }
-        const siste = b === tegn.length, ut = siste ? UT : 0, midt = M - INN - ut, P = [];
-        // Inn langs streken. Bare det første knippet synes på vei inn, de andre dukker opp der de skal skrive
-        for (let k = 0; k < INN; k++) P.push(a ? [bland(-W * .1, fin[0][0], Math.min(1, k / (INN - 3))), k < INN - 2 ? rot.y : fin[0][1], 0] : [bland(-W * .1, fin[0][0], 1 - Math.pow(1 - k / INN, 2.4)), rot.y, 1]);
+        const siste = b === tegn.length, inn = a ? 0 : INN, ut = siste ? UT : 0, midt = M - inn - ut, P = [];
+        // Det første knippet kommer inn langs streken og blir en del av den. De andre reiser seg fra streken der de skal skrive (se fot)
+        for (let k = 0; k < inn; k++) P.push([bland(-W * .1, fin[0][0], 1 - Math.pow(1 - k / INN, 2.4)), rot.y]);
         for (let k = 0, q = 0; k < midt; k++) {
             const l = k / (midt - 1) * lengde[lengde.length - 1];
             while (q < lengde.length - 2 && lengde[q + 1] < l) q++;
-            const f = (l - lengde[q]) / (lengde[q + 1] - lengde[q]); P.push([bland(fin[q][0], fin[q + 1][0], f), bland(fin[q][1], fin[q + 1][1], f), 1]);
+            const f = (l - lengde[q]) / (lengde[q + 1] - lengde[q]); P.push([bland(fin[q][0], fin[q + 1][0], f), bland(fin[q][1], fin[q + 1][1], f)]);
         }
         const e = P[P.length - 1];
-        for (let k = 1; k <= ut; k++) P.push([bland(e[0], W * 1.1, Math.pow(k / ut, 2.6)), rot.y, 1]);
+        for (let k = 1; k <= ut; k++) P.push([bland(e[0], W * 1.1, Math.pow(k / ut, 2.6)), rot.y]);
         veier.push({ P, fra: Math.round(j * SKRIFT / KNIPPER), til: Math.round((j + 1) * SKRIFT / KNIPPER), foerst: !a, siste });
     }
 
     const c = Math.cos(.62), sn = -Math.sin(.62), hele = [];
     for (let i = 0; i < N; i++) hele.push(i < SKRIFT ? veier.find(v => i < v.til) : i < N - GRUNN ? smaa[Math.floor((i - SKRIFT) / SMAA)] : null);
+    // Der tråden slipper streken, og når den skal av sted: ordet skrives fra venstre mot høyre, og strekene over t-ene til slutt
+    const fot = Float32Array.from(hele, v => !v || v.foerst ? NaN : (v.P ? v.P[0][0] : v.fra[0]) - .35 * s), orden = Float32Array.from(hele, v => !v ? 0 : v.P ? .8 * veier.indexOf(v) / KNIPPER : .7 + .3 * v.i / tegn.length);
     return {
-        rot, boks: { x: x0 - .15 * s, y: y0 - (topp - .1) * h, b: (bredde + .3) * s, h: (topp - .1) * h },
+        fot, orden, rot, boks: { x: x0 - .15 * s, y: y0 - (topp - .1) * h, b: (bredde + .3) * s, h: (topp - .1) * h },
         trykk: 0, // 1 når pekeren eller markøren står på ordet: pennen blir bredere og fargene lyser opp
-        lag([fra, til, sky, glod]) { return [[fra, til, sky, Math.min(1, glod + .15 * this.trykk), ...(this.trykk > .01 ? [{ x: plass.x, y: rot.y - h * .8, paa: this.trykk * .9 }] : [])]]; },
+        lag([fra, til, sky, glod]) { return [[fra, til, sky, glod + .12 * this.trykk]]; },
         gjor(ut, tid) {
             const penn = s * (.33 + .11 * this.trykk), tykk = Math.max(.9, Math.min(1.7, penn / (SKRIFT / KNIPPER) * 1.12));
             for (let i = 0, o = 0; i < N; i++) {
@@ -79,17 +81,17 @@ FORMER.skriv = (N, M, W, H, smal, ord, plass) => {
                 } else if (v.P) {
                     const w = (i - v.fra) / (v.til - v.fra - 1) * 2 - 1;
                     for (let k = 0; k < M; k++, o += FELT) {
-                        const [x, y, styrke] = v.P[k], u = k / (M - 1);
+                        const [x, y] = v.P[k], u = k / (M - 1);
                         const smalt = (v.foerst ? mjuk(INN - 4, INN + 3, k) : 1) * (v.siste ? 1 - mjuk(M - UT - 11, M - UT, k) : 1), b = penn * .5 * w * bland(.06, 1 + .1 * Math.sin(u * 9 - tid * .5), smalt);
                         ut[o] = x + b * c; ut[o + 1] = y + b * sn + s * .016 * smalt * Math.sin(u * 14 - tid * .8);
-                        ut[o + 2] = w * .5; ut[o + 3] = tykk; ut[o + 4] = .62 * styrke;
+                        ut[o + 2] = w * .5; ut[o + 3] = tykk; ut[o + 4] = .62;
                     }
-                } else { // tverrstrek eller prikk: trådene kommer usynlige langs streken
+                } else { // tverrstrek eller prikk
                     const w = ((i - SKRIFT) % SMAA) / (SMAA - 1) * 2 - 1, b = penn * .36 * w;
                     for (let k = 0; k < M; k++, o += FELT) {
-                        const u = k / (M - 1), l = mjuk(.54, .97, u), paa = u > .46;
-                        ut[o] = (paa ? bland(v.fra[0], v.til[0], l) : bland(-W * .1, v.fra[0], u / .46)) + b * c; ut[o + 1] = paa ? bland(v.fra[1], v.til[1], l) + b * sn : rot.y;
-                        ut[o + 2] = 0; ut[o + 3] = Math.max(1, penn * .72 / SMAA * 1.15); ut[o + 4] = .66 * mjuk(.5, .55, u);
+                        const l = k / (M - 1);
+                        ut[o] = bland(v.fra[0], v.til[0], l) + b * c; ut[o + 1] = bland(v.fra[1], v.til[1], l) + b * sn;
+                        ut[o + 2] = 0; ut[o + 3] = Math.max(1, penn * .72 / SMAA * 1.15); ut[o + 4] = .66;
                     }
                 }
             }
