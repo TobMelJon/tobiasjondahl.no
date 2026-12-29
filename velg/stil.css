@@ -1,0 +1,41 @@
+/* Velgesiden: samme skrift og papir som forsiden */
+html { scroll-behavior: smooth; scroll-padding-top: 12px; }
+#meny { position: static; }
+main { padding: 0 max(var(--marg), env(safe-area-inset-right)) 140px max(var(--marg), env(safe-area-inset-left)); }
+h1 { padding: 28px 0 0; font-size: min(26vw, 220px); }
+h1::after { content: none; }
+.ingress { max-width: 34em; margin: 24px 0 0; font-size: clamp(18px, 1.5vw, 22px); line-height: 1.4; text-wrap: pretty; }
+fieldset { min-width: 0; margin: 72px 0 0; padding: 0; border: 0; }
+legend { width: 100%; padding: 20px 0 0; position: relative; }
+legend::before { content: ""; position: absolute; inset: 0 calc(-1 * var(--marg)) auto; height: 5px; background: linear-gradient(90deg, #ffd35c, #ffa866 18%, #ff8aa3 34%, #ffb072 48%, #ffe58a 60%, #ff8fa6 72%, #c9a3f0 82%, #94d0f5 92%, #98f0d2); }
+.del { display: block; font-size: 16px; }
+.hva { display: block; margin-top: 8px; font: 400 clamp(32px, 4.4vw, 64px)/1 "Tittel", system-ui, sans-serif; text-wrap: balance; }
+.hint { margin-top: 10px; font-size: 18px; }
+.rad { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, max(280px, 27vw)), 1fr)); gap: 36px clamp(18px, 2.2vw, 36px); margin-top: 26px; }
+article { font-size: 18px; line-height: 1.35; }
+article a { display: block; }
+img { display: block; width: 100%; height: auto; outline: 1.5px solid var(--blekk); transition: outline-width .15s; }
+article:has(input:checked) img { outline-width: 6px; }
+h3 { width: fit-content; margin: 16px 0 4px; font: 400 clamp(24px, 2vw, 32px)/1.05 "Tittel", system-ui, sans-serif; background: linear-gradient(currentColor, currentColor) 0 100% / 0 2px no-repeat; padding-bottom: 3px; transition: background-size .4s cubic-bezier(.2, .7, .1, 1); }
+a:hover h3 { background-size: 100% 2px; }
+.velg { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding-right: 16px; font-size: 18px; cursor: pointer; }
+.velg input { appearance: none; flex: none; width: 24px; height: 24px; margin: 0; border: 1.5px solid var(--blekk); border-radius: 50%; background: transparent; cursor: pointer; }
+.velg input[type=checkbox] { border-radius: 0; }
+.velg input:checked { background: var(--blekk); box-shadow: inset 0 0 0 4px var(--papir); }
+.velg:has(input:checked) { font-weight: 700; }
+.velg:hover span { text-decoration: underline; text-underline-offset: 4px; }
+.ingen { margin-top: 20px; }
+#slutt { margin-top: 88px; max-width: 760px; }
+#slutt h2 { font-size: clamp(40px, 6vw, 88px); }
+#slutt label { display: block; margin: 24px 0 8px; font-size: 18px; }
+textarea { display: block; width: 100%; padding: 14px 16px; border: 1.5px solid var(--blekk); border-radius: 0; background: transparent; color: inherit; font: inherit; font-size: 18px; line-height: 1.4; resize: vertical; }
+textarea[readonly] { background: rgb(21 18 12 / 5%); }
+#linje { position: fixed; inset: auto 0 0; z-index: 4; display: flex; align-items: center; gap: 8px 20px; padding: 10px max(var(--marg), env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(var(--marg), env(safe-area-inset-left)); background: var(--blekk); color: var(--papir); font-size: 17px; }
+#antall { margin-right: auto; }
+button { min-height: 44px; padding: 0 20px; border: 0; border-radius: 0; background: var(--papir); color: var(--blekk); font: inherit; font-weight: 700; white-space: nowrap; cursor: pointer; }
+button:disabled { opacity: .45; cursor: default; }
+#tom { padding: 0 6px; background: none; color: inherit; font-weight: 400; text-decoration: underline; text-underline-offset: 4px; }
+#linje :focus-visible { outline-color: var(--papir); outline-offset: 3px; }
+.skjult { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 520px) { #linje { font-size: 15px; gap: 8px 12px; } button { padding: 0 14px; } #tom { font-size: 0; padding: 0; } #tom::after { content: "Nullstill"; font-size: 15px; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } h3, img { transition: none; } }
