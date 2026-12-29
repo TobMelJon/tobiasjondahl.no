@@ -34,6 +34,7 @@ Utregningen bruker materialverdiene i ITU-R P.2040, lest 29.12.2026 fra kildekod
 
 - Ping: midterste av ni svar. Et tiende, det første, teller ikke. Det er tiden for en hel henting, så tallet er litt høyere enn vanlig ping. `pingTil: 'nettsiden'` skiller det fra ping til ruteren, som har egne grenser for bra og dårlig.
 - Ned: fire strømmer, i fem sekunder eller til 80 MB. Den første biten regnes ikke med. 20 steder blir høyst rundt 1,6 GB.
+- Adressene er faste, og `no-store` holder nettleserens mellomlager utenfor. En ny adresse hver gang kunne ha tvunget GitHub til å hente filen lenger borte, og da blir pingen for høy.
 - Opp kan ikke måles, for GitHub Pages tar ikke imot noe.
 
 ## Prosent fra Windows
