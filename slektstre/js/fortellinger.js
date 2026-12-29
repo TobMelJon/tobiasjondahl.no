@@ -1,5 +1,6 @@
 // Fortellingene på tvers av slekta: oversikten på #/fortellinger og hver fortelling på #/fortellinger/<id>.
 // Hentes først når noen åpner en av dem. Leser bare. Hvor langt man er kommet, huskes i nettleseren.
+import { holdStedet } from './hopp.js';
 import { h } from './hjelp.js';
 import { nokkel } from './lager.js';
 import { delArtikkel, blokkNode, inlineNoder, nySamling } from './wiki.js';
@@ -193,8 +194,10 @@ function visEn(app, side, liste, f, fortsett) {
   const husket = fortsett ? lesHusket().steder[f.id] : null;
   if (tilbakeTil?.id === f.id) side.scrollTop = tilbakeTil.y;
   else if (husket && blokker[husket.blokk]) {
-    const boks = blokker[husket.blokk].getBoundingClientRect();
-    side.scrollTop += boks.top + boks.height * (husket.del || 0) - side.getBoundingClientRect().top - STRIPE;
+    holdStedet(side, () => {
+      const boks = blokker[husket.blokk].getBoundingClientRect();
+      side.scrollTop += boks.top + boks.height * (husket.del || 0) - side.getBoundingClientRect().top - STRIPE;
+    });
   }
   tilbakeTil = null;
   let venter = 0;
