@@ -32,7 +32,7 @@ Fra venstre: snu, kart, gå inne.
 |---|---|
 | `/hus/?ferd=snu#3d` | Dra for å snu huset, knip for å zoome. |
 | `/hus/?ferd=kart#3d` | Rett ned på én etasje, flatt som en plantegning. Dra flytter kartet. Skyveren vipper det til 3D. |
-| `/hus/?ferd=gaa#3d` | Inne i øyehøyde. Trykk på gulvet eller et romnavn for å gå dit, dra for å se deg rundt. På PC virker også piltastene og WASD. |
+| `/hus/?ferd=gaa#3d` | Inne i øyehøyde. Trykk på gulvet eller et romnavn for å gå dit, dra for å se deg rundt. På PC virker også piltastene og WASD. Stikk, brytere og taklys med sted vises på veggen i riktig størrelse, med navn, kurs og høyde når den er lagt inn. |
 
 De kan kombineres med utseendene, for eksempel `/hus/?ferd=gaa&utseende=kveld#3d`.
 
