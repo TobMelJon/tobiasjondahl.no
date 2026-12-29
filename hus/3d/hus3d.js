@@ -630,7 +630,7 @@ export function lagHus3d(element, { data, onVelg, onEtasje, onLys, onSkap, onPla
   /* Setter farger, merker, streker og tekster ut fra lag, kurs og valg. */
   function fargelegg() {
     const aapen = aapenEtasje(), kurs = kursId != null && kursId !== '' ? kursId : null, siste = {};
-    for (const m of liste(D.nettmal)) if (m.romId && (!siste[m.romId] || `${m.dato || ''} ${m.tid || ''}` > `${siste[m.romId].dato || ''} ${siste[m.romId].tid || ''}`)) siste[m.romId] = m;
+    for (const m of liste(D.nettmal)) if (m.romId && tall(m.dbm) && (!siste[m.romId] || `${m.dato || ''} ${m.tid || ''}` > `${siste[m.romId].dato || ''} ${siste[m.romId].tid || ''}`)) siste[m.romId] = m;
     gulvene(false); /* fargene settes på gulvenes egne materialer */ settRontgen(); const xr = rontgen(), uM = utsettNaa();
     const alle = merkeliste.filter(m => (!uM || (m.slag === 'punkt' && !m.uplassert && m.rom === uM.rom)) && !(kurs && m.uplassert && m.kursId !== kurs && !erValgt(m.slag, m.id)) && !(xr && m.kursId !== kursId && m.slag !== 'sak' && !erValgt(m.slag, m.id)) && !(solkart && !kursId && m.slag !== 'sak' && !erValgt(m.slag, m.id)) && etasjeVises(m.rom) && (kursId || bakSnitt(m.x, m.z))).filter(m => {
       if (uM) return true; if (m.slag === 'sak') return lag.saker && !kurs;
