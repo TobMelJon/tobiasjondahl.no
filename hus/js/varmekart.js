@@ -14,6 +14,7 @@ const klem = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), tall = x => typeo
 const fmtW = w => (w >= 1000 ? nb(Math.round(w / 100) / 10) + ' kW' : nb(Math.round(w)) + ' W');
 const antall = (n, en, fl) => `${n} ${n === 1 ? en : fl}`;
 const erUttak = p => p.type === 'Stikkontakt' || p.type === 'Lys';
+const nettverdi = dbm => klem((dbm + 90) / 50, 0.06);
 const strek = l => l.reduce((a, [, w]) => a + w, 0);
 /* Fra [punkt, vekt] til rommets varme: de med fast plass gløder der de er, resten deles på hele gulvet */
 const iRom = l => ({ pkt: l.map(([p, w]) => [SV.sted(p), w]).filter(x => x[0]).map(([s, w]) => [s.x, s.y, w]), jevn: strek(l.filter(([p]) => !SV.sted(p))) });
@@ -40,7 +41,7 @@ const LAG = {
     } },
   nett: { navn: 'Nett', farger: ['#0b2136', '#14618f', '#45b4f0', '#bfe8ff'],
     lag: () => {
-      const rom = new Map(); for (const r of liste('rom')) { const m = SV.nett.sisteFor(r.id); if (m && tall(m.dbm)) rom.set(r.id, { fast: klem((m.dbm + 90) / 50, 0.06), tekst: `${nb(m.dbm)} dBm`, lang: `${nb(m.dbm)} dBm, ${SV.nett.signal(m.dbm).tekst}` }); }
+      const rom = new Map(); for (const r of liste('rom')) { const m = SV.nett.sisteFor(r.id); if (m && tall(m.dbm)) rom.set(r.id, { fast: nettverdi(m.dbm), tekst: `${nb(m.dbm)} dBm`, lang: `${nb(m.dbm)} dBm, ${SV.nett.signal(m.dbm).tekst}` }); }
       return { rom, merker: ['Svakt', '', 'Godt'], tekst: 'Siste måling i hvert rom. Nærmere null er bedre.', tom: 'Nettet er ikke målt i noe rom ennå.', til: ['Ny måling', () => SV.nett.nyMaling()] };
     } },
   sol: { navn: 'Sol', farger: ['#2d220b', '#94700f', '#ffd23c', '#fff2b0'],
@@ -105,24 +106,26 @@ function romceller(q, r, d, form) {
   }
   return ut;
 }
-/* Det samme varmekartet for andre som tegner huset, som 3D. Tåler at laget mangler data: da er celler tom, og tom og knapp sier hva som skal stå. */
-function celler(etasje, { lag: k = st.lag || forste(), form = st.form } = {}) {
-  if (!finnes(k)) k = forste(); const d = LAG[k].lag(), har = d.rom.size > 0, flater = liste('rom').filter(r => r.etasje === etasje && SV.geo.harPlan(r)).map(r => ({ r, ...r.plan }));
-  return { lag: k, navn: LAG[k].navn, form, r: form === 'ruter' ? SIDE * 0.44 : SIDE / Math.sqrt(3) * 0.9, celler: har ? flater.flatMap(q => romceller(q, d.rom.get(q.r.id), d, form)).filter(c => c.inne) : [],
+/* Det samme varmekartet for andre som tegner huset, som 3D. rom kan byttes med egne verdier, og kant tar med cellene som må klippes. Tåler at laget mangler data: da er celler tom, og tom og knapp sier hva som skal stå. */
+function celler(etasje, { lag: k = st.lag || forste(), form = st.form, rom: egne, kant } = {}) {
+  if (!finnes(k)) k = forste(); const d = LAG[k].lag(); if (egne) d.rom = egne; const har = d.rom.size > 0, flater = liste('rom').filter(r => r.etasje === etasje && SV.geo.harPlan(r)).map(r => ({ r, ...r.plan }));
+  return { lag: k, navn: LAG[k].navn, form, r: storrelse(form), celler: har ? flater.flatMap(q => romceller(q, d.rom.get(q.r.id), d, form)).filter(c => kant || c.inne) : [],
     rom: new Map([...d.rom].map(([id, o]) => [id, { tekst: o.tekst, lang: o.lang }])), merker: d.merker, tekst: d.tekst, tom: har ? '' : d.tom, knapp: har ? null : d.til };
 }
 /* Fargen for en verdi 0–1. null er en slukket celle. */
 const farge = (v, k = st.lag) => (v == null ? TOM : (skalaer[k] = skalaer[k] || skala(LAG[k].farger))[Math.round(klem(v) * (TRINN - 1))]), skalaer = {};
+/* Formen på én celle, klar til å fylles. f: { form, r } */
+function celle(c, { x, y }, { form, r }) { c.beginPath(); if (form === 'ruter') c.rect(x - r, y - r, 2 * r, 2 * r); else for (let a = 0; a < 6; a++) c[a ? 'lineTo' : 'moveTo'](x + r * Math.sin(a * Math.PI / 3), y + r * Math.cos(a * Math.PI / 3)); }
+const storrelse = form => (form === 'ruter' ? SIDE * 0.44 : SIDE / Math.sqrt(3) * 0.9);
 function lag(flater, n, tetthet) {
   const g = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity }; for (const q of flater) for (const [x, y] of SV.geo.hjorner(q)) { g.x0 = Math.min(g.x0, x); g.y0 = Math.min(g.y0, y); g.x1 = Math.max(g.x1, x); g.y1 = Math.max(g.y1, y); }
   g.x0 -= 0.5; g.y0 -= 0.5; g.x1 += 0.5; g.y1 += 0.5; const B = g.x1 - g.x0, D = g.y1 - g.y0, P = Math.min(tetthet, Math.sqrt(5e6 / (B * D))); ramme = { ...g };
-  bilde.width = Math.ceil(B * P); bilde.height = Math.ceil(D * P); const c = bilde.getContext('2d'), d = data(), seks = st.form !== 'ruter', R = SIDE / Math.sqrt(3) * 0.9, k = SIDE * 0.44;
+  bilde.width = Math.ceil(B * P); bilde.height = Math.ceil(D * P); const c = bilde.getContext('2d'), d = data(), form = { form: st.form, r: storrelse(st.form) };
   c.setTransform(P, 0, 0, P, -g.x0 * P, -g.y0 * P);
   for (const q of flater) {
     const h_ = SV.geo.hjorner(q); c.save(); c.beginPath(); h_.forEach(([x, y], i) => c[i ? 'lineTo' : 'moveTo'](x, y)); c.closePath(); c.clip();
     for (const { x, y, verdi } of romceller(q, d.rom.get(q.r.id), d, st.form)) {
-      c.fillStyle = farge(verdi); c.beginPath();
-      if (seks) for (let a = 0; a < 6; a++) c[a ? 'lineTo' : 'moveTo'](x + R * Math.sin(a * Math.PI / 3), y + R * Math.cos(a * Math.PI / 3)); else c.rect(x - k, y - k, 2 * k, 2 * k);
+      c.fillStyle = farge(verdi); celle(c, { x, y }, form);
       c.fill();
     }
     /* punktene som har fast plass, som små hvite prikker */
@@ -154,7 +157,7 @@ function forklaring() {
   return h('div', { class: 'varme-tekst', role: 'group', 'aria-label': 'Hva fargene betyr' }, h('div', { class: 'varme-skala', 'aria-hidden': 'true' }, h('i', { style: `background:linear-gradient(90deg,${LAG[st.lag].farger.join()})` }), h('div', null, d.merker.map(t => h('span', { text: t })))),
     h('p', null, her ? d.tekst : `Ingenting i denne etasjen. ${d.tekst}`, spredt ? ' Uten fast plass er de spredt jevnt i rommet.' : '', d.mer ? [' ', rw(h('button', { type: 'button', class: 'lenkeknapp', onclick: d.til[1] }, d.til[0]))] : null));
 }
-SV.varme = { celler, farge, lagene: () => Object.keys(LAG).filter(finnes).map(k => [k, LAG[k].navn]), navn: () => LAG[st.lag].navn, paa, ledig: () => st.paa && ledig(ui.plan), tegn, rad, knapp, forklaring, nokkel: () => nokkel() + st.form, rom: id => data().rom.get(id), smart: () => st.paa && st.lag === 'naa', vis, st, _: { LAG, styrke, data } };
+SV.varme = { celle, nettverdi, celler, farge, lagene: () => Object.keys(LAG).filter(finnes).map(k => [k, LAG[k].navn]), navn: () => LAG[st.lag].navn, paa, ledig: () => st.paa && ledig(ui.plan), tegn, rad, knapp, forklaring, nokkel: () => nokkel() + st.form, rom: id => data().rom.get(id), smart: () => st.paa && st.lag === 'naa', vis, st, _: { LAG, styrke, data } };
 /* ?varme=strom i adressen åpner det rett */
 const q = new URLSearchParams(location.search).get('varme'); if (q) { st.paa = true; st.lag = LAG[q] ? q : st.lag; if (q === 'ruter' || q === 'seks') st.form = q; }
 })();
