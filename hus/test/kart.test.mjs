@@ -354,3 +354,13 @@ test('«Ark til håndverker» viser punktene i kartet og i tabellen, og lagrer i
   await s.click('text=Skriv ut eller lagre PDF'); assert.equal(await s.locator('#papir .hark').count(), 1); await s.evaluate(() => dispatchEvent(new Event('afterprint'))); await s.waitForSelector('#view .hark');
   await s.evaluate(() => { location.hash = 'handverker/rom/finnes-ikke'; }); await s.waitForSelector('text=finnes ikke lenger'); await s.context().close();
 });
+
+test('«Kveld» er mørk, slår av lys inne og låser, men låser aldri en dør som står åpen', async () => {
+  const s = await side({ ...MOBIL, timezoneId: 'Europe/Oslo' }), sm = (f, a) => s.evaluate(async ([k, x]) => { const m = await import('/hus/js/smart.js'); if (k === 'sett') return m.sett(...x); const g = (i) => m.enheter().find((e) => e.id === 'eks-' + i).evner; return { lys: g('stue-lys').onoff, ute: g('ute-lys').onoff, las: g('gang-las').locked }; }, [f, a]);
+  await s.clock.setFixedTime(new Date('2026-12-28T19:00:00Z')); await sm('sett', ['eks-gang-las', 'locked', false]); await sm('sett', ['eks-stue-lys', 'onoff', true]); await sm('sett', ['eks-ute-lys', 'onoff', true]);
+  const dor = (v) => s.evaluate(async (x) => { const { _test } = await import('/hus/js/smart.js'); for (let i = 0; i < 200; i++) { const d = new Date(Date.UTC(2026, 11, 28, 19, i / 2)); _test.klokke(() => d); const m = await import('/hus/js/smart.js'); if (m.enheter().find((e) => e.id === 'eks-gang-dor').evner.alarm_contact === x) return true; } return false; }, v);
+  assert.ok(await dor(true)); await s.evaluate(() => { location.hash = 'smart/kveld'; }); await s.waitForSelector('text=lukk døra først'); assert.ok(await s.evaluate(() => { const [r, g, b] = getComputedStyle(document.body).backgroundColor.match(/\d+/g).map(Number); return r + g + b < 60; }));
+  await s.click('#kv_natt'); await s.waitForTimeout(150); assert.deepEqual(await sm('les'), { lys: false, ute: true, las: false });
+  assert.ok(await dor(false)); await s.evaluate(() => window.SV.render()); await s.click('#kv_natt'); await s.waitForTimeout(150); assert.deepEqual(await sm('les'), { lys: false, ute: true, las: true });
+  await s.click('#smf_naa'); await s.waitForSelector('text=Strøm nå'); assert.equal(await s.evaluate(() => document.documentElement.classList.contains('kveld')), false); await s.context().close();
+});
