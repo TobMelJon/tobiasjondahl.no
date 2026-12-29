@@ -1,3 +1,3 @@
-- Ferdig: runde 1–36. Siste: tegnemåtene Akvarell og Natt, «Hvor er det?» i søket, og årshjulet i Vedlikehold.
+- Ferdig: runde 1–37. Siste: nettbrett og liggende telefon, i kartet og i Kartlegg.
 - I arbeid: ingenting halvferdig.
-- Neste: nettbrett (768 og 1024) og liggende telefon i alle visninger. Å følge med på: uten-nett-testen om ny utgave hang én gang uten kjent årsak.
+- Neste: rettelser og ønsker fra kontrolløren. Å følge med på: uten-nett-testen om ny utgave hang én gang uten kjent årsak.

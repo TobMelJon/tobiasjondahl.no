@@ -436,3 +436,12 @@ test('Årshjulet viser neste jobb, bytter når den er utført, og åpner en mån
   const m = s.locator('.hjul-m[role]').first(); await m.focus(); await s.keyboard.press('Enter'); assert.equal(await s.locator('.hjul-m.valgt').count(), 1); assert.ok(await s.locator('.hjul-liste p').count() > 0);
   assert.match(await m.getAttribute('aria-label'), /\d{4}: \S/); await s.keyboard.press('Enter'); assert.equal(await s.locator('.hjul-m.valgt').count(), 0); await s.context().close();
 });
+
+test('Liggende telefon og nettbrett: tegningen får plass, og knappene ligger ikke oppå hverandre', async () => {
+  for (const [width, height] of [[667, 375], [844, 390], [768, 1024], [1024, 768]]) {
+    const s = await side({ viewport: { width, height }, hasTouch: true, isMobile: true }); await s.waitForTimeout(200);
+    const over = await s.evaluate(() => { const l = [...document.querySelectorAll('.kart-et,.kart-knapper > *,.kart-kompass,.kart-sok,.kart-lag')].map((e) => [e.className, e.getBoundingClientRect()]).filter(([, r]) => r.width && r.height); return l.flatMap(([a, p], i) => l.slice(i + 1).filter(([, q]) => p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1 && q.top < p.bottom - 1).map(([c]) => a + ' / ' + c)); });
+    assert.deepEqual(over, [], `${width}×${height}`);
+    await s.evaluate(() => { location.hash = 'kartlegg/stue'; }); const b = await s.locator('.kl-flate').boundingBox(); assert.ok(b.height > height * 0.5 && b.width > 280, `${width}×${height}: ${b.width}×${b.height}`); assert.ok(await s.evaluate(() => [...document.querySelectorAll('.kl-bunn .btn')].every((e) => e.getBoundingClientRect().right <= innerWidth)), 'knappene nederst er kuttet'); await s.context().close();
+  }
+});
