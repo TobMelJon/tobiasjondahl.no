@@ -814,7 +814,7 @@ button.galleri-bilde:hover img { transform: scale(1.04); }
 .admin-liste > li > :first-child { margin-right: auto; }
 .admin .invitasjon-boks { max-width: none; margin: 14px 0; }
 @media (max-width: 560px) { /* knappene på egen rad, likt for alle, uansett hvor langt navnet er */
-    .admin-liste.inviter > li::before { content: ""; order: 1; flex-basis: 100%; margin-top: -10px; }
+    .admin-liste.inviter > li::before { content: ""; order: 1; flex-basis: 100%; }
     .admin-liste.inviter > li > .knapp { order: 2; flex: 1; justify-content: center; text-align: center; }
 }
 .admin-navn { font-weight: 600; }
