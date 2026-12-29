@@ -11,6 +11,9 @@
 .sted-liste li { border-top: 1px solid var(--strek); } .sted-liste a { min-height: 50px; padding: 5px 0; }
 .magasin .sted-liste strong { font: 400 1.35rem/1.1 var(--t); overflow-wrap: anywhere; } .sted-liste a:hover strong, .sted-kapitler a:hover strong { text-decoration: underline; text-underline-offset: 4px; }
 .sted-liste .mag-antall { text-align: right; } .sted-liste .mag-aar { text-align: right; white-space: nowrap; }
+.sted-liste .mag-antall { position: relative; } .sted-kol { grid-column: 1 / 3; text-align: right; color: var(--dempet); font-size: .95rem; }
+/* Kolonnen har navn på store skjermer. Der det ikke er noe tidsrom å vise, og for skjermlesere, står ordet ved tallet */
+.sted-enhet { position: absolute; left: 100%; white-space: pre; } .sted-liste li:not(.uten-spor) .sted-enhet { width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .sted-spor svg { display: block; width: 100%; height: 22px; overflow: visible; }
 .sted-spor path { fill: none; stroke: var(--blekk); vector-effect: non-scaling-stroke; } .sted-spor .linje { opacity: .3; } .sted-spor .punkt { stroke-width: 1.5px; opacity: .62; }
 .sted-treff { font-family: var(--serif); }
@@ -26,23 +29,32 @@
 .sted-personer { border-bottom: 1px solid var(--strek); }
 
 /* Tidslinjen */
-.tid-stolper { display: flex; align-items: stretch; height: 120px; margin: 24px 0 0; border-bottom: 1px solid var(--blekk); }
-.tid-stolper > span { flex: 1 1 0; display: flex; align-items: end; padding: 0 1px; cursor: pointer; }
-.tid-stolper > span > span { flex: 1; max-height: 100%; background: var(--blekk); opacity: .4; } .tid-stolper > span:hover > span { opacity: 1; }
-.tid-hopp { margin-top: 6px; }
-.tid-tiaar section { display: grid; grid-template-columns: minmax(200px, 4fr) minmax(0, 8fr); gap: 0 clamp(24px, 3.4vw, 56px); padding: 26px 0 30px; border-top: 1px solid var(--strek); }
+.tid-kart { display: flex; margin: 24px 0 0; }
+.tid-hundre { flex: var(--n, 10) 1 0; min-width: min(46px, 100% / var(--antall, 8)); padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.tid-stolper { display: flex; align-items: stretch; height: 120px; border-bottom: 1px solid var(--blekk); }
+.tid-stolper > span { flex: 1 1 0; display: flex; align-items: end; padding: 0 1px; }
+.tid-stolper > span > span { flex: 1; max-height: 100%; background: var(--blekk); opacity: .4; } .tid-stolper > span:hover > span, .tid-hundre:focus-visible .tid-stolper > span > span { opacity: 1; }
+.tid-navn { display: block; padding: 8px 0 8px 6px; border-left: 1px solid var(--blekk); line-height: 1.2; font-variant-numeric: tabular-nums; } .tid-hundre:hover .tid-navn { text-decoration: underline; text-underline-offset: 4px; }
 .tid-tiaar { margin-top: 40px; }
-.magasin.side-innhold .tid-hode h2 { margin: 0 0 8px; font-size: clamp(2.4rem, 5vw, 4.6rem); line-height: .95; font-variant-numeric: lining-nums; }
-.tid-hode p { margin: 0; color: var(--dempet); line-height: 1.4; }
-.tid-tiaar ol { margin: 4px 0 0; padding: 0; list-style: none; } .tid-tiaar li { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 0 16px; padding: 5px 0; font-family: var(--serif); font-size: 1.12rem; line-height: 1.4; }
-.tid-naar { color: var(--dempet); font-variant-numeric: tabular-nums; } .magasin .tid-tiaar li a:hover { text-decoration: underline; text-underline-offset: 3px; } .magasin .tid-tiaar li a { font-weight: 600; }
-.tid-tiaar .lenkeknapp { margin: 10px 0 0 112px; font-size: 1rem; }
+.tid-tiaar section { display: grid; grid-template-columns: minmax(200px, 4fr) minmax(0, 8fr); gap: 0 clamp(24px, 3.4vw, 56px); padding: 26px 0 22px; border-top: 1px solid var(--strek); }
+.magasin.side-innhold .tid-hode h2 { margin: 0; font-size: clamp(2.4rem, 5vw, 4.6rem); line-height: .95; font-variant-numeric: lining-nums; }
+.tid-tiaar .tid-stille { align-items: baseline; padding: 12px 0; } .magasin.side-innhold .tid-stille h2 { color: var(--dempet); font-size: 1.35rem; line-height: 1.2; }
+.tid-tiaar ol { margin: 0; padding: 0; list-style: none; }
+.tid-punkter { display: grid; gap: 24px; margin-bottom: 14px !important; }
+.magasin .tid-punkt { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 0 16px; }
+.magasin .tid-punkt strong { display: block; font: 400 1.6rem/1.15 var(--t); text-wrap: balance; overflow-wrap: anywhere; } .tid-punkt:hover strong { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.tid-tekst { display: block; max-width: 38em; margin: 6px 0; font-family: var(--serif); font-size: 1.12rem; line-height: 1.45; text-wrap: pretty; } .tid-punkt .mag-hvem { display: block; margin-top: 4px; }
+.tid-bilde { width: 132px; height: 132px; background: var(--papir-mork); } .tid-bilde img { display: block; width: 100%; height: 100%; object-fit: cover; } .tid-bilde.tomt { visibility: hidden; }
+.tid-punkt > .tid-naar { padding-top: .35em; } .tid-naar { color: var(--dempet); font-variant-numeric: tabular-nums; }
+.tid-tall { min-height: 44px; padding: 0; border: 0; background: none; color: var(--dempet); font: inherit; text-align: left; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; cursor: pointer; } .tid-tall:hover { color: var(--blekk); } .tid-tall::after { content: " +"; display: inline-block; white-space: pre; } .tid-tall[aria-expanded="true"]::after { content: " −"; }
+.tid-dager li { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 0 16px; padding: 5px 0; font-family: var(--serif); font-size: 1.12rem; line-height: 1.4; } .magasin .tid-dager a { font-weight: 600; } .magasin .tid-dager a:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 @media (max-width: 760px) {
     .sted-liste a { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 14px; padding: 10px 0; } .sted-liste .mag-aar { grid-row: 2; grid-column: 2; font-size: .92rem; } .sted-liste :is(.sted-spor, .sted-treff) { grid-row: 2; grid-column: 1; }
-    .sted-skala { display: none; }
-    .tid-stolper { height: 84px; } .tid-stolper > span { padding: 0 .5px; }
-    .tid-tiaar section { grid-template-columns: minmax(0, 1fr); gap: 14px; }
-    .tid-tiaar li { grid-template-columns: 78px minmax(0, 1fr); gap: 0 12px; } .tid-tiaar .lenkeknapp { margin-left: 90px; }
+    .sted-skala { display: none; } .sted-liste li:is(.uten-spor, :first-child) .sted-enhet { position: static; width: auto; height: auto; clip-path: none; }
+    .tid-stolper { height: 84px; } .tid-stolper > span { padding: 0 .5px; } .tid-navn { padding-left: 4px; font-size: .95rem; }
+    .tid-tiaar section { grid-template-columns: minmax(0, 1fr); gap: 14px; } .tid-tiaar .tid-stille { gap: 0; padding: 12px 0 4px; }
+    .magasin .tid-punkt { grid-template-columns: minmax(0, 1fr) auto; gap: 0 14px; } .tid-punkt > .tid-naar { grid-column: 1 / -1; padding: 0 0 2px; } .tid-bilde { width: 92px; height: 92px; } .magasin .tid-punkt strong { font-size: 1.4rem; }
+    .tid-dager li { grid-template-columns: 84px minmax(0, 1fr); gap: 0 12px; padding: 8px 0; }
 }
-@media print { .mag-meny, .tid-kart, .tid-hopp, .sted-flere { display: none !important; } .tid-tiaar section { break-inside: avoid; } }
+@media print { .mag-meny, .tid-kart, .sted-flere { display: none !important; } .tid-tiaar section { break-inside: avoid; } }

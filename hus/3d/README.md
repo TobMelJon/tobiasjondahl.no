@@ -80,3 +80,4 @@ Avtalen står i `../DATAMODELL.md`. Dette kommer i tillegg:
 - Bildene i `bilder/` er eksempelhuset i kveldssol, lyst og mørkt, til forsiden.
 - `uteplassId` på et punkt eller nettutstyr går foran `romId`. Finnes ikke uteplassen, gjelder rommet. En trapp kan ikke ha punkter.
 - Når det finnes `uteplasser`, regnes ikke rom i etasjen Ute som rom uten mål.
+- `settDogn(true/false)` viser «Et døgn»: egen klokke, sola etter dagens dato og lys etter planen i `dogn.js`. Krever at laget `sol` er på.

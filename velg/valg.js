@@ -18,7 +18,8 @@ export const VALG = [
   { id: 'slektstil', del: 'Slektstre', navn: 'Utseendet i Slektstre', valg: [
     ['naa', 'I dag', 'Runde bilder og hvite kort.', '/slektstre/', B + 'slekt-naa.webp'],
     ['ny', 'Som forsiden', 'Store bokstaver og tynne tråder.', '/slektstre/?stil=ny', F + 'slektstre.webp'],
-    ['bok', 'Slektsbok', 'Bokskrift, stor første bokstav, bilder i margen.', '/slektstre/?stil=bok', F + 'slektstre-bok.webp']] },
+    ['bok', 'Slektsbok', 'Bokskrift, stor første bokstav, bilder i margen.', '/slektstre/?stil=bok', F + 'slektstre-bok.webp'],
+    ['arkiv', 'Arkiv', 'Som et museum på nett: store bilder, mye luft og lite farge.', '/slektstre/?stil=arkiv', F + 'slektstre-arkiv.webp']] },
   { id: 'historier', del: 'Slektstre', navn: 'Siden med historiene', valg: [
     ['naa', 'I dag', 'En liste du kan søke i.', '/slektstre/#/historier', B + 'historier-naa.webp'],
     ['magasin', 'Magasin', 'Dagens historie stort, så resten.', '/slektstre/?historier=magasin#/historier', F + 'slektstre-magasin.webp']] },
@@ -35,7 +36,9 @@ export const VALG = [
     ['arkitekt', 'Arkitekt', 'Mørke vegger og rolige gulv.', '/hus/?kart=arkitekt#plan', B + 'kart-arkitekt.webp'],
     ['illustrert', 'Illustrert', 'Tregulv, fliser og skygge.', '/hus/?kart=illustrert#plan', B + 'kart-illustrert.webp'],
     ['flat', 'Fargekart', 'Fargen viser hva rommet brukes til.', '/hus/?kart=flat#plan', B + 'kart-flat.webp'],
-    ['blaakopi', 'Blåkopi', 'Hvite streker på blått.', '/hus/?kart=blaakopi#plan', B + 'kart-blaakopi.webp']] },
+    ['blaakopi', 'Blåkopi', 'Hvite streker på blått.', '/hus/?kart=blaakopi#plan', B + 'kart-blaakopi.webp'],
+    ['akvarell', 'Akvarell', 'Malte rom med ujevne kanter.', '/hus/?kart=akvarell#plan', B + 'kart-akvarell.webp'],
+    ['natt', 'Natt', 'Rom med lys på gløder. Trenger Homey, uten er det bare mørkt.', '/hus/?kart=natt#plan', B + 'kart-natt.webp']] },
   { id: 'mobler', del: 'Huset', navn: 'Møbler på kartet', valg: [
     ['uten', 'Uten møbler', 'Lettest å lese punktene.', '/hus/#plan', B + 'kart-arkitekt.webp'],
     ['med', 'Med møbler', 'Eksempler, lagt der det er plass.', '/hus/?mobler=1#plan', B + 'kart-mobler.webp']] },
@@ -53,4 +56,10 @@ export const VALG = [
     ['snu', 'Utenfra', 'Dra for å snu huset.', '/hus/?ferd=snu#3d', B + 'ferd-snu.webp'],
     ['kart', 'Ovenfra', 'Flatt, én etasje om gangen.', '/hus/?ferd=kart#3d', B + 'ferd-kart.webp'],
     ['gaa', 'Inne', 'Gå rundt i øyehøyde.', '/hus/?ferd=gaa#3d', B + 'ferd-gaa.webp']] },
+  { id: 'nytt', del: 'Huset', navn: 'Nytt i husappen: hva vil du beholde?', flere: true, valg: [
+    ['aarshjul', 'Årshjul', 'Året rundt med alt vedlikeholdet på plass.', '/hus/#vedlikehold', B + 'nytt-aarshjul.webp'],
+    ['hvor', 'Hvor er det?', 'Søk etter støvsugeren, og kartet viser hvor den står.', '/hus/#plan', B + 'nytt-hvor.webp'],
+    ['kveld', 'Kveld', 'Det du vil sjekke før du legger deg.', '/hus/#smart/kveld', B + 'nytt-kveld.webp'],
+    ['dogn', 'Et døgn i 3D', 'Dra i tiden, og se sola gå og lysene komme på.', '/hus/?smart=dogn#3d', B + 'nytt-dogn.webp'],
+    ['utskrift', 'Skriv ut plan', 'Ryddig tegning på A4 eller A3, med mål.', '/hus/#utskrift', B + 'nytt-utskrift.webp']] },
 ];

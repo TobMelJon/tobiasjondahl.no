@@ -6,6 +6,7 @@ import { sorteringsverdi } from './dato.js';
 
 export const KORT_B = 164;
 export const KORT_H = 204;
+const LESBAR_K = 0.75; // minste zoom på telefon når noen settes i midten
 const SLOT = 192;
 const GEN_H = 292;
 const FAMILIE_LUFT = 40;
@@ -1333,9 +1334,11 @@ export class Tre {
     this.tilpass(false);
     this.sisteVisning = () => this.startvisning();
     const n = this.pos && this.pos.get(this.rotId);
-    if (!n || this.vis.k >= 0.5) return;
     const o = this.synligOmrade();
-    const k = 0.55;
+    // På telefon må navnene kunne leses uten å zoome, så der vises heller færre om gangen
+    const smal = o.bredde < 600;
+    if (!n || this.vis.k >= (smal ? LESBAR_K : 0.5)) return;
+    const k = smal ? LESBAR_K : 0.55;
     Object.assign(this.vis, { k, x: o.venstre + o.bredde / 2 - n.x * k, y: o.topp + o.hoyde * 0.62 - n.y * k });
     this.oppdater();
   }
@@ -1356,9 +1359,9 @@ export class Tre {
     const minY = Math.min(...naere.map((m) => m.y)) - KORT_H / 2 - 64;
     const maxY = Math.max(...naere.map((m) => m.y)) + KORT_H / 2 + 40;
     const o = this.synligOmrade();
-    const minK = o.bredde < 600 ? 0.5 : 0.35;
+    const minK = o.bredde < 600 ? LESBAR_K : 0.35;
     const k = Math.min(1, Math.max(minK, Math.min(o.bredde / (2 * halvBredde), o.hoyde / (maxY - minY))));
-    const mal = { k, x: o.venstre + o.bredde / 2 - n.x * k, y: o.topp + o.hoyde / 2 - ((minY + maxY) / 2) * k };
+    const mal = { k, x: o.venstre + o.bredde / 2 - n.x * k, y: o.topp + o.hoyde / 2 - ((maxY - minY) * k > o.hoyde ? n.y : (minY + maxY) / 2) * k };
     this.sisteVisning = () => this.fokuser(id, false);
     this.harFlyttet = false;
     if (animer) this.animerTil(mal, 650);

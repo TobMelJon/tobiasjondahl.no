@@ -1,4 +1,5 @@
 // Hovedfilen: innlogging, ruting mellom sider og tegning av treet.
+import { folgToppfelt } from './toppfelt.js';
 import { lagApi } from './api.js';
 import { byggSlekt, relasjon, FARGER, TYPENAVN, MENNINGER } from './relasjoner.js';
 import { fyllUt } from './person.js';
@@ -335,6 +336,11 @@ function ruter() {
     visImport(app, side);
   } else {
     lukkSide();
+    if (app.miniEtter && app.miniEtter === app.treRot) {
+      visMini(app, app.treRot);
+      app.tre.fokuser(app.treRot); // midt i det som er igjen av skjermen
+    }
+    app.miniEtter = null;
     fornyHvisGammelt();
   }
 }
@@ -367,7 +373,9 @@ function synligOmrade() {
   const topp = ($('#topp').offsetHeight || 0) + (sti && !sti.hidden ? sti.offsetHeight + 12 : 0);
   // Fargeforklaringen ligger nederst og skal ikke dekke kortene
   const forklaring = $('#forklaring');
-  const bunn = forklaring && !forklaring.hidden ? forklaring.offsetHeight + 16 : 0;
+  const mini = $('#mini');
+  const ark = mini && !mini.hidden && mini.classList.contains('ark');
+  const bunn = ark ? mini.offsetHeight + 8 : forklaring && !forklaring.hidden ? forklaring.offsetHeight + 16 : 0;
   return { venstre: 0, topp, bredde: window.innerWidth, hoyde: window.innerHeight - topp - bunn };
 }
 
@@ -470,7 +478,11 @@ function tegnTre({ anker = null } = {}) {
 function velgKort(id) {
   if (!id) lukkMini(app);
   else if (id === app.treRot || app.festet || app.visning !== 'naer') visMini(app, id);
-  else app.settIMidten(id);
+  else {
+    // På telefon kommer kort info med en gang, så ett trykk er nok for å se hvem det er og gå videre
+    app.miniEtter = window.innerWidth < 640 ? id : null;
+    app.settIMidten(id);
+  }
 }
 
 /**
@@ -584,6 +596,8 @@ function oppdaterUndertittel() {
     if (undertittel.childNodes.length) undertittel.append(' · ');
     undertittel.append(...deler);
   };
+  // Rådene om hva man kan trykke på, får ikke plass øverst på telefon
+  const rad = (tekst) => undertittel.append(h('span', { class: 'undertittel-rad' }, `${undertittel.childNodes.length ? ' · ' : ''}${tekst}`));
   const megId = app.slekt.byId.has(app.meg.personId) ? app.meg.personId : null;
   const rot = app.slekt.byId.get(app.treRot);
   if (app.visning === 'alle' && rot) {
@@ -596,7 +610,7 @@ function oppdaterUndertittel() {
     leggTil(`${blod} i blodslekt med ${app.treRot === megId ? 'deg' : rot.navn}`);
     if (koblet - blod) leggTil(`${koblet - blod} inngiftet og familiene deres`);
     if (alle - koblet) leggTil(`${alle - koblet} ikke koblet ennå (helt til høyre)`);
-    leggTil('trykk på noen for kort info');
+    rad('trykk på noen for kort info');
     return;
   }
   if (app.visning !== 'naer' && rot) {
@@ -611,19 +625,21 @@ function oppdaterUndertittel() {
       leggTil(`Hele slekta til ${hvem}: ${antall} i blodslekt`);
       leggTil('inngiftede vises i «Alle»');
     }
-    leggTil('trykk på noen for kort info');
+    rad('trykk på noen for kort info');
     return;
   }
   if (rot && app.treRot !== megId) {
     const r = megId ? relasjon(app.slekt, megId, app.treRot).tekst.replace(/\s*\(.*\)$/, '') : '';
     const navn = r && r.toLowerCase() !== rot.navn.toLowerCase() ? `${rot.navn} (${r.toLowerCase()})` : rot.navn;
     leggTil(`${app.festet ? 'Festet' : 'I midten'}: ${navn}`);
-    if (app.festet) leggTil('trykk på noen for kort info');
+    if (app.festet) rad('trykk på noen for kort info');
   } else if (app.festet) {
-    leggTil('Festet · trykk på noen for kort info');
+    leggTil('Festet');
+    rad('trykk på noen for kort info');
   } else {
     const antall = app.personer.length;
-    leggTil(`${antall} ${antall === 1 ? 'person' : 'personer'} · trykk på noen for å sette dem i midten, eller fest den i midten med nålen`);
+    leggTil(`${antall} ${antall === 1 ? 'person' : 'personer'}`);
+    rad('trykk på noen for å sette dem i midten, eller fest den i midten med nålen');
   }
   const u = app.utvidelser.get(app.treRot);
   if (u && (u.opp.size || u.ned.size) && app.visning === 'naer') {
@@ -634,6 +650,11 @@ function oppdaterUndertittel() {
 function oppdaterForklaring() {
   const liste = $('#forklaring');
   liste.replaceChildren();
+  // På telefon tar forklaringen mye av skjermen, så der åpnes den med en knapp
+  const knapp = h('button', { type: 'button', 'aria-expanded': String(liste.classList.contains('apen')), onclick: () => {
+    knapp.setAttribute('aria-expanded', String(liste.classList.toggle('apen')));
+  } }, 'Hva betyr fargene?');
+  liste.appendChild(h('li', { class: 'forklaring-knapp' }, knapp));
   const typer = new Set([...app.tre.rel.values()].map((r) => r.type));
   for (const [type, navn] of Object.entries(TYPENAVN)) {
     if (!typer.has(type)) continue;
@@ -750,6 +771,7 @@ function koblGrensesnitt() {
   maalTopp();
   // Toppfeltet blir høyere når undertittelen brytes over flere linjer
   if (window.ResizeObserver) new ResizeObserver(maalTopp).observe($('#topp'));
+  folgToppfelt($('#side'), $('#topp'));
   window.addEventListener('resize', () => {
     maalTopp();
     plasserSti();
