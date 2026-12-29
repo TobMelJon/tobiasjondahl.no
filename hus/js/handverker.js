@@ -17,13 +17,13 @@ function samle(slag, id) {
   return { sak, r, punkter, kurser, tittel: sak ? sak.tittel || 'Uten tittel' : r.navn || 'Rom', av: [el && nod.hovedbryter ? ['Slå av strømmen', nod.hovedbryter] : null, vann && nod.hovedkran ? ['Stenge vannet', nod.hovedkran] : null].filter(Boolean),
     arsaker: (sak && sak.hypoteser) || [], logg: [...((sak && sak.logg) || [])].sort((a, b) => String(a.dato || '').localeCompare(String(b.dato || ''))), dok: liste('dokumenter').filter((d) => (sak ? d.sakId === id : d.romId === id) && d.fil && /^image\//.test(d.filtype || '')).slice(0, 6) };
 }
-const romtekst = (r, navn = true) => [navn ? r.navn || 'Rom' : '', r.etasje === 'Kjeller / sokkel' ? 'sokkel' : String(r.etasje || '').toLowerCase(), harPlan(r) ? `${nb2(r.plan.b)} × ${nb2(r.plan.d)} m, ${nb(Math.round(areal(r.plan) * 10) / 10)} m²` + (r.plan.hoyde ? `, ${nb2(r.plan.hoyde)} m under taket` : '') + (r.plan.malt ? '' : ' (omtrentlige mål)') : ''].filter(Boolean).join(' · ');
-const punktTekst = (x) => [x.p.type !== x.p.navn ? x.p.type : '', x.p.watt ? nb(x.p.watt) + ' W' : '', Number.isFinite(x.p.hoyde) ? `${nb2(x.p.hoyde)} m over gulvet` : '', x.sted ? '' : 'ikke i kartet', x.p.notat || ''].filter(Boolean).join(' · ');
+const romtekst = (r, navn = true) => [navn ? r.navn || 'Rom' : '', r.etasje === 'Kjeller / sokkel' ? 'Sokkel' : r.etasje || '', harPlan(r) ? `${nb2(r.plan.b)} × ${nb2(r.plan.d)} m, ${nb(Math.round(areal(r.plan) * 10) / 10)} m²` + (r.plan.hoyde ? `, ${nb2(r.plan.hoyde)} m under taket` : '') + (r.plan.malt ? '' : ' (omtrentlige mål)') : ''].filter(Boolean).join(' · ');
+const punktTekst = (x, ingen) => [x.p.type !== x.p.navn ? x.p.type : '', x.p.watt ? nb(x.p.watt) + ' W' : '', Number.isFinite(x.p.hoyde) ? `${nb2(x.p.hoyde)} m over gulvet` : '', x.sted || ingen ? '' : 'ikke i kartet', x.p.notat || ''].filter(Boolean).join(' · ');
 const kursTekst = (x) => (!x.el ? '' : x.k ? SV.kursTittel(x.k) + (x.p.bekreftet ? '' : ' (ikke testet)') : 'Ukjent kurs');
 
 /* Rommet med litt av naborommene rundt. Merker som ville dekket hverandre, skyves fra hverandre med en strek til stedet. */
 function kart(o) {
-  const { r } = o, p = hjorner(r.plan), xs = p.map((a) => a[0]), ys = p.map((a) => a[1]), luft = 0.7, x0 = Math.min(...xs) - luft, y0 = Math.min(...ys) - luft, b = Math.max(...xs) + luft - x0, d = Math.max(...ys) + luft - y0, mm = Math.min(180 / b, 105 / d), W = b * mm, H = d * mm, dx = 0, R = 3.1;
+  const { r } = o, p = hjorner(r.plan), xs = p.map((a) => a[0]), ys = p.map((a) => a[1]), luft = 0.7, x0 = Math.min(...xs) - luft, y0 = Math.min(...ys) - luft, b = Math.max(...xs) + luft - x0, d = Math.max(...ys) + luft - y0, mm = Math.min(180 / b, (o.punkter.length + o.logg.length * 2 + o.arsaker.length < 8 && !o.dok.length ? 140 : 105) / d), W = b * mm, H = d * mm, dx = 0, R = 3.1;
   const l = o.punkter.filter((x) => x.sted).map((x) => { const ax = dx + (x.sted.x - x0) * mm, ay = (x.sted.y - y0) * mm; return { ...x, ax, ay, x: ax, y: ay }; });
   for (let n = 0; n < 60; n++) for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) {
     const u = l[i], v = l[j], a = v.x - u.x || 0.01 * (j - i), c = v.y - u.y, m = Math.hypot(a, c), f = (2 * R + 0.8 - m) / 2; if (f > 0) { u.x -= a / m * f; u.y -= c / m * f; v.x += a / m * f; v.y += c / m * f; }
@@ -37,7 +37,7 @@ function kart(o) {
 const del = (tittel, ...inn) => h('section', null, h('h2', { text: tittel }), inn), fakta = (l) => h('dl', null, l.map(([a, b]) => h('div', null, h('dt', { text: a }), h('dd', { text: b }))));
 const tabell = (hode, rader) => h('table', null, h('thead', null, h('tr', null, hode.map((t) => h('th', { scope: 'col', text: t })))), h('tbody', null, rader.map((r) => h('tr', null, r.map((c, i) => h('td', { 'data-t': hode[i] }, c))))));
 function arket(o) {
-  const { sak, r } = o, bilder = o.dok.map((d) => [d, SV.filUrl(d.fil)]).filter((x) => x[1]), skap = (k) => (S.skap[k.skapId] || {}), flere = new Set(o.kurser.map((k) => k.skapId)).size > 1;
+  const { sak, r } = o, ingen = o.punkter.length > 0 && !o.punkter.some((x) => x.sted), bilder = o.dok.map((d) => [d, SV.filUrl(d.fil)]).filter((x) => x[1]), skap = (k) => (S.skap[k.skapId] || {}), flere = new Set(o.kurser.map((k) => k.skapId)).size > 1;
   return h('article', { class: 'hark' }, h('header', null, h('h1', { text: o.tittel }), h('p', { text: [r ? romtekst(r, !!sak) : '', sak ? sak.system : ''].filter(Boolean).join(' · ') }), h('p', { class: 'svak', text: [(S.meta.hus || {}).navn, 'Skrevet ' + fmtDato(SV.today())].filter(Boolean).join(' · ') })),
     st.beskjed ? del('Beskjed', h('p', { class: 'pre', text: st.beskjed })) : null,
     sak && (sak.symptom || sak.nesteSteg) ? del('Hva som skjer', sak.symptom ? h('p', { class: 'pre', text: sak.symptom }) : null, sak.nesteSteg ? h('p', { class: 'pre' }, h('b', { text: 'Neste steg: ' }), sak.nesteSteg) : null) : null,
@@ -45,7 +45,7 @@ function arket(o) {
     o.arsaker.length ? del('Mulige årsaker', fakta(o.arsaker.map((x) => [stor(x.status || 'åpen'), x.tekst || '']))) : null,
     !sak && r.notat ? del('Om rommet', h('p', { class: 'pre', text: r.notat })) : null,
     harPlan(r) ? del('Kart', kart(o)) : null,
-    o.punkter.length ? del('Punkter', tabell(['Nr.', 'Punkt', 'Kurs'], o.punkter.map((x) => [String(x.nr), h('span', null, h('b', { text: x.p.navn || 'Uten navn' }), punktTekst(x) ? h('small', { text: punktTekst(x) }) : null), kursTekst(x)]))) : null,
+    o.punkter.length ? del('Punkter', tabell(['Nr.', 'Punkt', 'Kurs'], o.punkter.map((x) => [String(x.nr), h('span', null, h('b', { text: x.p.navn || 'Uten navn' }), punktTekst(x, ingen) ? h('small', { text: punktTekst(x, ingen) }) : null), kursTekst(x)])), ingen ? h('p', { class: 'svak', text: 'Punktene er ikke plassert i kartet ennå.' }) : null) : null,
     o.kurser.length ? del('Kurser', tabell(['Kurs', 'Sikring', 'Kabel', 'Jord', ...(flere ? ['Skap'] : [])], o.kurser.map((k) => [SV.kursTittel(k), sikring(k), k.tverrsnitt ? nb(k.tverrsnitt) + ' mm²' : 'ukjent', jord(k), ...(flere ? [skap(k).navn || ''] : [])])),
       [...new Set(o.kurser.map((k) => k.skapId))].map((id) => S.skap[id]).filter(Boolean).map((k) => h('p', { class: 'svak', text: [k.navn, k.plassering, k.nett, k.hovedsikring ? `hovedsikring ${k.hovedsikring} A` : '', k.jfb ? `jordfeilbryter ${k.jfb}` : ''].filter(Boolean).join(' · ') }))) : null,
     o.av.length ? del('Før arbeidet', fakta(o.av)) : null,
@@ -69,6 +69,6 @@ SV.views.handverker = () => {
   const bak = h('button', { class: 'btn ghost back', type: 'button', onclick: () => (o && o.sak ? SV.go('saker', () => { ui.sakId = id; }) : o ? SV.visITegning('rom', id) : SV.go('saker')) }, o && !o.sak ? '← ' + (o.r.navn || 'Rommet') : o ? '← Saken' : '← Saker');
   if (!o) return [h('div', null, bak), h('h1', { text: 'Ark til håndverker' }), h('p', { class: 'lede', text: 'Saken eller rommet finnes ikke lenger.' })];
   return [h('div', { class: 'vhead' }, h('div', null, bak, h('h1', { text: 'Ark til håndverker' })), h('div', { class: 'acts' }, btn('Del som tekst', () => delTekst(o)), btn('Skriv ut eller lagre PDF', () => SV.skrivUt(), 'primary'))),
-    h('div', { class: 'ha-beskjed' }, h('label', { for: 'ha_beskjed', text: 'Beskjed til håndverkeren' }), h('textarea', { id: 'ha_beskjed', rows: 2, value: st.beskjed, placeholder: 'Hva vil du ha gjort, og når passer det?', onchange: (e) => { st.beskjed = e.target.value.trim(); e.target.blur(); SV.render(); } }), h('p', { class: 'small dim', text: 'Kommer øverst på arket. Lagres ikke.' })),
+    h('div', { class: 'ha-beskjed' }, h('label', { for: 'ha_beskjed', text: 'Beskjed til håndverkeren' }), h('textarea', { id: 'ha_beskjed', rows: 2, value: st.beskjed, placeholder: 'Hva vil du ha gjort, og når passer det?', onchange: (e) => { st.beskjed = e.target.value.trim(); e.target.blur(); SV.render(); } }), h('p', { class: 'small dim', text: 'Kommer øverst på arket. Lagres ikke.' }), !o.punkter.length && !harPlan(o.r) && !(o.sak && (o.sak.symptom || o.logg.length)) ? h('p', { class: 'flag warn', text: o.sak ? 'Arket er nesten tomt. Beskriv symptomet på saken, og velg hvilket rom det gjelder.' : 'Arket er nesten tomt. Sett mål på rommet og legg inn punktene, så kommer de med her.' }) : null),
     arket(o)];
 };

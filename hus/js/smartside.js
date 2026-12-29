@@ -57,6 +57,32 @@ function vNaa() {
     h('div', { class: 'sm-romliste' }, rom.map((r) => h('section', { class: 'sheet' }, h('header', { class: 'sheet-head' }, h('h2', { text: r.navn || 'Rom uten navn' })), l.filter((e) => e.rom === r.id).map(enhetsrad))), uten.length ? h('section', { class: 'sheet' }, h('header', { class: 'sheet-head' }, h('h2', { text: rom.length ? 'Hele huset' : 'Enheter' })), uten.map(enhetsrad)) : null)];
 }
 
+/* ---------- kveld ---------- */
+/* Det du vil vite og gjøre fra senga: hva som står på eller åpent, og én knapp som ordner det. Alltid mørk. */
+const ute = (e) => ((S.rom[e.rom] || {}).etasje || e.etasje || (/^ute/i.test(e.navn) ? 'Ute' : '')) === 'Ute';
+async function godNatt(lys, laaser) {
+  const jobber = [...lys.map((e) => [e, 'onoff', false]), ...laaser.map((e) => [e, 'locked', true])], svar = await Promise.allSettled(jobber.map(([e, k, v]) => smart.sett(e.id, k, v))), feilet = jobber.filter((_, i) => svar[i].status === 'rejected').map(([e]) => e.navn);
+  if (feilet.length) toast('Gikk ikke: ' + feilet.join(', ') + '.'); SV.smartNr = (SV.smartNr || 0) + 1; SV.render();
+}
+function vKveld() {
+  const l = smart.enheter(), sta = smart.status(), v = (k) => l.filter((e) => k in e.evner), lys = l.filter((e) => erLys(e) && e.evner.onoff && !e.borte), inne = lys.filter((e) => !ute(e)), utelys = lys.filter(ute), aapne = v('alarm_contact').filter((e) => e.evner.alarm_contact), ulaast = v('locked').filter((e) => !e.evner.locked && !e.borte), staar = (e) => aapne.some((d) => d.type === 'dør' && (d.rom === e.rom || !d.rom || !e.rom)), kanLaases = ulaast.filter((e) => !staar(e)), alarm = l.filter((e) => e.evner.alarm_water || e.evner.alarm_smoke), borte = l.filter((e) => e.borte);
+  const hvor = (e) => (S.rom[e.rom] ? S.rom[e.rom].navn : ''), rad = (navn, under, knapp, cls) => h('div', { class: 'kv-rad ' + (cls || '') }, h('span', { class: 'rad-main' }, h('b', { text: navn }), under ? h('span', { class: 'meta', text: under }) : null), knapp || null), laast = ui.readOnly && !er();
+  /* en dør som står åpen, skal ikke låses: da går bolten ut i løse lufta */
+  /* en temperatur per rom, føleren først, soverommene øverst */
+  const temp = new Map(); for (const e of v('measure_temperature')) if (S.rom[e.rom] && !ute(e) && (!temp.has(e.rom) || e.type === 'føler')) temp.set(e.rom, e.evner.measure_temperature);
+  const temper = [...temp].sort(([a], [b]) => /sov/i.test(S.rom[b].navn || '') - /sov/i.test(S.rom[a].navn || '')), kan = inne.length || kanLaases.length, tell = (n, en, fl) => (n === 1 ? en : `${n} ${fl}`), gjor = [inne.length ? `slå av ${tell(inne.length, 'ett lys', 'lys')}` : '', kanLaases.length ? `lås ${tell(kanLaases.length, 'døra', 'dører')}` : ''].filter(Boolean).join(' og ');
+  const n = inne.length + ulaast.length + aapne.length, gammelt = sta.ok === false;
+  return [er() ? h('p', { class: 'sm-merke' }, h('b', { text: 'Eksempel. ' }), 'Ingenting i huset blir styrt. ', h('a', { href: '#innstillinger' }, 'Koble til Homey')) : gammelt ? h('p', { class: 'sm-merke', role: 'status' }, h('b', { text: 'Får ikke kontakt med Homey. ' }), sta.tid ? `Viser det som var kjent ${new Date(sta.tid).toLocaleString('nb-NO', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}.` : sta.feil) : null,
+    alarm.length ? h('p', { class: 'flag crit kv-alarm', role: 'alert', text: alarm.map((e) => `${e.navn}: ${e.evner.alarm_water ? 'vann oppdaget' : 'røyk oppdaget'}`).join('. ') }) : null,
+    !l.length ? h('div', { class: 'empty' }, h('h3', { text: 'Ingen enheter' }), h('p', { text: 'Homey har ikke sendt noen enheter ennå.' })) : [
+      h('p', { class: 'kv-stor', role: 'status', text: alarm.length ? 'Se til huset' : n ? `${n === 1 ? 'Én ting' : n + ' ting'} før du sover` : gammelt ? 'Alt var i orden sist' : 'Alt er i orden' }),
+      kan ? h('button', { type: 'button', class: 'btn primary kv-natt', id: 'kv_natt', disabled: laast || gammelt, onclick: () => godNatt(inne, kanLaases) }, h('b', { text: 'God natt' }), h('span', { text: gjor[0].toUpperCase() + gjor.slice(1) })) : null,
+      h('section', { class: 'sheet kv-liste' }, aapne.map((e) => rad(e.navn, [e.type === 'vindu' ? 'Åpent' : 'Åpen', hvor(e)].filter(Boolean).join(' · '), null, 'obs')), ulaast.map((e) => rad(e.navn, staar(e) ? 'Ulåst · lukk døra først' : 'Ulåst', laast || gammelt || staar(e) ? null : btn('Lås', () => sett(e, 'locked', true), 'mini'), 'obs')),
+        inne.map((e) => rad(e.navn, 'På', laast || gammelt ? null : btn('Slå av', () => sett(e, 'onoff', false), 'mini'), 'obs')),
+        v('alarm_contact').length && !aapne.length ? rad('Dører og vinduer', 'Alt er lukket') : null, v('locked').length && !ulaast.length ? rad('Lås', 'Låst') : null, l.some(erLys) && !inne.length ? rad('Lys inne', 'Alt er av') : null, utelys.length ? rad('Utelys', 'På') : null, borte.length ? rad('Svarer ikke', borte.map((e) => e.navn).join(', ')) : null),
+      temper.length ? h('div', { class: 'kv-temp', role: 'group', 'aria-label': 'Temperatur' }, temper.map(([id, t]) => h('div', null, h('b', { text: grad(t) }), h('span', { class: 'meta', text: S.rom[id].navn || 'Rom' })))) : null]];
+}
+
 /* ---------- drømmen ---------- */
 /* hvem: 'selv' eller 'elektriker'. Fast installasjon er alltid elektriker. Ingen priser og ingen produkter. */
 const SLAG = {
@@ -111,10 +137,12 @@ function vDrom() {
     h('section', null, h('h2', { text: 'Ideer til flyter' }), h('p', { class: 'small dim', text: 'En flyt er en regel i Homey: når noe skjer, gjør noe annet.' }), h('div', { class: 'sheet' }, FLYT.map(([t, k]) => { const mangler = k.filter((x) => !slag.has(x)); return h('div', { class: 'sm-rad' }, h('span', { class: 'rad-main' }, h('span', { text: t }), h('span', { class: 'meta', text: mangler.length ? 'Trenger også: ' + mangler.map((x) => SLAG[x][0].toLowerCase()).join(', ') : 'Alt den trenger, er på listen din' })), mangler.length ? null : h('span', { class: 'chip ok', text: 'Klar' })); })))];
 }
 SV.views.smart = () => {
-  foelg(st.fane === 'naa');
-  return [h('div', { class: 'vhead' }, h('div', null, h('h1', { text: 'Smart' })), h('div', { class: 'segment', role: 'group', 'aria-label': 'Del av siden' }, [['naa', 'Nå'], ['drom', 'Drømmen']].map(([k, t]) => h('button', { type: 'button', id: 'smf_' + k, 'aria-pressed': String(st.fane === k), onclick: () => { st.fane = k; SV.render(); } }, t)))), ...(st.fane === 'naa' ? vNaa() : vDrom())];
+  /* #smart/kveld og #smart/drom kan lagres som egne snarveier */
+  st.fane = ['kveld', 'drom'].includes(ui.sub) ? ui.sub : 'naa'; document.documentElement.classList.toggle('kveld', st.fane === 'kveld');
+  foelg(st.fane !== 'drom');
+  return [h('div', { class: 'vhead' }, h('div', null, h('h1', { text: 'Smart' })), h('div', { class: 'segment', role: 'group', 'aria-label': 'Del av siden' }, [['naa', 'Nå'], ['kveld', 'Kveld'], ['drom', 'Drømmen']].map(([k, t]) => h('button', { type: 'button', id: 'smf_' + k, 'aria-pressed': String(st.fane === k), onclick: () => SV.go(k === 'naa' ? 'smart' : 'smart/' + k) }, t)))), ...(st.fane === 'naa' ? vNaa() : st.fane === 'kveld' ? vKveld() : vDrom())];
 };
-SV.forlat.smart = () => foelg(false);
+SV.forlat.smart = () => { foelg(false); document.documentElement.classList.remove('kveld'); };
 
 /* ---------- oppsettet, bare på denne enheten ---------- */
 SV.vHomey = () => {
