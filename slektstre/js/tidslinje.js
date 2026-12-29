@@ -83,7 +83,7 @@ export function tidslinjeInnhold(app, side) {
     const el = [...rot.children].find((x) => +x.dataset.til >= start) || rot.lastElementChild;
     if (!el) return;
     const stripe = side.querySelector('.wiki-stripe');
-    for (let i = 0; i < 2; i++) side.scrollTop += el.getBoundingClientRect().top - side.getBoundingClientRect().top - (stripe ? stripe.offsetHeight : 0) - 12;
+    for (let i = 0; i < 2; i++) side.scrollTop += el.getBoundingClientRect().top - side.getBoundingClientRect().top - (stripe ? stripe.offsetHeight + parseFloat(getComputedStyle(stripe).top) : 0) - 12;
     const o = el.querySelector('h2');
     o.tabIndex = -1;
     o.focus({ preventScroll: true });
