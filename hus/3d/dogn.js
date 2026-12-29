@@ -20,7 +20,7 @@ export function dagsplan(rom, opp, ned, oppe = false) {
   if (opp != null && opp > 60 && ned != null) hend(opp, 'Sola står opp.', []);
   hend(720, 'Ingen hjemme. Åpnes en dør, får dere beskjed.', []);
   hend(945, lyst(945) ? 'Første hjem. Dagslyset holder.' : 'Første hjem. Lyset i gangen tennes.', [[gang, lyst(945) ? 0 : 0.8], [kjokken, lyst(945) ? 0 : 0.7]]);
-  if (ned != null) hend(Math.max(ned, 950), ned >= 950 ? 'Sola går ned. Stua tennes.' : 'Det er mørkt ute. Stua tennes.', [[stue, 0.8], [gang, 0.5]], stue);
+  if (ned != null && ned >= 1300) hend(ned, 'Sola går ned.', []); else if (ned != null) hend(Math.max(ned, 950), ned >= 950 ? 'Sola går ned. Stua tennes.' : 'Det er mørkt ute. Stua tennes.', [[stue, 0.8], [gang, 0.5]], stue);
   if (!lyst(1020)) hend(1020, 'Middag. Fullt lys på kjøkkenet.', [[kjokken, 1], [gang, 0.5]], kjokken);
   if (!lyst(1080)) hend(1090, 'Lekser. Kontoret er tent.', [[kontor, 0.9], [kjokken, 0.5]], kontor);
   if (!lyst(1260)) hend(1260, 'Kveldslys. Lyset dempes og blir varmere.', [[stue, 0.4], [kjokken, 0.2], [kontor, 0], [gang, 0.25], [sov.slice(0, 2), 0.3]], stue);
