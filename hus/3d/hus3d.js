@@ -947,7 +947,9 @@ export function lagHus3d(element, { data, onVelg, onMaalt, onEtasje, onLys, onSk
     maalnavn.hidden = !baand || baand.p.length < 2 || !!bev && bev.flyttes.length > 0; if (maalnavn.hidden) return; const [a, b] = baand.p, p = husrot.position; v3.set((a.x + b.x) / 2 + p.x, (a.y + b.y) / 2 + p.y, (a.z + b.z) / 2 + p.z).project(kamera);
     const t = maaltekst(); if (maalnavn.textContent !== t) maalnavn.textContent = t; maalnavn.hidden = v3.z > 1; maalnavn.style.transform = `translate(${((v3.x + 1) / 2 * bredde).toFixed(1)}px,${((1 - v3.y) / 2 * hoyde).toFixed(1)}px) translate(-50%,-50%)`;
   }
-  function trykk(x, y, slag) {
+  /* Kortet og merkene som dukker opp etter et trykk, skal ikke ta det andre trykket i et dobbelttrykk */
+  let nettoppVent = 0; const nettopp = () => { rot.dataset.nettopp = '1'; clearTimeout(nettoppVent); nettoppVent = setTimeout(() => { delete rot.dataset.nettopp; }, 330); };
+  function trykk(x, y, slag) { nettopp();
     traff = null; if (!H.ramme) return; if (utsett) { plasserHer(x, y); return; } if (baand) { maalHer(x, y); return; } const r = slag === 'touch' ? 26 : 18; let best = null, bd = r;
     for (const m of [...merker.liste, ...merker.klynger]) if (m.treff && !m.iKlynge) {
       v3.set(m.x + (m.lx || 0), m.y + (m.loft || 0), m.z + (m.lz || 0)).add(husrot.position).project(kamera); if (v3.z > 1) continue; const d = Math.hypot((v3.x + 1) / 2 * bredde + (m.rad || 0) * storrelse - x, (1 - v3.y) / 2 * hoyde + (m.dy || 0) - y);

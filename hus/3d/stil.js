@@ -32,6 +32,7 @@ position:relative;width:100%;height:100%;min-height:300px;overflow:hidden;border
 .h3d-om{position:absolute;left:12px;bottom:calc(12px + var(--bunn,0px));max-width:min(340px,calc(100% - 24px));border-radius:8px;background:var(--f);box-shadow:0 1px 3px rgba(0,0,0,.22);font-size:13px;z-index:3}
 /* målebånd */
 .h3d-maal{position:absolute;pointer-events:none;left:0;top:0;z-index:3;padding:4px 10px;border-radius:7px;background:var(--a);color:#fff;font:700 15px/1.3 inherit;font-family:inherit;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.3)}.h3d-maal[hidden]{display:none}.h3d[data-maal] .h3d-navn *{pointer-events:none}.h3d[data-maal] canvas{cursor:crosshair}
+.h3d[data-nettopp] :is(.h3d-om,.h3d-tilbake,.h3d-melding){pointer-events:none}
 .h3d-om summary{padding:9px 13px;cursor:pointer;color:var(--i2);font-weight:500;border-radius:8px;min-height:36px}.h3d-om summary:focus-visible,.h3d button:focus-visible{outline:2px solid var(--a);outline-offset:1px}
 .h3d-om-inn{padding:0 13px 11px;max-height:min(300px,45vh);overflow:auto}.h3d-om h3{margin:6px 0 3px;font:600 13px/1.3 inherit;font-size:13px}.h3d-om ul{margin:0;padding:0 0 0 17px}.h3d-om li{margin:3px 0;color:var(--i2)}
 .h3d-om li button{padding:3px 0;border:0;background:none;font:inherit;font-weight:600;color:var(--a);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
