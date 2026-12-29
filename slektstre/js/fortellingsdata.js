@@ -92,6 +92,6 @@ export const lenkeTilFortelling = (f) => `#/fortellinger/${encodeURIComponent(f.
 export function inngang(app, side) {
   const topp = side.querySelector('.wiki-topp');
   app.hentFortellinger?.().then((liste) => {
-    if (liste.length && topp?.isConnected) topp.append(h('p', { class: 'fort-inngang' }, h('a', { href: '#/fortellinger' }, 'Fortellinger på tvers av slekta')));
+    if (liste.length && topp?.isConnected) topp.querySelector('.mag-meny').append(h('a', { href: '#/fortellinger' }, 'Fortellinger'));
   });
 }

@@ -22,19 +22,24 @@
     <link rel="stylesheet" href="../forside/overgang.css">
     <link rel="preload" href="../forside/skrift/tittel.woff2" as="font" type="font/woff2" crossorigin>
     <!-- Tre forslag til ny stil: åpne siden med ?stil=ny, ?stil=bok eller ?stil=arkiv. De har historiesiden som magasin, som også
-         kan prøves alene med ?historier=magasin. ?side=steder og ?side=tidslinje er to nye sider ved siden av den. Uten noe av dette er alt som før. -->
+         kan prøves alene med ?historier=magasin. Uten noe av dette er alt som vanlig. -->
     <script>{
+        // Sidene lå først på ?side=…, så gamle lenker sendes videre
+        const gammel = new URLSearchParams(location.search), side = gammel.get('side');
+        if (['steder', 'tidslinje'].includes(side)) {
+            const sted = gammel.get('sted');
+            gammel.delete('side'); gammel.delete('sted');
+            history.replaceState(null, '', `${String(gammel) ? `?${gammel}` : location.pathname}#/${side}${sted ? `/${encodeURIComponent(sted)}` : ''}`);
+        }
         const valg = new URLSearchParams(location.search), stil = valg.get('stil'), nyStil = ['ny', 'bok', 'arkiv'].includes(stil);
         const ark = (fil) => document.head.insertAdjacentHTML('beforeend', `<link rel="stylesheet" href="${fil}.css">`);
-        const nySide = ['steder', 'tidslinje'].includes(valg.get('side'));
-        if (nyStil || nySide || valg.get('historier') === 'magasin') {
+        if (nyStil || valg.get('historier') === 'magasin') {
             const kart = document.createElement('script');
             kart.type = 'importmap';
             kart.textContent = '{ "scopes": { "./js/app.js": { "./js/historier.js": "./js/sider.js" } } }';
             document.head.append(kart);
             ark('magasin');
             ark('sider');
-            if (nySide && !location.hash) history.replaceState(null, '', '#/historier');
         }
         if (stil === 'arkiv') ark('ny'); // arkivet legges oppå den nye
         if (nyStil) ark(stil);
@@ -98,7 +103,10 @@
                     <a href="#/" data-lukk>Treet sett fra meg</a>
                     <a href="#/" id="menyMeg" data-lukk>Min karakter</a>
                     <a href="#/historier" data-lukk>Historier fra slekta</a>
+                    <a href="#/steder" data-lukk>Steder</a>
+                    <a href="#/tidslinje" data-lukk>Tidslinje</a>
                     <a href="#/fortellinger" id="menyFortellinger" data-lukk hidden>Fortellinger</a>
+                    <a href="oppskrift/">Legg til funn</a>
                     <a href="#/admin" id="menyAdmin" data-lukk hidden>Admin og invitasjoner</a>
                     <button type="button" id="loggUt">Logg ut</button>
                 </div>

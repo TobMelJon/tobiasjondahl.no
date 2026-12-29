@@ -8,26 +8,7 @@ import { lesImport, byggPlan, utforImport, omImportert, omITreet, farsnavnSomMel
 import { erstattUkjent, datofelt } from './rediger.js';
 import { forberedFil } from './vedlegg.js';
 
-const FORMAT_LENKE = 'https://github.com/TobMelJon/tobiasjondahl.no/blob/main/slektstre/IMPORT.md';
-
-const EKSEMPEL = `{
-  "slektsimport": 1,
-  "merknad": "Funn om farmor fra avisene",
-  "personer": [
-    { "ref": "farmor", "fornavn": "Kari", "etternavn": "Hansen", "fodenavn": "Nordmann",
-      "kjonn": "k", "fodt": "1945", "fodested": "Voss",
-      "historie": "Konfirmert i Voss kirke høsten 1960.",
-      "kilder": ["Lokalavisa 20.09.1960, s. 4 (nb.no)"] },
-    { "ref": "oldefar", "fornavn": "Ola", "etternavn": "Nordmann", "kjonn": "m", "fodt": "ca. 1915" }
-  ],
-  "koblinger": [
-    { "type": "forelder", "forelder": "oldefar", "barn": "farmor" }
-  ],
-  "vedlegg": [
-    { "person": "farmor", "type": "avis", "tekst": "Konfirmasjonsannonse", "dato": "20.09.1960",
-      "kilde": "Lokalavisa 20.09.1960, s. 4", "lenke": "https://www.nb.no/items/..." }
-  ]
-}`;
+const OPPSKRIFT = new URL('../oppskrift/', import.meta.url).href;
 
 /** «A», «A og B», «A, B og C» */
 const ogListe = (navn) => (navn.length > 1 ? `${navn.slice(0, -1).join(', ')} og ${navn[navn.length - 1]}` : navn[0] || '');
@@ -78,7 +59,9 @@ const endringTekst = (endring, naa = null) => Object.entries(endring)
 
 export function visImport(app, side) {
   if (!app.erAdmin()) {
-    side.replaceChildren(h('article', { class: 'side-innhold' }, lukkKnapp(app), h('h1', {}, 'Bare for admin')));
+    side.replaceChildren(h('article', { class: 'side-innhold' }, lukkKnapp(app), h('h1', {}, 'Bare for admin'),
+      h('p', {}, 'Bare admin kan legge inn blokker. Send blokken til en som er admin, så ser de gjennom den og legger den inn.'),
+      h('p', {}, h('a', { href: OPPSKRIFT }, 'Slik lager du en blokk'))));
     return;
   }
   let imp = null;
@@ -112,11 +95,7 @@ export function visImport(app, side) {
     lukkKnapp(app),
     h('h1', {}, 'Importer funn'),
     h('p', {}, 'Lim inn en importblokk fra slektsgranskingen. Du ser nøyaktig hva som vil endres før noe lagres, og velger selv hva som skal med.'),
-    h('details', { class: 'import-format' },
-      h('summary', {}, 'Hvordan ser en importblokk ut?'),
-      h('p', {}, 'Personene får en «ref» som koblingene bruker. Finnes personen i treet fra før, kjennes hen igjen på navn og fødselsår, og bare det som er nytt legges inn. Datoer kan skrives som på siden ellers («14. mars 1952», «ca. 1850», «1880-årene»).'),
-      h('pre', {}, EKSEMPEL),
-      h('p', {}, h('a', { href: FORMAT_LENKE, target: '_blank', rel: 'noopener' }, 'Hele beskrivelsen av formatet'), ' (til den som graver).')),
+    h('p', {}, h('a', { href: OPPSKRIFT }, 'Slik lager du en blokk')),
     h('div', { class: 'felt' }, tekstfelt),
     h('div', { class: 'handlinger' }, lesKnapp),
     forhand);
@@ -502,6 +481,11 @@ export function visImport(app, side) {
     melding(svar.feil.length ? `Lagt inn ${svar.gjort.length}, ${svar.feil.length} feilet.` : `Lagt inn ${svar.gjort.length} ${svar.gjort.length === 1 ? 'endring' : 'endringer'}.`,
       svar.feil.length ? 'feil' : 'ok');
   }
+
+  // Blokken følger med fra oppskriftssiden
+  let medbrakt = null;
+  try { medbrakt = sessionStorage.getItem('slekt.blokk'); sessionStorage.removeItem('slekt.blokk'); } catch { /* da limes den inn */ }
+  if (medbrakt) { tekstfelt.value = medbrakt; les(); }
 }
 
 const vert = (adresse) => {

@@ -6,6 +6,7 @@ import { visDato, erEksakt, lesKode } from './dato.js';
 import { delArtikkel, renTekst } from './wiki.js';
 import { brett, sokPersoner } from './sok.js';
 import { inngang } from './fortellingsdata.js';
+import { sidemeny } from './sidemeny.js';
 
 /** Så mange tegn må en tekst uten egne overskrifter ha for å regnes som en historie */
 export const MIN_TEGN = 400;
@@ -280,7 +281,8 @@ export function visHistorier(app, side, naa = new Date()) {
       h('h1', {}, 'Historier fra slekta'),
       h('p', { class: 'dempet' }, historier.length
         ? `${historier.length} ${historier.length === 1 ? 'person' : 'personer'} har en historie å lese.`
-        : 'Ingen har en lengre tekst ennå. Skriv en på en personside, så dukker den opp her.')),
+        : 'Ingen har en lengre tekst ennå. Skriv en på en personside, så dukker den opp her.'),
+      sidemeny('historier')),
     dagensKort,
     dagBoks,
     historier.length ? h('section', { class: 'historie-alle', 'aria-labelledby': 'historieAlle' },

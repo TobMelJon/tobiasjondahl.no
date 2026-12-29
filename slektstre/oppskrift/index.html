@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Legg til funn i Slekta vår</title>
+    <meta name="description" content="Slik legger du det du har funnet om slekta, inn i treet.">
+    <meta name="robots" content="noindex">
+    <link rel="icon" href="../../forside/ikon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="../../forside/ikon.png">
+    <link rel="stylesheet" href="stil.css">
+</head>
+<body>
+    <main>
+        <p class="tilbake"><a href="../">← Til slektstreet</a></p>
+        <h1>Legg til funn</h1>
+        <p class="ingress">Har du funnet noe om slekta? Få Claude eller ChatGPT til å lage en blokk av det. Blokken legger inn personer, slektskap, kilder og bilder på én gang.</p>
+
+        <ol class="steg">
+            <li>
+                <h2>Kopier oppskriften</h2>
+                <p>Den forklarer alt programmet trenger å vite.</p>
+                <p><button type="button" class="knapp hoved" id="kopier">Kopier oppskriften</button> <span id="kopiert" role="status"></span></p>
+                <details><summary>Se oppskriften</summary><pre id="oppskrift" tabindex="0">Laster …</pre></details>
+            </li>
+            <li>
+                <h2>Gi den det du har funnet</h2>
+                <p>Lim oppskriften inn i Claude eller ChatGPT. Legg ved utklipp, bilder og lenker, eller fortell det du vet. Be om en importblokk.</p>
+            </li>
+            <li>
+                <h2>Sjekk blokken</h2>
+                <p><label for="blokk">Lim inn blokken du fikk.</label></p>
+                <textarea id="blokk" rows="8" spellcheck="false" autocomplete="off" placeholder='{ "slektsimport": 1, …'></textarea>
+                <div id="svar" role="status"></div>
+            </li>
+            <li>
+                <h2>Legg den inn</h2>
+                <p>Er du admin, åpner du den i importen. Der ser du hva som blir endret, og ingenting lagres før du trykker «Legg inn». Er du ikke admin, sender du blokken til Tobias.</p>
+                <p>Bilder fra telefonen eller PC-en laster du opp på personsiden etterpå.</p>
+                <p class="knapper"><a class="knapp" id="tilImport" href="../#/importer">Åpne i importen</a> <a class="knapp" id="tilDemo" href="../?demo#/importer">Prøv i eksempeltreet</a></p>
+            </li>
+        </ol>
+
+        <h2>Et eksempel</h2>
+        <p>Tre oppdiktede personer, to koblinger som er sikre og én som ikke er det.</p>
+        <p><button type="button" class="knapp" id="brukEksempel">Prøv eksempelet</button></p>
+        <pre id="eksempel" tabindex="0"></pre>
+
+        <p class="mer">Vil du skrive blokken selv, står <a href="https://github.com/TobMelJon/tobiasjondahl.no/blob/main/slektstre/IMPORT.md">alle feltene her</a>.</p>
+        <noscript><p>Uten JavaScript kan du <a href="oppskrift.txt">åpne oppskriften som tekst</a> og kopiere den derfra.</p></noscript>
+    </main>
+    <script type="module" src="side.js"></script>
+</body>
+</html>

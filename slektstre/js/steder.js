@@ -1,11 +1,12 @@
 // Stedene slekta har vært på, ut fra fødested, bosted, dødssted og overskriftene i historiene.
-// Del av forslagene i sider.js.
+// Vises av sider.js.
 import { h } from './hjelp.js';
 import { omtrentligAar } from './dato.js';
 import { aarKort } from './person.js';
 import { brett } from './sok.js';
 import { finnHistorier } from './historier.js';
-import { adresse, hvemEr } from './sider.js';
+import { adresse } from './sidemeny.js';
+import { hvemEr } from './sider.js';
 
 const VIS = 40;
 const HVA = { fodt: 'Født', bodde: 'Bodd', dode: 'Død' };
