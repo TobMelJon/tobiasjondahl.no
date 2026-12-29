@@ -475,7 +475,7 @@ function vSkap(s) {
     h('header', { class: 'sheet-head' },
       h('div', { class: 'grow' },
         h('h2', { text: s.navn || 'Skap uten navn' }),
-        h('p', { class: 'meta', text: [s.nett, s.hovedsikring ? `hovedsikring ${s.hovedsikring} A` : '', s.jfb ? `jordfeilbryter ${s.jfb}` : '', s.plassering].filter(Boolean).join(' · ') || 'Ingen detaljer lagt inn' }),
+        h('p', { class: 'meta', text: [s.nett, s.hovedsikring ? `hovedsikring ${s.hovedsikring} A` : '', s.jfb ? `jordfeilbryter ${s.jfb}` : '', (S.rom[s.romId] || {}).navn && SV.hvor.romI(s.plassering) !== s.romId ? S.rom[s.romId].navn : '', s.plassering].filter(Boolean).join(' · ') || 'Ingen detaljer lagt inn' }),
         s.notat ? h('p', { class: 'note', text: s.notat }) : null),
       rw(h('div', { class: 'acts' }, btn('Rediger', () => redigerSkap(s.id), 'ghost mini'), btn('Ny kurs', () => redigerKurs(null, s.id), 'mini')))),
     ks.length ? [vSkinne(ks), ks.map(vKursRad)] : h('p', { class: 'sheet-empty', text: 'Ingen kurser lagt inn i dette skapet.' }));
@@ -501,7 +501,7 @@ function kursArk(id) {
   const ps = liste('punkter').filter(p => p.kursId === id), rom = romSortert().filter(r => ps.some(p => p.romId === r.id)), rad = (a, b) => h('p', { class: 'ark-fakta' }, h('span', { text: a }), h('b', { text: b }));
   dlg.replaceChildren(h('div', { class: 'form kursark' }, h('header', { class: 'form-head' }, h('i', { class: 'merke stor', style: `background:${SV.kursFarge(id)}`, text: nrTekst(k) }), h('div', { class: 'grow' }, h('h2', { text: k.navn || 'Uten navn' }), kursStatus(k)), btn('Lukk', () => dlg.close(), 'ghost')),
     h('div', { class: 'form-body' },
-      h('div', { class: 'acts' }, ps.some(p => S.rom[p.romId]) ? btn('Vis i kartet', lukk(() => SV.visITegning('kurser', id)), 'primary') : null, rw([k.status !== 'planlagt' ? btn('Slå av og test', lukk(() => go('kurser/runde/' + encodeURIComponent(id)))) : null, btn('Rediger', () => { dlg.close(); redigerKurs(id); })])),
+      h('div', { class: 'acts' }, ps.some(p => S.rom[p.romId]) ? btn('Vis i kartet', lukk(() => SV.visITegning('kurser', id)), 'primary') : null, SV.kanKursI3D && SV.kanKursI3D(id) ? btn('Vis i 3D', lukk(() => SV.visKursI3D(id))) : null, rw([k.status !== 'planlagt' ? btn('Slå av og test', lukk(() => go('kurser/runde/' + encodeURIComponent(id)))) : null, btn('Rediger', () => { dlg.close(); redigerKurs(id); })])),
       h('div', { class: 'faktablokk' }, rad('Sikring', sikringTekst(k)), rad('Kabel', k.tverrsnitt ? nb(k.tverrsnitt) + ' mm²' : 'ukjent'), rad('Jord', { ja: 'jordet', nei: 'ujordet' }[k.jord] || 'ukjent'), k.testet && k.status === 'bekreftet' ? rad('Testet', fmtDato(k.testet)) : null,
         l.w ? [rad('Alt på samtidig', `${fmtA(l.a)}${k.ampere ? ` av ${k.ampere} A` : ''}, ${fmtW(l.w)}`), k.ampere ? bar(l.a / k.ampere, niva) : null] : null),
       kab ? h('p', { class: 'flag warn', text: kab }) : null, k.jord === 'nei' ? h('p', { class: 'flag warn', text: 'Kursen er ujordet.' }) : null, k.notat ? h('p', { class: 'note', text: k.notat }) : null,
@@ -1027,13 +1027,14 @@ function redigerHus() {
 function redigerSkap(id) {
   const old = id ? S.skap[id] : {};
   openForm({
-    title: id ? 'Rediger sikringsskap' : 'Nytt sikringsskap', values: id ? old : { nett: 'IT 3×230 V' },
+    title: id ? 'Rediger sikringsskap' : 'Nytt sikringsskap', values: id ? { ...old, romId: old.romId || SV.hvor.romI(old.plassering) || '' } : { nett: 'IT 3×230 V' },
     fields: [
       { key: 'navn', label: 'Navn', required: true, placeholder: 'Hovedskap' },
       { key: 'nett', label: 'Nettsystem', type: 'select', options: NETT, half: true },
       { key: 'hovedsikring', label: 'Hovedsikring (A)', type: 'number', half: true },
       { key: 'jfb', label: 'Jordfeilbryter', placeholder: '63 A / 30 mA', half: true },
-      { key: 'plassering', label: 'Hvor står skapet?', half: true },
+      { key: 'romId', label: 'Rom', type: 'select', half: true, options: [['', 'Ikke valgt'], ...romSortert().map(r => [r.id, r.navn || 'Rom uten navn'])] },
+      { key: 'plassering', label: 'Hvor i rommet?', half: true },
       { key: 'notat', label: 'Notat', type: 'textarea' }],
     onSave: v => write('skap', id || nyId(), { ...clone(old), ...v, sort: old.sort != null ? old.sort : liste('skap').reduce((m, s) => Math.max(m, s.sort || 0), 0) + 1 }),
     onDelete: id ? () => {
