@@ -1,0 +1,23 @@
+/* Teksten snur seg etter det som ligger under, slik menyen gjør */
+.levende main { mix-blend-mode: difference; color: #e2ddcc; }
+.natt { color-scheme: dark; --blekk: #f7efd8; }
+#lys { display: none; }
+.levende #lys { display: block; position: fixed; left: 0; top: 0; width: 100vw; height: 100lvh; z-index: 0; pointer-events: none; mix-blend-mode: screen; }
+
+#velger { align-items: center; gap: 12px; padding: 3px 4px 3px 14px; min-height: 38px; background: #15120c; color: #f7efd8; }
+.natt #velger, .natt #tilbake { background: #f7efd8; color: #15120c; }
+#velger label { display: flex; align-items: center; gap: 12px; font-variant-numeric: tabular-nums; }
+#klokke { width: 2.7em; }
+#velger input { width: 190px; height: 30px; margin: 0; background: none; appearance: none; -webkit-appearance: none; cursor: pointer; }
+#velger input::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: var(--spor); }
+#velger input::-moz-range-track { height: 6px; border-radius: 3px; background: var(--spor); }
+#velger input::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; margin-top: -7px; border: 3px solid #15120c; border-radius: 50%; background: #f7efd8; }
+#velger input::-moz-range-thumb { width: 14px; height: 14px; border: 3px solid #15120c; border-radius: 50%; background: #f7efd8; }
+.natt #velger input::-webkit-slider-thumb { background: #15120c; border-color: #f7efd8; } .natt #velger input::-moz-range-thumb { background: #15120c; border-color: #f7efd8; }
+#velger button { padding: 6px 12px; border: 0; border-radius: 18px; background: none; color: inherit; font: inherit; cursor: pointer; }
+#velger button[aria-pressed="true"] { background: #f7efd8; color: #15120c; } .natt #velger button[aria-pressed="true"] { background: #15120c; color: #f7efd8; }
+#velger :focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+html:not(.levende) #velger { display: none; }
+@media (max-width: 699px) { #velger label { flex: 1; } #velger input { flex: 1; width: auto; min-width: 0; height: 38px; } #velger button { min-height: 38px; } #tilbake:has(+ #velger) { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 56px); } }
+@media (min-width: 900px) { #velger { left: calc(50% - 72px); } #tilbake:has(+ #velger) { left: calc(50% + 162px); } }
+@media (min-width: 900px) and (max-width: 1239px) { #velger input { width: 110px; } #tilbake:has(+ #velger) { left: calc(50% + 122px); } }
