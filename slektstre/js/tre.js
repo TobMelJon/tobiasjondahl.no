@@ -1334,6 +1334,22 @@ export class Tre {
     }
   }
 
+  /**
+   * På telefon: høyden den i midten skal stå i, så raden øverst er hel og ingen ansikter kuttes. Besteforeldrene
+   * er med når det er plass til dem, ellers foreldrene, ellers står personen alene øverst.
+   */
+  heleRader(n, k, o, maks) {
+    const over = Math.round((n.y - Math.min(...[...this.pos.values()].map((m) => m.y))) / GEN_H);
+    const ned = (KORT_H / 2 + 30) * k; // resten av kortet og «Les mer» under
+    for (let rader = Math.min(maks, over); rader >= 0; rader--) {
+      const opp = (GEN_H * rader + KORT_H / 2) * k;
+      const ledig = o.hoyde - opp - ned;
+      // Raden over den øverste må holde seg utenfor: luften over er aldri større enn mellomrommet mellom radene
+      if (ledig >= 4 || !rader) return o.topp + opp + (over > rader ? Math.min(Math.max(ledig, 4) / 2, (GEN_H - KORT_H) * k - 14) : Math.max(ledig, 8) / 2);
+    }
+    return o.topp + o.hoyde / 2;
+  }
+
   /** Første visning: hele treet, eller rundt rot-personen hvis treet blir for lite (mobil) */
   startvisning() {
     this.tilpass(false);
@@ -1344,10 +1360,7 @@ export class Tre {
     const smal = o.bredde < 600;
     if (!n || this.vis.k >= (smal ? LESBAR_K : 0.5)) return;
     const k = smal ? LESBAR_K : 0.55;
-    let y = o.topp + o.hoyde * 0.62;
-    if (smal && [...this.pos.values()].some((m) => m.y < n.y - GEN_H * 1.5)) { // plass til hele besteforeldrene, så langt den i midten og knappen under fortsatt synes
-      y = Math.max(y, Math.min(o.topp + 12 + (GEN_H * 2 + KORT_H / 2) * k, o.topp + o.hoyde - (KORT_H / 2 + 36) * k));
-    }
+    const y = smal ? this.heleRader(n, k, o, 2) : o.topp + o.hoyde * 0.62;
     Object.assign(this.vis, { k, x: o.venstre + o.bredde / 2 - n.x * k, y: y - n.y * k });
     this.oppdater();
   }
@@ -1370,7 +1383,10 @@ export class Tre {
     const o = this.synligOmrade();
     const minK = o.bredde < 600 ? LESBAR_K : 0.35;
     const k = Math.min(1, Math.max(minK, Math.min(o.bredde / (2 * halvBredde), o.hoyde / (maxY - minY))));
-    const mal = { k, x: o.venstre + o.bredde / 2 - n.x * k, y: o.topp + o.hoyde / 2 - ((maxY - minY) * k > o.hoyde ? n.y : (minY + maxY) / 2) * k };
+    const forStor = (maxY - minY) * k > o.hoyde;
+    const midt = forStor && o.bredde < 600 ? this.heleRader(n, k, o, s.barn(id).length ? 1 : 2) - n.y * k // barna under skal også synes
+      : o.topp + o.hoyde / 2 - (forStor ? n.y : (minY + maxY) / 2) * k;
+    const mal = { k, x: o.venstre + o.bredde / 2 - n.x * k, y: midt };
     this.sisteVisning = () => this.fokuser(id, false);
     this.harFlyttet = false;
     if (animer) this.animerTil(mal, 650);

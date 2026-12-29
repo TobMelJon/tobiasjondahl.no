@@ -49,6 +49,8 @@
 .side-innhold.fort .fort-tekst > h2 { margin: 1.9em 0 .5em; }
 .side-innhold.fort .fort-tekst > blockquote { margin: 1.7em 0; padding: 0; border: 0; } .side-innhold.fort .fort-tekst > blockquote p { margin: 0; font-size: 1.55rem; line-height: 1.35; font-style: italic; text-indent: 0; }
 .fort-tekst .tekst-bilde { margin-bottom: 22px; }
+.fort-bla { display: grid; gap: 4px; max-width: var(--spalte); margin: 44px auto 0; padding: 16px 0 18px; border-block: 1px solid var(--strek); }
+.fort-bla a { color: inherit; font-size: 1.15rem; line-height: 1.35; text-decoration: none; } .fort-bla a:hover { text-decoration: underline; text-underline-offset: 4px; } .fort-bla strong { font-size: 1.3em; }
 .fort-noter, .fort-folk { max-width: var(--spalte); margin-inline: auto; }
 .fort-noter h2, .fort-folk h2 { font-size: 1.35rem !important; }
 .fort-neste { display: grid; gap: 10px; max-width: 50rem; margin: 84px auto 0; padding-top: 28px; border-top: 1px solid var(--strek); text-align: center; justify-items: center; }
@@ -67,6 +69,7 @@
     .fort-alle a { grid-template-columns: 1.8em minmax(0, 1fr); } .fort-tid { grid-column: 2; margin-top: 4px; } .fort-rad span { font-size: 1.02rem; }
     .fort:not(.fort-oversikt) .fort-hode { padding: 30px 0 24px; text-align: left; } .fort-hode .fort-ingress { margin-inline: 0; font-size: 1.24rem; }
     .fort > .fort-tekst { margin-top: 28px; }
+    .fort-bla a { padding: 6px 0; }
     .fort-neste { margin-top: 60px; text-align: left; justify-items: start; }
 }
-@media print { .fort-neste, .fort-fortsett { display: none !important; } }
+@media print { .fort-neste, .fort-bla, .fort-fortsett { display: none !important; } }

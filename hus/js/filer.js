@@ -79,7 +79,7 @@ export function sendFiler() {
       const k = (await iKo(b)).find((x) => !provd.has(x)); if (!k) return; provd.add(k);
       const id = k.slice(b.length + 1), f = await lager('readonly', (s) => s.get(k)); if (a !== api) return; if (!f) continue;
       const for_ = ikkeSendt.get(id); sett(id, 'sender');
-      try { await innen(a.lastOpp(id, f.blob, f.type), 120000); }
+      try { await innen(a.lastOpp(id, f.blob, f.type), 120000 + f.blob.size / 20); }
       catch (e) {
         if (a !== api) return;
         if (!/already exists/i.test(e.message)) { /* «does not exist» er en feil, og da må bildet bli liggende */ igjen = igjen || 20000; const nett = e.kode === 'nett'; sett(id, nett ? 'nett' : 'feil'); if (nett) { for (const x of ikkeSendt.keys()) sett(x, 'nett'); return; } if (e.kode === 'innlogging') return; if (for_ !== 'feil') SV.toast('Et bilde er ikke sendt ennå, men ligger trygt på telefonen: ' + e.message); igjen = 60000; continue; }
