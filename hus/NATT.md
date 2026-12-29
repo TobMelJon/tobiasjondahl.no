@@ -14,6 +14,7 @@ Fem ting å fylle ut først, i denne rekkefølgen. Trykkene er talt på telefon 
 - Ferdig 29.12.2026: varmekart på Plan (`js/varmekart.js`). Ikke lagt på Hjem: siden ville blitt tyngre, og i et hus uten data ville det stått tomt der.
 - Ferdig 29.12.2026: kart over dekningen på Nett (`js/nettkart.js`).
 - Ferdig 29.12.2026: kartet er lyst, med ett varmt/kaldt felt over hele etasjen og bølger ut fra wifi-punktene. Målinger regnes mot noden de var koblet til (`node` mot `merke`).
+- Ferdig 29.12.2026: veggmaterialer, flere målesteder per rom og målerunde på telefon (`NETT.md`).
 - Ferdig 29.12.2026: dører og vinduer i «Rediger plan» kan trykkes på, og lista og kartet lyser opp det samme.
 - Ferdig 29.12.2026: flere ting på samme sted blir ett merke med antall, med liste, høyde, over og under (`js/samlet.js`). Stikket bak ovnen har feltet `bak`.
 - Ferdig 29.12.2026: møbler flyttes, dreies og tas bort i «Rediger plan» (`rom.mobler`).
