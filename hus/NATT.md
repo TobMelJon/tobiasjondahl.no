@@ -1,3 +1,3 @@
-- Ferdig: runde 1–29. Siste: små rom viser både navn og antall punkter, og Rom-siden har søk når huset har mange rom. Møblene på kartet er målt og er raske nok.
-- I arbeid: registrering av ti punkter på rad, gått på nytt.
-- Neste: tastatur og skjermleser på de nye sidene. Å følge med på: uten-nett-testen om ny utgave hang én gang uten kjent årsak.
+- Ferdig: runde 1–30. Siste: når nettet dør mens appen åpner, ventes det 5 sekunder i stedet for 10. Tastatur og skjermleser er sjekket på 14 visninger.
+- I arbeid: utseendet på etasjekartet.
+- Neste: flere tomme tilstander. Å følge med på: uten-nett-testen om ny utgave hang én gang uten kjent årsak.
