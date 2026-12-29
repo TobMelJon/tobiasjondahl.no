@@ -1,3 +1,3 @@
-- Ferdig: runde 1–40. Siste: lapper med QR-kode (#lapper).
-- I arbeid: innboks for bilder.
-- Neste: strømmen i dag. Å følge med på: uten-nett-testen om ny utgave hang én gang uten kjent årsak.
+- Ferdig: runde 1–41. Siste: Bilder fra runden (#bilder).
+- I arbeid: strømmen i dag på Smart.
+- Neste: finpuss av det nye i mørk modus og på nettbrett. Å følge med på: uten-nett-testen om ny utgave hang én gang uten kjent årsak.
