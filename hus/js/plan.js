@@ -424,7 +424,7 @@ function sokTast(e) {
 
 /* ---------- sol og himmelretning ---------- */
 function solNaa() { const inn = SV.sol.innst(), sol = SV.sol.pos(st.solMin == null ? Date.now() : SV.sol.fraVegg(SV.today(), st.solMin), inn.lat, inn.lon); return { inn, sol, oppe: SV.sol.synlig(sol, inn) }; }
-function solTekst({ inn, sol, oppe }) { return inn.forside == null ? 'Sett husets retning under Sol først' : !oppe ? 'Sola er ikke oppe' : `Sola står i ${SV.sol.himmelnavn(sol.az)}, ${Math.round(sol.alt)}° opp`; }
+function solTekst({ inn, sol, oppe }) { return inn.forside == null ? 'Sett husets retning under Sol først' : !oppe ? (sol.alt > 0 ? 'Sola er bak ' + SV.sol.bak(sol.az, inn) : 'Sola er ikke oppe') : `Sola står i ${SV.sol.himmelnavn(sol.az)}, ${Math.round(sol.alt)}° opp`; }
 function solrad() {
   K.sol.hidden = !st.lag.sol || st.rediger; if (K.sol.hidden || K.sol.contains(document.activeElement)) return;
   const min = st.solMin == null ? SV.sol.minNaa() : st.solMin, t = h('b', { class: 'p-soltekst', text: solTekst(solNaa()) }), kl = h('span', { class: 'sol-kl', text: klok(min) });

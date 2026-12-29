@@ -33,6 +33,7 @@ function vNett() {
       h('div', null, h('h1', { text: 'Internett og nett' }),
         h('p', { class: 'lede', text: 'Hva som henger på hva, fra fiberen og ut til hver enhet. Ikke legg inn passord her.' })),
       rotter().length ? rw(btn('Ny enhet', () => redigerEnhet(), 'primary')) : null),
+    rotter().length || ms.length ? SV.nettkart() : null,
     h('section', null, h('h2', { text: 'Slik henger det sammen' }),
       rotter().length ? h('div', { class: 'sheet tre' }, h('ul', null, rotter().map(n => gren(n, new Set())))) :
         h('div', { class: 'empty' }, h('h2', { text: 'Ingen enheter ennå' }), h('p', { text: 'Start med fiberboksen, og legg til ruter, noder og enheter under den.' }), rw(btn('Ny enhet', () => redigerEnhet(), 'primary')))),
@@ -87,10 +88,10 @@ function redigerEnhet(id) {
     onDelete: id ? () => { for (const b of barn(id)) write('nett', b.id, { ...clone(S.nett[b.id]), forelderId: old.forelderId || '' }); toast('Enheten er slettet.', remove('nett', id)); } : null
   });
 }
-function redigerMaling(id) {
+function redigerMaling(id, forvalg) {
   const old = id ? S.nettmal[id] : {};
   openForm({
-    title: id ? 'Rediger måling' : 'Ny måling', values: id ? old : { dato: today() },
+    title: id ? 'Rediger måling' : 'Ny måling', values: id ? old : { dato: today(), ...forvalg },
     fields: [
       { key: 'sted', label: 'Hvor målte du?', required: true, placeholder: 'Kontor' },
       { key: 'romId', label: 'Rom på tegningen', type: 'select', options: [['', 'Ikke koblet'], ...SV.romSortert().map(r => [r.id, r.navn])] },
@@ -141,7 +142,8 @@ SV.nett.lesCsv = lesCsv;
 SV.redigerEnhet = redigerEnhet;
 SV.nett.siste = siste;
 SV.nett.rediger = redigerEnhet;
-SV.nett.nyMaling = () => redigerMaling();
+SV.nett.nyMaling = v => redigerMaling(null, v);
+SV.nett.redigerMaling = redigerMaling;
 
 SV.views.nett = vNett;
 SV.eksport.push(D => {

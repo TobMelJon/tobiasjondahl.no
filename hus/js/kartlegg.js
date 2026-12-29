@@ -40,7 +40,7 @@ function byttRom(id) {
 /* ---------- lagre og angre ---------- */
 /* Angre og gjør om er felles for hele appen (angre.js). Gjelder det et annet rom, går vi dit først. */
 function steg(vei) {
-  const x = SV.steg.sist(vei); if (!x) return;
+  const x = SV.steg.sist(vei); if (!x) return; if (!x.her) { SV.steg[vei](); return; }
   const rom = x.romId && kan(S.rom[x.romId]) ? x.romId : '', svar = SV.steg[vei](null, true);
   if (rom && st.rom && rom !== st.rom) byttRom(rom);
   nullstill(); st.melding = svar; SV.render();

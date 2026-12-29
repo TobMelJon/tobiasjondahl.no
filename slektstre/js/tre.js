@@ -19,6 +19,12 @@ const NAAL = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke
 // Linjefarger for foreldrepar på samme rad (null: den vanlige linjefargen). Dempet, og ikke gull, som brukes til markering.
 const LINJEFARGER = [null, '#6d9bb0', '#c2866b', '#86a266', '#a28bbd', '#5fa596', '#c4889e'];
 
+// «Bare aner»: hver av de fire besteforeldrene (eller de fire nærmeste) har sin egen kolonne og farge
+const GRENFARGER = ['#2f6690', '#5b8c2a', '#b4533b', '#7b5ea7'];
+// Så mange ledd opp får hver gren alltid sin egen plass. Lenger opp får den det når det koster lite bredde.
+const EGEN_PLASS = 5;
+const GREN_LUFT = [2.5, 1.5, 0.6];
+
 const snitt = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
 
 function plasserKort(kort, n) {
@@ -274,6 +280,12 @@ function avstand(venstre, hoyre, tettRad = null) {
   return dx;
 }
 
+/** Hele bredden til en bit, i alle radene: [lengst til venstre, lengst til høyre] */
+function ytterkanter(bit) {
+  const k = [...bit.kontur.values()];
+  return [Math.min(...k.map((r) => r[0])), Math.max(...k.map((r) => r[1]))];
+}
+
 /** Legger bitene tett inntil hverandre fra venstre mot høyre */
 function pakk(biter, tettRad) {
   const sum = new Bit();
@@ -298,10 +310,12 @@ function pakk(biter, tettRad) {
  * Farssiden legges til venstre og morssiden til høyre, med søsknene til hver forfar på yttersiden.
  * I et par står mannen alltid til venstre og kvinnen til høyre, uansett hvem som er i midten.
  * Vises foreldrene til partneren til den i midten, står søsknene på motsatt side av paret.
+ * Med `egenPlass` («Bare aner») får farens og morens slekt hver sin kolonne hele veien opp, og barnet
+ * står under skillet mellom dem. Ellers pakkes de tett, og da kan en gren ligge inn over den andre.
  * `forrige` er plassene fra forrige tegning: søsken med lik eller ukjent alder beholder
  * rekkefølgen de hadde, så ingen bytter plass bare fordi noen andre settes i midten.
  */
-export function beregnOppsett(slekt, rotId, synlig, forrige = null, { innGiftet = false } = {}) {
+export function beregnOppsett(slekt, rotId, synlig, forrige = null, { innGiftet = false, egenPlass = false } = {}) {
   const pos = new Map();
   if (!slekt.byId.has(rotId) || !synlig.has(rotId)) return pos;
   const vis = (id) => synlig.has(id);
@@ -457,8 +471,22 @@ export function beregnOppsett(slekt, rotId, synlig, forrige = null, { innGiftet 
     if (L && R) {
       const venstre = opp(L, forelderBit(L, exL, 'v'), 'v', gen + 1);
       const hoyre = opp(R, forelderBit(R, exR, 'h'), 'h', gen + 1);
-      hoyre.flytt(avstand(venstre, hoyre, gen + 1));
-      const m = (venstre.x(L) + hoyre.x(R)) / 2;
+      const tett = avstand(venstre, hoyre, gen + 1);
+      let m = null;
+      if (egenPlass) {
+        const [, kantV] = ytterkanter(venstre);
+        const [kantH] = ytterkanter(hoyre);
+        const luft = venstre.noder.size + hoyre.noder.size > 2 ? FAMILIE_LUFT + (GREN_LUFT[gen] || 0) * SLOT : 0;
+        const dx = kantV + SLOT + luft - kantH;
+        if (gen < EGEN_PLASS || dx - tett <= 4 * SLOT) {
+          hoyre.flytt(dx);
+          m = (kantV + kantH + dx) / 2;
+        }
+      }
+      if (m === null) {
+        hoyre.flytt(tett);
+        m = (venstre.x(L) + hoyre.x(R)) / 2;
+      }
       venstre.flytt(midt - m);
       hoyre.flytt(midt - m);
       // Gi plass til søskenflokken ved å spre foreldrene likt til hver side
@@ -554,9 +582,10 @@ export function beregnOppsett(slekt, rotId, synlig, forrige = null, { innGiftet 
 
   // Aneavfall: et forfarpar med barn i to (eller flere) linjer flyttes mot midten mellom barna,
   // så langt det er plass i radene, sammen med alle forfedrene sine. Bare når alle barna deres
-  // som vises, er forfedre (i «Bare aner»), så søsken som står under paret ikke blir hengende igjen.
+  // som vises, er forfedre, så søsken som står under paret ikke blir hengende igjen.
+  // Med `egenPlass` blir de stående i den ene grenen, og linja til den andre viser at de går igjen.
   const ferdig = new Set();
-  for (const id of aneSett) {
+  for (const id of egenPlass ? [] : aneSett) {
     if (ferdig.has(id) || !alt.noder.has(id)) continue;
     const barn = synligeBarn(id).filter((b) => alt.noder.has(b));
     if (barn.length < 2 || !barn.every((b) => aneSett.has(b))) continue;
@@ -587,6 +616,55 @@ export function beregnOppsett(slekt, rotId, synlig, forrige = null, { innGiftet 
   const x0 = alt.x(rotId);
   for (const n of alt.noder.values()) pos.set(n.id, { id: n.id, gen: n.gen, x: n.x - x0, y: -n.gen * GEN_H });
   return pos;
+}
+
+/**
+ * Grenene i «Bare aner»: de fire besteforeldrene, eller de nærmeste forfedrene så lenge de er høyst fire.
+ * [{ id, ider, farge, fra, til, topp, bunn }] fra venstre mot høyre. Den som går igjen i flere grener,
+ * hører til den hen er plassert i.
+ */
+export function grenerAv(slekt, rotId, pos) {
+  if (!pos.has(rotId)) return [];
+  const over = (id) => slekt.foreldre(id).filter((f) => pos.has(f) && pos.get(f).gen === pos.get(id).gen + 1);
+  let start = [rotId];
+  for (;;) {
+    const neste = [...new Set(start.flatMap((id) => (over(id).length ? over(id) : [id])))];
+    if (neste.length > GRENFARGER.length || neste.every((id) => start.includes(id))) break;
+    start = neste;
+  }
+  if (start.length < 2) return [];
+  const med = new Map();
+  start.forEach((s, i) => {
+    const ko = [s];
+    for (const x of ko) {
+      if (!med.has(x)) med.set(x, new Set());
+      if (med.get(x).has(i)) continue;
+      med.get(x).add(i);
+      ko.push(...slekt.foreldre(x).filter((f) => pos.has(f)));
+    }
+  });
+  const grener = start.map((id) => ({ id, ider: new Set() }));
+  const felles = [];
+  for (const [id, i] of med) {
+    if (i.size === 1) grener[[...i][0]].ider.add(id);
+    else felles.push(id);
+  }
+  const strekk = (g) => {
+    const xs = [...g.ider].map((id) => pos.get(id).x);
+    g.fra = Math.min(...xs);
+    g.til = Math.max(...xs);
+  };
+  const fulle = grener.filter((g) => g.ider.size);
+  fulle.forEach(strekk);
+  const unna = (g, x) => Math.max(0, g.fra - x, x - g.til);
+  const plassert = felles.map((id) => [id, [...med.get(id)].map((i) => grener[i]).filter((g) => g.ider.size)
+    .sort((a, b) => unna(a, pos.get(id).x) - unna(b, pos.get(id).x))[0]]);
+  for (const [id, g] of plassert) if (g) g.ider.add(id);
+  return fulle.sort((a, b) => a.fra - b.fra).map((g, i) => {
+    strekk(g);
+    const ys = [...g.ider].map((id) => pos.get(id).y);
+    return { ...g, farge: GRENFARGER[i], topp: Math.min(...ys), bunn: Math.max(...ys) };
+  });
 }
 
 /**
@@ -704,6 +782,7 @@ export class Tre {
     this.onFlytt = onFlytt;
     this.synligOmrade = synligOmrade;
     this.valgt = null;
+    this.grener = [];
     this.verden = h('div', { class: 'verden' });
     this.svg = document.createElementNS(NS, 'svg');
     this.svg.setAttribute('class', 'linjer');
@@ -745,7 +824,7 @@ export class Tre {
         : visning === 'aner' ? aner(slekt, rotId, valg) : synligeIder(slekt, rotId, utvid);
     this.linje = linje;
     const forrige = gammelPos.size ? gammelPos : null;
-    const pos = visning === 'alle' ? alleOppsett(slekt, rotId, synlig, forrige) : beregnOppsett(slekt, rotId, synlig, forrige);
+    const pos = visning === 'alle' ? alleOppsett(slekt, rotId, synlig, forrige) : beregnOppsett(slekt, rotId, synlig, forrige, { egenPlass: visning === 'aner' });
 
     // Hold kortene i ro: flest mulig av dem som var med, blir stående der de var,
     // og så flyttes visningen over til den nye i midten
@@ -776,7 +855,10 @@ export class Tre {
     this.linjeAntall = antallLinjer(slekt, rotId);
 
     const glir = animer && !this.redusert && gammelPos.size > 0;
-    for (const e of [...this.verden.querySelectorAll('.gen-navn, .pluss, .fest-kort')]) e.remove();
+    this.grener = visning === 'aner' ? grenerAv(slekt, rotId, pos) : [];
+    this.grenTil = new Map(this.grener.flatMap((g) => [...g.ider].map((id) => [id, g])));
+    for (const g of this.grener) g.navn = this.grenNavn(g.id);
+    for (const e of [...this.verden.querySelectorAll('.gen-navn, .gren-navn, .pluss, .fest-kort')]) e.remove();
     this.svg.replaceChildren();
     for (const [id, el] of gamleKort) {
       if (glir && !pos.has(id)) {
@@ -800,6 +882,8 @@ export class Tre {
       minY: Math.min(...alle.map((n) => n.y)) - KORT_H / 2,
       maxY: Math.max(...alle.map((n) => n.y)) + KORT_H / 2
     };
+
+    this.tegnGrener();
 
     // Generasjonsnavn med svak linje, sett fra den i midten (som titlene på kortene)
     const midten = rotId === this.megId ? 'Min' : genitiv(slekt.byId.get(rotId));
@@ -872,6 +956,40 @@ export class Tre {
     return kandidater[0];
   }
 
+  /** «Farfars slekt», eller «Slekta til Nils Olsen» når slektskapet ikke er ett kort ord */
+  grenNavn(id) {
+    const ord = relasjon(this.slekt, this.rotId, id).tekst.replace(/\s*\(.*\)$/, '');
+    return /^(far|mor|farfar|farmor|morfar|mormor)$/i.test(ord) ? `${ord}s slekt` : `Slekta til ${this.slekt.byId.get(id).navn}`;
+  }
+
+  /** «Bare aner»: en svak flate bak hver gren, med navnet stort over, så det kan leses når man har zoomet ut */
+  tegnGrener() {
+    const kant = (SLOT + FAMILIE_LUFT) / 2;
+    for (const g of this.grener) {
+      const [x, b, y] = [g.fra - kant, g.til - g.fra + 2 * kant, g.topp - KORT_H / 2 - 46];
+      const felt = document.createElementNS(NS, 'rect');
+      for (const [k, v] of Object.entries({ class: 'gren-felt', x, y, width: b, height: g.bunn + KORT_H / 2 + 24 - y, rx: 28 })) felt.setAttribute(k, v);
+      felt.style.setProperty('--gren', g.farge);
+      this.svg.appendChild(felt);
+      const slekt = slektsnavn(this.slekt, g.id);
+      const tekst = /^Slekta til /.test(g.navn) || !slekt ? g.navn : `${g.navn}, ${slekt}`;
+      g.merke = h('div', { class: 'gren-navn', style: { left: `${x + 10}px`, top: `${y - 6}px` } }, tekst);
+      g.merke.style.setProperty('--gren', g.farge);
+      g.maks = Math.max(22, (b - 20) / (tekst.length * 0.52)); // aldri bredere enn grenen
+      this.kortlag.appendChild(g.merke);
+      this.grenser.minY = Math.min(this.grenser.minY, y - 40);
+    }
+    this.navnK = null;
+    this.skalerNavn();
+  }
+
+  /** Navnene på grenene er like store på skjermen uansett zoom, så langt det er plass over grenen */
+  skalerNavn() {
+    if (this.navnK === this.vis.k) return;
+    this.navnK = this.vis.k;
+    for (const g of this.grener) if (g.merke) g.merke.style.fontSize = `${Math.min(g.maks, Math.max(24, 16 / this.vis.k)).toFixed(1)}px`;
+  }
+
   /** Tittelen på kortet: slektskapet til den i midten, og hva den i midten er for meg */
   tittel(id) {
     const r = this.rel.get(id) || relasjon(this.slekt, this.rotId, id);
@@ -905,7 +1023,8 @@ export class Tre {
     p.brukerId ? h('span', { class: 'kort-bruker', title: 'Har egen bruker' }) : null,
     linjer > 1 ? h('span', { class: 'kort-linjer', title: `Felles ane: med i treet gjennom ${linjer} linjer` }, `${linjer} linjer`) : null,
     erMidt ? h('span', { class: 'kort-mer', 'aria-hidden': 'true', title: `Les om ${p.kortnavn}` }, 'Les mer') : null);
-    kort.style.setProperty('--farge', FARGER[erMidt ? 'rot' : r.type] || FARGER.ukjent);
+    const gren = this.grenTil && this.grenTil.get(id);
+    kort.style.setProperty('--farge', (gren && gren.farge) || FARGER[erMidt ? 'rot' : r.type] || FARGER.ukjent);
     kort.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') this.marker(id); });
     kort.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') this.marker(null); });
     kort.addEventListener('focus', () => this.marker(id));
@@ -1159,6 +1278,8 @@ export class Tre {
     for (const liste of rader.values()) {
       liste.sort((a, b) => a.x - b.x).forEach(({ g }, i) => { g.farge = LINJEFARGER[i % LINJEFARGER.length]; });
     }
+    // I «Bare aner» har alle linjene i en gren fargen til grenen
+    if (this.grener.length) for (const g of grupper.values()) g.farge = (this.grenTil.get(g.barn[0]) || {}).farge || null;
 
     this.linjer = [];
     const lagSti = (d, klasse, data, farge = null) => {
@@ -1258,6 +1379,7 @@ export class Tre {
   oppdater() {
     const { x, y, k } = this.vis;
     this.verden.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${k.toFixed(4)})`;
+    if (this.grener.length) this.skalerNavn();
   }
 
   animerTil(mal, ms = 600) {

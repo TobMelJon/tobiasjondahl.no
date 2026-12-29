@@ -39,7 +39,9 @@ over sin egen karakter.
   - **Visning** (i verktøylinja) velger hva treet viser:
     - *Nærmeste*: vanlig visning rundt den i midten, med «+» og «−».
     - *Bare aner*: bare de rene mors- og farslinjene: foreldre, besteforeldre, oldeforeldre og videre
-      opp, uten tanter, onkler og søskenbarn.
+      opp, uten tanter, onkler og søskenbarn. Slekta til farfar, farmor, morfar og mormor har hver sin
+      flate med egen farge og navnet over, og ingen gren går inn over en annen. Personen under står midt i
+      skillet mellom farens og morens slekt. Velger du bare én side, er grenene oldeforeldrene der.
     - *Hele slekta*: hele blodslekta på én gang: alle forfedre og alle etterkommerne deres, men ikke de
       som er giftet inn.
     - *Alle*: absolutt alle i treet. Også de som har giftet seg inn, med familiene sine: er fetteren
@@ -59,7 +61,7 @@ over sin egen karakter.
     kort info; overskriften sier hvor mange som vises og hvor mange generasjoner.
   - **Felles aner (aneavfall):** var to forfedre i slekt med hverandre, for eksempel tremenninger som
     giftet seg, er de felles forfedrene deres med i treet gjennom to (eller flere) linjer. De står
-    bare én gang, mellom linjene, med et lite merke *2 linjer* på kortet. Holder du musen over (eller
+    bare én gang, mellom linjene (i *Bare aner* i den ene grenen), med et lite merke *2 linjer* på kortet. Holder du musen over (eller
     trykker på) en felles ane, lyser alle linjene ned til den i midten. Kort info og faktaboksen på
     personsiden forklarer det: «Med i to linjer: farfars fars fars far og farmors mors mors far. Nils
     Nordmann og Lisa Berg var tremenninger.» Partneren står med slektskapet sitt, for eksempel

@@ -1,12 +1,16 @@
 /* Angre og gjør om, likt på alle sidene. Hvert trykk på Lagre, hvert drag og hver sletting er ett steg.
    Angringen er en vanlig endring gjennom laget, så den virker uten nett og kommer med i loggen som alt annet.
-   Bare feltene du selv endret, settes tilbake, og bare når ingen har endret dem etterpå. Lista varer til siden lukkes. */
+   Bare feltene du selv endret, settes tilbake, og bare når ingen har endret dem etterpå. Pilene gjelder det siste som ble gjort,
+   og bare i ti minutter, så ingen angrer noe gammelt med et uhell. Ble det gjort på en annen side, spør de først. Eldre endringer ligger under Innstillinger, Siste endringer. */
 (() => {
 'use strict';
 const SV = window.SV;
-const { S, ui, $, clone, nb } = SV;
+const { S, ui, $, clone, nb, h, btn } = SV;
+const VARER = 10 * 60000;
 const NAVN = { rom: 'rommet', punkter: 'punktet', kurser: 'kursen', skap: 'skapet', saker: 'saken', vedlikehold: 'oppgaven', nett: 'enheten', nettmal: 'målingen', dokumenter: 'dokumentet', plan: 'plantegningen', apninger: 'åpningen', uteplasser: 'uteplassen', meta: 'opplysningene' };
-let bak = [], fram = [], retning = null, samle = '';
+let bak = [], fram = [], retning = null, samle = '', vekker = 0;
+/* Det siste som fortsatt kan tas med pilene */
+const naer = vei => { const x = (vei === 'bak' ? bak : fram).slice(-1)[0]; return x && Date.now() - x.tid < VARER ? x : null; };
 const lik = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const felt = p => [...new Set([...Object.keys(p.fra || {}), ...Object.keys(p.til || {})])].filter(k => !lik((p.fra || {})[k], (p.til || {})[k]));
 
@@ -20,6 +24,7 @@ function noter(c, id, fra, til, gruppe) {
   const gml = sist.poster.find(p => p.c === c && p.id === id);
   if (gml) gml.til = til ? clone(til) : null; else sist.poster.push({ c, id, fra: fra ? clone(fra) : null, til: til ? clone(til) : null });
   if (!retning) sist.samle = samle;
+  sist.tid = Date.now(); sist.view = ui.view;
 }
 /* «Stua», «Kurs 04» eller «punktet». Er det flere rader, nevnes den viktigste og hvor mange til. */
 function tekst(x) {
@@ -44,15 +49,25 @@ function ta(x, vei) {
 }
 /* stille: gir teksten tilbake i stedet for å vise den */
 function gaa(vei, gruppe, stille) {
-  if (ui.readOnly) return false; const l = vei === 'bak' ? bak : fram, i = gruppe ? l.findIndex(x => x.gruppe === gruppe) : l.length - 1; if (i < 0) return false;
+  if (ui.readOnly) return false; const l = vei === 'bak' ? bak : fram, i = gruppe ? l.findIndex(x => x.gruppe === gruppe) : naer(vei) ? l.length - 1 : -1; if (i < 0) return false;
+  if (!gruppe && l[i].view !== ui.view) { spor(vei, l[i]); return stille ? null : true; }
   const [x] = l.splice(i, 1), t = tekst(x), r = ta(x, vei);
   const svar = !r.gjort ? `Kan ikke ${vei === 'bak' ? 'angres' : 'gjøres om'}: ${t}. Noe er endret etterpå.` : `${vei === 'bak' ? 'Angret' : 'Gjort om'}: ${t}.${r.hoppet ? ' Noe var endret etterpå og er ikke rørt.' : ''}`;
   if (stille) return svar;
   SV.render(); SV.toast(svar, null, r.gjort && vei === 'bak' && fram.length ? ['Gjør om', () => gaa('fram')] : null);
   return true;
 }
+/* Gjort på en annen side: da ser man ikke hva som skjer, så det sies først. */
+function spor(vei, x) {
+  const d = $('dlg'), t = tekst(x), bakover = vei === 'bak', a = document.querySelector(`#tabs a[href="#${x.view}"]`), sted = a ? [...a.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim() : '';
+  d.replaceChildren(h('div', { class: 'form' }, h('header', { class: 'form-head' }, h('h2', { text: bakover ? 'Angre dette?' : 'Gjøre om dette?' })),
+    h('p', { text: `${t[0].toUpperCase() + t.slice(1)}${sted ? `, på siden ${sted}` : ', på en annen side'} kl. ${new Date(x.tid).toLocaleTimeString('nb-NO', { hour: '2-digit', minute: '2-digit' })}.` }),
+    h('div', { class: 'acts' }, btn(bakover ? 'Angre' : 'Gjør om', () => { d.close(); gaa(vei, x.gruppe); }), btn('Avbryt', () => d.close(), 'ghost'))));
+  d.showModal();
+}
 function vis() {
-  for (const [id, l, navn] of [['angre', bak, 'Angre'], ['gjorom', fram, 'Gjør om']]) { const b = $(id); if (!b) continue; b.disabled = !l.length; b.closest('.steg').hidden = ui.readOnly || !SV.klar() || !(bak.length || fram.length); const t = l.length ? `${navn}: ${tekst(l[l.length - 1])}` : navn; b.title = t; b.setAttribute('aria-label', t); }
+  clearTimeout(vekker); const neste = [naer('bak'), naer('fram')].filter(Boolean).map(x => x.tid + VARER - Date.now()); if (neste.length) vekker = setTimeout(() => { vis(); for (const id of ['kart_angre', 'kl_angre']) if ($(id)) $(id).disabled = !naer('bak'); for (const id of ['kart_gjorom', 'kl_gjorom']) if ($(id)) $(id).disabled = !naer('fram'); }, Math.min(...neste) + 50);
+  for (const [id, x, navn] of [['angre', naer('bak'), 'Angre'], ['gjorom', naer('fram'), 'Gjør om']]) { const b = $(id); if (!b) continue; b.disabled = !x; b.closest('.steg').hidden = ui.readOnly || !SV.klar() || !neste.length; const t = x ? `${navn}: ${tekst(x)}` : navn; b.title = t; b.setAttribute('aria-label', t); }
 }
 $('angre').addEventListener('click', () => gaa('bak')); $('gjorom').addEventListener('click', () => gaa('fram'));
 document.addEventListener('keydown', e => {
@@ -60,5 +75,5 @@ document.addEventListener('keydown', e => {
   const k = e.key.toLowerCase(), vei = k === 'y' || (k === 'z' && e.shiftKey) ? 'fram' : k === 'z' ? 'bak' : null; if (vei && gaa(vei)) e.preventDefault();
 });
 SV.steg = { noter, samlet: (nokkel, fn) => { samle = nokkel; try { return fn(); } finally { samle = ''; } }, vis, bak: (g, stille) => gaa('bak', g, stille), fram: (g, stille) => gaa('fram', g, stille),
-  sist: vei => { const x = (vei === 'bak' ? bak : fram).slice(-1)[0]; if (!x) return null; const p = x.poster[0]; return { tekst: tekst(x), romId: p.c === 'rom' ? p.id : (p.til || p.fra || {}).romId || '' }; }, harBak: () => bak.length > 0, harFram: () => fram.length > 0, har: g => bak.some(x => x.gruppe === g), nullstill: () => { bak = []; fram = []; } };
+  sist: vei => { const x = naer(vei); if (!x) return null; const p = x.poster[0]; return { tekst: tekst(x), her: x.view === ui.view, romId: p.c === 'rom' ? p.id : (p.til || p.fra || {}).romId || '' }; }, harBak: () => !!naer('bak'), harFram: () => !!naer('fram'), har: g => bak.some(x => x.gruppe === g), nullstill: () => { bak = []; fram = []; } };
 })();
