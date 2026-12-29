@@ -333,6 +333,8 @@ test('Romnavn viker for eksempelmøbler, eller får en bunn når rommet er for t
 test('«Skriv ut plan»: ett ark per etasje i riktig målestokk, også som PDF', async () => {
   const s = await side(PC); await s.evaluate(() => { window.print = () => {}; window.SV.skrivUtPlan('1. etasje'); }); await s.waitForSelector('.visark .p-mobel');
   const maal = () => s.evaluate(() => { const a = document.querySelector('.visark'), b = a.getBoundingClientRect(), m = a.querySelector('.p-rom').getBoundingClientRect(), q = window.SV.liste('rom').find((r) => r.etasje === '1. etasje').plan, mm = a.viewBox.baseVal.width / b.width; return { n: +a.dataset.n, b: m.width * mm, vent: q.b * 1000 / +a.dataset.n, inne: [...a.querySelectorAll('.p-rom,.p-mur')].every((e) => { const r = e.getBoundingClientRect(); return r.left > b.left && r.right < b.right && r.top > b.top; }), W: a.viewBox.baseVal.width }; });
+  await s.evaluate(() => { window.SV.ui.plan.etasje = 'Ute'; window.SV.skrivUtPlan(''); }); await s.waitForSelector('.visark'); assert.equal(await s.getAttribute('#va_etasje_Ute', 'aria-pressed'), 'false', 'åpner ikke på Ute av seg selv');
+  await s.evaluate(() => window.SV.skrivUtPlan('1. etasje')); await s.waitForTimeout(100);
   for (const ark of ['A4', 'A3']) { await s.click('#va_ark_' + ark); const m = await maal(); assert.ok(Math.abs(m.b - m.vent) < 0.6, JSON.stringify(m)); assert.ok(m.inne); }
   await s.click('#va_ark_A4'); await s.fill('#va_adresse', 'Eksempelveien 1'); await s.keyboard.press('Enter'); assert.match(await s.locator('.visark').textContent(), /Eksempelveien 1/);
   assert.equal(await s.evaluate(() => JSON.stringify(window.SV.S).includes('Eksempelveien 1')), false, 'adressen skal ikke inn i dataene');
