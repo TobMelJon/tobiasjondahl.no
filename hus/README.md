@@ -24,6 +24,7 @@ Repoet er offentlig. Ekte opplysninger om huset hører bare hjemme i databasen, 
 - `js/bilder.js`: Bilder fra runden (#bilder), mange bilder på en gang og sortering på rom og punkt etterpå.
 - `js/sak.js`: Siden om én sak: ett steg om gangen, logg, og måling, notat og bilde på ett trykk.
 - `js/prosjekt.js`: Ombygging: bilder før veggen lukkes, huskeliste til håndverkerne, før og etter, papirer. Lagres i `meta/prosjekt-<id>`.
+- `js/gjore.js`: «Å gjøre» på Hjem, en fri liste man krysser av. Lagres i `meta/gjore`.
 - `js/vann.js`: Bereder, stoppekraner, sluk og kraner med alder og neste kontroll.
 - `js/kurssak.js`: Hvilke åpne el-saker som gjelder en kurs, og kurser der ingenting dør (overspenningsvern, reserve). Brukes av sikringsrunden.
 - `js/enheter.js`: Enheter i Homey koblet til punkter og rom, med forslag ut fra navnet. Skriver bare id-en.
