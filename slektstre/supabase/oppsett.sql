@@ -17,13 +17,13 @@
 --   1987-03-14  1987-03  1987  188X (tiår)  18XX (århundre)
 --   1850~ (ca.)  1850? (usikkert)  <1900 (før)  >1850 (etter)  1850..1860 (mellom)
 create or replace function public.er_datokode(k text) returns boolean
-language sql immutable as $$
+language sql immutable set search_path = '' as $$
   select k ~ '^(?:[<>](?:\d{4}(?:-(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|[12]\d|3[01]))?)?|\d{3}X|\d{2}XX)|(?:\d{4}(?:-(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|[12]\d|3[01]))?)?|\d{3}X|\d{2}XX)\.\.(?:\d{4}(?:-(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|[12]\d|3[01]))?)?|\d{3}X|\d{2}XX)|(?:\d{4}(?:-(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|[12]\d|3[01]))?)?|\d{3}X|\d{2}XX)[~?]?)$';
 $$;
 
 -- Gjør en dato fra versjon 1 (fritekst) om til en datokode
 create or replace function public.gammel_dato_til_kode(t text) returns text
-language plpgsql immutable as $$
+language plpgsql immutable set search_path = '' as $$
 declare
   m text[];
 begin
@@ -524,7 +524,7 @@ create trigger sjekk_relasjon before insert or update on public.relasjoner
 -- ---------- Tidsstempel og endringslogg ----------
 
 create or replace function public.stemple() returns trigger
-language plpgsql as $$
+language plpgsql set search_path = '' as $$
 begin
   new.endret := now();
   if tg_table_name in ('personer', 'person_privat') then
@@ -532,6 +532,39 @@ begin
   end if;
   return new;
 end $$;
+
+-- Et vedlegg eller et profilbilde kan bare peke på en fil man selv kunne ha lastet opp og sett: den må ligge hos en
+-- person man kan redigere, og kan ikke være et vedlegg merket «Bare for meg» (det ser bare admin).
+-- Uten dette kunne et medlem som kjente adressen til en fil, pekt sitt eget vedlegg på den og dermed fått lese den,
+-- fordi filene følger radene (se «Bildelagring» nederst). Gjelder dem som kommer inn via nettsiden: databasens egne
+-- funksjoner (sammenslåing) og den som eier databasen, går fri.
+create or replace function public.sjekk_filsti() returns trigger
+language plpgsql set search_path = '' as $$
+declare
+  ny text;
+  gammel text;
+begin
+  if tg_table_name = 'personer' then
+    ny := new.bilde_sti;
+    if tg_op = 'UPDATE' then gammel := old.bilde_sti; end if;
+  else
+    ny := new.sti;
+    if tg_op = 'UPDATE' then gammel := old.sti; end if;
+  end if;
+  if ny is not null and ny is distinct from gammel
+     and current_user in ('authenticated', 'anon')
+     and not (public.kan_redigere_sti(ny) and (public.er_admin() or not public.fil_er_privat(ny))) then
+    raise exception 'Du kan bare bruke filer som ligger hos en person du kan redigere.' using errcode = '42501';
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists sjekk_filsti on public.personer;
+create trigger sjekk_filsti before insert or update on public.personer
+  for each row execute function public.sjekk_filsti();
+drop trigger if exists sjekk_filsti on public.person_bilder;
+create trigger sjekk_filsti before insert or update on public.person_bilder
+  for each row execute function public.sjekk_filsti();
 
 drop trigger if exists stemple_personer on public.personer;
 create trigger stemple_personer before update on public.personer
@@ -621,6 +654,8 @@ revoke all on public.medlemmer, public.personer, public.relasjoner, public.perso
 -- Nye Supabase-prosjekter gir ikke lenger tabeller tilgang automatisk, så det gjøres her.
 -- Hvem som faktisk ser og endrer hva, styres av reglene (policies) lenger ned.
 grant usage on schema public to anon, authenticated;
+-- Ta bort alt først: standardrettighetene har også med TRUNCATE (tøm hele tabellen), og den stoppes ikke av radreglene.
+revoke all on public.medlemmer, public.person_bilder, public.invitasjoner from authenticated;
 grant select, insert, update, delete on public.medlemmer, public.person_bilder, public.invitasjoner
   to authenticated;
 
@@ -646,6 +681,7 @@ grant update (variant, sikkerhet, start_dato, slutt_dato, avsluttet, kilde, merk
 -- Loggen skrives bare av databasen selv
 revoke all on public.endringer from authenticated;
 grant select on public.endringer to authenticated;
+revoke all on sequence public.endringer_id_seq from public, anon, authenticated;
 
 -- Hvem som avgjorde og når, settes av databasen
 revoke all on public.ikke_samme from authenticated;
@@ -1009,11 +1045,31 @@ grant execute on function public.les_invitasjon(text), public.epost_er_invitert(
 grant execute on function public.bruk_invitasjon(text), public.koble_epost(uuid, text),
   public.bruk_epost_invitasjon() to authenticated;
 
+-- ---------- Hvem får kalle funksjonene ----------
+-- Postgres lar alle, også de som ikke er logget inn, kalle nye funksjoner. Her får hver funksjon bare dem som trenger den.
+-- Hjelpefunksjonene brukes av radreglene og trengs derfor av innloggede. Utløserfunksjonene kalles av databasen selv.
+-- (les_invitasjon og epost_er_invitert er de eneste som er åpne for uinnloggede, se «Invitasjoner» over.)
+revoke execute on function
+  public.er_medlem(), public.er_admin(), public.min_person(), public.ser_alt(), public.synlige_ider(),
+  public.fil_er_privat(text), public.kan_redigere(uuid), public.kan_slette(uuid),
+  public.kan_endre_relasjon(text, uuid, uuid), public.kan_redigere_sti(text),
+  public.er_datokode(text), public.gammel_dato_til_kode(text),
+  public.sjekk_relasjon(), public.stemple(), public.logg_endring(), public.sjekk_filsti()
+  from public, anon, authenticated;
+grant execute on function
+  public.er_medlem(), public.er_admin(), public.min_person(), public.ser_alt(), public.synlige_ider(),
+  public.fil_er_privat(text), public.kan_redigere(uuid), public.kan_slette(uuid),
+  public.kan_endre_relasjon(text, uuid, uuid), public.kan_redigere_sti(text), public.er_datokode(text)
+  to authenticated, service_role;
+
 -- ---------- Bildelagring ----------
 
 insert into storage.buckets (id, name, public)
 values ('bilder', 'bilder', false)
 on conflict (id) do nothing;
+-- Nettsiden laster bare opp JPEG og PDF. Grensene stopper alt annet, og filer som er urimelig store.
+update storage.buckets set file_size_limit = 20971520, allowed_mime_types = array['image/jpeg', 'application/pdf']
+where id = 'bilder';
 
 -- En fil kan ses av den som ser vedlegget (person_bilder) eller personen som har den som
 -- profilbilde. Oppslagene går gjennom radreglene til brukeren selv, så filene følger nøyaktig
