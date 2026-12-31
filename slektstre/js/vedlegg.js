@@ -72,6 +72,9 @@ function ogsaOm(personer) {
   return ['Også om: ', ...personLenker(personer.slice(0, VIS_OGSA)), flere];
 }
 const utLenke = (href, tekst) => h('a', { href, target: '_blank', rel: 'noopener noreferrer' }, tekst);
+// Lenken er skrevet inn av noen. Databasen slipper bare inn vanlige nettadresser, og her sjekkes det én gang til,
+// så noe annet (for eksempel javascript:) aldri kan bli en lenke man trykker på.
+const nettadresse = (lenke) => (typeof lenke === 'string' && /^https?:\/\//i.test(lenke.trim()) ? lenke.trim() : null);
 
 function metaTekst(v) {
   return [v.dato ? visDato(v.dato) : null, v.kilde].filter(Boolean).join(' · ');
@@ -83,7 +86,7 @@ function forhandsvisning(app, p, v) {
       h('img', { src: v.url, alt: '', loading: 'lazy', decoding: 'async' }));
   }
   const ikon = h('span', { 'aria-hidden': 'true' }, IKON[v.type] || IKON.dokument);
-  const url = v.url || v.lenke;
+  const url = v.url || nettadresse(v.lenke);
   return url
     ? h('a', { class: 'vedlegg-forhand ikon', href: url, target: '_blank', rel: 'noopener noreferrer', 'aria-label': `Åpne ${navnPaVedlegg(v)}` }, ikon)
     : h('span', { class: 'vedlegg-forhand ikon' }, ikon);
@@ -94,7 +97,7 @@ function vedleggTekst(app, p, v, ...ekstra) {
   const andre = andrePersoner(app, p, v);
   const lenker = [
     erPdf(v) && v.url ? utLenke(v.url, 'Åpne PDF') : null,
-    v.lenke ? utLenke(v.lenke, 'Åpne kilden ↗') : null
+    nettadresse(v.lenke) ? utLenke(nettadresse(v.lenke), 'Åpne kilden ↗') : null
   ].filter(Boolean);
   return h('div', { class: 'vedlegg-tekst' },
     h('strong', { class: 'vedlegg-tittel' }, navnPaVedlegg(v), v.privat ? h('span', { class: 'merke privat-merke', title: 'Bare synlig for admin' }, 'Privat') : null),
@@ -161,7 +164,7 @@ export function visTekstbilder(app, p, plasser, liste, finnes) {
     el.replaceChildren(
       h('button', { type: 'button', class: 'tekst-bilde-knapp', 'aria-label': `Vis ${navnPaVedlegg(v)} større`, onclick: () => visLysbilde(app, p, v) },
         img),
-      h('figcaption', {}, navn, v.kilde ? h('span', { class: 'tekst-bilde-kilde' }, v.lenke ? utLenke(v.lenke, v.kilde) : v.kilde) : null));
+      h('figcaption', {}, navn, v.kilde ? h('span', { class: 'tekst-bilde-kilde' }, nettadresse(v.lenke) ? utLenke(nettadresse(v.lenke), v.kilde) : v.kilde) : null));
     ved(el, b);
     visNaarNaer(img, v.id, v.url);
     el.hidden = false;
@@ -206,7 +209,7 @@ export function visLysbilde(app, p, v) {
     h('span', { class: 'lysbilde-lenker' },
       storre,
       v.type !== 'bilde' ? utLenke(v.url, 'Åpne i full størrelse ↗') : null,
-      v.lenke ? utLenke(v.lenke, 'Åpne kilden ↗') : null)
+      nettadresse(v.lenke) ? utLenke(nettadresse(v.lenke), 'Åpne kilden ↗') : null)
   ].filter(Boolean);
   const boks = h('div', { class: 'lysbilde', role: 'dialog', 'aria-label': navnPaVedlegg(v), onclick: lukk },
     h('figure', {}, img, h('figcaption', {}, ...tekst)),

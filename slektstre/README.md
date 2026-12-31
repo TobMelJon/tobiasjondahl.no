@@ -329,6 +329,11 @@ bildelagring. Du trenger ingen egen server.
    enklere enn en lenke, særlig på mobil, der lenken ofte åpnes i en annen nettleser. Sett emnet
    (*Subject*) til `Innloggingskode til Slekta vår`.
 
+   Malene **må** ha koden (`{{ .Token }}`) og ikke en lenke (`{{ .ConfirmationURL }}`): siden logger
+   aldri inn fra en lenke. Det er med vilje. Kunne en lenke logge inn, kunne hvem som helst sendt en
+   lenke som byttet hvem som er logget inn i nettleseren din. Åpner noen en slik lenke likevel, ryddes
+   den bort, og siden ber om koden.
+
    ```html
    <h2>Innloggingskode til Slekta vår</h2>
    <p>Skriv inn denne koden på siden der du ba om den:</p>
@@ -353,8 +358,8 @@ bildelagring. Du trenger ingen egen server.
     trykk *Lag lenke* ved for eksempel søsteren din, og send lenken til henne på SMS eller e-post.
     - Hun åpner lenken, skriver e-posten sin og får en kode. Når hun er logget inn, blir hun koblet til
       karakteren sin og kommer rett til sin egen side.
-    - Invitasjonen følger med i e-posten. Trykker hun på en lenke i e-posten i stedet for å skrive koden,
-      virker det derfor også når lenken åpnes i en annen nettleser (for eksempel inne i e-postappen).
+    - Koden i e-posten skrives inn i den nettleseren hun åpnet invitasjonen i. Da følger invitasjonen med.
+      Logger hun inn i en annen nettleser, limer hun inn invitasjonslenken på siden (se neste punkt).
     - Havner hun likevel på *Ikke tilgang ennå*, står det der hvorfor invitasjonen ikke virket, og hun kan
       lime inn invitasjonslenken fra SMS-en rett på den siden.
     - **Uten lenke:** trykk *Koble e-post* ved personen og skriv e-posten de logger inn med. Har de

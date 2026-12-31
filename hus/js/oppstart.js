@@ -32,9 +32,19 @@ const HENT_HVERT = 20000;
 const invitert = new URLSearchParams(location.search).has('invitert');
 let api = null, lager = null, runde = 0, klokke = 0;
 
-/* En utgått lenke fra e-posten kommer tilbake med feilen i adressen */
+/* Innloggingen skjer bare med koden i e-posten, aldri med en lenke. Står det en innlogging eller en feil fra en lenke i
+   adressen (#access_token=... eller #error=...), tas den bort uten å bli brukt, og teksten i den vises aldri. */
 let melding = '';
-if (/[#&]error(_code)?=/.test(location.hash)) { melding = 'Lenken i e-posten er brukt eller har gått ut. Be om en ny kode.'; history.replaceState(null, '', location.pathname + location.search); }
+{
+  const FRA_LENKE = ['access_token', 'refresh_token', 'error', 'error_code', 'error_description', 'expires_in', 'expires_at', 'token_type', 'provider_token', 'provider_refresh_token', 'sb'];
+  const hash = new URLSearchParams(location.hash.replace(/^#/, '')), sok = new URLSearchParams(location.search), fraLenke = (p) => FRA_LENKE.slice(0, 5).some((n) => p.has(n));
+  if (fraLenke(hash) || fraLenke(sok)) {
+    for (const n of FRA_LENKE) sok.delete(n);
+    const rest = sok.toString();
+    history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + (fraLenke(hash) ? '' : location.hash));
+    melding = 'Lenken virket ikke. Logg inn med koden i e-posten.';
+  }
+}
 
 function vis(skjerm) { ui.mode = 'stengt'; ui.skjerm = skjerm; SV.render(); }
 

@@ -7,10 +7,11 @@ import { vilHaDemo } from './lager.js';
 export async function lagApi() {
   if (!vilHaDemo() && SUPABASE_URL && SUPABASE_ANON_KEY) {
     await lastSkript(new URL('../vendor/supabase.js', import.meta.url).href);
-    // «implicit»: lenken i e-posten virker i hvilken som helst nettleser, ikke bare i den du ba
-    // om koden fra (slik «pkce» krever). Det gjør at folk kan trykke på lenken fra mobilen.
+    // Innloggingen skjer bare med koden i e-posten. Siden leser derfor aldri en innlogging fra adressen
+    // (detectSessionInUrl: false). Ellers kunne en lenke utenfra byttet hvem som er logget inn i nettleseren,
+    // og neste invitasjon som ble åpnet der, ville gått til feil bruker.
     return new SupabaseApi(window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-      auth: { flowType: 'implicit', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+      auth: { flowType: 'implicit', persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
     }));
   }
   return new DemoApi();

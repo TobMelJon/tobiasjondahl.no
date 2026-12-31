@@ -139,6 +139,10 @@ export class DemoApi {
     localStorage.setItem(OKT, id);
   }
 
+  harLagretInnlogging() {
+    return !!this.brukerId();
+  }
+
   async loggUt() {
     localStorage.removeItem(OKT);
     this.lyttere.forEach((cb) => setTimeout(cb, 0));
