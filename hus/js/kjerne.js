@@ -30,7 +30,10 @@ const HYPSTATUS = ['åpen', 'bekreftet', 'avkreftet'];
 const KABEL_MAKS = { 1.5: 13, 2.5: 16, 4: 25, 6: 32, 10: 50, 16: 63 };
 
 /* ---------- tilstand ---------- */
-const S = Object.fromEntries(COLLS.map(c => [c, {}]));
+/* Samlingene arver ingenting (Object.create(null)). Da finnes bare radene vi har lagt inn selv: en adresse som #saker/__proto__
+   eller #kurser/runde/constructor treffer ikke det alle objekter i JavaScript har fra før. Av samme grunn kan ingen rad hete noe slikt. */
+const tom = () => Object.create(null), gyldigId = id => typeof id === 'string' && !!id && !(id in Object.prototype);
+const S = Object.assign(tom(), Object.fromEntries(COLLS.map(c => [c, tom()])));
 const ui = {
   view: 'oversikt', mode: 'starter', skjerm: null, readOnly: false, demo: false,
   sakId: null, bareUkjent: false, visLoste: false, medLoste: false,
@@ -281,6 +284,7 @@ let grunnlag = null;
 const bilde = () => Object.fromEntries(COLLS.map(c => [c, { ...S[c] }]));
 function lagre(coll, id, data) {
   if (!lager || ui.readOnly) { toast('Du kan bare lese her.'); return null; }
+  if (!COLLS.includes(coll) || !gyldigId(id)) return null;
   const fra = (grunnlag || S)[coll][id] || null, g = lager.skriv(coll, id, data, fra);
   if (g && SV.steg) SV.steg.noter(coll, id, fra, data, g);
   return g;
@@ -290,13 +294,13 @@ const write = (coll, id, data) => lagre(coll, id, data);
 const remove = (coll, id) => (S[coll][id] ? lagre(coll, id, null) : null);
 /* Kalles av laget når en rad skal vises annerledes: egne endringer med en gang, andres når de kommer. */
 function settRad(coll, id, data) {
-  if (!S[coll]) return;
+  if (!COLLS.includes(coll) || !gyldigId(id)) return;
   if (data) S[coll][id] = data; else delete S[coll][id];
   SV.dataNr++;
   if (klar()) scheduleRender();
 }
 function kobleTil(l) { lager = SV.lager = l; }
-function tomAlt() { for (const c of COLLS) S[c] = {}; SV.dataNr++; ui.sakId = null; if (SV.steg) SV.steg.nullstill(); }
+function tomAlt() { for (const c of COLLS) S[c] = tom(); SV.dataNr++; ui.sakId = null; if (SV.steg) SV.steg.nullstill(); }
 function endreSak(id, fn) { const x = clone(S.saker[id]); fn(x); x.oppdatert = today(); return write('saker', id, x); }
 
 /* ---------- tegning ---------- */

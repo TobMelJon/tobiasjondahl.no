@@ -20,9 +20,16 @@ Stegene står også i appen, under Innstillinger, «Homey Pro».
 3. Velg bare disse rettighetene. De tre på første linje brukes i dag. Resten er til strøm og flyter senere.
    - `homey.device.readonly`, `homey.device.control`, `homey.zone.readonly`
    - `homey.energy.readonly`, `homey.flow.readonly`, `homey.flow.start`
-4. Lim inn adresse og nøkkel i Innstillinger, under «Homey Pro», og trykk «Test forbindelsen». Aldri i chat, epost eller repoet.
+4. Logg inn i huset, og lim inn adresse og nøkkel i Innstillinger, under «Homey Pro». Trykk «Test forbindelsen». Aldri i chat, epost eller repoet.
 
-Nøkkelen ligger bare i nettleseren på den enheten. Alle som kan bruke den nettleseren, kan også bruke nøkkelen. Mistes telefonen, slettes nøkkelen i Homey.
+## Hvem som kan bruke nøkkelen
+
+- Nøkkelen ligger bare i nettleseren på den enheten, og hører til den som limte den inn.
+- Appen bruker den bare mens den personen er logget inn. Ingen andre som logger inn i samme nettleser får bruke den.
+- «Logg ut» sletter nøkkelen fra enheten. Da må den limes inn på nytt neste gang.
+- Eksempelhuset (`?demo`) har ingen innlogging. Der brukes nøkkelen aldri, og den kan ikke limes inn der. Det samme gjelder forslagssidene når ingen er logget inn.
+- En som bare kan lese i huset, kan se enhetene med sin egen nøkkel, men ikke styre dem herfra.
+- Nøkkelen står i klartekst i nettleserens lager. Den som kan låse opp enheten mens du er logget inn, kan bruke den. Mistes telefonen, slettes nøkkelen i Homey («Settings», «API Keys»). Å ta bort en person i appen sletter ikke en nøkkel i nettleseren deres: den må også slettes i Homey.
 
 ## Slik virker det
 

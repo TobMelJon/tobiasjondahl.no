@@ -5,6 +5,7 @@ import { lesKopi, skrivKopi, slettKopier } from './kopi.js';
 import { brukFiler, venterFiler, glemFiler, sendFiler } from './filer.js';
 import { sporOm, settNavn } from './endringer.js';
 import { brukInnstillinger, friskOpp } from './innstillinger.js';
+import { hvem as homeyFor, glemHomey } from './smart.js';
 import './import.js';
 import './tre-d.js';
 import './kartlegg.js';
@@ -52,7 +53,7 @@ function steng() {
   runde++;
   clearInterval(klokke);
   if (lager) lager.stopp();
-  lager = null; SV.kobleTil(null); SV.tomAlt(); brukFiler(null);
+  lager = null; SV.kobleTil(null); SV.tomAlt(); brukFiler(null); homeyFor(null);
   for (const id of ['dlg', 'spor']) { const d = document.getElementById(id); if (id === 'spor') d.replaceChildren(); if (d.open) d.close(); }
 }
 
@@ -76,12 +77,14 @@ async function start() {
     const ko = koLager(bruker.id);
     const loggUt = async () => {
       if (((lager && !await lager.ferdig()) || await venterFiler()) && !confirm('Noe er ikke sendt ennå, og blir borte hvis du logger ut nå. Logge ut likevel?')) return;
-      steng(); ko.tom(); await slettKopier(); await glemFiler(bruker.id); SV.glemHusbilde(); await api.loggUt(); start();
+      /* Den som logger ut, forlater enheten: da skal heller ikke Homey-nøkkelen eller adressen fra utskriften ligge igjen her */
+      steng(); ko.tom(); await slettKopier(); await glemFiler(bruker.id); SV.glemHusbilde(); glemHomey(); SV.glemUtskrift(); await api.loggUt(); start();
     };
     const meg = await spor(() => api.start(), kopi && { rolle: kopi.rolle }); if (avbrutt()) return;
-    if (!meg || !meg.rolle) { await slettKopier(); vis(ingenTilgang({ epost: bruker.epost, provIgjen: start, loggUt })); return; }
+    if (!meg || !meg.rolle) { await slettKopier(); SV.glemHusbilde(); vis(ingenTilgang({ epost: bruker.epost, provIgjen: start, loggUt })); return; }
 
     ui.readOnly = meg.rolle === 'leser'; ui.demo = api.erDemo;
+    homeyFor(api.erDemo ? null : bruker.id, meg.rolle !== 'leser'); // eksempelhuset har ingen innlogging, og får aldri bruke nøkkelen
     brukFiler(api, bruker.id);
     let folk = new Map();
     const hentTilgang = async () => { const t = await api.hentTilgang(); folk = new Map(t.medlemmer.map((m) => [m.brukerId, m.epost])); return t; };

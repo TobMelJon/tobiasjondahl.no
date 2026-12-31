@@ -49,6 +49,11 @@ const ETASJE = { stue: '1. etasje', kjokken: '1. etasje', bad: '1. etasje', gang
 /* ---------- Homey Pro på hjemmenettet ---------- */
 /* Adressen og nøkkelen ligger bare i denne nettleseren. De sendes aldri til databasen, og nøkkelen går bare til en adresse på hjemmenettet. */
 const LAGER = 'hus-homey', SIST = 'hus-homey-sist', HVERT = 5000, FRIST = 6000;
+/* Nøkkelen hører til den som limte den inn, og brukes bare mens den personen er logget inn. Appen sier hvem som er inne med hvem():
+   id-en til den som er logget inn, eller null når ingen er det. Eksempelhuset har ingen innlogging, så der brukes nøkkelen aldri.
+   Uten dette kunne hvem som helst ved denne nettleseren styrt huset fra eksempelhuset, uten å logge inn.
+   styr = false er en som bare kan lese: da vises enhetene, men ingenting kan styres. */
+let inne = null, kanStyre = false;
 const les = k => { try { return JSON.parse(localStorage.getItem(k)) || null; } catch { return null; } }, skriv = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
 /* 192.168.1.20, 192-168-1-20.homey.homeylocal.com og hele adressen godtas. Alt utenfor hjemmenettet gir ''. */
 export function homeyAdresse(tekst) {
@@ -85,9 +90,10 @@ function fraHomey(liste, soner) {
   });
 }
 let homeyListe = null, tilstand = { ok: null, feil: '', kode: '', tid: 0 };
+const nokkelen = () => { const k = inne ? les(LAGER) : null; return k && k.paa && k.bruker === inne ? k : null; };
 async function hentHomey() {
-  const k = les(LAGER); if (!k || !k.paa) return;
-  try { const [d, z] = await Promise.all([kall(k, 'GET', 'devices/device'), kall(k, 'GET', 'zones/zone').catch(() => ({}))]); const naa = les(LAGER); if (!naa || !naa.paa || naa.adresse !== k.adresse) return; const foer = homeyListe; homeyListe = fraHomey(d, z); tilstand = { ok: true, feil: '', kode: '', tid: Date.now() }; skriv(SIST, { tid: tilstand.tid, enheter: homeyListe }); meld(foer, homeyListe); } catch (e) { tilstand = { ...tilstand, ok: false, feil: e.message, kode: e.kode || 'svar' }; }
+  const k = nokkelen(); if (!k) return;
+  try { const [d, z] = await Promise.all([kall(k, 'GET', 'devices/device'), kall(k, 'GET', 'zones/zone').catch(() => ({}))]); const naa = nokkelen(); if (!naa || naa.adresse !== k.adresse) return; const foer = homeyListe; homeyListe = fraHomey(d, z); tilstand = { ok: true, feil: '', kode: '', tid: Date.now() }; skriv(SIST, { tid: tilstand.tid, enheter: homeyListe, bruker: k.bruker }); meld(foer, homeyListe); } catch (e) { tilstand = { ...tilstand, ok: false, feil: e.message, kode: e.kode || 'svar' }; }
   for (const f of statusLyttere) f(status());
 }
 /* Homey vet ikke om rommene våre. En kobling som er lagt inn i husdataene (homey: '<id>') vinner, ellers brukes navnet på sonen. */
@@ -103,11 +109,11 @@ function medSted(l) {
 
 /* ---------- det de andre bruker ---------- */
 /* 'eksempel' eller 'homey'. Er kilden eksempel, skal det stå der tallene vises. */
-export function kilde() { const k = les(LAGER); return k && k.paa ? 'homey' : 'eksempel'; }
+export function kilde() { return nokkelen() ? 'homey' : 'eksempel'; }
 /* Alle enhetene slik de er nå. Listen er en kopi og kan endres fritt. */
 export function enheter() {
   if (kilde() === 'eksempel') return eksempelEnheter();
-  if (!homeyListe) { const s = les(SIST); homeyListe = s && Array.isArray(s.enheter) ? s.enheter : []; if (s && !tilstand.tid) tilstand.tid = s.tid || 0; }
+  if (!homeyListe) { const g = les(SIST), s = g && g.bruker === inne ? g : null; homeyListe = s && Array.isArray(s.enheter) ? s.enheter : []; if (s && !tilstand.tid) tilstand.tid = s.tid || 0; }
   return medSted(homeyListe).map(e => ({ ...e, evner: { ...e.evner } }));
 }
 /* Strømmen i dag, time for time: [{ time, kwh, hel }], siste er timen vi er i. null når kilden ikke har historikk: Homey gir oss bare det som er nå. */
@@ -139,7 +145,8 @@ export async function sett(id, evne, verdi) {
   const e = enheter().find(x => x.id === id); if (!e || !(evne in e.evner) || typeof verdi !== KAN_SETTES[evne] || Number.isNaN(verdi)) throw new HomeyFeil('verdi', 'Dette kan ikke styres herfra.');
   if (evne === 'dim' || evne === 'windowcoverings_set') verdi = Math.max(0, Math.min(1, verdi)); if (evne === 'target_temperature') verdi = Math.max(5, Math.min(30, verdi));
   if (kilde() === 'eksempel') { const foer = eksempelEnheter(); satt[id] = { ...(satt[id] || {}), [evne]: verdi }; if (evne === 'dim' && 'onoff' in e.evner) satt[id].onoff = verdi > 0; forrige = eksempelEnheter(); meld(foer, forrige); return; }
-  await kall(les(LAGER), 'PUT', `devices/device/${encodeURIComponent(id)}/capability/${encodeURIComponent(evne)}`, { value: verdi });
+  if (!kanStyre) throw new HomeyFeil('lese', 'Du kan bare se her.');
+  await kall(nokkelen(), 'PUT', `devices/device/${encodeURIComponent(id)}/capability/${encodeURIComponent(evne)}`, { value: verdi });
   const foer = homeyListe; homeyListe = homeyListe.map(x => (x.id === id ? { ...x, evner: { ...x.evner, [evne]: verdi } } : x)); meld(foer, homeyListe);
 }
 /* Gi modulen husdataene ({ rom, punkter }), så enhetene havner i riktige rom også i et annet hus enn eksempelhuset. */
@@ -155,8 +162,16 @@ export function lyttStatus(fn) { statusLyttere.add(fn); return () => statusLytte
 export async function testHomey(adresse, nokkel) {
   try { const l = await kall({ adresse, nokkel: String(nokkel || '').trim() }, 'GET', 'devices/device'); const n = Object.keys(l || {}).length; return { ok: true, kode: 'ok', tekst: `Fant Homey og ${n} ${n === 1 ? 'enhet' : 'enheter'}.`, antall: n }; } catch (e) { return { ok: false, kode: e.kode || 'svar', tekst: e.kode ? e.message : TEKST.svar, antall: 0 }; }
 }
-/* Slås bare på av den som eier Homey, etter en vellykket prøve. Svaret er false når nettleseren ikke vil lagre. */
-export function brukHomey(adresse, nokkel) { const a = homeyAdresse(adresse); if (!a || !nokkel) return false; const ok = skriv(LAGER, { adresse: a, nokkel: String(nokkel).trim(), paa: true }); homeyListe = null; omstart(); return ok; }
+/* Appen sier hvem som bruker den nå. Bytter det, begynner modulen på nytt med nøkkelen til den som er inne, eller med eksempelet. */
+export function hvem(id, styr = true) {
+  const ny = id ? String(id) : null, byttet = ny !== inne; inne = ny; kanStyre = !!ny && !!styr;
+  /* en nøkkel fra før den ble knyttet til en bruker, går til den første som logger inn og kan endre i huset */
+  const k = les(LAGER), arvet = !!(k && k.paa && !k.bruker && kanStyre); if (arvet) skriv(LAGER, { ...k, bruker: inne });
+  if (!byttet && !arvet) return;
+  homeyListe = null; tilstand = { ok: null, feil: '', kode: '', tid: 0 }; omstart();
+}
+/* Slås bare på av den som eier Homey, etter en vellykket prøve. Svaret er false når nettleseren ikke vil lagre, eller ingen er logget inn. */
+export function brukHomey(adresse, nokkel) { const a = homeyAdresse(adresse); if (!a || !nokkel || !inne) return false; const ok = skriv(LAGER, { adresse: a, nokkel: String(nokkel).trim(), paa: true, bruker: inne }); homeyListe = null; omstart(); return ok; }
 export function glemHomey() { skriv(LAGER, null); skriv(SIST, null); homeyListe = null; tilstand = { ok: null, feil: '', kode: '', tid: 0 }; omstart(); }
 /* Bare for testene */
 export const _test = { klokke: f => { klokke = f || (() => new Date()); }, fraHomey, slag };

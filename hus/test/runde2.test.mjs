@@ -27,6 +27,9 @@ test('vurder: skiller nytt, ulikt og likt, og avviser rot', () => {
   assert.deepEqual(v.nye.map((x) => x.samling + '/' + x.id), ['meta/veiledning', 'rom/Rom.Ærlig 1', 'dokumenter/gml']); assert.deepEqual(v.ulike.map((x) => x.id), ['hus']); assert.equal(v.like, 1); assert.equal(v.utenFil, 1); assert.deepEqual(v.ukjente, ['ukjent']);
   for (const x of ['tull', '[]', '{}', '{"rom":[]}']) assert.ok(vurder(x, {}, SAMLINGER).feil, x);
   assert.deepEqual(vurder('{"rom":{"a/b":{},"c":3}}', { rom: {} }, SAMLINGER).ugyldige, ['rom/a/b', 'rom/c']);
+  /* navn alle objekter har fra før, er ikke rader: de tas ikke inn, og «constructor» regnes ikke som en rad som finnes */
+  const lurt = vurder('{"rom":{"__proto__":{"navn":"x"},"constructor":{"navn":"y"},"prototype":{"navn":"z"},"toString":{"navn":"Bod"}}}', { rom: {} }, SAMLINGER);
+  assert.deepEqual(lurt.ugyldige, ['rom/__proto__', 'rom/constructor', 'rom/toString']); assert.deepEqual(lurt.nye.map((r) => r.id), ['prototype']); assert.equal(lurt.ulike.length, 0); assert.equal({}.navn, undefined);
 });
 
 test('import: forhåndsvisning lagrer ingenting, id-ene beholdes, ingenting slettes, og alt kan angres', async () => {

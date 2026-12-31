@@ -13,25 +13,26 @@ const ETASJER = ['Kjeller / sokkel', '1. etasje', '2. etasje', 'Loft', 'Ute', 'I
 const MND = ['januar', 'februar', 'mars', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'desember'];
 
 export const S = Object.fromEntries(SAMLINGER.map(c => [c, {}]));
-export const hus = { demo: true, melding: '' };
+export const hus = { demo: true, melding: '', bruker: null, styr: false }; // bruker og styr: hvem som er logget inn, og om de kan endre. Homey-nøkkelen brukes bare for dem (se hvem() i smart.js)
 export const LAGRES_IKKE = 'Dette er et forslag. Det du legger inn, blir ikke lagret.';
 
 /* ---------- Henting ---------- */
 const innlogget = () => { try { return !!SUPABASE_URL && Object.keys(localStorage).some(k => /^sb-.*-auth-token$/.test(k)); } catch { return false; } };
-const fyll = rader => { for (const c of SAMLINGER) S[c] = {}; for (const r of rader) if (S[r.samling] && r.data) S[r.samling][r.id] = r.data; };
+/* Bare kjente samlinger, og ingen rad med et navn alle objekter har fra før (__proto__, constructor …) */
+const fyll = rader => { for (const c of SAMLINGER) S[c] = {}; for (const r of rader) if (SAMLINGER.includes(r.samling) && r.data && typeof r.id === 'string' && !(r.id in Object.prototype)) S[r.samling][r.id] = r.data; };
 
 export async function hentHuset() {
     if (!new URLSearchParams(location.search).has('demo') && innlogget()) {
         try {
             const { lagApi } = await import('../js/api.js'), api = await lagApi();
-            let bruker = null, rader = null;
-            try { bruker = await api.hentBruker(); if (bruker) rader = (await api.hent(0)).rader; } catch (e) {
+            let bruker = null, rader = null, rolle = null;
+            try { bruker = await api.hentBruker(); if (bruker) { rader = (await api.hent(0)).rader; rolle = ((await api.start().catch(() => null)) || {}).rolle || null; } } catch (e) {
                 // Uten nett: kopien husappen har på enheten
                 const lokal = api.lokalBruker(), { lesKopi } = await import('../js/kopi.js'), k = lokal && await lesKopi(lokal.id);
                 if (!k) throw e;
-                rader = k.rader; hus.melding = 'Uten nett. Du ser huset slik det var sist.';
+                bruker = lokal; rader = k.rader; rolle = k.rolle || null; hus.melding = 'Uten nett. Du ser huset slik det var sist.';
             }
-            if (rader && rader.length) { fyll(rader); hus.demo = false; return hus; }
+            if (rader && rader.length) { fyll(rader); Object.assign(hus, { demo: false, bruker: bruker.id, styr: !!rolle && rolle !== 'leser' }); return hus; }
         } catch { hus.melding = 'Fikk ikke hentet huset ditt, så dette er eksempelhuset.'; }
     }
     const d = demoData();

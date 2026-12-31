@@ -1,13 +1,13 @@
 // Lysene og varmen i huset. Enhetene kommer fra hus/js/smart.js. I eksempelet kan alle lampene tennes og slukkes, og ingenting av det lagres.
-import { S, liste, punkterI, nb, h } from '../felles.js';
-import { koble, kilde, enheter, lytt, sett } from '../../js/smart.js';
+import { S, hus, liste, punkterI, nb, h } from '../felles.js';
+import { koble, kilde, enheter, lytt, sett, hvem } from '../../js/smart.js';
 
 const eks = () => kilde() === 'eksempel', klem = (x, a, b) => Math.max(a, Math.min(b, x)), grad = t => nb(Math.round(t * 10) / 10) + '°';
 let alt = [], valgt = {}, niva = {}, kveld = true, gjelder = null, si = () => {};
 const enhet = id => alt.find(e => e.punkt === id && 'onoff' in e.evner), lamper = rom => liste('punkter').filter(p => p.type === 'Lys' && (!rom || rom.has(p.romId)));
 const paa = id => { const e = !eks() && enhet(id); return e ? !!e.evner.onoff : valgt[id] ?? kveld; };
 
-export function start(fn) { si = fn; koble({ rom: S.rom, punkter: S.punkter }); alt = enheter(); if (!eks()) lytt(() => { alt = enheter(); si(); }); }
+export function start(fn) { si = fn; hvem(hus.demo ? null : hus.bruker, hus.styr); koble({ rom: S.rom, punkter: S.punkter }); alt = enheter(); if (!eks()) lytt(() => { alt = enheter(); si(); }); }
 /** Kvelden kommer eller går: da begynner alle lampene på nytt */
 export const settKveld = k => { if (k !== kveld) valgt = {}; kveld = k; };
 export const kanTennes = id => eks() || !!enhet(id);
