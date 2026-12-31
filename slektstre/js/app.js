@@ -140,7 +140,7 @@ async function start() {
     history.replaceState(null, '', location.pathname + (sok ? '?' + sok : '') + location.hash);
   }
 
-  const innloggingsfeil = lesInnloggingsfeil();
+  const lenkeforsok = ryddInnloggingFraAdressen();
 
   try {
     app.api = await lagApi();
@@ -155,30 +155,22 @@ async function start() {
   app.api.paaInnloggingEndret(() => oppfrisk());
   koblGrensesnitt();
   await oppfrisk();
-  if (innloggingsfeil) melding(innloggingsfeil, 'feil', { varighet: 12000 });
-  // En lenke som ikke virket (for eksempel utløpt), blir liggende i adressen: rydd og si fra
-  if (!app.bruker && /access_token=/.test(location.hash)) {
-    history.replaceState(null, '', location.pathname + location.search);
-    melding('Innloggingslenken virket ikke. Be om en ny kode.', 'feil', { varighet: 12000 });
-  }
+  if (lenkeforsok && !app.bruker) melding('Innloggingslenken virket ikke. Logg inn med koden i e-posten.', 'feil', { varighet: 12000 });
 }
 
-// Gikk noe galt med lenken i e-posten, sender Supabase brukeren tilbake med en feil i adressen
-// (#error=...&error_description=...). Les den, fjern den fra adressen og si fra på norsk.
-function lesInnloggingsfeil() {
+// Innloggingen skjer bare med koden i e-posten, aldri med en lenke. Står det likevel en innlogging eller en feil
+// fra en lenke i adressen (#access_token=... eller #error=...), tas den bort uten å bli brukt. Teksten i den vises
+// aldri: den kan komme fra hvem som helst. Svarer true når noe ble ryddet bort.
+const FRA_LENKE = ['access_token', 'refresh_token', 'expires_in', 'expires_at', 'token_type', 'provider_token', 'provider_refresh_token', 'error', 'error_code', 'error_description', 'sb'];
+function ryddInnloggingFraAdressen() {
   const hash = new URLSearchParams(location.hash.replace(/^#/, ''));
   const sok = new URLSearchParams(location.search);
-  const kilde = [hash, sok].find((p) => p.has('error') || p.has('error_code') || p.has('error_description'));
-  if (!kilde) return null;
-  const kode = kilde.get('error_code') || kilde.get('error') || '';
-  const beskrivelse = kilde.get('error_description') || '';
-  for (const n of ['error', 'error_code', 'error_description', 'sb']) sok.delete(n);
+  const fraLenke = (p) => ['access_token', 'refresh_token', 'error', 'error_code', 'error_description'].some((n) => p.has(n));
+  if (!fraLenke(hash) && !fraLenke(sok)) return false;
+  for (const n of FRA_LENKE) sok.delete(n);
   const rest = sok.toString();
-  history.replaceState(null, '', location.pathname + (rest ? '?' + rest : ''));
-  if (kode === 'otp_expired' || /expired|invalid/i.test(beskrivelse)) {
-    return 'Innloggingslenken er brukt eller har gått ut. Be om en ny kode og bruk den nyeste e-posten.';
-  }
-  return `Innloggingen gikk ikke: ${beskrivelse || kode}. Prøv å be om en ny kode.`;
+  history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + (fraLenke(hash) ? '' : location.hash));
+  return true;
 }
 
 let oppfrisker = null;
@@ -188,6 +180,7 @@ function oppfrisk() {
   return oppfrisker;
 }
 
+let varInne = false;
 async function gjorOppfrisk() {
   try {
     app.bruker = await app.api.hentBruker();
@@ -196,8 +189,13 @@ async function gjorOppfrisk() {
       const kode = localStorage.getItem(INVITASJON);
       const invitasjon = kode ? await app.api.lesInvitasjon(kode).catch(() => null) : null;
       visInnlogging(app, $('#innlogging'), { invitasjon, kode, onFerdig: oppfrisk });
+      // Var noen logget inn i denne fanen, og innloggingen nå er borte (logget ut her eller i en annen fane, eller
+      // den tok slutt), lastes siden på nytt. Da ligger ingenting om slekta igjen i fanen for den neste som bruker den.
+      // Er det bare nettet som er borte, ligger innloggingen der fortsatt, og da lastes ikke siden på nytt.
+      if (varInne && !app.api.harLagretInnlogging()) { varInne = false; location.reload(); }
       return;
     }
+    varInne = true;
 
     let nyKarakter = null;
     let invitasjonsfeil = null;
@@ -745,7 +743,7 @@ function koblGrensesnitt() {
     app.fortellingerTil = undefined;
     app.tegnetRot = null;
     app.treRot = null;
-    oppfrisk();
+    oppfrisk(); // viser innloggingen og laster siden på nytt, se gjorOppfrisk
   });
   for (const a of document.querySelectorAll('[data-lukk]')) a.addEventListener('click', () => { $('#meny').open = false; });
   // Menyene i toppfeltet lukkes ved trykk utenfor og med Esc

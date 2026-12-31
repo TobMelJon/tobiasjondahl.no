@@ -130,8 +130,8 @@ export class SupabaseApi {
   }
 
   async sendKode(epost, { nyBruker = false, invitasjon = null } = {}) {
-    // Invitasjonen følger med i lenken i e-posten. Da virker den selv om lenken åpnes i en annen
-    // nettleser enn den invitasjonen ble åpnet i (for eksempel nettleseren inne i e-postappen).
+    // E-posten har bare en kode (se README). Adressen under er den Supabase ville sendt folk til om malen
+    // hadde hatt en lenke. Siden logger aldri inn fra en lenke, men invitasjonen i adressen huskes som ellers.
     const omdirigering = location.origin + location.pathname +
       (invitasjon ? '?invitasjon=' + encodeURIComponent(invitasjon) : '');
     feilVed(await this.sb.auth.signInWithOtp({
@@ -144,8 +144,15 @@ export class SupabaseApi {
     feilVed(await this.sb.auth.verifyOtp({ email: epost, token: kode, type: 'email' }));
   }
 
+  /** Ligger det en innlogging lagret i nettleseren? Sier ikke om den fortsatt virker. */
+  harLagretInnlogging() {
+    try { return !!localStorage.getItem(this.sb.auth.storageKey); } catch { return false; }
+  }
+
+  /** Logger ut på alle enheter. Svarer ikke serveren, logges i alle fall denne enheten ut. */
   async loggUt() {
-    await this.sb.auth.signOut();
+    const { error } = await this.sb.auth.signOut();
+    if (error) await this.sb.auth.signOut({ scope: 'local' });
   }
 
   async hentMeg() {

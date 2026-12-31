@@ -10,8 +10,10 @@ export async function lagApi() {
   }
   const { SupabaseApi } = await import('./api-supabase.js');
   await lastSkript(new URL('../../slektstre/vendor/supabase.js', import.meta.url).href);
+  // Innloggingen skjer bare med koden i e-posten. Siden leser derfor aldri en innlogging fra adressen
+  // (detectSessionInUrl: false), så en lenke utenfra ikke kan bytte hvem som er logget inn i nettleseren.
   return new SupabaseApi(window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-    auth: { flowType: 'implicit', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+    auth: { flowType: 'implicit', persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
   }));
 }
 
