@@ -9,6 +9,8 @@ const NOKKEL = 'hus.utskrift', st = { ark: 'A4', mobler: true, mal: true, ute: n
 try { const g = JSON.parse(localStorage.getItem(NOKKEL) || '{}'); if (ARK[g.ark]) st.ark = g.ark; for (const k of ['mobler', 'mal', 'ute']) if (typeof g[k] === 'boolean') st[k] = g[k]; if (typeof g.adresse === 'string') st.adresse = g.adresse.slice(0, 120); } catch { /* da gjelder standardvalgene */ }
 const husk = () => { try { const { ark, mobler, mal, ute, adresse } = st; localStorage.setItem(NOKKEL, JSON.stringify({ ark, mobler, mal, ute, adresse })); } catch { /* huskes ikke */ } };
 
+/* Ved utlogging: adressen skal ikke ligge igjen på enheten. Valgene for arket får stå. */
+SV.glemUtskrift = () => { st.adresse = ''; husk(); };
 export const adresse = () => st.adresse;
 export const kortE = (e) => (e === 'Kjeller / sokkel' ? 'Sokkel' : e), harPlan = (r) => r.plan && ['x', 'y', 'b', 'd'].every((k) => Number.isFinite(r.plan[k])) && r.plan.b > 0 && r.plan.d > 0;
 export const rommene = (e) => liste('rom').filter((r) => r.etasje === e && harPlan(r)).map((r) => ({ r, ...r.plan }));

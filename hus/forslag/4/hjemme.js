@@ -1,6 +1,6 @@
 // Hjemme: det smarte huset på tavla. Enhetene kommer fra hus/js/smart.js. Strøm over tid, pris og scener finnes ikke der ennå, så de er oppdiktet her og vises bare sammen med eksempelet.
-import { S, sted, nb, h } from '../felles.js';
-import { koble, kilde, enheter, lytt, sett } from '../../js/smart.js';
+import { S, hus, sted, nb, h } from '../felles.js';
+import { koble, kilde, enheter, lytt, sett, hvem } from '../../js/smart.js';
 import { fyllRom, lampe, skala } from './tavle.js';
 
 export const eksempel = () => kilde() === 'eksempel';
@@ -8,7 +8,7 @@ const klem = (x, a, b) => Math.max(a, Math.min(b, x)), grad = t => nb(Math.round
 const erLys = e => e.type === 'lys' || e.type === 'dimmer', har = (e, k) => k in e.evner, sty = e => (har(e, 'onoff') && !(e.type === 'termostat')) || (har(e, 'locked') && eksempel());
 let alt = [];
 /* Kalles når husdataene er hentet, så enhetene havner i riktige rom */
-export const start = () => { koble({ rom: S.rom, punkter: S.punkter }); alt = enheter(); };
+export const start = () => { hvem(hus.demo ? null : hus.bruker, hus.styr); koble({ rom: S.rom, punkter: S.punkter }); alt = enheter(); };
 const iRom = id => alt.filter(e => e.rom === id);
 export const temp = id => { const l = iRom(id).filter(e => har(e, 'measure_temperature')), f = l.find(e => e.type === 'føler') || l[0]; return f ? f.evner.measure_temperature : null; };
 export const naa = () => { const m = alt.find(e => e.type === 'strømmåler'); return m ? kW(m.evner.measure_power) : ''; };

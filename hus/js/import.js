@@ -4,6 +4,8 @@ import { like } from './flett.js';
 import { radnavn, forskjeller, feltnavn } from './endringer.js';
 
 const arr = (o) => o && typeof o === 'object' && !Array.isArray(o);
+/* Navn alle objekter i JavaScript har fra før (__proto__, constructor, toString …). En rad som heter det, ville truffet språket og ikke huset. */
+const sperret = (id) => id in Object.prototype;
 
 /** Ren funksjon: hva skjer hvis denne kopien hentes inn? */
 export function vurder(tekst, S, samlinger) {
@@ -15,8 +17,8 @@ export function vurder(tekst, S, samlinger) {
     if (c === 'eksportert') continue;
     if (!samlinger.includes(c) || !arr(rader)) { ut.ukjente.push(c); continue; }
     for (const [id, data] of Object.entries(rader)) {
-      if (!arr(data) || !id || id.length > 200 || id.includes('/') || JSON.stringify(data).length > 400000) { ut.ugyldige.push(c + '/' + id); continue; }
-      const her = S[c][id];
+      if (!arr(data) || !id || id.length > 200 || id.includes('/') || sperret(id) || JSON.stringify(data).length > 400000) { ut.ugyldige.push(c + '/' + id); continue; }
+      const her = Object.prototype.hasOwnProperty.call(S[c], id) ? S[c][id] : undefined;
       if (!her) ut.nye.push({ samling: c, id, data });
       else if (like(her, data)) { ut.like++; continue; }
       else ut.ulike.push({ samling: c, id, data, her });

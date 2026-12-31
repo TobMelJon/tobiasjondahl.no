@@ -216,9 +216,17 @@ test('Drømmen: valget lagres, samles, kan angres, og fast installasjon er merke
   await s.click('#sv_bad\\:lekkasje_vil'); await s.click('#sv_bad\\:termostat_bestilt'); assert.deepEqual(await M(), { 'bad:lekkasje': 'vil', 'bad:termostat': 'bestilt' }); assert.match(await s.textContent('.sm-samlet:has-text("Bestilt")'), /Elektriker: smart termostat \(bad\)/); await s.waitForSelector('.sm-rad:has-text("vann på gulvet") >> text=Klar');
   await s.click('#sv_bad\\:lekkasje_vil'); assert.deepEqual(await M(), { 'bad:termostat': 'bestilt' }); await s.click('#angre'); assert.equal((await M())['bad:lekkasje'], 'vil');
 });
-test('Homey: feil adresse stoppes før noe sendes, og nøkkelen havner verken i dataene eller i sikkerhetskopien', async () => {
-  const s = await side(MOBIL), ut = []; s.on('request', (r) => ut.push(r.url())); await s.evaluate(() => { location.hash = 'innstillinger'; }); await s.fill('#hk_adresse', 'https://ond.eksempel'); await s.fill('#hk_nokkel', 'prøvenøkkel-123'); await s.click('button:text-is("Test forbindelsen")'); await s.waitForSelector('#homey >> text=Adressen må være');
-  assert.ok(!ut.some((u) => u.includes('ond'))); assert.ok(!(await s.evaluate(() => JSON.stringify(window.SV.S) + JSON.stringify({ ...localStorage }))).includes('prøvenøkkel')); assert.equal(await s.locator('text=Bruk Homey på denne enheten').count(), 0);
+test('Homey i eksempelhuset: nøkkelen tas ikke imot der, for ingen er logget inn. Resten prøves i homeynokkel.test.mjs', async () => {
+  const s = await side(MOBIL); await s.evaluate(() => { location.hash = 'innstillinger'; }); await s.waitForSelector('#homey'); assert.equal(await s.locator('#hk_adresse, #hk_nokkel').count(), 0); assert.match(await s.textContent('#homey'), /logget inn i ditt eget hus/);
+});
+test('søket i planen åpner bare dokumentlenker med https, som dokumentlisten', async () => {
+  const s = await side(MOBIL); await s.evaluate(() => { window.APNET = []; window.open = (u) => { window.APNET.push(u); return null; }; for (const [id, lenke] of [['dx1', 'http://eksempel.no/a'], ['dx2', 'javascript:alert(1)'], ['dx3', 'https://eksempel.no/c']]) window.SV.write('dokumenter', id, { tittel: 'Lenkeprøve ' + id, kategori: 'Annet', lenke, notat: '' }); });
+  /* en lenke som ikke er https, åpnes ikke: da vises dokumentet i lista i stedet */
+  for (const [id, apnes] of [['dx1', false], ['dx2', false], ['dx3', true]]) {
+    await s.evaluate(() => { location.hash = 'plan'; }); await s.fill('#plan_sok', 'Lenkeprøve ' + id); await s.waitForSelector('#plan_treff >> text=Lenkeprøve ' + id); await s.press('#plan_sok', 'Enter');
+    await s.waitForFunction((a) => (a ? window.APNET.length === 1 : window.SV.ui.view === 'dokumenter'), apnes);
+  }
+  assert.deepEqual(await s.evaluate(() => window.APNET), ['https://eksempel.no/c']);
 });
 
 test('snudd tegning: velges på telefon når huset er bredt, teksten står rett, og veggen følger fingeren', async () => {

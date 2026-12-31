@@ -115,6 +115,19 @@ test('mister du tilgangen, stenges appen', async () => {
   assert.equal(await kari.s.evaluate(() => Object.keys(window.SV.S.rom).length), 0);
 });
 
+test('navn alle objekter har fra før (__proto__, constructor, toString): slike rader tas ikke inn, og slike adresser treffer ingenting', async () => {
+  db.sql(`insert into public.hus_rader (samling, id, data, versjon) values ('rom', '__proto__', '{"navn":"Lurerom","etasje":"1. etasje"}', nextval('public.hus_teller')), ('saker', 'constructor', '{"tittel":"Luresak","status":"åpen"}', nextval('public.hus_teller')), ('kurser', 'toString', '{"nr":"99","navn":"Lurekurs"}', nextval('public.hus_teller'));`);
+  const x = await nettleser(); await loggInn(x.s, 'ola@eksempel.no'); await apen(x.s); await lagret(x.s);
+  const ren = () => x.s.evaluate(() => ({ arv: window.SV.COLLS.every((c) => Object.getPrototypeOf(window.SV.S[c]) === null), egne: Object.keys(Object.prototype).length, arvet: (() => { const l = []; for (const k in {}) l.push(k); return l; })(), rom: Object.keys(window.SV.S.rom).includes('__proto__'), sak: Object.keys(window.SV.S.saker).includes('constructor'), kurs: Object.keys(window.SV.S.kurser).includes('toString'), tekst: /Lurerom|Luresak|Lurekurs/.test(document.body.textContent) }));
+  const VENTET = { arv: true, egne: 0, arvet: [], rom: false, sak: false, kurs: false, tekst: false }; assert.deepEqual(await ren(), VENTET);
+  /* en adresse som peker på et slikt navn, viser lista og ingen tom sak, kurs eller rom som kunne blitt lagret */
+  for (const [vei, tekst] of [['saker/__proto__', 'Saken finnes ikke lenger'], ['saker/constructor', 'Saken finnes ikke lenger'], ['kurser/runde/__proto__', 'Kursen finnes ikke lenger'], ['kurser/runde/constructor', 'Kursen finnes ikke lenger'], ['kurser/runde/toString', 'Kursen finnes ikke lenger']]) { await x.s.evaluate((v) => { location.hash = v; }, vei); await x.s.waitForSelector('text=' + tekst); }
+  await x.s.evaluate(() => { location.hash = 'kartlegg/__proto__'; }); await x.s.waitForFunction(() => window.SV.ui.view === 'kartlegg'); assert.equal(await x.s.locator('#f_navn').count(), 0);
+  /* og appen selv lager ingen slik rad, verken ved lagring eller når en rad kommer inn */
+  assert.deepEqual(await x.s.evaluate(() => { const ut = [window.SV.write('rom', '__proto__', { navn: 'x' }), window.SV.write('rom', 'constructor', { navn: 'x' }), window.SV.write('__proto__', 'a', { navn: 'x' })]; window.SV.settRad('rom', '__proto__', { navn: 'x' }); window.SV.settRad('saker', 'hasOwnProperty', { tittel: 'x' }); window.SV.settRad('__proto__', 'a', { navn: 'x' }); return ut; }), [null, null, null]);
+  await lagret(x.s); assert.deepEqual(await ren(), VENTET); assert.equal(db.sql(`select count(*) from public.hus_rader where data->>'navn' = 'x'`), '0'); await x.c.close();
+});
+
 for (const [navn, valg] of [['telefon', MOBIL], ['PC', PC]]) test('demo på ' + navn + ': alle visningene, uten kall ut og uten vannrett rulling', async () => {
   const c = await b.newContext(valg), s = await c.newPage(); vokt(s, feil); const ut = []; s.on('request', (r) => { if (!r.url().startsWith(t.url) && !/^(blob|data):/.test(r.url())) ut.push(r.url()); });
   /* 3D-modulen lages for seg selv, så her står en tom i stedet */
