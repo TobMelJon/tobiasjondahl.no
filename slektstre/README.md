@@ -325,7 +325,25 @@ bildelagring. Du trenger ingen egen server.
    om til det nye formatet. Datoer som ikke kunne tolkes sikkert, får et «?», og det som sto der før,
    legges i *Kilder*.
 3. **E-postinnlogging:** under *Authentication → Sign In / Providers* skal *Email* være på, og
-   *Allow new users to sign up* må være på. Nye brukere ser ingenting før de har brukt en invitasjon.
+   *Allow new users to sign up* må være på. Ellers får heller ikke de du inviterer, laget bruker.
+   Nye brukere ser ingenting før de har brukt en invitasjon.
+
+   **Bare inviterte får lage bruker:** under *Authentication → Hooks*, legg til *Before User Created*,
+   velg *Postgres*, skjemaet `public` og funksjonen `bare_inviterte` (den lages i steg 2), og slå den
+   på. Da lages det bare bruker for
+
+   - en e-post du har koblet til noen i treet med *Koble e-post*,
+   - den som kommer fra en gyldig invitasjonslenke, og
+   - en e-post som står på tilgangslista til huset (`hus/`), når huset bruker samme prosjekt.
+
+   Alle andre får svaret «Den e-posten har ikke tilgang ennå. Hør med Tobias.» Da lages det ingen
+   bruker, og det sendes ingen e-post. De som har bruker fra før, merker ingenting, og brukere du
+   lager selv under *Authentication → Users* (steg 7), går utenom sperren. Slår du den av igjen på
+   samme sted, er alt som før.
+
+   Uten sperren kan hvem som helst lage seg en bruker ved å snakke rett med Supabase. En slik bruker
+   ser ingenting i treet, men blir liggende i brukerlista, og prosjektet sender e-post til adressen
+   som ble oppgitt.
 4. **Egen e-posttjeneste (må til):** Supabase sin innebygde e-post sender bare til folk i
    Supabase-teamet ditt, ikke til familien. Nye gratisprosjekter kan heller ikke endre e-postmalene
    (steg 5) før egen e-posttjeneste er på. Slik er det gjort her, med e-post hos Webhuset:
@@ -440,9 +458,14 @@ Den gamle forsiden ligger på `https://tobiasjondahl.no/`, og slektstreet på
   den nye koden legges ut. Til da viser siden «Rediger» hos slektninger, men databasen sier nei.
 - *Fortellinger* trenger den nyeste `supabase/oppsett.sql` (tabellen `fortellinger`). Til da vises ikke
   menyvalget.
+- Sperren for nye brukere (*Bare inviterte får lage bruker*, steg 3) trenger den nyeste
+  `supabase/oppsett.sql`, og den nye koden må ligge ute før sperren slås på. Siden sender koden fra
+  invitasjonslenken med når brukeren lages, og uten den får ikke de med lenke laget bruker. Bruker
+  huset samme prosjekt, kjør også `hus/supabase/hus.sql` på nytt, så de som står på tilgangslista der,
+  slipper til. Svarer ikke sperren, lages det ingen bruker, og siden ber folk prøve igjen om litt.
 - Innloggingssiden spør databasen om e-posten som skrives inn er koblet til noen i treet (bare ja eller
-  nei), så de får lage bruker. Den som gjetter en e-post, kan altså finne ut om den er invitert, men
-  ikke til hvem, og ser ingenting i treet.
+  nei), så de får lage bruker. Sperren for nye brukere svarer på det samme. Den som gjetter en e-post,
+  kan altså finne ut om den er invitert, men ikke til hvem, og ser ingenting i treet.
 
 ## Filer
 

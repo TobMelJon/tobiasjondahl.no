@@ -11,6 +11,8 @@ export const ROT = join(her, '..', '..');
 
 const LIKNER_SUPABASE = `
 create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
+-- Innloggingstjenesten i Supabase. Den spør public.bare_inviterte før en ny bruker lages, og slipper ikke forbi radreglene.
+create role supabase_auth_admin nologin noinherit;
 create schema auth; create schema storage;
 grant usage on schema auth, storage to anon, authenticated, service_role;
 create table auth.users (id uuid primary key default gen_random_uuid(), email text unique, email_confirmed_at timestamptz, created_at timestamptz default now());

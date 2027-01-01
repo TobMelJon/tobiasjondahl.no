@@ -1135,6 +1135,45 @@ grant execute on function public.les_invitasjon(text), public.epost_er_invitert(
 grant execute on function public.bruk_invitasjon(text), public.koble_epost(uuid, text),
   public.bruk_epost_invitasjon() to authenticated;
 
+-- ---------- Bare inviterte får lage bruker ----------
+-- Supabase spør denne funksjonen rett før en ny bruker lages, når den er slått på under
+-- Authentication → Hooks → Before User Created (se README). Den sier ja til en e-post som er invitert:
+--   * admin har koblet e-posten til noen i treet (Koble e-post), eller
+--   * personen kommer fra en gyldig invitasjonslenke (siden sender koden fra lenken med), eller
+--   * e-posten står på tilgangslista til huset, når huset er satt opp i samme prosjekt (hus/supabase/hus.sql).
+-- Alle andre får nei. Da lages det ingen bruker og sendes ingen e-post, og siden viser teksten under
+-- (den samme som IKKE_TILGANG i js/api-supabase.js). De som har bruker fra før, spørres det aldri om.
+-- Går noe galt i funksjonen, lages det heller ingen bruker. Den må aldri svare NULL: det leses som ja.
+create or replace function public.bare_inviterte(event jsonb) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare
+  e text := lower(trim(coalesce(event -> 'user' ->> 'email', '')));
+  k text := event -> 'user' -> 'user_metadata' ->> 'invitasjon';
+  i_huset boolean;
+begin
+  if e <> '' then
+    -- Gyldig invitasjon som i les_invitasjon: ikke brukt, ikke utløpt, og karakteren er ledig
+    if exists (select 1 from public.invitasjoner i join public.personer p on p.id = i.person_id
+               where (lower(i.epost) = e or i.kode = k)
+                 and i.brukt is null and i.utloper > now() and p.bruker_id is null and p.slettet is null) then
+      return '{}'::jsonb;
+    end if;
+    -- Huset har sin egen liste. Funksjonen finnes bare når hus.sql er kjørt, derfor slås den opp her og nå.
+    if to_regprocedure('public.hus_er_invitert(text)') is not null then
+      execute 'select public.hus_er_invitert($1)' into i_huset using e;
+      if i_huset then
+        return '{}'::jsonb;
+      end if;
+    end if;
+  end if;
+  return jsonb_build_object('error', jsonb_build_object(
+    'http_code', 403, 'message', 'Den e-posten har ikke tilgang ennå. Hør med Tobias.'));
+end $$;
+
+-- Bare innloggingstjenesten (supabase_auth_admin) får kalle den. Ingen andre trenger svaret.
+revoke execute on function public.bare_inviterte(jsonb) from public, anon, authenticated, service_role;
+grant execute on function public.bare_inviterte(jsonb) to supabase_auth_admin;
+
 -- ---------- Hvem får kalle funksjonene ----------
 -- Postgres lar alle, også de som ikke er logget inn, kalle nye funksjoner. Her får hver funksjon bare dem som trenger den.
 -- Hjelpefunksjonene brukes av radreglene og trengs derfor av innloggede. Utløserfunksjonene kalles av databasen selv.
