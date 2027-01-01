@@ -31,6 +31,8 @@ body {
 
 a { color: inherit; }
 [hidden] { display: none !important; }
+/* Alle sifre er like brede, uansett hvilket siffer det er. Gjelder all tekst på siden. */
+*, *::before, *::after { font-variant-numeric: tabular-nums !important; }
 
 .skjult {
     position: absolute !important;

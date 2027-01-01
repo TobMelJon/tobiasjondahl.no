@@ -2,6 +2,8 @@
 @font-face { font-family: "Tittel"; src: url("../../../forside/skrift/tittel.woff2") format("woff2"); font-display: block; }
 :root { color-scheme: light; --papir: #f7efd8; --blekk: #15120c; --svak: #6f6754; --marg: clamp(18px, 2.8vw, 48px); }
 * { box-sizing: border-box; margin: 0; }
+/* Alle sifre er like brede, uansett hvilket siffer det er. Gjelder all tekst på siden. */
+*, *::before, *::after { font-variant-numeric: tabular-nums !important; }
 html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 body { background: var(--papir); color: var(--blekk); font: 400 16px/1.35 "Google Sans Flex", system-ui, sans-serif; -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; }
 button, input { font: inherit; color: inherit; }

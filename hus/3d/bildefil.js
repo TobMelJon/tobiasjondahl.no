@@ -1,4 +1,5 @@
 /* Lagrer visningen som et bilde: himmelen, tegningen og navnene som synes, men ingen knapper. */
+import { tallBredde, tallTekst } from './tall.js';
 
 /* Bakgrunnen er CSS. Her tolkes den og males på lerretet: én farge, linear-gradient ovenfra eller radial-gradient. */
 const deler = s => { const ut = []; let n = 0, d = ''; for (const c of s) { if (c === '(') n++; if (c === ')') n--; if (c === ',' && !n) { ut.push(d.trim()); d = ''; } else d += c; } ut.push(d.trim()); return ut; };
@@ -23,8 +24,8 @@ function navnene(c, lag, rot) {
       const p = getComputedStyle(t.parentElement); if (!t.data.trim() || p.display === 'none' || !parseFloat(p.fontSize)) continue;
       const u = document.createRange(); u.selectNodeContents(t); const q = u.getBoundingClientRect(); if (!q.width) continue;
       c.font = `${p.fontWeight} ${p.fontSize} ${p.fontFamily}`; c.textAlign = 'center'; c.textBaseline = 'middle'; const x = q.left + q.width / 2 - o.left, y = q.top + q.height / 2 - o.top, tekst = t.data.trim();
-      if (s.textShadow !== 'none') { c.lineJoin = 'round'; c.lineWidth = 4; c.strokeStyle = natt ? 'rgba(10,16,32,.6)' : 'rgba(255,250,240,.7)'; c.strokeText(tekst, x, y); }
-      c.fillStyle = p.color; c.fillText(tekst, x, y, q.width + 4);
+      const skygge = s.textShadow !== 'none'; if (skygge) { c.lineJoin = 'round'; c.lineWidth = 4; c.strokeStyle = natt ? 'rgba(10,16,32,.6)' : 'rgba(255,250,240,.7)'; }
+      c.fillStyle = p.color; tallTekst(c, tekst, x, y, { strek: skygge, maks: q.width + 4 });
     }
   }
   c.globalAlpha = 1;
@@ -34,8 +35,8 @@ export function settSammen(tegning, rot, lag, bredde, hoyde, fot) {
   const l = document.createElement('canvas'); l.width = tegning.width; l.height = tegning.height; const c = l.getContext('2d'); if (!c) return null;
   bakgrunn(c, getComputedStyle(rot), l.width, l.height); c.drawImage(tegning, 0, 0); c.scale(l.width / bredde, l.height / hoyde); navnene(c, lag, rot);
   if (fot) {
-    c.font = `500 12.5px ${getComputedStyle(rot).fontFamily}`; c.textAlign = 'left'; c.textBaseline = 'middle'; const linjer = ['']; for (const o of fot.split(' ')) { const p = linjer[linjer.length - 1], n = p ? p + ' ' + o : o; if (p && c.measureText(n).width > bredde - 44) linjer.push(o); else linjer[linjer.length - 1] = n; }
-    const b = Math.max(...linjer.map(s => c.measureText(s).width)) + 20, h = linjer.length * 17 + 10; c.fillStyle = 'rgba(255,255,255,.88)'; rund(c, 12, hoyde - 12 - h, b, h, 6); c.fill(); c.fillStyle = '#1c2024'; linjer.forEach((s, i) => c.fillText(s, 22, hoyde - 12 - h + 14 + i * 17));
+    c.font = `500 12.5px ${getComputedStyle(rot).fontFamily}`; c.textAlign = 'left'; c.textBaseline = 'middle'; const linjer = ['']; for (const o of fot.split(' ')) { const p = linjer[linjer.length - 1], n = p ? p + ' ' + o : o; if (p && tallBredde(c, n) > bredde - 44) linjer.push(o); else linjer[linjer.length - 1] = n; }
+    const b = Math.max(...linjer.map(s => tallBredde(c, s))) + 20, h = linjer.length * 17 + 10; c.fillStyle = 'rgba(255,255,255,.88)'; rund(c, 12, hoyde - 12 - h, b, h, 6); c.fill(); c.fillStyle = '#1c2024'; linjer.forEach((s, i) => tallTekst(c, s, 22, hoyde - 12 - h + 14 + i * 17));
   }
   return l;
 }

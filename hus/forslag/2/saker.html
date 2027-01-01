@@ -11,6 +11,8 @@
 @font-face { font-family: "National Park"; src: url("../skrift/national-park.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
 :root { --ark: #f3f4f0; --strek: #18222c; --svak: #55616b; --rod: #c92f17; }
 * { box-sizing: border-box; margin: 0; }
+/* Alle sifre er like brede, uansett hvilket siffer det er. Gjelder all tekst på siden. */
+*, *::before, *::after { font-variant-numeric: tabular-nums !important; }
 html, body { height: 100%; }
 body { background: var(--ark); color: var(--strek); font: 400 16px/1.3 "National Park", system-ui, sans-serif; -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; }
 button { font: inherit; color: inherit; border: 0; padding: 0; background: none; border-radius: 0; cursor: pointer; text-align: left; }

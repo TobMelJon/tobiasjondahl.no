@@ -11,6 +11,8 @@
 @font-face { font-family: "Sometype Mono"; src: url("../skrift/sometype-mono.woff2") format("woff2"); font-weight: 400 700; font-display: swap; }
 :root { color-scheme: dark; --bunn: #0b0d0e; --plate: #14181a; --strek: #272e31; --tekst: #e8ebe6; --svak: #9aa5a3; --l: #ffb02e; --rosa: #ff6fa8; --rod: #ff6257; --gronn: #6fdc9a; }
 * { box-sizing: border-box; margin: 0; }
+/* Alle sifre er like brede, uansett hvilket siffer det er. Gjelder all tekst på siden. */
+*, *::before, *::after { font-variant-numeric: tabular-nums !important; }
 html, body { height: 100%; }
 body { background: var(--bunn); color: var(--tekst); font: 400 15px/21px "Sometype Mono", ui-monospace, monospace; -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; }
 button { font: inherit; color: inherit; border: 0; padding: 0; background: none; border-radius: 0; cursor: pointer; text-align: left; }

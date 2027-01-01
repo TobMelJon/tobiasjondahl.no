@@ -1,6 +1,8 @@
 @font-face { font-family: "Gabarito"; src: url("../skrift/gabarito.woff2") format("woff2"); font-weight: 400 900; font-display: block; }
 :root { color-scheme: light; --vegg: #35505c; --dyp: #263c46; --lys: #fdf4e3; --brun: #3a2921; --tak: #6b4637; --tre: #c98f58; --lampe: #ffc65a; --bunn: 74px; --panel: 214px; }
 * { box-sizing: border-box; margin: 0; }
+/* Alle sifre er like brede, uansett hvilket siffer det er. Gjelder all tekst på siden. */
+*, *::before, *::after { font-variant-numeric: tabular-nums !important; }
 html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 body { background: var(--vegg); color: var(--lys); font: 400 17px/1.3 "Gabarito", system-ui, sans-serif; -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 button, input { font: inherit; color: inherit; }

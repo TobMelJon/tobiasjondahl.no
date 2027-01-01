@@ -44,21 +44,30 @@ const Skrift = (() => {
     const { knip, tett } = BOKSTAVER;
 
     const info = c => tegn[c] || tegn['-'];
+    /* Sifre får like bred plass uansett hvilket siffer det er: plassen til det bredeste sifferet ved samme vekt og bredde.
+       inn() gjør klart til å lese tegnet c, og sier hvor langt tegningen er flyttet inn for å stå midt i plassen sin. */
+    const siffer = c => c.length === 1 && c >= '0' && c <= '9';
+    const inn = (c, w, b) => {
+        let m = 0;
+        if (siffer(c)) for (let s = 0; s < 10; s++) { still(tegn[s], w, b); m = Math.max(m, les(0)); }
+        still(info(c), w, b);
+        return m ? (m - les(0)) / 2 : 0;
+    };
     /** Hvor mye plass en bokstav tar, i em */
-    const plass = (c, neste, w, b) => { still(info(c), w, b); return les(0) / em + (neste ? ((knip[c + neste] || 0) + tett) / 1000 * b / 100 : 0); };
+    const plass = (c, neste, w, b) => { const d = inn(c, w, b); return (les(0) + 2 * d) / em + (neste ? ((knip[c + neste] || 0) + tett) / 1000 * b / 100 : 0); };
     /** Ytterkantene av selve svarten, i em */
     const kanter = (c, w, b) => {
-        const f = info(c); still(f, w, b);
+        const f = info(c), d = inn(c, w, b);
         let min = 1e9, maks = -1e9;
         for (let k = 0; k < f[2].length; k++) { const x = les(1 + 2 * k); if (x < min) min = x; if (x > maks) maks = x; }
-        return [min / em, maks / em, les(0) / em];
+        return [(min + d) / em, (maks + d) / em, (les(0) + 2 * d) / em];
     };
 
     /** Skriver omrisset som trekantvifter til ut (x, y), og gir tilbake ny lengde */
     const px = new Float32Array(400), py = new Float32Array(400);
     const tegnTil = (ut, n, c, w, b, x0, y0, str) => {
         const f = info(c), flagg = f[2], s = str / em;
-        still(f, w, b);
+        x0 += inn(c, w, b) * s;
         for (let k = 0; k < flagg.length; k++) { px[k] = x0 + les(1 + 2 * k) * s; py[k] = y0 - les(2 + 2 * k) * s; }
         const deler = str > 200 ? 9 : str > 90 ? 6 : 4;
         let start = 0;
