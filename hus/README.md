@@ -6,7 +6,7 @@ En journal for huset: el, nett, saker, vedlikehold, plantegning og 3D. Vanlig HT
 Repoet er offentlig. Ekte opplysninger om huset hører bare hjemme i databasen, aldri her.
 
 - `DATAMODELL.md`: hvordan dataene ser ut.
-- `supabase/hus.sql`: tabeller, tilgang, logg og angring. Kan kjøres flere ganger. Første eier legges inn nederst.
+- `supabase/hus.sql`: tabeller, tilgang, logg og angring. Kan kjøres flere ganger. Første eier legges inn nederst. Den som står på tilgangslista, får lage bruker også når sperren for nye brukere er på (steg 3 i `slektstre/README.md`).
 - `js/lager.js` og `js/flett.js`: kø, fletting og spørsmål når to har endret det samme. `js/api-demo.js` og `js/api-supabase.js` har samme grensesnitt.
 - `sw.js`: åpner appen uten nett. Nett først, bare `/hus/`, bare appens egne filer. **Nye filer må inn i lista der.** Skal den fjernes, må `sw.js` byttes ut med en som avregistrerer seg selv, ikke bare slettes.
 - `js/angre.js`: angre og gjør om på alle sidene. Hvert trykk er ett steg, og angringen er en vanlig endring gjennom laget. Pilene gjelder det siste som ble gjort, i ti minutter, og spør først når det ble gjort på en annen side.

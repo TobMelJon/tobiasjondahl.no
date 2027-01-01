@@ -18,6 +18,8 @@ function feilVed(res) {
 function oversett(tekst) {
   const t = String(tekst || '');
   if (/signups not allowed|user not found/i.test(t)) return IKKE_TILGANG;
+  // Sperren for nye brukere (bare_inviterte i supabase/oppsett.sql) svarte ikke. Da lages det ingen bruker.
+  if (/error running hook/i.test(t)) return 'Får ikke sendt kode akkurat nå. Prøv igjen om litt, eller hør med Tobias.';
   if (/token has expired|invalid/i.test(t) && /otp|token/i.test(t)) return 'Koden er feil eller har gått ut. Prøv å sende en ny.';
   if (/rate limit|security purposes/i.test(t)) return 'For mange forsøk. Vent litt og prøv igjen.';
   if (/(fodt|dod|start_dato|slutt_dato)_check/.test(t)) return 'Ugyldig dato. Skriv for eksempel 1952, 14.03.1952 eller ca. 1850.';
@@ -134,10 +136,11 @@ export class SupabaseApi {
     // hadde hatt en lenke. Siden logger aldri inn fra en lenke, men invitasjonen i adressen huskes som ellers.
     const omdirigering = location.origin + location.pathname +
       (invitasjon ? '?invitasjon=' + encodeURIComponent(invitasjon) : '');
-    feilVed(await this.sb.auth.signInWithOtp({
-      email: epost,
-      options: { shouldCreateUser: nyBruker, emailRedirectTo: omdirigering }
-    }));
+    const valg = { shouldCreateUser: nyBruker, emailRedirectTo: omdirigering };
+    // Koden fra invitasjonslenken følger med når det skal lages en ny bruker. Databasen slipper bare inviterte til
+    // (bare_inviterte i supabase/oppsett.sql), og slik ser den at denne e-posten kommer fra en gyldig lenke.
+    if (nyBruker && invitasjon) valg.data = { invitasjon };
+    feilVed(await this.sb.auth.signInWithOtp({ email: epost, options: valg }));
   }
 
   async bekreftKode(epost, kode) {

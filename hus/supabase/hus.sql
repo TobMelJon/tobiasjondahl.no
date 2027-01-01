@@ -111,6 +111,13 @@ begin
   return jsonb_build_object('rolle', public.hus_rolle());
 end $$;
 
+/* Venter det en tilgang på denne e-posten? Bare sperren i innloggingen spør (public.bare_inviterte i
+   slektstre/supabase/oppsett.sql), så den som står på lista her, får lage bruker. Ingen andre får kalle den. */
+create or replace function public.hus_er_invitert(p_epost text) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.hus_invitasjoner i where i.epost = lower(trim(p_epost)));
+$$;
+
 -- ---------- Versjon og endringslogg ----------
 
 create or replace function public.hus_stemple() returns trigger
@@ -387,7 +394,7 @@ end $$;
 -- ---------- Hvem får kalle funksjonene ----------
 
 revoke execute on function
-  public.hus_rolle(), public.hus_start(), public.hus_stemple(), public.hus_loggfor(),
+  public.hus_rolle(), public.hus_start(), public.hus_er_invitert(text), public.hus_stemple(), public.hus_loggfor(),
   public.hus_hent(bigint), public.hus_logg(int, bigint), public.hus_skriv(jsonb, uuid), public.hus_angre(uuid),
   public.hus_sett_tilgang(text, text), public.hus_fjern_tilgang(text)
   from public, anon, authenticated;
