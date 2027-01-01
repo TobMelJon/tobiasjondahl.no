@@ -386,7 +386,11 @@ export function visProfil(app, side, id, til = null) {
       h('div', { class: 'legg-til-knapper' }, leggTil.map(([rel, tekst]) =>
         h('a', { class: 'knapp liten', href: `#/ny?rel=${rel}&til=${id}` }, `+ ${tekst}`))),
       kan ? h('p', { class: 'hint' }, 'Finnes personen allerede i treet? ',
-        h('a', { href: `#/person/${id}/rediger?del=familie` }, 'Koble til en som finnes'), ' (også søsken).') : null) : null);
+        h('a', { href: `#/person/${id}/rediger?del=familie` }, 'Koble til en som finnes'), ' (også søsken).') : null,
+      // Inngiftede har foreldrene sine i en annen slekt. De vises ikke for medlemmet, og skal ikke legges inn en gang til.
+      kan && app.harForeldreUtenfor(id) ? h('p', { class: 'hint foreldre-utenfor' }, hovedforeldre.length
+        ? `${p.kortnavn} har også en forelder i en annen slekt, som ikke vises her. Bare admin kan endre foreldrene.`
+        : `Foreldrene til ${p.kortnavn} hører til en annen slekt og vises ikke her. Bare admin kan endre dem.`) : null) : null);
 
   // Fortellingene personen er med i. Seksjonen kommer bare når det finnes noen.
   const fortellingBoks = h('ul', { class: 'fort-med' });

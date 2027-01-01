@@ -6,7 +6,7 @@ import { byggSlekt } from './relasjoner.js';
 import { fyllUt, fulltNavn } from './person.js';
 import { erDatokode } from './dato.js';
 import { vilHaDemo, nokkel } from './lager.js';
-import { kanRedigere, kanSlette, kanEndreRelasjon, sjekkRelasjon, synligeIder } from './regler.js';
+import { kanRedigere, kanSlette, kanEndreRelasjon, kanStyreVedlegg, sjekkRelasjon, synligeIder, foreldreUtenfor } from './regler.js';
 
 const NOKKEL = 'slekt.demo.v5';
 const OKT = 'slekt.demo.okt';
@@ -84,21 +84,33 @@ export class DemoApi {
     return localStorage.getItem(OKT) || (vilHaDemo() ? ADMIN : null); // med ?demo er man inne med en gang
   }
 
+  medlem() {
+    const id = this.brukerId();
+    return this.db.medlemmer.find((x) => x.brukerId === id) || null;
+  }
+
+  /** Den som er logget inn. Medlemmer har med `egenSlekt`: dem de kan endre (se kanRedigere i regler.js). */
   meg() {
     const id = this.brukerId();
-    const m = this.db.medlemmer.find((x) => x.brukerId === id);
+    const m = this.medlem();
     const p = this.db.personer.find((x) => x.brukerId === id && !x.slettet);
-    return { brukerId: id, rolle: m ? m.rolle : null, personId: p ? p.id : null };
+    const meg = { brukerId: id, rolle: m ? m.rolle : null, personId: p ? p.id : null };
+    if (m && m.rolle !== 'admin') meg.egenSlekt = synligeIder(this.db.personer, this.db.relasjoner, meg.personId, id, m.ekstra || []);
+    return meg;
   }
 
   er_admin() {
-    return this.meg().rolle === 'admin';
+    const m = this.medlem();
+    return !!m && m.rolle === 'admin';
   }
 
   /** Slekta slik den er nå (uten slettede), til regelsjekker */
   slekt() {
     const personer = this.db.personer.filter((p) => !p.slettet).map((p) => fyllUt({ ...p }));
-    return byggSlekt(personer, this.db.relasjoner);
+    const slekt = byggSlekt(personer, this.db.relasjoner);
+    const { egenSlekt } = this.meg();
+    if (egenSlekt) slekt.foreldreUtenfor = foreldreUtenfor(this.db.relasjoner, egenSlekt);
+    return slekt;
   }
 
   logg(tabell, radId, personIder, handling, gammel, ny) {
@@ -149,9 +161,16 @@ export class DemoApi {
   }
 
   async hentMeg() {
-    const meg = this.meg();
+    const { egenSlekt, ...meg } = this.meg();
     if (!meg.rolle) return { medlem: false, brukerId: meg.brukerId };
-    return { medlem: true, ...meg };
+    // Som i databasen: slekta følger bare med når medlemmet ser flere enn den («Ser hele treet»)
+    return { medlem: true, ...meg, ...(egenSlekt && this.medlem().serAlt ? { egenSlekt } : {}) };
+  }
+
+  /** Som i databasen: hvem i slekta mi har foreldre i en annen slekt (som jeg ikke ser)? */
+  async hentForeldreUtenfor() {
+    const { egenSlekt } = this.meg();
+    return egenSlekt ? [...foreldreUtenfor(this.db.relasjoner, egenSlekt)] : [];
   }
 
   /** Som i databasen: null betyr at brukeren ser alle, ellers et Set med dem brukeren ser */
@@ -410,7 +429,7 @@ export class DemoApi {
   }
 
   vedleggUt(b) {
-    return { type: 'bilde', tekst: null, dato: null, kilde: null, lenke: null, ogsa: [], opprettet: null, privat: false, ...kopi(b), sti: b.sti || null, url: b.sti || null };
+    return { type: 'bilde', tekst: null, dato: null, kilde: null, lenke: null, ogsa: [], opprettet: null, opprettetAv: null, privat: false, ...kopi(b), sti: b.sti || null, url: b.sti || null };
   }
 
   /** Som i databasen: private vedlegg ser bare admin, og andre ser bare vedlegg om noen de ser */
@@ -430,6 +449,12 @@ export class DemoApi {
     if (v.privat && !this.er_admin()) throw new Error('Bare admin kan lage private vedlegg.');
   }
 
+  /** Som i databasen: endre og slette kan bare admin, den som la vedlegget inn, og den som råder over siden */
+  sjekkStyring(b) {
+    const p = this.db.personer.find((x) => x.id === b.personId && !x.slettet);
+    if (!p || !kanStyreVedlegg(this.meg(), b, p)) throw new Error('Du kan bare endre og slette vedlegg du selv har lagt inn.');
+  }
+
   async hentVedlegg(personId) {
     const ser = this.synlige();
     return this.db.bilder.filter((b) => (b.personId === personId || (b.ogsa || []).includes(personId)) && this.kanSeVedlegg(b, ser))
@@ -446,7 +471,7 @@ export class DemoApi {
   }
 
   async leggTilVedlegg(personId, { fil = null, filtype = 'jpg', ...felt } = {}) {
-    const v = { id: nyId(), personId, sti: fil ? await blobTilDataUrl(fil) : null, type: 'bilde', ogsa: [], privat: false, opprettet: new Date().toISOString() };
+    const v = { id: nyId(), personId, sti: fil ? await blobTilDataUrl(fil) : null, type: 'bilde', ogsa: [], privat: false, opprettet: new Date().toISOString(), opprettetAv: this.brukerId() };
     for (const k of ['type', 'tekst', 'dato', 'kilde', 'lenke']) if (k in felt) v[k] = (typeof felt[k] === 'string' ? felt[k].trim() : felt[k]) || (k === 'type' ? 'bilde' : null);
     if (felt.ogsa) v.ogsa = [...new Set(felt.ogsa)];
     if ('privat' in felt) v.privat = !!felt.privat;
@@ -468,6 +493,7 @@ export class DemoApi {
     if ('ogsa' in felt) v.ogsa = [...new Set(felt.ogsa || [])];
     if ('privat' in felt) v.privat = !!felt.privat;
     if (b.privat && !this.er_admin()) throw new Error('Fant ikke vedlegget.');
+    this.sjekkStyring(b);
     if (fil) v.sti = await blobTilDataUrl(fil);
     this.sjekkVedlegg(v);
     Object.assign(b, v);
@@ -478,10 +504,7 @@ export class DemoApi {
   async slettVedlegg(v) {
     const b = this.db.bilder.find((x) => x.id === v.id);
     if (b && b.privat && !this.er_admin()) throw new Error('Fant ikke vedlegget.');
-    if (b) {
-      const p = this.db.personer.find((x) => x.id === b.personId);
-      if (!p || !kanRedigere(this.meg(), p)) throw new Error('Du har ikke lov til å endre denne personen.');
-    }
+    if (b) this.sjekkStyring(b);
     this.db.bilder = this.db.bilder.filter((x) => x.id !== v.id);
     this.skriv();
   }

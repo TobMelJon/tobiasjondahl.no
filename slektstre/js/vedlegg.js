@@ -389,10 +389,12 @@ export function lagVedleggRedigering(app, p, { medTittel = true } = {}) {
 
   function rad(v) {
     const eier = app.slekt.byId.get(v.personId);
-    const kan = !!eier && app.kanRedigere(eier);
+    // Endre og slette kan ikke angres: det kan bare admin, den som la vedlegget inn, og den som råder over siden
+    const kan = !!eier && app.kanStyreVedlegg(v, eier);
+    const merknad = [eier && eier.id !== p.id ? `Ligger hos ${eier.navn}.` : '', kan ? '' : 'Lagt inn av en annen, og kan bare endres av admin.'].filter(Boolean).join(' ');
     const li = h('li', { class: 'vedlegg-kort' },
       forhandsvisning(app, p, v),
-      vedleggTekst(app, p, v, eier && eier.id !== p.id ? h('span', { class: 'hint' }, `Ligger hos ${eier.navn}.`) : null),
+      vedleggTekst(app, p, v, merknad ? h('span', { class: 'hint' }, merknad) : null),
       kan ? h('span', { class: 'vedlegg-knapper' },
         h('button', {
           type: 'button', class: 'knapp liten',

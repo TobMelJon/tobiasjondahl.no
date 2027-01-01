@@ -66,6 +66,16 @@ const app = {
     return regler.kanSlette(this.meg, p);
   },
 
+  /** Kan jeg endre eller slette vedlegget? `eier` er personen det ligger hos. */
+  kanStyreVedlegg(v, eier) {
+    return regler.kanStyreVedlegg(this.meg, v, eier);
+  },
+
+  /** Har personen foreldre i en annen slekt, som jeg ikke ser? Da kan bare admin endre foreldrene. */
+  harForeldreUtenfor(id) {
+    return !this.erAdmin() && !!this.slekt.foreldreUtenfor && this.slekt.foreldreUtenfor.has(id);
+  },
+
   /** Kan jeg lage/endre en kobling? `ny` er en person som ikke er lagret ennå (jeg lager den). */
   kanEndreRelasjon(type, fra, til, ny = null) {
     const hent = (id) => (ny && id === ny.id ? ny : this.slekt.byId.get(id));
@@ -111,19 +121,24 @@ const app = {
   },
 
   async lastPersoner() {
-    const [alle, relasjoner] = await Promise.all([this.api.hentPersoner(), this.api.hentRelasjoner()]);
+    // Medlemmer får også vite hvem i slekta som har foreldre i en annen slekt (de vises ikke, se regler.js).
+    // Svarer ikke databasen på det, er lista tom: da sier databasen selv nei når noen prøver.
+    const utenfor = this.erAdmin() || !this.api.hentForeldreUtenfor ? []
+      : this.api.hentForeldreUtenfor().catch((e) => { console.warn('Foreldre utenfor slekta:', e); return []; });
+    const [alle, relasjoner, foreldreUtenfor] = await Promise.all([this.api.hentPersoner(), this.api.hentRelasjoner(), utenfor]);
     alle.forEach(fyllUt);
     this.personer = alle.filter((p) => !p.slettet);
     this.slettede = alle.filter((p) => p.slettet);
     this.relasjoner = relasjoner;
     this.slekt = byggSlekt(this.personer, relasjoner);
+    this.slekt.foreldreUtenfor = new Set(foreldreUtenfor);
     this.versjon++;
     this.sistLastet = Date.now();
   },
 
   async lastPaaNytt() {
-    await this.lastPersoner();
     this.meg = await this.api.hentMeg();
+    await this.lastPersoner();
     ruter();
   }
 };

@@ -18,7 +18,7 @@ export function visRedigerSide(app, side, id, del = null) {
   if (!app.kanRedigere(p)) {
     kropp.append(h('div', { class: 'sjekk-boks' },
       h('h2', {}, 'Ingen tilgang'),
-      h('p', {}, 'Du kan redigere din egen side og sidene til personer du selv har lagt til. Admin kan redigere alle.')));
+      h('p', {}, 'Du kan redigere din egen side og sidene til alle i din egen slekt. Siden til en som har egen bruker, kan bare personen selv og admin redigere.')));
     side.replaceChildren(artikkel);
     return;
   }

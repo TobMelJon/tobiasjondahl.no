@@ -471,10 +471,11 @@ export async function visAdmin(app, side, { slaa = null } = {}) {
   const medListe = h('section', {},
     h('h2', {}, 'Medlemmer'),
     h('p', { class: 'dempet' }, 'Medlemmer ser sin egen slekt: forfedrene sine, alle som stammer fra dem, og partnerne deres. Familien til partnerne ser de ikke. Under «Ser også slekta til» kan du gi et medlem slekta til en person til, regnet på samme måte: velger du en person langt oppe, får medlemmet bare den grenen; velger du en som står lenger ned, får det alle linjene til den personen. Kryss av for «Ser hele treet» for å vise alt. Private notater, og vedlegg merket «Bare for meg», ser bare admin.'),
+    h('p', { class: 'dempet' }, 'Et medlem kan endre det det ser av sin egen slekt (også slekter du gir det her): rette opplysninger og tekst, legge til personer, koblinger og bilder. Siden til en som har egen bruker, endrer bare personen selv og du. Medlemmer kan ikke slette personer eller bilder andre har lagt inn, og «Ser hele treet» gir bare innsyn. Alt som endres, står under «Siste endringer».'),
     h('ul', { class: 'admin-liste' }, medlemmer.map((m) => {
       const p = app.personer.find((x) => x.brukerId === m.brukerId);
       const erMeg = m.brukerId === app.meg.brukerId;
-      const serAlt = m.rolle === 'medlem' ? h('label', { class: 'ser-alt', title: 'La medlemmet se hele treet, ikke bare sin egen slekt' },
+      const serAlt = m.rolle === 'medlem' ? h('label', { class: 'ser-alt', title: 'La medlemmet se hele treet, ikke bare sin egen slekt. Endre kan det fortsatt bare i sin egen slekt.' },
         h('input', {
           type: 'checkbox', checked: !!m.serAlt,
           onchange: async (e) => {
