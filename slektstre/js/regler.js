@@ -7,14 +7,32 @@ import { aarKort } from './person.js';
 
 export const erAdmin = (meg) => !!meg && meg.rolle === 'admin';
 
-/** Admin kan endre alt. Andre kan endre sin egen karakter og personer de selv har lagt til (uten egen bruker). */
-export function kanRedigere(meg, p) {
-  if (!p || !meg) return false;
-  return erAdmin(meg) || (!!p.brukerId && p.brukerId === meg.brukerId) ||
-    (!p.brukerId && p.opprettetAv === meg.brukerId);
+/**
+ * «Mine»: min egen side, og personer jeg selv har lagt inn, så lenge de ikke har egen bruker.
+ * Det som ikke kan angres (slette en person, endre eller slette andres vedlegg), kan et medlem
+ * bare gjøre her. Samme regel som er_min i supabase/oppsett.sql.
+ */
+export function erMin(meg, p) {
+  if (!p || !meg || !meg.brukerId || !meg.rolle) return false;
+  return p.brukerId ? p.brukerId === meg.brukerId : p.opprettetAv === meg.brukerId;
 }
 
-/** Som over, men ingen kan slette sin egen karakter */
+/**
+ * Admin kan endre alt. Et medlem kan endre det det ser av sin egen slekt: sin egen side og alle i
+ * slekta si, men ikke siden til en som har egen bruker (den endrer bare personen selv og admin).
+ * `meg.egenSlekt` er et Set med dem som er i slekta mi, og er bare satt når jeg ser flere enn dem
+ * («Ser hele treet»). Ellers er alle jeg ser, i slekta mi.
+ * Samme regel som kan_redigere i supabase/oppsett.sql.
+ */
+export function kanRedigere(meg, p) {
+  if (!p || !meg) return false;
+  if (erAdmin(meg)) return true;
+  if (erMin(meg, p)) return true;
+  if (p.brukerId || !meg.rolle || !meg.brukerId) return false;
+  return !meg.egenSlekt || meg.egenSlekt.has(p.id);
+}
+
+/** Et medlem kan slette personer det selv har lagt inn. Ingen kan slette sin egen karakter. */
 export function kanSlette(meg, p) {
   if (!p || !meg || (p.brukerId && p.brukerId === meg.brukerId)) return false;
   return erAdmin(meg) || (!p.brukerId && p.opprettetAv === meg.brukerId);
@@ -22,15 +40,41 @@ export function kanSlette(meg, p) {
 
 /**
  * Du kan koble sammen personer du kan redigere. I tillegg kan du legge til partneren din
- * som forelder til barna dine. `hent(id)` gir personen (også nye som ikke er lagret ennå).
+ * som forelder til barna dine. Foreldrene til en som har foreldre utenfor slekta di
+ * (`slekt.foreldreUtenfor`, se foreldreUtenfor under), kan bare admin endre.
+ * `hent(id)` gir personen (også nye som ikke er lagret ennå).
  */
 export function kanEndreRelasjon(meg, slekt, type, fra, til, hent = (id) => slekt.byId.get(id)) {
   if (erAdmin(meg)) return true;
+  if (type === 'forelder' && slekt.foreldreUtenfor && slekt.foreldreUtenfor.has(til)) return false;
   if (kanRedigere(meg, hent(fra)) && kanRedigere(meg, hent(til))) return true;
   const megId = meg && meg.personId;
   if (type === 'forelder' && megId && kanRedigere(meg, hent(til)) &&
       slekt.partnerKant(fra, megId) && slekt.foreldreKanter(til).some((k) => k.fra === megId)) return true;
   return false;
+}
+
+/**
+ * Vedlegg: alle som kan redigere personen, kan legge til. Endre og slette (som ikke kan angres)
+ * kan bare admin, den som la vedlegget inn, og den som råder over siden det ligger hos (erMin).
+ * `eier` er personen vedlegget ligger hos. Samme regel som kan_styre_vedlegg i supabase/oppsett.sql.
+ */
+export function kanStyreVedlegg(meg, v, eier) {
+  if (!v || !eier || !meg) return false;
+  if (erAdmin(meg)) return true;
+  if (v.privat) return false;
+  return erMin(meg, eier) || (!!v.opprettetAv && v.opprettetAv === meg.brukerId && kanRedigere(meg, eier));
+}
+
+/**
+ * Hvem i `mine` (et Set med id-er: slekta til et medlem) har foreldre utenfor? Det gjelder særlig
+ * inngiftede: foreldrene deres hører til en annen slekt og vises ikke for medlemmet, så det ser ut
+ * som om de mangler. Samme regel som foreldre_utenfor i supabase/oppsett.sql.
+ */
+export function foreldreUtenfor(relasjoner, mine) {
+  const ut = new Set();
+  for (const r of relasjoner) if (r.type === 'forelder' && mine.has(r.til) && !mine.has(r.fra)) ut.add(r.til);
+  return ut;
 }
 
 // ---------------- Lovlige koblinger ----------------

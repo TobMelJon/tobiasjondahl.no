@@ -104,9 +104,10 @@ over sin egen karakter.
   vises da hos begge, men lagres bare én gang. Lange lister viser fem navn og
   «og 12 til». På personsiden står bildene i et rutenett og
   avisutklipp og dokumenter i egne lister, med dato og kilde. Trykk på et bilde eller et utklipp for
-  å se det stort. Vedleggene lagres med en gang, uavhengig av *Lagre* nederst, og kan endres av den
-  som kan redigere personen de ligger hos. Importblokker kan også ha med vedlegg (se
-  [IMPORT.md](IMPORT.md)).
+  å se det stort. Vedleggene lagres med en gang, uavhengig av *Lagre* nederst. Alle som kan redigere
+  personen, kan legge til. Endre og slette et vedlegg kan den som la det inn, den som råder over
+  siden (sin egen side, eller en person en selv har lagt inn), og admin. Importblokker kan også ha
+  med vedlegg (se [IMPORT.md](IMPORT.md)).
 - **Innledningen** lages av faktaboksen og familien («Kari (født på Voss) er mor til Nils. Hun
   var gift med Ola (skilt). Hun har tre barn: …»), og oppdaterer seg selv når opplysningene endres.
   I redigeringen står den som første avsnitt i teksten, markert med en gul strek. Skriver du den om,
@@ -121,8 +122,21 @@ over sin egen karakter.
   som er logget inn. Den er altså forskjellig for hver som logger inn. Søsken av foreldrene heter farbror, faster, morbror og moster; deres partnere heter
   onkel og tante.
 - **Tilgang:** bare innloggede medlemmer ser treet. Admin (deg) ser og kan endre alt, og sender
-  invitasjoner. Hver person kan redigere sin egen karakter og personer de selv har lagt til (for
-  eksempel egne barn og partner), og koble sammen disse.
+  invitasjoner. Et medlem kan endre det det ser av sin egen slekt (se neste punkt): rette
+  opplysninger og tekst, legge til personer (seg selv og dem rundt seg), koble dem sammen og legge
+  til bilder. Noen ting er holdt igjen:
+  - Siden til en som har egen bruker, endrer bare personen selv og admin. Det gjelder også
+    koblingene til den personen (unntak: du kan legge til partneren din som forelder til barna dine).
+  - Slette personer kan et medlem bare gjøre med dem det selv har lagt inn. Sletting havner i
+    papirkurven og kan angres.
+  - Bilder og dokumenter andre har lagt inn, kan et medlem ikke endre eller slette (det kan ikke
+    angres). På sin egen side kan det fjerne alt.
+  - Inngiftede har foreldrene sine i en annen slekt, som medlemmet ikke ser. Foreldrene til en slik
+    person kan bare admin endre, så de ikke blir lagt inn en gang til. Siden sier fra om det.
+  - Slå sammen to personer som er den samme, gjør admin.
+
+  Alt et medlem endrer på personer og koblinger, står under *Admin → Siste endringer* med hvem og
+  når, og teksten kan hentes tilbake under *Historikk* på personsiden.
 - **Hver ser sin slekt:** andre medlemmer ser bare sin egen slekt: forfedrene sine (gjennom biologiske
   og adopterte foreldre), alle som stammer fra dem (søsken, søskenbarn, tremenninger …), partnerne til
   alle disse, og personer de selv har lagt inn. Familien til partnerne ser de ikke: kusina til Ola ser
@@ -137,6 +151,8 @@ over sin egen karakter.
   Velger du en Hansen langt oppe, får hun bare den grenen. Slik kan du gi akkurat det som trengs, i
   stedet for hele treet. Tilgangen tas bort med ×. Bare admin kan se og endre dette.
 - **Ser hele treet:** kryss av for et medlem som skal se alt (men ikke private notater og vedlegg).
+  Det gir bare innsyn: medlemmet kan fortsatt bare endre i sin egen slekt og i slektene du har gitt
+  det under *Ser også slekta til*.
 - **Privat:** admin kan skrive private notater om en person (tekst og kilder) under *Privat* nederst i
   redigeringen. De vises bare for admin, i en egen del på personsiden, og ligger i en egen tabell som
   ingen andre kan lese. Bilder og dokumenter kan merkes *Bare for meg (privat)*; da ser bare admin
@@ -174,8 +190,8 @@ over sin egen karakter.
   søsknene), en annen forelder personen allerede har, eller en helt annen (da tas «Ukjent» bort fra
   personen hvis det ellers blir for mange). Det virker begge veier: fra barnet (*Foreldre*) og fra
   forelderen (*Barn*), og i skjemaet for en ny mor eller far. «Ukjent» slås sammen med den riktige
-  personen, så søsknene får den samme forelderen. Et vanlig medlem kan gjøre det når de kan redigere
-  alle som «Ukjent» er koblet til; ellers må admin gjøre det.
+  personen, så søsknene får den samme forelderen. Et vanlig medlem kan gjøre det når det selv har lagt
+  inn «Ukjent» og kan redigere alle som «Ukjent» er koblet til; ellers må admin gjøre det.
 - **Søsken.** Under *Familie og koblinger* kan du koble til søsken som allerede finnes i treet: velg
   helsøsken (samme far og mor) eller halvsøsken på farssiden eller morssiden. Søsken lagres ikke som
   egen kobling, men som felles foreldre, så treet og slektskapet alltid henger sammen. Mangler en
@@ -420,6 +436,8 @@ Den gamle forsiden ligger på `https://tobiasjondahl.no/`, og slektstreet på
   og private notater og vedlegg kan ikke lagres.
 - *Ser også slekta til* trenger den nyeste `supabase/oppsett.sql` (tabellen `ekstra_slekt`). Til da
   er lista tom, og å legge til en slekt sier fra om at databasen mangler en oppdatering.
+- At medlemmer kan endre i sin egen slekt, trenger den nyeste `supabase/oppsett.sql`. Kjør den før
+  den nye koden legges ut. Til da viser siden «Rediger» hos slektninger, men databasen sier nei.
 - *Fortellinger* trenger den nyeste `supabase/oppsett.sql` (tabellen `fortellinger`). Til da vises ikke
   menyvalget.
 - Innloggingssiden spør databasen om e-posten som skrives inn er koblet til noen i treet (bare ja eller

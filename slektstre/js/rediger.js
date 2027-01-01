@@ -196,6 +196,8 @@ export function ukjentValg(g, P, cId) {
 function kanErstatte(app, uId, xId, ny = null) {
   if (app.erAdmin() || erTenkt(uId)) return true;
   const s = app.slekt;
+  // «Ukjent» skal forsvinne etterpå. Kan jeg ikke slette den (den er lagt inn av en annen), er dette en sammenslåing, og det gjør admin.
+  if (!app.kanSlette(s.byId.get(uId))) return false;
   const flytt = (id) => (id === uId ? xId : id);
   return [...s.foreldreKanter(uId), ...s.barneKanter(uId), ...s.partnerKanter(uId)].every((k) =>
     app.kanEndreRelasjon(k.type, k.fra, k.til) && app.kanEndreRelasjon(k.type, flytt(k.fra), flytt(k.til), ny));
@@ -234,7 +236,7 @@ function sjekkPlan(app, plan, ny = null) {
   const s = app.slekt;
   for (const [u, x] of plan.erstatt) {
     if (!kanErstatte(app, u, x, ny)) {
-      return 'Du har ikke lov til å bytte ut «Ukjent» her, fordi den også er koblet til personer du ikke kan redigere. Be en admin om å slå sammen «Ukjent» med den riktige personen.';
+      return 'Du har ikke lov til å bytte ut «Ukjent» her, fordi den er lagt inn av en annen, eller også er koblet til personer du ikke kan redigere. Be en admin om å slå sammen «Ukjent» med den riktige personen.';
     }
   }
   const ekstra = [...plan.ukjente];
@@ -287,7 +289,7 @@ export function visRedigering(app, side, { id, ny, del }) {
   if (id && !p) return feilside('Fant ikke personen');
   if (p && !app.kanRedigere(p)) {
     return feilside('Ingen tilgang',
-      h('p', {}, 'Du kan bare redigere din egen karakter og personer du selv har lagt til.'),
+      h('p', {}, 'Du kan redigere din egen side og sidene til alle i din egen slekt. Siden til en som har egen bruker, kan bare personen selv og admin redigere.'),
       h('a', { class: 'knapp', href: `#/person/${id}` }, 'Tilbake til profilen'));
   }
   if (ny && (!til || !REL_TITTEL[ny.rel])) return feilside('Ugyldig lenke');
@@ -531,6 +533,20 @@ export function visRedigering(app, side, { id, ny, del }) {
 
 // ---------------- Ny person: hvordan hen kobles til ----------------
 
+/**
+ * Noen kan ikke kobles til den nye personen her: de har egen bruker (da er det bare personen selv og admin som
+ * endrer koblingene deres), eller de er utenfor slekta mi. Sier fra, så det ikke ser ut som om de er glemt.
+ */
+function kanIkkeKobles(s, ider, somHva) {
+  if (!ider.length) return null;
+  const flere = ider.length > 1;
+  const grunn = ider.every((q) => s.byId.get(q).brukerId)
+    ? (flere ? 'de har egen bruker' : 'personen har egen bruker')
+    : `du ikke kan redigere ${flere ? 'dem' : 'personen'}`;
+  return h('p', { class: 'hint kan-ikke-kobles' },
+    `${liste(ider.map((q) => s.byId.get(q).navn))} kan ikke velges som ${somHva} her, fordi ${grunn}. Det kan ${flere ? 'de' : 'personen'} selv eller admin legge til etterpå.`);
+}
+
 function lagNyKobling(app, ny, til, utkastNy, kjonnFelt) {
   const s = app.slekt;
   const kan = (type, fra, tilId) => app.kanEndreRelasjon(type, fra, tilId, utkastNy);
@@ -546,11 +562,12 @@ function lagNyKobling(app, ny, til, utkastNy, kjonnFelt) {
 
   if (ny.rel === 'barn') {
     // Den andre forelderen: nåværende partner først, så andre man har barn med
-    const kandidater = [...new Set([
+    const aktuelle = [...new Set([
       ...s.partnere(til.id).filter((q) => !(s.partnerKant(til.id, q) || {}).avsluttet),
       ...s.medforeldre(til.id),
       ...s.partnere(til.id)
-    ])].filter((q) => kan('forelder', q, utkastNy.id) ||
+    ])];
+    const kandidater = aktuelle.filter((q) => kan('forelder', q, utkastNy.id) ||
       (til.id === app.meg.personId && s.partnerKant(q, til.id)));
     const annen = h('select', { id: 'k-annen' },
       kandidater.map((q) => h('option', { value: q }, s.byId.get(q).navn)),
@@ -559,7 +576,8 @@ function lagNyKobling(app, ny, til, utkastNy, kjonnFelt) {
       h('div', { class: 'felt-rad' },
         h('div', { class: 'felt' }, h('label', { for: 'k-annen' }, 'Den andre forelderen'), annen),
         h('div', { class: 'felt' }, h('label', { for: 'k-variant' }, 'Type'), forelderValg)),
-      kandidater.length ? null : h('p', { class: 'hint' }, `${til.kortnavn} har ingen partner i treet. Legg til partneren først hvis barnet har en kjent andre forelder.`)
+      aktuelle.length ? null : h('p', { class: 'hint' }, `${til.kortnavn} har ingen partner i treet. Legg til partneren først hvis barnet har en kjent andre forelder.`),
+      kanIkkeKobles(s, aktuelle.filter((q) => !kandidater.includes(q)), 'den andre forelderen')
     ];
     kanter = (nyId) => [
       kant('forelder', til.id, nyId, { variant: forelderValg.value }),
@@ -657,6 +675,7 @@ function lagNyKobling(app, ny, til, utkastNy, kjonnFelt) {
         : `Foreldrene til ${til.navn} er ikke lagt inn. De lages som «Ukjent» og binder søsknene sammen, og kan fylles inn senere. Fjern et kryss for halvsøsken.`),
       ...bokser.map(([, e]) => e),
       ...ukjentBokser.map(([, e]) => e),
+      kanIkkeKobles(s, foreldre.filter((f) => !kan('forelder', f, utkastNy.id)), 'felles forelder'),
       foreldre.length ? h('div', { class: 'felt-rad' }, h('div', { class: 'felt' }, h('label', { for: 'k-variant' }, 'Type'), forelderValg)) : null
     ];
     kanter = (nyId) => bokser.filter(([b]) => b.checked).map(([b]) => kant('forelder', b.value, nyId, { variant: forelderValg.value }));
@@ -784,7 +803,9 @@ export function lagFamilieRedigering(app, p, { medTittel = true } = {}) {
       }, fjernet.has(k.id) ? 'Angre' : 'Fjern') : h('span', { class: 'hint' }, 'Bare admin eller de det gjelder kan endre'));
   }
 
-  const ikkeLov = () => feilmelding(new Error('Du har ikke lov til å lage denne koblingen. Du kan koble sammen personer du selv kan redigere.'));
+  const ikkeLov = (k = null) => feilmelding(new Error(k && k.type === 'forelder' && app.harForeldreUtenfor(k.til)
+    ? `${navnPaa(k.til)} har foreldre i en annen slekt, som ikke vises her. Bare admin kan endre foreldrene.`
+    : 'Du har ikke lov til å lage denne koblingen. Du kan koble sammen personer du selv kan redigere.'));
 
   function leggTilRad(type, retning, tittel) {
     const utelat = new Set([p.id]);
@@ -798,7 +819,7 @@ export function lagFamilieRedigering(app, p, { medTittel = true } = {}) {
         if (retning === 'forelder') Object.assign(k, { fra: sel.value, til: p.id, variant: variant.value });
         else if (retning === 'barn') Object.assign(k, { fra: p.id, til: sel.value, variant: variant.value });
         else Object.assign(k, { fra: p.id, til: sel.value, variant: 'partner' });
-        if (!kanEndre(k)) return ikkeLov();
+        if (!kanEndre(k)) return ikkeLov(k);
         if (nye.some((x) => x.type === k.type && x.fra === k.fra && x.til === k.til)) return feilmelding(new Error('Den koblingen er allerede lagt til.'));
         const g = tenkt();
         // Har barnet en «Ukjent» forelder, spør vi om det er den samme før noe legges til
@@ -916,7 +937,11 @@ export function lagFamilieRedigering(app, p, { medTittel = true } = {}) {
             tegn();
           }
         }, 'Angre'))))] : []),
-      h('h3', {}, 'Foreldre'), liste(foreldre), leggTilRad('forelder', 'forelder', 'Legg til en forelder som finnes'),
+      h('h3', {}, 'Foreldre'), liste(foreldre),
+      // Har personen foreldre i en annen slekt (som ikke vises her), kan bare admin endre foreldrene
+      app.harForeldreUtenfor(p.id)
+        ? h('p', { class: 'hint foreldre-utenfor' }, `${p.kortnavn} har foreldre i en annen slekt, som ikke vises her. Bare admin kan endre foreldrene.`)
+        : leggTilRad('forelder', 'forelder', 'Legg til en forelder som finnes'),
       h('h3', {}, 'Partnere'), liste(partnere), leggTilRad('partner', 'partner', 'Legg til en partner som finnes'),
       h('h3', {}, 'Barn'), liste(barn), leggTilRad('forelder', 'barn', 'Legg til et barn som finnes'),
       h('h3', {}, 'Søsken'), soskenListe(), soskenRad());
@@ -999,7 +1024,10 @@ export function lagFamilieRedigering(app, p, { medTittel = true } = {}) {
         ];
         const lov = v.kanter.every(([fra, til]) => app.kanEndreRelasjon('forelder', fra, til)) &&
           (!ukjente.length || [p.id, x].every((b) => app.kanEndreRelasjon('forelder', utkast.id, b, utkast)));
-        if (!lov) return ikkeLov();
+        if (!lov) {
+          const sperret = [...v.kanter.map(([, til]) => til), ...(ukjente.length ? [p.id, x] : [])].find((b) => app.harForeldreUtenfor(b));
+          return ikkeLov(sperret ? { type: 'forelder', til: sperret } : null);
+        }
         const feil = sjekkKanter(tenktSlekt(tenkt(), { personer: ukjente }), kanter);
         if (feil) return feilmelding(new Error(feil));
         nyeSosken.push({ x, tekst: v.tekst.replace(/^./, (c) => c.toLowerCase()), kanter, ukjente });

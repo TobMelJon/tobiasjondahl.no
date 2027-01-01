@@ -65,7 +65,7 @@ function vedleggFraRad(r, url) {
   return {
     id: r.id, personId: r.person_id, sti: r.sti || null, type: r.type || 'bilde', tekst: r.tekst || null,
     dato: r.dato || null, kilde: r.kilde || null, lenke: r.lenke || null, ogsa: r.ogsa || [],
-    opprettet: r.opprettet || null, privat: !!r.privat, url: url || null
+    opprettet: r.opprettet || null, opprettetAv: r.opprettet_av || null, privat: !!r.privat, url: url || null
   };
 }
 
@@ -158,10 +158,19 @@ export class SupabaseApi {
   async hentMeg() {
     const bruker = await this.hentBruker();
     if (!bruker) return { medlem: false };
-    const medlem = feilVed(await this.sb.from('medlemmer').select('rolle').eq('bruker_id', bruker.id).maybeSingle());
+    const medlem = feilVed(await this.sb.from('medlemmer').select('rolle, ser_alt').eq('bruker_id', bruker.id).maybeSingle());
     if (!medlem) return { medlem: false, brukerId: bruker.id };
     const person = feilVed(await this.sb.from('personer').select('id').eq('bruker_id', bruker.id).is('slettet', null).maybeSingle());
-    return { medlem: true, rolle: medlem.rolle, brukerId: bruker.id, personId: person ? person.id : null };
+    const meg = { medlem: true, rolle: medlem.rolle, brukerId: bruker.id, personId: person ? person.id : null };
+    // «Ser hele treet» gir bare innsyn. Hvem medlemmet kan endre (sin egen slekt), må da hentes for seg.
+    // Ellers er alle medlemmet ser, i slekta (se kanRedigere i regler.js).
+    if (medlem.rolle !== 'admin' && medlem.ser_alt) meg.egenSlekt = new Set(feilVed(await this.sb.rpc('synlige_ider')) || []);
+    return meg;
+  }
+
+  /** Hvem i slekta mi har foreldre i en annen slekt (som jeg ikke ser)? Se foreldreUtenfor i regler.js. */
+  async hentForeldreUtenfor() {
+    return feilVed(await this.sb.rpc('foreldre_utenfor')) || [];
   }
 
   // ---------- Personer ----------
@@ -369,7 +378,9 @@ export class SupabaseApi {
   }
 
   async slettVedlegg(v) {
-    feilVed(await this.sb.from('person_bilder').delete().eq('id', v.id));
+    // Fila slettes bare når raden faktisk ble slettet (databasen sier ikke fra om rader den ikke slipper til)
+    const slettet = feilVed(await this.sb.from('person_bilder').delete().eq('id', v.id).select('id'));
+    if (!slettet.length) throw new Error('Du har ikke lov til å slette dette vedlegget.');
     if (v.sti) await this.sb.storage.from(BOTTE).remove([v.sti]);
   }
 

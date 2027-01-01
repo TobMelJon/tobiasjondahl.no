@@ -411,19 +411,38 @@ $$;
 -- et navn ut fra en id (id-en står i adressen til personsidene).
 revoke execute on function public.navn_paa(uuid) from public, anon, authenticated;
 
--- Admin kan endre alt. Andre kan endre sin egen karakter, og personer de selv
--- har lagt til (f.eks. egne barn) så lenge disse ikke har egen bruker.
--- Samme regel som kanRedigere i js/regler.js.
+-- ---------- Hvem kan endre hva ----------
+-- Admin kan endre alt. Et medlem kan endre det det ser av sin egen slekt: sin egen side og alle i
+-- slekta si (de samme som synlige_ider gir: forfedrene, alle som stammer fra dem, partnerne deres
+-- og personer medlemmet selv har lagt inn). Unntak: siden til en som har egen bruker, endres bare av
+-- personen selv og admin. «Ser hele treet» gir bare innsyn: medlemmet endrer fortsatt bare i sin
+-- egen slekt. Samme regel som kanRedigere i js/regler.js.
 create or replace function public.kan_redigere(p uuid) returns boolean
 language sql stable security definer set search_path = public as $$
-  select public.er_admin() or exists (
+  select public.er_admin() or (public.er_medlem() and exists (
+    select 1 from personer x
+    where x.id = p and x.slettet is null
+      and (x.bruker_id = auth.uid()
+        or (x.bruker_id is null
+            -- Slekta regnes bare ut når de to enkle sjekkene over ikke holder
+            and (x.opprettet_av = auth.uid() or x.id = any ((select public.synlige_ider())::uuid[]))))
+  ));
+$$;
+
+-- «Mine»: min egen side, og personer jeg selv har lagt inn, så lenge de ikke har egen bruker.
+-- Det som ikke kan angres (slette en person, endre eller slette andres vedlegg og filer), kan et
+-- medlem bare gjøre her. Samme regel som erMin i js/regler.js.
+create or replace function public.er_min(p uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select public.er_medlem() and exists (
     select 1 from personer
     where id = p and slettet is null
       and (bruker_id = auth.uid() or (bruker_id is null and opprettet_av = auth.uid()))
   );
 $$;
 
--- Som over, men ingen kan slette sin egen karakter (kanSlette i js/regler.js)
+-- Et medlem kan slette personer det selv har lagt inn. Ingen kan slette sin egen karakter
+-- (kanSlette i js/regler.js).
 create or replace function public.kan_slette(p uuid) returns boolean
 language sql stable security definer set search_path = public as $$
   select exists (
@@ -434,21 +453,56 @@ language sql stable security definer set search_path = public as $$
   );
 $$;
 
--- Du kan koble sammen personer du kan redigere. I tillegg kan du legge til
--- partneren din som forelder til barna dine (kanEndreRelasjon i js/regler.js).
+-- Har personen foreldre utenfor slekta mi? Det gjelder særlig inngiftede: foreldrene deres hører
+-- til en annen slekt, og vises ikke for medlemmet. Da ser det ut som om foreldrene mangler.
+create or replace function public.har_foreldre_utenfor(p uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from relasjoner r
+    where r.type = 'forelder' and r.til_id = p
+      and not (r.fra_id = any ((select public.synlige_ider())::uuid[])));
+$$;
+
+-- Alle i slekta mi som har foreldre utenfor den. Nettsiden bruker lista til å la være å tilby
+-- «legg til forelder» hos dem (foreldreUtenfor i js/regler.js). Slekta regnes ut én gang.
+create or replace function public.foreldre_utenfor() returns uuid[]
+language sql stable security definer set search_path = public as $$
+  with mine as materialized (select unnest(public.synlige_ider()) as id)
+  select coalesce(array_agg(distinct r.til_id), '{}')
+  from relasjoner r
+  where public.er_medlem() and r.type = 'forelder'
+    and exists (select 1 from mine m where m.id = r.til_id)
+    and not exists (select 1 from mine m where m.id = r.fra_id);
+$$;
+
+-- Du kan koble sammen personer du kan redigere. I tillegg kan du legge til partneren din som
+-- forelder til barna dine. Foreldrene til en som har foreldre utenfor slekta di, kan bare admin
+-- endre: ellers kunne de samme foreldrene blitt lagt inn en gang til.
+-- Samme regel som kanEndreRelasjon i js/regler.js.
 create or replace function public.kan_endre_relasjon(p_type text, p_fra uuid, p_til uuid) returns boolean
 language sql stable security definer set search_path = public as $$
   select public.er_admin()
-    or (public.kan_redigere(p_fra) and public.kan_redigere(p_til))
-    or (p_type = 'forelder'
-        and public.min_person() is not null
-        and public.kan_redigere(p_til)
-        and exists (select 1 from relasjoner
-                    where type = 'partner'
-                      and ((fra_id = p_fra and til_id = public.min_person())
-                        or (fra_id = public.min_person() and til_id = p_fra)))
-        and exists (select 1 from relasjoner
-                    where type = 'forelder' and fra_id = public.min_person() and til_id = p_til));
+    or (not (p_type = 'forelder' and public.har_foreldre_utenfor(p_til))
+        and ((public.kan_redigere(p_fra) and public.kan_redigere(p_til))
+          or (p_type = 'forelder'
+              and public.min_person() is not null
+              and public.kan_redigere(p_til)
+              and exists (select 1 from relasjoner
+                          where type = 'partner'
+                            and ((fra_id = p_fra and til_id = public.min_person())
+                              or (fra_id = public.min_person() and til_id = p_fra)))
+              and exists (select 1 from relasjoner
+                          where type = 'forelder' and fra_id = public.min_person() and til_id = p_til))));
+$$;
+
+-- Vedlegg: alle som kan redigere personen, kan legge til. Å endre eller slette et vedlegg
+-- loggføres ikke, og fila slettes for godt. Det kan derfor bare admin, den som la vedlegget inn,
+-- og den som råder over siden (er_min). Samme regel som kanStyreVedlegg i js/regler.js.
+create or replace function public.kan_styre_vedlegg(p_person uuid, p_lagt_inn_av uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select public.er_admin()
+    or public.er_min(p_person)
+    or (p_lagt_inn_av = auth.uid() and public.kan_redigere(p_person));
 $$;
 
 -- Bilder lagres som "<person-id>/<fil>.jpg". Er personen slått sammen med en annen,
@@ -465,11 +519,41 @@ exception when others then
   return false;
 end $$;
 
+-- Filer som ikke følger en rad (rett etter opplasting, eller når raden er borte): dem ser og
+-- sletter bare admin, den som lastet opp fila, og den som råder over siden fila ligger hos (er_min).
+-- Filene til vedlegg merket «Bare for meg» rører bare admin. `p_eier` er owner_id på fila.
+create or replace function public.kan_styre_fil(p_sti text, p_eier text) returns boolean
+language plpgsql stable security definer set search_path = public as $$
+declare
+  pid uuid;
+begin
+  if public.er_admin() then return true; end if;
+  if public.fil_er_privat(p_sti) then return false; end if;
+  pid := split_part(p_sti, '/', 1)::uuid;
+  return public.er_min(pid)
+    or exists (select 1 from personer where id = pid and slatt_inn_i is not null and public.er_min(slatt_inn_i))
+    or (p_eier is not null and p_eier = auth.uid()::text and public.kan_redigere_sti(p_sti));
+exception when others then
+  return false;
+end $$;
+
 -- ---------- Regler for koblinger (samme som sjekkRelasjon i js/regler.js) ----------
 
 create or replace function public.sjekk_relasjon() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
+  -- Den som ikke har lov til å lage koblingen, får vite det her, før reglene under svarer med navn
+  -- på dem det gjelder. (Radregelen «legg til koblinger» sier det samme, men slår til etter denne
+  -- funksjonen.) Gjelder innloggede som ikke er admin; databasens eier går fri.
+  if tg_op = 'INSERT' and auth.uid() is not null and not public.er_admin() then
+    if new.type = 'forelder' and public.kan_redigere(new.til_id) and public.har_foreldre_utenfor(new.til_id) then
+      raise exception 'Denne personen har foreldre i en annen slekt, som ikke vises for deg. Bare admin kan endre foreldrene.' using errcode = '42501';
+    end if;
+    if not public.kan_endre_relasjon(new.type, new.fra_id, new.til_id) then
+      raise exception 'Du har ikke lov til å lage denne koblingen. Du kan koble sammen personer du selv kan redigere.' using errcode = '42501';
+    end if;
+  end if;
+
   -- Én kobling av gangen, så to samtidige endringer ikke til sammen kan lage en ring
   -- eller gi noen tre biologiske foreldre
   perform pg_advisory_xact_lock(hashtext('slekt.relasjoner'));
@@ -533,8 +617,9 @@ begin
   return new;
 end $$;
 
--- Et vedlegg eller et profilbilde kan bare peke på en fil man selv kunne ha lastet opp og sett: den må ligge hos en
--- person man kan redigere, og kan ikke være et vedlegg merket «Bare for meg» (det ser bare admin).
+-- Et vedlegg eller et profilbilde kan bare peke på en fil som ligger hos en person man kan redigere, og som man
+-- har lov til å se fra før: en fil man nettopp har lastet opp, eller en som alt står i et vedlegg eller et
+-- profilbilde man ser. Oppslaget i lageret går gjennom reglene til brukeren selv (funksjonen kjører som brukeren).
 -- Uten dette kunne et medlem som kjente adressen til en fil, pekt sitt eget vedlegg på den og dermed fått lese den,
 -- fordi filene følger radene (se «Bildelagring» nederst). Gjelder dem som kommer inn via nettsiden: databasens egne
 -- funksjoner (sammenslåing) og den som eier databasen, går fri.
@@ -553,8 +638,10 @@ begin
   end if;
   if ny is not null and ny is distinct from gammel
      and current_user in ('authenticated', 'anon')
-     and not (public.kan_redigere_sti(ny) and (public.er_admin() or not public.fil_er_privat(ny))) then
-    raise exception 'Du kan bare bruke filer som ligger hos en person du kan redigere.' using errcode = '42501';
+     and not (public.kan_redigere_sti(ny)
+              and (public.er_admin()
+                   or exists (select 1 from storage.objects o where o.bucket_id = 'bilder' and o.name = ny))) then
+    raise exception 'Du kan bare bruke filer du selv kan se, og som ligger hos en person du kan redigere.' using errcode = '42501';
   end if;
   return new;
 end $$;
@@ -742,16 +829,19 @@ drop policy if exists "medlemmer ser bilder" on public.person_bilder;
 create policy "medlemmer ser bilder" on public.person_bilder
   for select to authenticated using (public.er_medlem() and (not privat or public.er_admin())
     and ((select public.ser_alt()) or person_id = any ((select public.synlige_ider())::uuid[]) or ogsa && (select public.synlige_ider())));
+-- Legge til: alle som kan redigere personen, og vedlegget står på den som la det inn.
+-- Endre og slette: se kan_styre_vedlegg.
 drop policy if exists "legg til bilder" on public.person_bilder;
 create policy "legg til bilder" on public.person_bilder
-  for insert to authenticated with check (public.kan_redigere(person_id) and (not privat or public.er_admin()));
+  for insert to authenticated with check (public.kan_redigere(person_id) and (not privat or public.er_admin())
+    and (opprettet_av = (select auth.uid()) or public.er_admin()));
 drop policy if exists "slette bilder" on public.person_bilder;
 create policy "slette bilder" on public.person_bilder
-  for delete to authenticated using (public.kan_redigere(person_id) and (not privat or public.er_admin()));
+  for delete to authenticated using (public.kan_styre_vedlegg(person_id, opprettet_av) and (not privat or public.er_admin()));
 drop policy if exists "endre bilder" on public.person_bilder;
 create policy "endre bilder" on public.person_bilder
-  for update to authenticated using (public.kan_redigere(person_id) and (not privat or public.er_admin()))
-  with check (public.kan_redigere(person_id) and (not privat or public.er_admin()));
+  for update to authenticated using (public.kan_styre_vedlegg(person_id, opprettet_av) and (not privat or public.er_admin()))
+  with check (public.kan_styre_vedlegg(person_id, opprettet_av) and (not privat or public.er_admin()));
 
 drop policy if exists "admin styrer invitasjoner" on public.invitasjoner;
 create policy "admin styrer invitasjoner" on public.invitasjoner
@@ -1048,18 +1138,23 @@ grant execute on function public.bruk_invitasjon(text), public.koble_epost(uuid,
 -- ---------- Hvem får kalle funksjonene ----------
 -- Postgres lar alle, også de som ikke er logget inn, kalle nye funksjoner. Her får hver funksjon bare dem som trenger den.
 -- Hjelpefunksjonene brukes av radreglene og trengs derfor av innloggede. Utløserfunksjonene kalles av databasen selv.
+-- er_min og har_foreldre_utenfor kalles bare av de andre funksjonene her (som kjører som eieren av databasen), og
+-- er derfor stengt for alle: har_foreldre_utenfor ville ellers svart på om en person utenfor slekta har foreldre.
 -- (les_invitasjon og epost_er_invitert er de eneste som er åpne for uinnloggede, se «Invitasjoner» over.)
 revoke execute on function
   public.er_medlem(), public.er_admin(), public.min_person(), public.ser_alt(), public.synlige_ider(),
-  public.fil_er_privat(text), public.kan_redigere(uuid), public.kan_slette(uuid),
-  public.kan_endre_relasjon(text, uuid, uuid), public.kan_redigere_sti(text),
+  public.fil_er_privat(text), public.kan_redigere(uuid), public.er_min(uuid), public.kan_slette(uuid),
+  public.har_foreldre_utenfor(uuid), public.foreldre_utenfor(),
+  public.kan_endre_relasjon(text, uuid, uuid), public.kan_styre_vedlegg(uuid, uuid),
+  public.kan_redigere_sti(text), public.kan_styre_fil(text, text),
   public.er_datokode(text), public.gammel_dato_til_kode(text),
   public.sjekk_relasjon(), public.stemple(), public.logg_endring(), public.sjekk_filsti()
   from public, anon, authenticated;
 grant execute on function
   public.er_medlem(), public.er_admin(), public.min_person(), public.ser_alt(), public.synlige_ider(),
-  public.fil_er_privat(text), public.kan_redigere(uuid), public.kan_slette(uuid),
-  public.kan_endre_relasjon(text, uuid, uuid), public.kan_redigere_sti(text), public.er_datokode(text)
+  public.fil_er_privat(text), public.kan_redigere(uuid), public.kan_slette(uuid), public.foreldre_utenfor(),
+  public.kan_endre_relasjon(text, uuid, uuid), public.kan_styre_vedlegg(uuid, uuid),
+  public.kan_redigere_sti(text), public.kan_styre_fil(text, text), public.er_datokode(text)
   to authenticated, service_role;
 
 -- ---------- Bildelagring ----------
@@ -1074,13 +1169,15 @@ where id = 'bilder';
 -- En fil kan ses av den som ser vedlegget (person_bilder) eller personen som har den som
 -- profilbilde. Oppslagene går gjennom radreglene til brukeren selv, så filene følger nøyaktig
 -- samme regler som radene, og slekta regnes ut én gang per spørring i stedet for per fil.
--- Den som kan endre personen, ser også fila (f.eks. rett etter opplasting), men ikke private vedlegg.
+-- Filer uten rad (rett etter opplasting, eller når raden er borte) ser bare den som lastet dem opp,
+-- den som råder over siden, og admin (kan_styre_fil). Det samme gjelder sletting, som ikke kan angres:
+-- et medlem kan legge til bilder hos alle i slekta si, men ikke slette filer andre har lagt inn der.
 drop policy if exists "slekt: medlemmer ser bilder" on storage.objects;
 create policy "slekt: medlemmer ser bilder" on storage.objects
   for select to authenticated using (bucket_id = 'bilder' and (
     exists (select 1 from public.person_bilder b where b.sti = objects.name)
     or exists (select 1 from public.personer p where p.bilde_sti = objects.name)
-    or (public.kan_redigere_sti(objects.name) and (public.er_admin() or not public.fil_er_privat(objects.name)))));
+    or public.kan_styre_fil(objects.name, objects.owner_id)));
 
 drop policy if exists "slekt: last opp bilder" on storage.objects;
 create policy "slekt: last opp bilder" on storage.objects
@@ -1088,7 +1185,7 @@ create policy "slekt: last opp bilder" on storage.objects
 
 drop policy if exists "slekt: slett bilder" on storage.objects;
 create policy "slekt: slett bilder" on storage.objects
-  for delete to authenticated using (bucket_id = 'bilder' and public.kan_redigere_sti(name));
+  for delete to authenticated using (bucket_id = 'bilder' and public.kan_styre_fil(name, owner_id));
 
 -- =====================================================================
 --  Gjør deg selv til admin (kjøres én gang, etter at du har laget
