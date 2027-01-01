@@ -4,6 +4,8 @@
 @font-face { font-family: "Gabarito"; src: url("skrift/gabarito.woff2") format("woff2"); font-weight: 400 900; font-display: swap; }
 @font-face { font-family: "Sometype Mono"; src: url("skrift/sometype-mono.woff2") format("woff2"); font-weight: 400 700; font-display: swap; }
 * { box-sizing: border-box; margin: 0; }
+/* Alle sifre er like brede, uansett hvilket siffer det er. Gjelder all tekst på siden. */
+*, *::before, *::after { font-variant-numeric: tabular-nums !important; }
 html { background: #f7efd8; -webkit-text-size-adjust: 100%; }
 body { font: 400 18px/1.35 "Google Sans Flex", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
 main { display: grid; min-height: 100vh; min-height: 100svh; }

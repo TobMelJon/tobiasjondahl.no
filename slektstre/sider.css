@@ -52,7 +52,7 @@
 .tid-navn { display: block; padding: 8px 0 8px 6px; border-left: 1px solid var(--blekk); line-height: 1.2; font-variant-numeric: tabular-nums; } .tid-hundre:hover .tid-navn { text-decoration: underline; text-underline-offset: 4px; }
 .tid-tiaar { margin-top: 40px; }
 .tid-tiaar section { display: grid; grid-template-columns: minmax(200px, 4fr) minmax(0, 8fr); gap: 0 clamp(24px, 3.4vw, 56px); padding: 26px 0 22px; border-top: 1px solid var(--strek); }
-.magasin.side-innhold .tid-hode h2 { margin: 0; font-size: clamp(2.4rem, 5vw, 4.6rem); line-height: .95; font-variant-numeric: lining-nums; }
+.magasin.side-innhold .tid-hode h2 { margin: 0; font-size: clamp(2.4rem, 5vw, 4.6rem); line-height: .95; font-variant-numeric: lining-nums tabular-nums !important; }
 .tid-tiaar .tid-stille { align-items: baseline; padding: 12px 0; } .magasin.side-innhold .tid-stille h2 { color: var(--dempet); font-size: 1.35rem; line-height: 1.2; }
 .tid-tiaar ol { margin: 0; padding: 0; list-style: none; }
 .tid-punkter { display: grid; gap: 24px; margin-bottom: 14px !important; }

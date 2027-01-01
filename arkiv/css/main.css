@@ -1,3 +1,6 @@
+/* All digits have the same width. */
+*, *::before, *::after { font-variant-numeric: tabular-nums !important; }
+
 /*TESTING AREA*/
 
 .test_image{

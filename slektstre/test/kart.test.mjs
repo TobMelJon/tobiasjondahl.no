@@ -6,7 +6,7 @@ import { gzipSync } from 'node:zlib';
 globalThis.addEventListener ??= () => {}; // sider.js lytter etter tilbakeknappen
 const { delSteder, lesSted } = await import('../js/steder.js');
 const { brett } = await import('../js/sok.js');
-const { kule, utsyn, plasser, samleBobler } = await import('../js/kart.js');
+const { kule, utsyn, plasser, samleBobler, tallBredde, tallTekst } = await import('../js/kart.js');
 
 const sted = (navn, ...ider) => ({ id: brett(navn), navn, personer: new Map(ider.map((i) => [i, {}])) });
 const les = (fil) => readFileSync(new URL(fil, import.meta.url));
@@ -50,4 +50,29 @@ test('kystlinjen er liten nok, og øyene er med', () => {
   const [bergen, askoy, sotra] = [[60.36, 5.36], [60.42, 5.19], [60.3, 5.08]].map((k) => inne(...k));
   assert.ok(bergen.length === 1 && askoy.length === 1 && sotra.length === 1);
   assert.equal(new Set([bergen[0], askoy[0], sotra[0]]).size, 3, 'Askøy og Sotra er øyer for seg');
+});
+
+test('tall som tegnes på kartet, har like brede sifre', () => {
+  // Et lerret med en skrift der sifrene er ulike brede: 1 er smalest. Alt annet er 7 bredt.
+  const SIFFER = { 0: 12, 1: 6, 2: 11, 3: 11, 4: 12, 5: 11, 6: 12, 7: 9, 8: 12, 9: 12 }, bredde = (t) => [...t].reduce((s, x) => s + (SIFFER[x] ?? 7), 0);
+  const lerret = (textAlign) => {
+    const tegnet = [], tegn = (slag) => (t, x) => tegnet.push([slag, t, c.textAlign === 'center' ? x - bredde(t) / 2 : x]);
+    const c = { textAlign, measureText: (t) => ({ width: bredde(t) }), fillText: tegn('fyll'), strokeText: tegn('kant') };
+    return { c, tegnet };
+  };
+  // Antallet i en boble står midt i, og 11 tar like mye plass som 40
+  const boble = lerret('center'); tallTekst(boble.c, '11', 100, 0);
+  assert.deepEqual(boble.tegnet, [['kant', '1', 91], ['kant', '1', 103], ['fyll', '1', 91], ['fyll', '1', 103]]);
+  assert.equal(boble.c.textAlign, 'center');
+  assert.equal(tallBredde(boble.c, '11'), tallBredde(boble.c, '40'));
+  // Stedsnavn uten tall tegnes i ett stykke, der de sto før
+  const navn = lerret('start'); tallTekst(navn.c, 'Bergen m.fl.', 10, 0);
+  assert.deepEqual(navn.tegnet, [['kant', 'Bergen m.fl.', 10], ['fyll', 'Bergen m.fl.', 10]]);
+  assert.equal(tallBredde(navn.c, 'Bergen'), 42);
+});
+
+test('kartet tegner all tekst gjennom tallTekst', () => {
+  const kode = readFileSync(new URL('../js/kart.js', import.meta.url), 'utf8');
+  assert.deepEqual(kode.match(/\.(fillText|strokeText)\(/g), null, 'ingen tekst tegnes rett på lerretet');
+  assert.ok(kode.match(/tallTekst\(c, /g).length >= 3, 'antallet i boblene og stedsnavnene');
 });

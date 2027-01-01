@@ -19,6 +19,8 @@
 }
 
 * { box-sizing: border-box; margin: 0; }
+/* Alle sifre er like brede, uansett hvilket siffer det er. Gjelder all tekst på siden. */
+*, *::before, *::after { font-variant-numeric: tabular-nums !important; }
 html { background: var(--papir); -webkit-text-size-adjust: 100%; scrollbar-width: none; }
 html::-webkit-scrollbar { display: none; }
 body { color: var(--blekk); font: 400 16px/1.3 "Google Sans Flex", system-ui, sans-serif; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }

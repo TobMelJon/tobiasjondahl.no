@@ -151,7 +151,9 @@
     document.body.append(speil);
     const markor = felt => {
         const s = getComputedStyle(felt), boks = felt.getBoundingClientRect(), punkt = document.createElement('span');
-        speil.style.font = s.font; speil.style.width = boks.width + 'px'; if (felt === navn) speil.style.whiteSpace = 'pre'; else speil.style.whiteSpace = 'pre-wrap';
+        // Skriften hentes del for del. Den samlede verdien (s.font) er tom når sifrene er stilt til lik bredde.
+        for (const e of ['fontStyle', 'fontVariantCaps', 'fontWeight', 'fontStretch', 'fontSize', 'lineHeight', 'fontFamily']) speil.style[e] = s[e];
+        speil.style.width = boks.width + 'px'; if (felt === navn) speil.style.whiteSpace = 'pre'; else speil.style.whiteSpace = 'pre-wrap';
         speil.textContent = felt.value.slice(Math.max(0, felt.selectionEnd - 2000), felt.selectionEnd); punkt.textContent = '\u200b'; speil.append(punkt);
         const x = punkt.offsetLeft; speil.textContent = '';
         return boks.left + Math.min(x, boks.width);

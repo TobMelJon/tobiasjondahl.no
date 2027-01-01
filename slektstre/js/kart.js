@@ -71,6 +71,24 @@ const hent = () => hentet || (hentet = Promise.all(['../kart/kyst.json', '../ste
 
 /* ---------- Kartet ---------- */
 const antall = (n) => `${n} ${n === 1 ? 'person' : 'personer'}`;
+
+/* Tall på lerretet. Vanlig tekst får like brede sifre av stilarket, men et lerret kan ikke be skriften om det.
+   Her får derfor hvert siffer samme plass: så mye som det bredeste sifferet i skriften som er valgt på lerretet. */
+const SIFRE = [...'0123456789'], siffer = (t) => t.length === 1 && t >= '0' && t <= '9';
+const sifferBiter = (c, tekst) => {
+  const deler = String(tekst).match(/\d|\D+/g) || [], rute = deler.some(siffer) ? Math.max(...SIFRE.map((s) => c.measureText(s).width)) : 0;
+  return deler.map((t) => [t, siffer(t) ? rute : c.measureText(t).width]);
+};
+/** Bredden teksten får når sifrene står i like brede ruter */
+export const tallBredde = (c, tekst) => sifferBiter(c, tekst).reduce((s, d) => s + d[1], 0);
+/** Tegner teksten med kant og fyll, slik lerretet er stilt inn, og med like brede sifre */
+export function tallTekst(c, tekst, x, y) {
+  const biter = sifferBiter(c, tekst), hele = biter.reduce((s, d) => s + d[1], 0), just = c.textAlign;
+  const start = x - (just === 'center' ? hele / 2 : just === 'right' || just === 'end' ? hele : 0);
+  c.textAlign = 'center';
+  for (const slag of ['strokeText', 'fillText']) { let p = start; for (const [t, b] of biter) { c[slag](t, p + b / 2, y); p += b; } }
+  c.textAlign = just;
+}
 const liste = (navn) => navn.length < 2 ? navn.join('') : `${navn.slice(0, -1).join(', ')} og ${navn.at(-1)}`;
 
 /** hvem(id) gir slektskapet, og tilLista(sted) går til stedet i lista under */
@@ -152,12 +170,12 @@ export function stedskart(app, steder, { hvem, tilLista, valg }) {
     const opptatt = [[W - 62, 0, W, 112], ...bobler.map((b) => [b.x - b.r * .9, b.y - b.r * .9, b.x + b.r * .9, b.y + b.r * .9])], str = W < 600 ? 14 : 15;
     c.font = `${str}px ${stil.fontFamily}`; c.textBaseline = 'middle'; c.lineWidth = 3.5; c.strokeStyle = papir; c.fillStyle = blekk;
     bobler.forEach((b) => {
-      if (b.r > 13) { const n = String(b.ider.size); c.save(); c.textAlign = 'center'; c.fillStyle = '#fff'; c.font = `600 ${Math.min(17, b.r * .8)}px ${stil.fontFamily}`; c.strokeStyle = 'rgba(20,16,10,.5)'; c.lineWidth = 2.5; c.strokeText(n, b.x, b.y + 1); c.fillText(n, b.x, b.y + 1); c.restore(); }
-      const navn = b.punkter[0].steder[0].navn + (b.punkter.length > 1 ? ' m.fl.' : ''), l = c.measureText(navn).width;
+      if (b.r > 13) { const n = String(b.ider.size); c.save(); c.textAlign = 'center'; c.fillStyle = '#fff'; c.font = `600 ${Math.min(17, b.r * .8)}px ${stil.fontFamily}`; c.strokeStyle = 'rgba(20,16,10,.5)'; c.lineWidth = 2.5; tallTekst(c, n, b.x, b.y + 1); c.restore(); }
+      const navn = b.punkter[0].steder[0].navn + (b.punkter.length > 1 ? ' m.fl.' : ''), l = tallBredde(c, navn);
       for (const [x, y] of [[b.x + b.r + 6, b.y], [b.x - b.r - 6 - l, b.y], [b.x - l / 2, b.y + b.r + str * .75], [b.x - l / 2, b.y - b.r - str * .75]]) {
         const f = [x - 2, y - str * .6, x + l + 2, y + str * .6];
         if (f[0] < 4 || f[2] > W - 4 || f[1] < 2 || f[3] > H - 2 || opptatt.some((o) => o[0] < f[2] && o[2] > f[0] && o[1] < f[3] && o[3] > f[1])) continue;
-        opptatt.push(f); c.strokeText(navn, x, y + 1); c.fillText(navn, x, y + 1); break;
+        opptatt.push(f); tallTekst(c, navn, x, y + 1); break;
       }
     });
     if (valgt) { const b = bobler.find((x) => x.punkter.includes(valgt)); if (b) visKort(b); else lukk(); }

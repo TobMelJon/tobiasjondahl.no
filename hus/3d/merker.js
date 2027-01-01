@@ -2,6 +2,7 @@
    og ett svakere for det som står bak en vegg. Størrelsen er i skjermpunkter, så de kan leses og treffes fra alle avstander.
    Formen sier hva det er, fargen hvilken kurs. Ligger flere oppå hverandre, vises de som en klynge med antallet i. */
 import { CanvasTexture, GreaterDepth, InstancedBufferAttribute, InstancedBufferGeometry, Float32BufferAttribute, LessEqualDepth, Mesh, ShaderMaterial, Vector2 } from './vendor/three.js';
+import { tallTekst } from './tall.js';
 
 const N = 14, C = 96;  /* 14 × 14 ruter à 96 px */
 
@@ -54,7 +55,7 @@ function tegnMerke(g, m, F) {
   if (m.uplassert) { g.strokeStyle = farge; g.lineWidth = 5; g.setLineDash([9, 8]); form(g, 32); g.stroke(); g.setLineDash([]); }
   else { g.strokeStyle = lys ? farge : '#fff'; g.lineWidth = lys ? 5 : 4; form(g, lys ? 32 : 34); g.stroke(); }
   g.strokeStyle = g.fillStyle = lys ? farge : '#fff'; g.lineWidth = 4.2;
-  if (tall || m.slag === 'sak') { g.font = `700 ${m.antall > 9 && tall ? 34 : 40}px system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(tall || m.antall > 1 ? String(Math.min(m.antall, 99)) : '!', 0, 2); }
+  if (tall || m.slag === 'sak') { g.font = `700 ${m.antall > 9 && tall ? 34 : 40}px system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; tallTekst(g, tall || m.antall > 1 ? String(Math.min(m.antall, 99)) : '!', 0, 2); }
   else { if (m.type === 'Vann' && m.slag === 'punkt') { g.translate(0, 5); g.scale(0.8, 0.8); } (IKON[m.slag === 'nett' ? NETTIKON[m.type] : m.type] || IKON.Annet)(g); }
   if (m.ukjent) { g.fillStyle = '#f2b134'; g.strokeStyle = m.uplassert ? F.merkeTom : '#fff'; g.lineWidth = 3; g.beginPath(); g.arc(28, -28, 16, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#2a1c00'; g.font = '800 25px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', 28, -26.5); }
   g.restore();
